@@ -67,11 +67,13 @@ matching pairs.
 ### Shuffle assist
 
 Shuffle works only when no moves remain. It deals the faces of the remaining
-tiles again over the same positions, in an order that can be cleared when one
-exists. Some positions have none (for example two tiles stacked on each other);
-then the faces are dealt at random and Undo or New is the way out. It counts in
-"Shuffles used", and Undo puts the tiles back. The board never changes without a
-player action.
+tiles again over the same positions. It tries up to 200 random clearing orders,
+the same search as a new deal, and uses the first that works. That search can
+miss: some positions have no clearing order at all (for example two tiles
+stacked on each other), and on others all 200 tries can fail. Then the faces are
+dealt at random, which may not clear, and Undo or New is the way out. It counts
+in "Shuffles used", and Undo puts the tiles back. The board never changes
+without a player action.
 
 ## Code
 
