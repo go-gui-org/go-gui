@@ -132,26 +132,28 @@ func mainView(w *gui.Window) gui.View {
 func boardPanel(w *gui.Window, app *App, aw, ah float32) gui.View {
 	const margin float32 = 24
 	m := measureBoard(app.Game.Layout(), aw-2*margin, ah-2*margin)
-	return gui.Column(gui.ContainerCfg{
+	// A Canvas, so the win celebration can lie over the board.
+	content := make([]gui.View, 0, 3)
+	content = append(content, gui.Canvas(gui.ContainerCfg{
+		ID:         "board",
+		X:          (aw - m.width) / 2,
+		Y:          (ah - m.height) / 2,
+		Width:      m.width,
+		Height:     m.height,
+		Sizing:     gui.FixedFixed,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content:    boardTiles(w, app, m),
+	}))
+	content = append(content, celebration(w, app, aw, ah)...)
+	return gui.Canvas(gui.ContainerCfg{
 		Width:      aw,
 		Height:     ah,
 		Sizing:     gui.FixedFixed,
 		Gradient:   feltGradient,
-		HAlign:     gui.HAlignCenter,
-		VAlign:     gui.VAlignMiddle,
 		Padding:    gui.NoPadding,
 		SizeBorder: gui.NoBorder,
-		Content: []gui.View{
-			gui.Canvas(gui.ContainerCfg{
-				ID:         "board",
-				Width:      m.width,
-				Height:     m.height,
-				Sizing:     gui.FixedFixed,
-				Padding:    gui.NoPadding,
-				SizeBorder: gui.NoBorder,
-				Content:    boardTiles(w, app, m),
-			}),
-		},
+		Content:    content,
 	})
 }
 
@@ -516,7 +518,7 @@ func statusBanner(app *App, theme gui.Theme, s engine.Status) gui.View {
 	switch s {
 	case engine.StatusWon:
 		title = "You win!"
-		body = "Cleared in " + strconv.Itoa(app.Game.Moves()) + " moves, " + clock(app.ElapsedSecs) + "."
+		body = clearedIn(app)
 		color = theme.ColorSuccessSubtle
 	case engine.StatusStuck:
 		title = "No moves left"

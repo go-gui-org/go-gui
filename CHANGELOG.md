@@ -18,7 +18,8 @@ and this project adheres to
   elements, built by a generator from the public-domain (CC0) FluffyStuff tiles
   plus eight new flower and season faces. It shows how to draw a large stacked
   board with `Canvas`, render SVG symbols with `<use>`, build a new board tile
-  by tile, and fade removed tiles with `Opacity`.
+  by tile, fade removed tiles with `Opacity`, and celebrate a win with fireworks
+  drawn on a `DrawCanvas`.
 
 ### Fixed
 

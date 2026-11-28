@@ -58,7 +58,9 @@ type App struct {
 	FadeStart  time.Time
 	FlashStart time.Time
 	DealStart  time.Time
-	Ghosts     []ghost
+	// WinStart is when the last pair went; the celebration runs from it.
+	WinStart time.Time
+	Ghosts   []ghost
 
 	// HintPair is shown while HintOn. HintN steps through the available
 	// pairs on repeated requests.
@@ -262,6 +264,7 @@ func clickTile(app *App, w *gui.Window, i int) {
 		switch app.Game.Status() {
 		case engine.StatusWon:
 			app.Message = "Board cleared. You win!"
+			startCelebration(app, w)
 		case engine.StatusStuck:
 			app.Message = "No moves left."
 			app.MessageBad = true

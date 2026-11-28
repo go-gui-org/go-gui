@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"testing"
+	"time"
 
 	"github.com/go-gui-org/go-gui/examples/mahjong/engine"
 	"github.com/go-gui-org/go-gui/gui"
@@ -384,5 +385,101 @@ func TestClockWaitsForDeal(t *testing.T) {
 	tick(nil, w)
 	if app.ElapsedSecs != 1 {
 		t.Fatalf("clock = %d s after the deal, want 1", app.ElapsedSecs)
+	}
+}
+
+// winWindow renders a two-tile board with a matching pair, so two
+// clicks win the game.
+func winWindow(t *testing.T) (*gui.Window, *App) {
+	t.Helper()
+	w, app := testWindow(t)
+	l := engine.NewLayout("Pair", []engine.Run{{Z: 0, Y: 0, X: 0, N: 2}})
+	app.Game = engine.NewGame(l, 1)
+	app.Game.Faces[0], app.Game.Faces[1] = engine.Man1, engine.Man1
+	w.TestRender(mainView)
+	return w, app
+}
+
+// Winning shows the "You Win!" banner over the board and fires
+// fireworks for fireworksDuration. The banner stays until a new game;
+// Play again deals one.
+func TestWinCelebrates(t *testing.T) {
+	t.Parallel()
+	w, app := winWindow(t)
+	click(t, w, tileID(0))
+	click(t, w, tileID(1))
+	if app.Game.Status() != engine.StatusWon {
+		t.Fatalf("status = %v, want won", app.Game.Status())
+	}
+	for _, id := range []string{"win-banner", "fireworks", "play-again"} {
+		if len(w.ResolveID(id)) != 1 {
+			t.Fatalf("no %s after the win", id)
+		}
+	}
+	if !w.HasAnimation(animWin) {
+		t.Fatal("no fireworks animation after the win")
+	}
+	w.TestStep(fireworksDuration + burstRise + burstLife)
+	w.TestRender(mainView)
+	if w.HasAnimation(animWin) {
+		t.Fatal("fireworks still running after their time")
+	}
+	if len(w.ResolveID("win-banner")) != 1 {
+		t.Fatal("banner gone after the fireworks; it stays until a new game")
+	}
+	click(t, w, "play-again")
+	if app.Game.Status() != engine.StatusPlaying || !app.Dealing {
+		t.Fatalf("Play again: status %v dealing %v", app.Game.Status(), app.Dealing)
+	}
+	if len(w.ResolveID("win-banner")) != 0 {
+		t.Fatal("banner still shown in the new game")
+	}
+}
+
+// Undo after a win takes the celebration away with the win.
+func TestUndoAfterWinEndsCelebration(t *testing.T) {
+	t.Parallel()
+	w, app := winWindow(t)
+	click(t, w, tileID(0))
+	click(t, w, tileID(1))
+	click(t, w, "undo")
+	// An Animate fires once more than its Delay has passed, so step two
+	// frames for the fireworks to see the undo and stop.
+	w.TestStep(2 * frameDelay)
+	w.TestRender(mainView)
+	if app.Game.Status() != engine.StatusPlaying {
+		t.Fatalf("status = %v after undo", app.Game.Status())
+	}
+	if len(w.ResolveID("win-banner")) != 0 {
+		t.Fatal("banner still shown after undoing the win")
+	}
+	if w.HasAnimation(animWin) {
+		t.Fatal("fireworks animation still running after undoing the win")
+	}
+}
+
+// The fireworks are a pure function of the time since the win, so a
+// frame can be drawn at any instant. They show sparks while bursting
+// and nothing once done.
+func TestFireworksSparks(t *testing.T) {
+	t.Parallel()
+	if n := fireworkSparks(burstRise+burstLife/3, 800, 600, nil); n == 0 {
+		t.Fatal("no sparks during the first burst")
+	}
+	if n := fireworkSparks(fireworksDuration+burstRise+burstLife, 800, 600, nil); n != 0 {
+		t.Fatalf("%d sparks after the show", n)
+	}
+}
+
+// Once the show is over the fireworks canvas keeps one version, so later
+// frames (a hover, the clock) reuse it instead of drawing an empty
+// canvas again.
+func TestFireworksVersionStopsAfterShow(t *testing.T) {
+	t.Parallel()
+	if fireworksVersion(0) == fireworksVersion(fireworksEnd/2) {
+		t.Fatal("version does not move during the show")
+	}
+	if a, b := fireworksVersion(fireworksEnd), fireworksVersion(fireworksEnd+time.Minute); a != b {
+		t.Fatalf("version moves after the show: %d then %d", a, b)
 	}
 }

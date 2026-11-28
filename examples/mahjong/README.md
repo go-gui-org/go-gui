@@ -41,8 +41,9 @@ status line tells why.
 Tiles match when they are the same. There are two exceptions: any flower matches
 any other flower, and any season matches any other season.
 
-You win when the board is empty. When no free pair matches, the game is stuck.
-Then you can undo, start again, or shuffle the remaining tiles.
+You win when the board is empty. Fireworks go up and a "You Win!" banner shows
+your moves and time, with a Play again button. When no free pair matches, the
+game is stuck. Then you can undo, start again, or shuffle the remaining tiles.
 
 The white dragon is a blank face. This is the style of the source art.
 
@@ -83,6 +84,7 @@ without a player action.
 | `engine/game.go`     | Select, remove, undo, hint, status, shuffle    |
 | `atlas.go`           | Embeds the atlas; one SVG document per face    |
 | `main.go`            | App state, actions, keyboard                   |
+| `celebrate.go`       | Win fireworks and banner                       |
 | `view.go`            | Board and sidebar                              |
 | `internal/genatlas/` | Builds `assets/tiles.svg`                      |
 
