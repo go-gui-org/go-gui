@@ -33,12 +33,24 @@ func atlasView(w *gui.Window) gui.View {
 		}))
 	}
 	ww, wh := w.WindowSize()
-	return gui.Wrap(gui.ContainerCfg{
-		Width:   float32(ww),
-		Height:  float32(wh),
-		Sizing:  gui.FixedFixed,
-		Color:   theme.ColorBackground,
-		Padding: gui.PaddingMedium,
-		Content: cells,
+	// The grid can be taller than the window (at the minimum size it
+	// is), so the root scrolls vertically around the wrapped cells.
+	return gui.Column(gui.ContainerCfg{
+		ID:         "atlas",
+		Width:      float32(ww),
+		Height:     float32(wh),
+		Sizing:     gui.FixedFixed,
+		Color:      theme.ColorBackground,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Scrollable: true,
+		ScrollMode: gui.ScrollVerticalOnly,
+		Content: []gui.View{
+			gui.Wrap(gui.ContainerCfg{
+				Sizing:  gui.FillFit,
+				Padding: gui.PaddingMedium,
+				Content: cells,
+			}),
+		},
 	})
 }

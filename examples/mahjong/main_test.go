@@ -209,6 +209,28 @@ func TestAtlasViewRenders(t *testing.T) {
 	w.TestRender(atlasView)
 }
 
+// At the minimum window size the atlas grid is taller than the window,
+// so the view scrolls vertically to reach every row.
+func TestAtlasViewScrolls(t *testing.T) {
+	t.Parallel()
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newApp(1), Width: 820, Height: 560})
+	l := findTile(w.TestRender(atlasView), "atlas")
+	if l == nil {
+		t.Fatal("no atlas scroll container")
+	}
+	if l.Shape.ScrollMode != gui.ScrollVerticalOnly {
+		t.Fatalf("atlas ScrollMode = %v, want vertical only", l.Shape.ScrollMode)
+	}
+	// Children[0] is the wrapped grid; the scroll container adds its
+	// scrollbars after it.
+	if len(l.Children) == 0 {
+		t.Fatal("atlas has no grid")
+	}
+	if grid, box := l.Children[0].Shape.Height, l.Shape.Height; grid <= box {
+		t.Fatalf("grid %v px fits the %v px window; the test no longer shows the overflow", grid, box)
+	}
+}
+
 func TestClock(t *testing.T) {
 	t.Parallel()
 	for secs, want := range map[int]string{0: "0:00", 9: "0:09", 61: "1:01", 600: "10:00"} {
@@ -317,6 +339,24 @@ func TestRestartDoesNotAnimate(t *testing.T) {
 	click(t, w, "restart")
 	if app.Dealing {
 		t.Fatal("Restart started the deal animation")
+	}
+}
+
+// Restart during a deal ends it: the whole board shows and takes clicks
+// at once, instead of staying hidden until the old deal's end.
+func TestRestartMidDealShowsBoard(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	n := len(app.Game.Live)
+	click(t, w, "new")
+	w.TestStep(dealDuration / 2)
+	w.TestRender(mainView)
+	click(t, w, "restart")
+	if app.Dealing {
+		t.Fatal("Restart left the deal running")
+	}
+	if got := clickableTiles(w, n); got != n {
+		t.Fatalf("%d of %d tiles clickable after Restart mid-deal", got, n)
 	}
 }
 

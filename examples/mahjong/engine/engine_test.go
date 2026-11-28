@@ -523,3 +523,24 @@ func TestDrawOrderBackToFront(t *testing.T) {
 		}
 	}
 }
+
+// A layout must hold whole pairs and no more tiles than the deck: an odd
+// count would leave one tile that can never be cleared.
+func TestNewGameRejectsUnpairableLayouts(t *testing.T) {
+	t.Parallel()
+	for _, n := range []int{1, 3, DeckSize + 2} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("NewGame on %d positions did not panic", n)
+				}
+			}()
+			NewGame(row(n), 1)
+		}()
+	}
+	for _, n := range []int{2, 4} {
+		if g := NewGame(row(n), 1); g.TilesLeft() != n {
+			t.Errorf("NewGame on %d positions: %d tiles left", n, g.TilesLeft())
+		}
+	}
+}

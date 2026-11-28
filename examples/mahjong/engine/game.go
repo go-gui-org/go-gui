@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"math/rand/v2"
 )
 
@@ -96,7 +97,16 @@ type Game struct {
 
 // NewGame deals a new game on l from seed. The deal is solvable: some
 // order of moves clears the board.
+//
+// l must hold an even number of positions, at most DeckSize; NewGame
+// panics otherwise. An odd count would leave a tile that can never be
+// cleared, and the deck has only DeckSize faces. Layouts are program
+// data, so this is a programming error, like a bad regexp.MustCompile.
 func NewGame(l *Layout, seed uint64) *Game {
+	if n := len(l.Positions); n%2 != 0 || n > DeckSize {
+		panic(fmt.Sprintf("engine: layout %q has %d positions; want an even count up to %d",
+			l.Name, n, DeckSize))
+	}
 	g := &Game{Board: NewBoard(l), Seed: seed}
 	g.deal()
 	return g
@@ -125,8 +135,8 @@ func (g *Game) deal() {
 	deck := Deck()
 	if n < len(deck) {
 		// A small layout (tests, or a custom board) gets the deck's first
-		// faces, cut to whole pairs.
-		deck = deck[:n&^1]
+		// faces. NewGame has checked that n is even.
+		deck = deck[:n]
 	}
 	var ok bool
 	g.solution, ok = dealSolvable(g.Board, g.Live, deck, g.Faces, rng)

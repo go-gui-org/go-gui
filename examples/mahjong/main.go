@@ -182,10 +182,14 @@ func newGame(app *App) {
 	app.DealPending = true
 }
 
-// restartGame deals the same board again.
+// restartGame deals the same board again, at once: it also ends a deal
+// animation that is still running, so the whole board shows and takes
+// clicks.
 func restartGame(app *App) {
 	app.Game.Restart()
 	resetPresentation(app)
+	app.Dealing = false
+	app.DealPending = false
 }
 
 // chooseLayout switches layout and deals a new game on it.
@@ -317,7 +321,8 @@ func startPendingDeal(app *App, w *gui.Window) {
 		Repeat: true,
 		Callback: func(_ *gui.Animate, w *gui.Window) {
 			app := state(w)
-			if w.Now().Sub(app.DealStart) >= dealDuration {
+			// Restart ends a deal early by clearing Dealing.
+			if !app.Dealing || w.Now().Sub(app.DealStart) >= dealDuration {
 				app.Dealing = false
 				w.AnimationRemove(animDeal)
 			}

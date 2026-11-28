@@ -17,12 +17,12 @@ go run ./examples/mahjong/
 
 Options:
 
-| Flag          | Effect                                              |
-| ------------- | --------------------------------------------------- |
-| `-layout N`   | Start on layout N: 0 Turtle, 1 Fortress, 2 Pyramid  |
-| `-seed N`     | Deal from seed N. The same seed gives the same deal |
-| `-atlas`      | Show every symbol in the tile atlas, with its id    |
-| `-screenshot` | Write a PNG of the first frame and exit             |
+| Flag               | Effect                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `-layout N`        | Start on layout N: 0 Turtle, 1 Fortress, 2 Pyramid                                                                  |
+| `-seed N`          | Deal from seed N. 0 (the default) picks a random deal. The same nonzero seed on the same layout gives the same deal |
+| `-atlas`           | Show every symbol in the tile atlas, with its id                                                                    |
+| `-screenshot PATH` | Write a PNG of the first frame to PATH and exit                                                                     |
 
 ## How to play
 
@@ -67,9 +67,11 @@ matching pairs.
 ### Shuffle assist
 
 Shuffle works only when no moves remain. It deals the faces of the remaining
-tiles again over the same positions, in an order that can be cleared. It counts
-in "Shuffles used", and Undo puts the tiles back. The board never changes
-without a player action.
+tiles again over the same positions, in an order that can be cleared when one
+exists. Some positions have none (for example two tiles stacked on each other);
+then the faces are dealt at random and Undo or New is the way out. It counts in
+"Shuffles used", and Undo puts the tiles back. The board never changes without a
+player action.
 
 ## Code
 
