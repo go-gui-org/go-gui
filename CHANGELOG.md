@@ -17,8 +17,8 @@ and this project adheres to
   go-gui, and layouts are data. The tile art is one SVG atlas of `<symbol>`
   elements, built by a generator from the public-domain (CC0) FluffyStuff tiles
   plus eight new flower and season faces. It shows how to draw a large stacked
-  board with `Canvas`, render SVG symbols with `<use>`, and fade removed tiles
-  with `Opacity`.
+  board with `Canvas`, render SVG symbols with `<use>`, build a new board tile
+  by tile, and fade removed tiles with `Opacity`.
 
 ### Fixed
 

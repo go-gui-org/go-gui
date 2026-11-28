@@ -26,10 +26,13 @@ Options:
 
 ## How to play
 
-The board holds 144 tiles in layers. Remove all of them, two at a time.
+The board holds 144 tiles in layers. Remove all of them, two at a time. A new
+game builds the board tile by tile, from the bottom layer up. The board takes
+clicks and hints when every tile has landed.
 
 1. Click a free tile to select it.
-2. Click a free tile that matches it. Both tiles go.
+2. Click a free tile that matches it. Both tiles go. If it does not match, both
+   tiles are deselected.
 
 A tile is free when no tile lies on top of it and its left side or its right
 side is open. A blocked tile does not become selected. It flashes red and the

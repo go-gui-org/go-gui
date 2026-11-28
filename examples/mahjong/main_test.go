@@ -262,3 +262,127 @@ func TestSelectionRingKeepsFaceArtInPlace(t *testing.T) {
 			after.X, after.Y, after.Width, after.Height)
 	}
 }
+
+// clickableTiles counts the tiles that take clicks in the last frame.
+func clickableTiles(w *gui.Window, n int) int {
+	count := 0
+	for i := range n {
+		if len(w.ResolveID(tileID(i))) == 1 {
+			count++
+		}
+	}
+	return count
+}
+
+// A new game builds the board tile by tile. Tiles and hints wait until
+// every tile has landed, when the deal time is over.
+func TestNewGameDealsTilesIn(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	n := len(app.Game.Live)
+	click(t, w, "new")
+	if !app.Dealing {
+		t.Fatal("New did not start the deal animation")
+	}
+	if got := clickableTiles(w, n); got != 0 {
+		t.Fatalf("%d tiles clickable at the deal start, want 0", got)
+	}
+	w.TestStep(dealDuration / 2)
+	w.TestRender(mainView)
+	// The rules count tiles not drawn yet, so a landed tile can be
+	// blocked by one still to come: the board takes no clicks until the
+	// whole deal has landed.
+	if got := clickableTiles(w, n); got != 0 {
+		t.Fatalf("%d of %d tiles clickable mid-deal, want 0", got, n)
+	}
+	handleEvent(&gui.Event{Type: gui.EventKeyDown, KeyCode: gui.KeyH}, w)
+	if app.HintOn || app.HintN != 0 {
+		t.Fatal("H showed a hint mid-deal, on tiles that may not be drawn yet")
+	}
+	w.TestStep(dealDuration / 2)
+	w.TestRender(mainView)
+	if app.Dealing {
+		t.Fatal("deal still running after dealDuration")
+	}
+	if got := clickableTiles(w, n); got != n {
+		t.Fatalf("%d of %d tiles clickable after the deal", got, n)
+	}
+}
+
+// Restart replays the same deal in place: no animation.
+func TestRestartDoesNotAnimate(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	click(t, w, "restart")
+	if app.Dealing {
+		t.Fatal("Restart started the deal animation")
+	}
+}
+
+// Every path that makes a new board starts the deal: the N key, the
+// layout keys and the layout picker, as well as the New button.
+func TestEveryNewBoardPathDeals(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		act  func(*testing.T, *gui.Window)
+	}{
+		{"key N", func(_ *testing.T, w *gui.Window) {
+			handleEvent(&gui.Event{Type: gui.EventKeyDown, KeyCode: gui.KeyN}, w)
+		}},
+		{"key 2", func(_ *testing.T, w *gui.Window) {
+			handleEvent(&gui.Event{Type: gui.EventKeyDown, KeyCode: gui.Key2}, w)
+		}},
+		{"layout picker", func(t *testing.T, w *gui.Window) {
+			click(t, w, gui.ScopeIDN("layout", "", 1))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			w, app := testWindow(t)
+			tc.act(t, w)
+			if !app.Dealing {
+				t.Fatalf("%s did not start the deal animation", tc.name)
+			}
+		})
+	}
+}
+
+// A removed pair fades out as ghosts that take no clicks, from the fade's
+// first frame on. That frame has alpha 1, and a ghost was once told apart
+// by alpha < 1, so the removed tiles kept their IDs for one frame.
+func TestRemovedPairTakesNoClicks(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	pair, ok := app.Game.Hint(0)
+	if !ok {
+		t.Fatal("fresh deal has no moves")
+	}
+	click(t, w, tileID(pair[0]))
+	click(t, w, tileID(pair[1]))
+	if len(app.Ghosts) != 2 {
+		t.Fatalf("%d ghosts, want 2", len(app.Ghosts))
+	}
+	for _, i := range pair {
+		if ids := w.ResolveID(tileID(i)); len(ids) != 0 {
+			t.Fatalf("removed tile %d still takes clicks: %v", i, ids)
+		}
+	}
+}
+
+// The clock does not run during the deal: the board takes no clicks
+// then, so that time is not the player's.
+func TestClockWaitsForDeal(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	app.Dealing = true
+	tick(nil, w)
+	if app.ElapsedSecs != 0 {
+		t.Fatalf("clock = %d s during the deal, want 0", app.ElapsedSecs)
+	}
+	app.Dealing = false
+	tick(nil, w)
+	if app.ElapsedSecs != 1 {
+		t.Fatalf("clock = %d s after the deal, want 1", app.ElapsedSecs)
+	}
+}

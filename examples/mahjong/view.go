@@ -3,6 +3,7 @@ package main
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-gui-org/go-gui/examples/mahjong/engine"
 	"github.com/go-gui-org/go-gui/gui"
@@ -159,29 +160,58 @@ func boardPanel(w *gui.Window, app *App, aw, ah float32) gui.View {
 func boardTiles(w *gui.Window, app *App, m boardMetrics) []gui.View {
 	g := app.Game
 	views := make([]gui.View, 0, g.TilesLeft()+len(app.Ghosts))
-	for _, i := range g.Board.DrawOrder() {
-		if g.Live[i] {
-			views = append(views, tileView(app, m, i, 1))
+	// During the deal, tiles land in draw order (bottom layer first,
+	// back to front), each fading in as it drops from above its place.
+	// Every tile is a ghost until the deal ends: it takes no clicks. The
+	// rules count tiles still to land, so a landed tile can be blocked by
+	// one not drawn yet, and a click on it would be refused for no
+	// visible reason.
+	// A tile's slot is its index in the draw order over every position,
+	// live or not, so a pair matched mid-deal moves no other tile's start.
+	order := g.Board.DrawOrder()
+	var dealt, stagger time.Duration
+	if app.Dealing {
+		dealt = w.Now().Sub(app.DealStart)
+		stagger = (dealDuration - dropDuration) / time.Duration(max(1, len(order)))
+	}
+	for k, i := range order {
+		if !g.Live[i] {
+			continue
 		}
+		if !app.Dealing {
+			views = append(views, tileView(app, m, i, 1, 0, false))
+			continue
+		}
+		local := dealt - time.Duration(k)*stagger
+		if local <= 0 {
+			continue
+		}
+		t := min(1, float32(local)/float32(dropDuration))
+		// Ease out: fast at first, settling into place.
+		rest := (1 - t) * (1 - t) * (1 - t)
+		views = append(views, tileView(app, m, i, t, rest*m.tileH*0.5, true))
 	}
 	if len(app.Ghosts) > 0 {
 		t := float32(w.Now().Sub(app.FadeStart)) / float32(fadeDuration)
 		alpha := max(0, 1-t)
 		for _, gh := range app.Ghosts {
-			views = append(views, tileView(app, m, gh.index, alpha))
+			views = append(views, tileView(app, m, gh.index, alpha, 0, true))
 		}
 	}
 	return views
 }
 
 // tileView draws one tile: a side slab, then the face with its art.
-// alpha < 1 marks a ghost, which takes no clicks.
-func tileView(app *App, m boardMetrics, i int, alpha float32) gui.View {
+// alpha is its opacity and lift raises it above its place, for the deal
+// animation. A ghost (a removed tile fading out, or one still falling in
+// the deal) has no ID and takes no clicks. It is a flag, not alpha < 1:
+// a fade's first frame has alpha 1 and must still take no clicks.
+func tileView(app *App, m boardMetrics, i int, alpha, lift float32, ghost bool) gui.View {
 	g := app.Game
 	p := g.Layout().Positions[i]
 	x, y := m.tileOrigin(p)
+	y -= lift
 	face := g.Faces[i]
-	ghost := alpha < 1
 
 	fill := faceFree
 	if app.ShowFree && !ghost && !g.Free(i) {
@@ -353,7 +383,7 @@ func sidebar(app *App, theme gui.Theme) gui.View {
 			SizeBorder: gui.NoBorder,
 			Spacing:    gui.SpacingSmall,
 			Content: []gui.View{
-				actionButton("hint", "Hint", gui.ButtonSecondary, status != engine.StatusPlaying, hint),
+				actionButton("hint", "Hint", gui.ButtonSecondary, status != engine.StatusPlaying || app.Dealing, hint),
 				actionButton("shuffle", "Shuffle", gui.ButtonSecondary, status != engine.StatusStuck, shuffle),
 			},
 		}),
@@ -449,7 +479,9 @@ func layoutPicker(app *App) gui.View {
 			Label:   l.Name,
 			Variant: v,
 			OnClick: func(ctx gui.EventCtx) {
-				chooseLayout(state(ctx.Window), i)
+				app := state(ctx.Window)
+				chooseLayout(app, i)
+				startPendingDeal(app, ctx.Window)
 				ctx.Consume()
 			},
 		})
@@ -469,7 +501,9 @@ func actionButton(id, label string, v gui.ButtonVariant, disabled bool, act func
 		Variant:  v,
 		Disabled: disabled,
 		OnClick: func(ctx gui.EventCtx) {
-			act(state(ctx.Window))
+			app := state(ctx.Window)
+			act(app)
+			startPendingDeal(app, ctx.Window)
 			ctx.Consume()
 		},
 	})

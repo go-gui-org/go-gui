@@ -45,8 +45,8 @@ const (
 	ResultDeselected
 	// ResultMatched: the tile matched the selection; both are removed.
 	ResultMatched
-	// ResultMismatch: the tile does not match the selection. It becomes
-	// the new selection, so a player can change their mind in one click.
+	// ResultMismatch: the tile does not match the selection. Both are
+	// deselected, so the player starts the next pair from nothing.
 	ResultMismatch
 )
 
@@ -240,7 +240,7 @@ func (g *Game) Select(i int) Result {
 		_ = g.Remove(g.Selected, i)
 		return ResultMatched
 	default:
-		g.Selected = i
+		g.Selected = -1
 		return ResultMismatch
 	}
 }

@@ -24,6 +24,7 @@ const (
 	animTimer = "mahjong-timer"
 	animFade  = "mahjong-fade"
 	animFlash = "mahjong-flash"
+	animDeal  = "mahjong-deal"
 )
 
 // Timings. All are short and none blocks input: the engine removes a
@@ -32,6 +33,10 @@ const (
 	fadeDuration  = 180 * time.Millisecond
 	flashDuration = 450 * time.Millisecond
 	frameDelay    = 16 * time.Millisecond
+	// dealDuration is the whole build of a new board; each tile drops
+	// for dropDuration, and the starts are spread over the rest.
+	dealDuration = 1200 * time.Millisecond
+	dropDuration = 240 * time.Millisecond
 )
 
 // ghost is a removed tile still fading out. It is drawn with no click
@@ -52,6 +57,7 @@ type App struct {
 	Message    string
 	FadeStart  time.Time
 	FlashStart time.Time
+	DealStart  time.Time
 	Ghosts     []ghost
 
 	// HintPair is shown while HintOn. HintN steps through the available
@@ -68,6 +74,12 @@ type App struct {
 	HintOn     bool
 	MessageBad bool
 	ShowFree   bool
+	// DealPending asks for the deal animation: set by the actions that
+	// make a new board, and turned into a running animation by
+	// startPendingDeal, which has the window. Dealing is true while it
+	// runs.
+	DealPending bool
+	Dealing     bool
 }
 
 // state is the typed state accessor for this window.
@@ -100,6 +112,10 @@ func main() {
 		app.Game = engine.NewGame(app.Layouts[*layout], s)
 	}
 
+	// The first board builds in like every new game, except in a
+	// screenshot, which shows the first frame and must show the board.
+	app.DealPending = *screenshot == ""
+
 	w := gui.NewWindow(gui.WindowCfg{
 		State:     app,
 		Title:     "Mahjong Solitaire",
@@ -113,6 +129,7 @@ func main() {
 				return
 			}
 			w.SetView(mainView)
+			startPendingDeal(state(w), w)
 			w.AnimationAdd(&gui.Animate{
 				AnimID:   animTimer,
 				Delay:    time.Second,
@@ -133,10 +150,11 @@ func main() {
 }
 
 // tick advances the clock once a second while the game is in play. A
-// won or stuck game keeps its time.
+// won or stuck game keeps its time, and the deal, when the board takes
+// no clicks, is not counted.
 func tick(_ *gui.Animate, w *gui.Window) {
 	app := state(w)
-	if app.Game.Status() != engine.StatusPlaying {
+	if app.Dealing || app.Game.Status() != engine.StatusPlaying {
 		return
 	}
 	app.ElapsedSecs++
@@ -159,6 +177,7 @@ func clearFeedback(app *App) {
 func newGame(app *App) {
 	app.Game = engine.NewGame(app.Layouts[app.LayoutIdx], rand.Uint64())
 	resetPresentation(app)
+	app.DealPending = true
 }
 
 // restartGame deals the same board again.
@@ -196,6 +215,11 @@ func undo(app *App) {
 
 // hint shows a free matching pair. Repeated requests step to the next.
 func hint(app *App) {
+	// The rules count tiles still to land, so a hint during the deal
+	// could point at tiles not drawn yet.
+	if app.Dealing {
+		return
+	}
 	pair, ok := app.Game.Hint(app.HintN)
 	clearFeedback(app)
 	if !ok {
@@ -274,6 +298,30 @@ func startFade(app *App, w *gui.Window, gs ...ghost) {
 	})
 }
 
+// startPendingDeal starts the deal animation if an action asked for one.
+// The callers are the event entry points (buttons, keys, start-up), the
+// places that hold the window.
+func startPendingDeal(app *App, w *gui.Window) {
+	if !app.DealPending {
+		return
+	}
+	app.DealPending = false
+	app.Dealing = true
+	app.DealStart = w.Now()
+	w.AnimationAdd(&gui.Animate{
+		AnimID: animDeal,
+		Delay:  frameDelay,
+		Repeat: true,
+		Callback: func(_ *gui.Animate, w *gui.Window) {
+			app := state(w)
+			if w.Now().Sub(app.DealStart) >= dealDuration {
+				app.Dealing = false
+				w.AnimationRemove(animDeal)
+			}
+		},
+	})
+}
+
 // startFlash marks tile i with the error colour for flashDuration.
 func startFlash(app *App, w *gui.Window, i int) {
 	app.Flash = i
@@ -334,5 +382,6 @@ func handleEvent(e *gui.Event, w *gui.Window) {
 	default:
 		return
 	}
+	startPendingDeal(app, w)
 	e.IsHandled = true
 }

@@ -285,7 +285,7 @@ func TestSelectFlow(t *testing.T) {
 	}
 	// Now 1 and 2 are free and do not match.
 	g.Select(1)
-	if r := g.Select(2); r != ResultMismatch || g.Selected != 2 {
+	if r := g.Select(2); r != ResultMismatch || g.Selected != -1 {
 		t.Fatalf("mismatch = %v sel %d", r, g.Selected)
 	}
 	if r := g.Select(0); r != ResultInvalid {
