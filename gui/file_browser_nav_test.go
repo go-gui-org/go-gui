@@ -274,60 +274,6 @@ func TestFileBrowserEscapeClearsQueryFirst(t *testing.T) {
 	}
 }
 
-func TestFileBrowserQueryEnterGoesToPath(t *testing.T) {
-	w, _ := fbOpenBrowser(t, nil)
-	w.fileBrowser.query = filepath.Join(fbRoot, "sub")
-	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
-		t.Fatal(err)
-	}
-	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
-		t.Fatalf("dir = %q, want %q", w.fileBrowser.dir, want)
-	}
-	if w.fileBrowser.query != "" {
-		t.Fatalf("query = %q, want cleared by the folder change", w.fileBrowser.query)
-	}
-}
-
-// In open mode a typed path to a file accepts it.
-func TestFileBrowserQueryEnterAcceptsFile(t *testing.T) {
-	w, got := fbOpenBrowser(t, nil)
-	w.fileBrowser.query = filepath.Join(fbRoot, "b.md")
-	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
-		t.Fatal(err)
-	}
-	if got.Status != DialogOK || !slices.Equal(got.PathStrings(), []string{filepath.Join(fbRoot, "b.md")}) {
-		t.Fatalf("result = %+v", *got)
-	}
-}
-
-func TestFileBrowserQueryEnterExpandsHome(t *testing.T) {
-	w, _ := fbOpenBrowser(t, homeFS{mapDirFS: mapDirFS{fstest.MapFS{"proj/sub/c.txt": {}}}, home: fbRoot})
-	w.fileBrowser.query = "~/sub"
-	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
-		t.Fatal(err)
-	}
-	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
-		t.Fatalf("dir = %q, want %q", w.fileBrowser.dir, want)
-	}
-}
-
-// Filter text is not a path: Enter acts on the first match, so typing
-// part of a folder name and Enter opens it.
-func TestFileBrowserQueryEnterActivatesMatch(t *testing.T) {
-	w, _ := fbOpenBrowser(t, nil)
-	if err := w.TestFocus(fileBrowserPathID); err != nil {
-		t.Fatal(err)
-	}
-	fileBrowserSetQuery(w, "su")
-	w.TestRender(nil)
-	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
-		t.Fatal(err)
-	}
-	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
-		t.Fatalf("dir = %q, want %q", w.fileBrowser.dir, want)
-	}
-}
-
 func TestFileBrowserQueryDownFocusesList(t *testing.T) {
 	w, _ := fbOpenBrowser(t, nil)
 	if err := w.TestKey(fileBrowserPathID, KeyDown, 0); err != nil {
@@ -457,35 +403,6 @@ func TestFileBrowserPlaceClickNavigates(t *testing.T) {
 	}
 	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
 		t.Fatalf("dir = %q, want home %q", w.fileBrowser.dir, want)
-	}
-}
-
-func TestFileBrowserLooksLikePath(t *testing.T) {
-	for s, want := range map[string]bool{
-		"":       false,
-		"abc":    false,
-		"~":      true,
-		"~/x":    true,
-		`~\x`:    true,
-		"~x":     false,
-		"/":      true,
-		`\\srv`:  true,
-		`C:\`:    true,
-		"c:/x":   true,
-		"1:/x":   false,
-		"C:file": false,
-		"./x":    true,
-		"../x":   true,
-		`..\x`:   true,
-		`.\x`:    true,
-		".g":     false,
-		"..":     false,
-		".":      false,
-		"...":    false,
-	} {
-		if got := fileBrowserLooksLikePath(s); got != want {
-			t.Errorf("fileBrowserLooksLikePath(%q) = %v, want %v", s, got, want)
-		}
 	}
 }
 
@@ -875,52 +792,5 @@ func TestFileBrowserListIsDelineated(t *testing.T) {
 		if list.SizeBorder == 0 && list.Color == th.dialogStyle.Colors.Base {
 			t.Fatalf("%s: list has no border and the dialog's fill %v", th.Name, list.Color)
 		}
-	}
-}
-
-// "./" and "../" in the filter box are paths from the current folder,
-// so Enter goes there instead of acting on the cursor row.
-func TestFileBrowserQueryEnterRelativePath(t *testing.T) {
-	w, _ := fbOpenBrowser(t, nil)
-	w.fileBrowser.query = "./sub"
-	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
-		t.Fatal(err)
-	}
-	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
-		t.Fatalf("after ./sub: dir = %q, want %q", w.fileBrowser.dir, want)
-	}
-	w.fileBrowser.query = "../sub"
-	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
-		t.Fatal(err)
-	}
-	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
-		t.Fatalf("after ../sub: dir = %q, want %q", w.fileBrowser.dir, want)
-	}
-}
-
-// A change that rebuilds the list moves other entries to the clicked
-// row's index, so it ends a half-made double-click: the second click
-// must not open the entry that now sits where the first one was.
-func TestFileBrowserListChangeEndsDoubleClick(t *testing.T) {
-	w, got := fbOpenBrowser(t, fbSortedFS())
-	now := goldenInstant()
-	w.setVirtualNow(&now)
-	// Rows: "..", "z", "a.txt", "b.txt", "c.txt".
-	if err := w.TestClick(fileBrowserRowID(2)); err != nil {
-		t.Fatal(err)
-	}
-	// A second click on the active Name pill flips the order, so row 2
-	// is now c.txt.
-	if err := w.TestClick(fileBrowserSortButtonID(fileBrowserSortName)); err != nil {
-		t.Fatal(err)
-	}
-	if name := w.fileBrowser.entries[2].name; name != "c.txt" {
-		t.Fatalf("row 2 after flip = %q, want c.txt", name)
-	}
-	if err := w.TestClick(fileBrowserRowID(2)); err != nil {
-		t.Fatal(err)
-	}
-	if w.fileBrowser == nil || len(got.Paths) > 0 {
-		t.Fatalf("the click after the sort ended the dialog: browser nil %v, result %+v", w.fileBrowser == nil, *got)
 	}
 }

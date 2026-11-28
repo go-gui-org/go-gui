@@ -190,32 +190,36 @@ func fileBrowserHasTypeSelect(st *fileBrowserState) bool {
 
 // fileBrowserLooksLikePath reports whether filter box text names a
 // path to go to rather than text to filter by: it starts at the home
-// folder ("~", "~/"), at a root ("/", "\\"), at a drive ("C:\"), or at
-// the current folder ("./", "../"). A bare "." or ".." and a name such
-// as ".git" stay filter text: ".." finds the parent row, ".g" finds
-// dotfiles.
+// folder ("~", "~/"), at a root ("/"), at the current folder ("./",
+// "../"), or on Windows also at a drive ("C:\") or a "\\" root. A bare
+// "." or ".." and a name such as ".git" stay filter text: ".." finds the
+// parent row, ".g" finds dotfiles.
 func fileBrowserLooksLikePath(s string) bool {
 	switch {
 	case s == "":
 		return false
-	case s == "~", strings.HasPrefix(s, "~/"), strings.HasPrefix(s, `~\`):
+	case s == "~", fileBrowserIsSep(s[0]):
 		return true
-	case s[0] == '/' || s[0] == '\\':
-		return true
-	case fileBrowserHasDotPrefix(s, "./"), fileBrowserHasDotPrefix(s, "../"):
+	case fileBrowserHasDirPrefix(s, "~"), fileBrowserHasDirPrefix(s, "."),
+		fileBrowserHasDirPrefix(s, ".."):
 		return true
 	}
-	return len(s) >= 3 && s[1] == ':' && (s[2] == '\\' || s[2] == '/') &&
-		(s[0]|0x20 >= 'a' && s[0]|0x20 <= 'z')
+	return filepath.Separator == '\\' && len(s) >= 3 && s[1] == ':' &&
+		fileBrowserIsSep(s[2]) && (s[0]|0x20 >= 'a' && s[0]|0x20 <= 'z')
 }
 
-// fileBrowserHasDotPrefix reports whether s starts with prefix, which
-// ends in "/", or with prefix ending in "\\" instead: either separator
-// works on Windows, and "\\" is a plain name on other OSes but a path
-// typed there is still meant as one.
-func fileBrowserHasDotPrefix(s, prefix string) bool {
-	n := len(prefix)
-	return len(s) >= n && s[:n-1] == prefix[:n-1] && (s[n-1] == '/' || s[n-1] == '\\')
+// fileBrowserIsSep reports whether c ends a folder name in a typed path:
+// "/" on every OS, and "\\" on Windows. On other OSes "\\" is a plain
+// character in a name, which filepath.Join does not split, so a "..\\x"
+// typed there would jump to a folder that does not exist.
+func fileBrowserIsSep(c byte) bool {
+	return c == '/' || (filepath.Separator == '\\' && c == '\\')
+}
+
+// fileBrowserHasDirPrefix reports whether s is dir followed by a
+// separator, as "../x" is for "..".
+func fileBrowserHasDirPrefix(s, dir string) bool {
+	return len(s) > len(dir) && strings.HasPrefix(s, dir) && fileBrowserIsSep(s[len(dir)])
 }
 
 // fileBrowserExpandHome replaces a leading "~" with home. Text with no

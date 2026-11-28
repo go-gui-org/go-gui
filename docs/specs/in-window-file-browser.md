@@ -70,10 +70,11 @@ grant.
 - **Filter-or-path box.** Typed text filters the folder by name, without case;
   `..` stays only when it matches. The cursor goes to the first match. Text that
   starts with `~`, `/`, `\`, `./`, `../` or a drive (`C:\`) is a path, not a
-  filter (a bare `..` or `.git` stays a filter), so the list stays whole while
-  it is typed. Enter on a path goes to that folder; in open mode a path to a
-  file accepts it. Enter on filter text acts on the cursor row, as Enter on the
-  list does. Down moves focus to the list. A folder change clears the box.
+  filter (a bare `..` or `.git` stays a filter; the `\` and drive forms only on
+  Windows, where `\` is a separator), so the list stays whole while it is typed.
+  Enter on a path goes to that folder; in open mode a path to a file accepts it.
+  Enter on filter text acts on the cursor row, as Enter on the list does. Down
+  moves focus to the list. A folder change clears the box.
 - **Toolbar.** A row of pills: Name, Date, Size and Hidden. At the right end is
   the file type select: one option per filter the app gave, then "All files"
   when a filter limits extensions. It shows when there is a choice: two or more
