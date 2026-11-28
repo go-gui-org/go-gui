@@ -125,7 +125,7 @@ func main() {
 		if t.authored {
 			path = filepath.Join(*src, t.file)
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) // #nosec G304 — dev tool, path built from its own -upstream/-src flags
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -145,7 +145,7 @@ func main() {
 
 // gitHead returns the checked-out commit of dir, for the atlas header.
 func gitHead(dir string) string {
-	outb, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
+	outb, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output() // #nosec G204 — dev tool, dir is its own -upstream flag
 	if err != nil {
 		log.Fatalf("git rev-parse in %s: %v", dir, err)
 	}
