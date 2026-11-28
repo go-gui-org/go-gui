@@ -44,18 +44,77 @@ grant.
 
 ## Behaviour
 
-- Layout, top to bottom: path bar (Enter goes to the typed folder), filter
-  select (only with two or more filters), entry list, name field (save only), an
-  error or overwrite line, and the OK/Cancel buttons.
-- The list puts `..` first when there is a folder and it has a parent, then
-  folders, then files. Names sort without case. Dotfiles are hidden. A file
-  shows only when its extension is in the active filter. Folder mode lists
-  folders only. A folder shows with a `/` after its name on every OS.
-- **Open.** The row under the cursor is the choice. With `AllowMultiple`,
-  Ctrl/Cmd-click marks files, and the marked files are the choice. A
-  Ctrl/Cmd-click is never half of a double-click, so two quick ones unmark a
-  file. Enter or a double-click opens a folder and accepts a file. OK is
-  disabled until the choice is a file.
+- Layout, top to bottom: places, the filter-or-path box, the toolbar, the entry
+  list, the breadcrumbs, the name field (save only), a status line, and the
+  OK/Cancel buttons. The dialog is 600 px wide.
+- **Breadcrumbs.** A folder inside the home folder starts at `~`; any other
+  starts at its root (`/`, `C:\`). The separator is `›`, because the root crumb
+  is `/`. A trail of more than six crumbs keeps the first, a disabled `…` and
+  the last four, because the trail does not wrap. A click on a crumb goes there.
+  A Refresh button at the right end of the trail reads the folder again, and so
+  does a click on the last crumb. The trail is under the list, as a status bar:
+  it tells where the rows are, and the places at the top are the ways to go
+  somewhere else. At the top, above the places, it read as a second folder
+  picker.
+- **Places.** Home, then Desktop, Downloads, Documents and Movies (macOS) or
+  Videos (other OSes) inside it, then the volumes in `/Volumes` (macOS, links
+  such as the boot volume skipped) or the drives (Windows, from
+  `GetLogicalDrives`). Only the home folders are checked with `Stat`, and one
+  that does not exist is left out. Drives and volumes are listed from the drive
+  mask and the `/Volumes` listing without a `Stat`, because a dead network mount
+  can stall one for seconds; a dead one shows its read error on click. The
+  places are read once, when the dialog opens. The button for the current folder
+  takes the accent fill (`ButtonPrimary`); the others are ghosts. Only Home has
+  a translated label; the others show the folder name on disk, which is what the
+  breadcrumbs then show.
+- **Filter-or-path box.** Typed text filters the folder by name, without case;
+  `..` stays only when it matches. The cursor goes to the first match. Text that
+  starts with `~`, `/`, `./` or `../` is a path, not a filter, so the list stays
+  whole while it is typed. On Windows, `\`, `.\`, `..\` and a drive (`C:\`) are
+  paths too. On other OSes `\` is a plain character in a name, so text with it
+  stays a filter. A bare `..` or `.git` stays a filter. Enter on a path goes to
+  that folder; in open mode a path to a file accepts it. Enter on filter text
+  acts on the cursor row, as Enter on the list does. Down moves focus to the
+  list. A folder change clears the box.
+- **Toolbar.** A row of pills: Name, Date, Size and Hidden. At the right end is
+  the file type select: one option per filter the app gave, then "All files"
+  when a filter limits extensions. It shows when there is a choice: two or more
+  filters, or one with extensions. It was a full-width row under the filter box,
+  where it read as a second search field. Picking a filter again leaves "All
+  files". The places, the toolbar and Refresh are all one pill helper over
+  `Button`: `ButtonPrimary` when active, `ButtonGhost` with the secondary text
+  role when not, so inactive pills read quieter than the file names. The active
+  sort pill shows the direction arrow; a second click on it reverses the order.
+  Folders always come before files. A new key takes its natural direction: names
+  A to Z, dates newest first, sizes largest first. The sort and the toggles stay
+  as the folder changes.
+- **Rows.** The list has the theme's list fill and border, as the filter box
+  has. Without them the rows ran into the toolbar and the crumbs. Neither alone
+  is enough: the light theme's list fill is the dialog's white, and a borderless
+  theme draws no border. A row has `PadSmall` above and below, taller than a
+  list box row, and holds an icon (folder, parent, movie, audio, image, archive,
+  file), the name (a folder with a `/` after it on every OS, clipped when long),
+  and the size and date in fixed right-aligned columns. The date is the time of
+  day for today, the month and day for this year, else the full date. Sizes and
+  dates are formatted when the folder is read, so a frame formats nothing.
+- **Empty list.** The status line says why: "No matches" for a filter, "No
+  folders" in folder mode when the folder holds only files, "No matching files"
+  when the extension filter hides every file, else "Empty folder".
+- **Keys.** Escape clears a typed filter; with no filter it closes the dialog.
+  Cmd/Ctrl+Up goes to the parent folder (from the list; in the filter box on
+  macOS, Cmd+Up stays the field's "go to start"). Cmd/Ctrl+Shift+. toggles
+  dotfiles, as in the macOS picker.
+- **Strings.** Every string the browser shows comes from `Locale` (`StrFileName`
+  through `StrNotAFolder`). `SetLocale` keeps a `Locale` as given, so an app
+  locale built before these fields has them empty; `fileBrowserLocale` fills
+  each empty one with the en-US text.
+- **Open.** The row under the cursor is the choice. A change that rebuilds the
+  list (a sort, a filter, a toggle) ends a half-made double-click, because
+  another entry may now be at that row. With `AllowMultiple`, Ctrl/Cmd-click
+  marks files, and the marked files are the choice. A Ctrl/Cmd-click is never
+  half of a double-click, so two quick ones unmark a file. Enter or a
+  double-click opens a folder and accepts a file. OK is disabled until the
+  choice is a file.
 - **Save.** A click on a file copies its name to the name field. A name that is
   empty, `.`, `..`, or holds a path separator shows an error. On Windows so does
   a name with `<>:"|?*`, as in the native dialog: `a.txt:x` would write an NTFS
@@ -110,9 +169,29 @@ grant.
   The rows are a `VirtualList`.
 - **Reading the folder in the view function.** That is disk I/O on every frame
   under the frame lock.
+- **Hand-drawn pill buttons for the toolbar and the places**, as in the
+  go-shirei browser this design follows. Call-site colors break the visual
+  roles. The browser's pills are `Button` with the ghost and primary variants,
+  so the theme gives their colors.
+- **An "All files" toggle beside the type select.** Two controls for one choice
+  (which files show). It is the select's last option.
+- **`SegmentedControl` for the sort and `Toggle` switches for Hidden and All
+  files.** Tried first. Three control styles in one row (a boxed segment, an
+  icon button, two switches) looked busier than one row of pills.
+- **Formatting the size and the date in the row view.** That is a `fmt` call per
+  visible row per frame. They are formatted once, when the folder is read
+  (`TestFileBrowserFrameAllocsFlatInFolderSize`).
+- **Escape steps "clear selection" and "blur the filter box"** (go-shirei). The
+  list always has a cursor row, so there is no selection to clear. Escape clears
+  a filter and then closes.
+- **A Choose button beside the breadcrumbs** (go-shirei). OK already accepts the
+  current folder in folder mode. Two accept buttons compete.
+- **A `Stat` of each drive letter on Windows.** A dead network drive can stall
+  it for seconds. `GetLogicalDrives` reads a bit mask and touches no drive.
+- **Translated labels for Desktop, Downloads and the others.** The breadcrumbs
+  show the folder name on disk, so a translated place label would not match the
+  trail.
 
 ## Open items
 
-- The overwrite question, the bad-name error and the "not a folder" error are
-  English. `Locale` has no fields for them yet.
-- No toggle to show dotfiles.
+- The places row lists no Linux mounts (`/media`, `/mnt`, `/run/media`).

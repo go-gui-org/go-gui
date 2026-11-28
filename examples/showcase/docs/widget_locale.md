@@ -128,15 +128,34 @@ the English text as the key, and an en-US app needs no block at all.
 
 ## UI Strings
 
-| Field     | Default  | Description         |
-| --------- | -------- | ------------------- |
-| StrOK     | "OK"     | OK button label     |
-| StrCancel | "Cancel" | Cancel button label |
-| StrYes    | "Yes"    | Yes button label    |
-| StrNo     | "No"     | No button label     |
-| StrSave   | "Save"   | Save action         |
-| StrDelete | "Delete" | Delete action       |
-| StrSearch | "Search" | Search action       |
+| Field              | Default                          | Description                 |
+| ------------------ | -------------------------------- | --------------------------- |
+| StrOK              | "OK"                             | OK button label             |
+| StrCancel          | "Cancel"                         | Cancel button label         |
+| StrYes             | "Yes"                            | Yes button label            |
+| StrNo              | "No"                             | No button label             |
+| StrSave            | "Save"                           | Save action                 |
+| StrDelete          | "Delete"                         | Delete action               |
+| StrSearch          | "Search"                         | Search action               |
+| StrFileName        | "File name"                      | File browser name field     |
+| StrFolder          | "Folder"                         | File browser trail label    |
+| StrFilterOrPath    | "Filter or path…"                | File browser filter box     |
+| StrHome            | "Home"                           | File browser Home place     |
+| StrSortName        | "Name"                           | File browser sort           |
+| StrSortDate        | "Date"                           | File browser sort           |
+| StrSortSize        | "Size"                           | File browser sort           |
+| StrSortAscending   | "Ascending"                      | Sort direction label        |
+| StrSortDescending  | "Descending"                     | Sort direction label        |
+| StrShowHidden      | "Hidden"                         | Show dotfiles toggle        |
+| StrAllFiles        | "All files"                      | Ignore extension filter     |
+| StrRefresh         | "Refresh"                        | Read the folder again       |
+| StrNoFolders       | "No folders"                     | Folder mode, files only     |
+| StrEmptyFolder     | "Empty folder"                   | Empty list line             |
+| StrNoMatches       | "No matches"                     | Filter matched nothing      |
+| StrNoMatchingFiles | "No matching files"              | Extension filter hid all    |
+| StrReplaceFile     | "%s already exists. Replace it?" | Overwrite question (format) |
+| StrBadFileName     | "Enter a file name, not a path." | Bad save name               |
+| StrNotAFolder      | "Not a folder: %s"               | Bad path (format)           |
 
 ## Format Numbers and Currency
 

@@ -135,6 +135,21 @@ type Locale struct {
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrMatches, StrPage, StrRows string
 
+	// In-window file browser strings. StrReplaceFile and StrNotAFolder
+	// are fmt formats: each takes one %s, the file name or the path.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrFileName, StrFolder, StrFilterOrPath, StrHome string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrSortName, StrSortDate, StrSortSize string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrSortAscending, StrSortDescending, StrShowHidden, StrAllFiles string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrRefresh string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrEmptyFolder, StrNoFolders, StrNoMatches, StrNoMatchingFiles string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrReplaceFile, StrBadFileName, StrNotAFolder string
+
 	// exportaudit:keep — documented public API (widget_locale.md).
 	Date DateFormat
 	// exportaudit:keep — documented public API (widget_locale.md).
@@ -206,6 +221,26 @@ func localeDefaults() Locale {
 		StrMatches:  "Matches",
 		StrPage:     "Page",
 		StrRows:     "Rows",
+
+		StrFileName:        "File name",
+		StrFolder:          "Folder",
+		StrFilterOrPath:    "Filter or path…",
+		StrHome:            "Home",
+		StrSortName:        "Name",
+		StrSortDate:        "Date",
+		StrSortSize:        "Size",
+		StrSortAscending:   "Ascending",
+		StrSortDescending:  "Descending",
+		StrShowHidden:      "Hidden",
+		StrAllFiles:        "All files",
+		StrRefresh:         "Refresh",
+		StrEmptyFolder:     "Empty folder",
+		StrNoFolders:       "No folders",
+		StrNoMatches:       "No matches",
+		StrNoMatchingFiles: "No matching files",
+		StrReplaceFile:     "%s already exists. Replace it?",
+		StrBadFileName:     "Enter a file name, not a path.",
+		StrNotAFolder:      "Not a folder: %s",
 
 		WeekdaysShort: [7]string{"S", "M", "T", "W", "T", "F", "S"},
 		WeekdaysMed:   [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},

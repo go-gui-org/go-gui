@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -238,5 +239,45 @@ func TestLocaleLoadDirNotADirectory(t *testing.T) {
 	writeLocaleJSON(t, dir, "file.json", `{"id": "test-not-dir"}`)
 	if err := LocaleLoadDir(filepath.Join(dir, "file.json")); err == nil {
 		t.Fatal("LocaleLoadDir(file) must return an error")
+	}
+}
+
+// TestLocalePresetsFileBrowserStrings checks that every bundled locale
+// translates the file browser strings, and that the two format strings
+// keep their one %s. A dropped %s would print "%!(EXTRA string=…)".
+func TestLocalePresetsFileBrowserStrings(t *testing.T) {
+	for _, id := range []string{
+		"de-DE", "ar-SA", "fr-FR", "es-ES", "pt-BR",
+		"ja-JP", "zh-CN", "ko-KR", "he-IL", "sk-SK",
+	} {
+		l, ok := LocaleGet(id)
+		if !ok {
+			t.Fatalf("%s: not registered", id)
+		}
+		en := LocaleEnUS
+		pairs := []struct{ name, got, en string }{
+			{"StrFileName", l.StrFileName, en.StrFileName},
+			{"StrFilterOrPath", l.StrFilterOrPath, en.StrFilterOrPath},
+			{"StrSortSize", l.StrSortSize, en.StrSortSize},
+			{"StrAllFiles", l.StrAllFiles, en.StrAllFiles},
+			{"StrRefresh", l.StrRefresh, en.StrRefresh},
+			{"StrEmptyFolder", l.StrEmptyFolder, en.StrEmptyFolder},
+			{"StrNoMatchingFiles", l.StrNoMatchingFiles, en.StrNoMatchingFiles},
+			{"StrBadFileName", l.StrBadFileName, en.StrBadFileName},
+		}
+		for _, p := range pairs {
+			// Equal to en-US means the bundle has no key and fell back.
+			if p.got == "" || p.got == p.en {
+				t.Errorf("%s: %s = %q, not translated", id, p.name, p.got)
+			}
+		}
+		for name, f := range map[string]string{
+			"StrReplaceFile": l.StrReplaceFile,
+			"StrNotAFolder":  l.StrNotAFolder,
+		} {
+			if strings.Count(f, "%s") != 1 || strings.Count(f, "%") != 1 {
+				t.Errorf("%s: %s = %q, want exactly one %%s", id, name, f)
+			}
+		}
 	}
 }

@@ -15,7 +15,6 @@ package gui
 // entries and does no I/O, so a frame never waits on the disk.
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -24,6 +23,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 )
 
 // fileBrowserMode selects which native dialog the browser stands in
@@ -41,6 +41,13 @@ const (
 type fileBrowserFS interface {
 	ReadDir(dir string) ([]fs.DirEntry, error)
 	Stat(path string) (fs.FileInfo, error)
+	// Home returns the user's home folder. It is part of the seam
+	// because the breadcrumbs and the places row depend on it, and a
+	// golden must record the same text on every machine.
+	Home() (string, error)
+	// Drives returns the drive roots ("C:\") on Windows and nil on
+	// every other OS. A seam so tests cover the Windows places.
+	Drives() []string
 }
 
 // osFileBrowserFS reads the real file system.
@@ -48,38 +55,66 @@ type osFileBrowserFS struct{}
 
 func (osFileBrowserFS) ReadDir(dir string) ([]fs.DirEntry, error) { return os.ReadDir(dir) }
 func (osFileBrowserFS) Stat(path string) (fs.FileInfo, error)     { return os.Stat(path) }
+func (osFileBrowserFS) Home() (string, error)                     { return os.UserHomeDir() }
+func (osFileBrowserFS) Drives() []string                          { return fileBrowserDrives() }
 
 // fileBrowserParent is the name of the row that goes up one folder.
 const fileBrowserParent = ".."
 
-// fileBrowserListHeight is the height of the entry list, about ten rows.
-// Fixed, so the list virtualizes from the first frame.
-const fileBrowserListHeight = 220
+// fileBrowserListHeight is the height of the entry list, about eight
+// rows. Fixed, so the list virtualizes from the first frame. Taller, and
+// the save dialog with its name field and overwrite line no longer fits
+// a 640 px window.
+const fileBrowserListHeight = 256
 
-// fileBrowserWidth is the dialog width. Wide enough for a long path in
-// the path bar without the dialog changing width as the folder changes.
-const fileBrowserWidth = 480
+// fileBrowserWidth is the dialog width. Wide enough for the toolbar
+// (sort, direction, Hidden, All files) on one line, and for a row to
+// show its name, size and date. Fixed, so the dialog does not change
+// width as the folder changes.
+const fileBrowserWidth = 600
 
-// The English strings below have no Locale field yet. They are the only
-// text the browser shows that the locale does not supply.
+// fileBrowserMaxCrumbs is the most breadcrumbs the trail shows. The
+// trail does not wrap, so a deep folder keeps the first crumb, an
+// ellipsis, and the last fileBrowserMaxCrumbs-2 crumbs.
+const fileBrowserMaxCrumbs = 6
+
+// fileBrowserSort is the order of the entry list. Folders always come
+// before files, whatever the order.
+type fileBrowserSort uint8
+
 const (
-	fileBrowserReplacePrompt = "%s already exists. Replace it?"
-	fileBrowserBadName       = "Enter a file name, not a path."
-	fileBrowserNotFolder     = "Not a folder: %s"
+	fileBrowserSortName fileBrowserSort = iota
+	fileBrowserSortDate
+	fileBrowserSortSize
 )
 
 // The browser's IDs. Each is absolute (it holds a ':'), so it is the
 // same string inside the dialog scope and in SetFocus, which runs
 // outside layout generation.
 var (
-	fileBrowserListID   = ScopeID(reservedDialogID, "fb_list")
-	fileBrowserPathID   = ScopeID(reservedDialogID, "fb_path")
-	fileBrowserNameID   = ScopeID(reservedDialogID, "fb_name")
-	fileBrowserFilterID = ScopeID(reservedDialogID, "fb_filter")
-	fileBrowserOKID     = ScopeID(reservedDialogID, "fb_ok")
-	fileBrowserCancelID = ScopeID(reservedDialogID, "fb_cancel")
-	fileBrowserRowsID   = ScopeID(reservedDialogID, "fb_row")
+	fileBrowserListID    = ScopeID(reservedDialogID, "fb_list")
+	fileBrowserPathID    = ScopeID(reservedDialogID, "fb_path")
+	fileBrowserNameID    = ScopeID(reservedDialogID, "fb_name")
+	fileBrowserFilterID  = ScopeID(reservedDialogID, "fb_filter")
+	fileBrowserOKID      = ScopeID(reservedDialogID, "fb_ok")
+	fileBrowserCancelID  = ScopeID(reservedDialogID, "fb_cancel")
+	fileBrowserRowsID    = ScopeID(reservedDialogID, "fb_row")
+	fileBrowserCrumbsID  = ScopeID(reservedDialogID, "fb_crumbs")
+	fileBrowserPlaceID   = ScopeID(reservedDialogID, "fb_place")
+	fileBrowserSortID    = ScopeID(reservedDialogID, "fb_sort")
+	fileBrowserRefreshID = ScopeID(reservedDialogID, "fb_refresh")
+	fileBrowserHiddenID  = ScopeID(reservedDialogID, "fb_hidden")
 )
+
+// fileBrowserPlaceButtonID returns the ID of places button i.
+func fileBrowserPlaceButtonID(i int) string {
+	return ScopeIDN(fileBrowserPlaceID, "", i)
+}
+
+// fileBrowserSortButtonID returns the ID of the pill for sort key by.
+func fileBrowserSortButtonID(by fileBrowserSort) string {
+	return ScopeIDN(fileBrowserSortID, "", int(by))
+}
 
 // fileBrowserRowID returns the ID of entry row i.
 func fileBrowserRowID(i int) string {
@@ -100,9 +135,31 @@ type fileBrowserCfg struct {
 }
 
 // fileBrowserEntry is one row: a file or a folder in the current folder.
+//
+// sizeText and dateText are formatted once, when the folder is read, so
+// the view builds a row without a fmt call per frame.
 type fileBrowserEntry struct {
-	name  string
-	isDir bool
+	modTime  time.Time
+	name     string
+	sizeText string // "" for a folder or when Info failed
+	dateText string // "" when Info failed
+	size     int64
+	isDir    bool
+	hidden   bool // name starts with "."
+}
+
+// fileBrowserPlace is one button in the places row.
+type fileBrowserPlace struct {
+	label string
+	path  string
+	icon  string
+}
+
+// fileBrowserCrumb is one breadcrumb. A crumb with an empty path is the
+// ellipsis that stands for crumbs left out of a deep trail.
+type fileBrowserCrumb struct {
+	label string
+	path  string
 }
 
 // fileBrowserState is the state of the open browser.
@@ -118,11 +175,20 @@ type fileBrowserState struct {
 	// folder has a parent.
 	all     []fileBrowserEntry
 	entries []fileBrowserEntry
+	// loaded is set once a folder has been read. all cannot tell: it
+	// is reused, and stays nil for an empty first folder.
+	loaded bool
 
-	dir      string
-	pathText string // path bar text, edited apart from dir
-	name     string // save mode: the file name field
-	errText  string
+	dir     string
+	query   string // filter-or-path box text; cleared on each navigate
+	name    string // save mode: the file name field
+	errText string
+
+	// home is the user's home folder, "" when unknown. Read once.
+	home   string
+	places []fileBrowserPlace
+	// crumbs is the trail for dir, rebuilt by navigate.
+	crumbs []fileBrowserCrumb
 
 	// confirmPath is the save target the user was asked about. A second
 	// accept of the same path saves; any other path asks again.
@@ -138,6 +204,13 @@ type fileBrowserState struct {
 	lastClickAt  int64 // UnixNano; 0 = no click yet
 
 	filterIdx int
+
+	sortBy   fileBrowserSort
+	sortDesc bool
+	// showHidden lists dotfiles. showAllFiles ignores the active
+	// filter's extensions (the "All files" toggle).
+	showHidden   bool
+	showAllFiles bool
 }
 
 // nativeFileDialogUnavailable reports whether a platform result means
@@ -200,6 +273,13 @@ func fileBrowserInit(w *Window, cfg fileBrowserCfg) {
 		st.filterExts = append(st.filterExts, exts)
 	}
 	w.fileBrowser = st
+	fsys := fileBrowserFSOf(w)
+	if home, err := fsys.Home(); err == nil && home != "" {
+		st.home = filepath.Clean(home)
+	}
+	// Places are read once per open: each is a Stat, and the set does
+	// not change while the dialog is up often enough to matter.
+	st.places = fileBrowserPlaces(fsys, st.home, runtime.GOOS)
 
 	// Try the start folder, then the working folder, then home. The
 	// first readable one wins. If none is readable, the browser opens
@@ -225,7 +305,7 @@ func fileBrowserInit(w *Window, cfg fileBrowserCfg) {
 		}
 	}
 	st.dir = start
-	st.pathText = start
+	st.crumbs = fileBrowserCrumbs(start, st.home)
 	st.errText = firstErr
 }
 
@@ -273,41 +353,56 @@ func fileBrowserNavigate(w *Window, dir string) bool {
 		if errors.Is(err, fs.ErrPermission) {
 			st.errText = err.Error()
 		} else {
-			st.errText = fmt.Sprintf(fileBrowserNotFolder, dir)
+			st.errText = fmt.Sprintf(fileBrowserLocale().StrNotAFolder, dir)
 		}
 		return false
 	}
-	all := make([]fileBrowserEntry, 0, len(des))
+	// st.all is reused: a folder change allocates only when the new
+	// folder holds more entries than any folder read before.
+	all := st.all[:0]
+	now := w.Now()
+	months := fileBrowserLocale().MonthsShort
 	for _, de := range des {
 		name := de.Name()
-		if strings.HasPrefix(name, ".") {
+		if name == "." || name == fileBrowserParent {
 			continue
 		}
-		isDir := de.IsDir()
+		e := fileBrowserEntry{name: name, isDir: de.IsDir(), hidden: strings.HasPrefix(name, ".")}
+		var fi fs.FileInfo
 		// A link to a folder reads as a file from its DirEntry. Stat
-		// follows the link, so it is listed as what it points at.
+		// follows the link, so it is listed as what it points at, with
+		// the size and date of the target.
 		if de.Type()&fs.ModeSymlink != 0 {
-			if fi, serr := fsys.Stat(filepath.Join(dir, name)); serr == nil {
-				isDir = fi.IsDir()
+			if lfi, serr := fsys.Stat(filepath.Join(dir, name)); serr == nil {
+				fi = lfi
+				e.isDir = lfi.IsDir()
 			}
 		}
-		all = append(all, fileBrowserEntry{name: name, isDir: isDir})
+		if fi == nil {
+			// Info may fail when the entry was removed after ReadDir.
+			// The row then shows no size or date; it is still listed.
+			// The error is checked, not a nil fi: an fs.DirEntry may
+			// return a value with its error.
+			if ifi, ierr := de.Info(); ierr == nil {
+				fi = ifi
+			}
+		}
+		if fi != nil {
+			e.modTime = fi.ModTime()
+			e.dateText = fileBrowserDateText(e.modTime, now, &months)
+			if !e.isDir {
+				e.size = fi.Size()
+				e.sizeText = fileBrowserSizeText(e.size)
+			}
+		}
+		all = append(all, e)
 	}
-	slices.SortFunc(all, func(a, b fileBrowserEntry) int {
-		if a.isDir != b.isDir {
-			if a.isDir {
-				return -1
-			}
-			return 1
-		}
-		if c := cmp.Compare(strings.ToLower(a.name), strings.ToLower(b.name)); c != 0 {
-			return c
-		}
-		return cmp.Compare(a.name, b.name)
-	})
 	st.all = all
+	st.loaded = true
+	fileBrowserSortEntries(st.all, st.sortBy, st.sortDesc)
 	st.dir = dir
-	st.pathText = dir
+	st.crumbs = fileBrowserCrumbs(dir, st.home)
+	st.query = ""
 	st.errText = ""
 	st.confirmPath = ""
 	st.marked = st.marked[:0]
@@ -317,24 +412,42 @@ func fileBrowserNavigate(w *Window, dir string) bool {
 	return true
 }
 
-// fileBrowserRefilter rebuilds entries from all and the active filter.
+// fileBrowserRefilter rebuilds entries from all, the hidden and
+// all-files toggles, the active extension filter and the query. ".."
+// stays first while the query is empty or matches it.
 func fileBrowserRefilter(st *fileBrowserState) {
+	// A rebuilt list can put another entry at the row of a first click,
+	// so a second click there must start a new double-click, not finish
+	// one (it would open the wrong entry).
+	st.lastClickAt = 0
 	var exts []string
-	if st.filterIdx < len(st.filterExts) {
+	if st.filterIdx < len(st.filterExts) && !st.showAllFiles {
 		exts = st.filterExts[st.filterIdx]
+	}
+	q := strings.ToLower(strings.TrimSpace(st.query))
+	// A query that names a path is a jump, not a filter: "/usr" must
+	// not empty the list while it is typed.
+	if fileBrowserLooksLikePath(q) {
+		q = ""
 	}
 	st.entries = st.entries[:0]
 	// No folder was ever read when dir is "": filepath.Dir("") is ".",
 	// so without the guard ".." would lead to the working folder.
-	if parent := filepath.Dir(st.dir); st.dir != "" && parent != st.dir {
+	if parent := filepath.Dir(st.dir); st.dir != "" && parent != st.dir &&
+		(q == "" || strings.Contains(fileBrowserParent, q)) {
 		st.entries = append(st.entries, fileBrowserEntry{name: fileBrowserParent, isDir: true})
 	}
 	for _, e := range st.all {
 		switch {
+		case e.hidden && !st.showHidden:
+			continue
 		case e.isDir:
 		case st.cfg.mode == fileBrowserFolder:
 			continue
 		case len(exts) > 0 && !slices.Contains(exts, fileBrowserExt(e.name)):
+			continue
+		}
+		if q != "" && !fileBrowserContainsFold(e.name, q) {
 			continue
 		}
 		st.entries = append(st.entries, e)
@@ -353,9 +466,9 @@ func fileBrowserSetFilter(w *Window, i int) {
 		return
 	}
 	st.filterIdx = i
-	st.marked = st.marked[:0]
-	fileBrowserRefilter(st)
-	w.SetVirtualListFocusedIndex(fileBrowserListID, 0)
+	// Picking a filter in the type select leaves "All files".
+	st.showAllFiles = false
+	fileBrowserRelist(w)
 }
 
 // fileBrowserEntryPath returns the full path of entry e.
@@ -416,9 +529,8 @@ func fileBrowserCanAccept(w *Window) bool {
 		return strings.TrimSpace(st.name) != ""
 	}
 	// Folder mode returns the current folder, so OK needs only a folder
-	// that was read. A failed path-bar jump keeps the old one; all is
-	// nil only when no folder could be read at all.
-	return st.all != nil
+	// that was read. A failed path jump keeps the old one.
+	return st.loaded
 }
 
 // fileBrowserActivate acts on entry i: a folder is opened, a file is
@@ -471,7 +583,7 @@ func fileBrowserAcceptSave(w *Window) {
 	st := w.fileBrowser
 	name := strings.TrimSpace(st.name)
 	if fileBrowserBadSaveName(name, runtime.GOOS) {
-		st.errText = fileBrowserBadName
+		st.errText = fileBrowserLocale().StrBadFileName
 		return
 	}
 	fsys := fileBrowserFSOf(w)

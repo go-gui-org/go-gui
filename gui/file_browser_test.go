@@ -33,6 +33,23 @@ func (f mapDirFS) Stat(path string) (fs.FileInfo, error) {
 	return fs.Stat(f.m, f.rel(path))
 }
 
+// Home reports no home folder, so the trail starts at the root and the
+// places row is empty. homeFS gives a fake a home.
+func (f mapDirFS) Home() (string, error) { return "", fs.ErrNotExist }
+
+func (f mapDirFS) Drives() []string { return nil }
+
+// homeFS is a mapDirFS with a home folder and drive roots.
+type homeFS struct {
+	mapDirFS
+	home   string
+	drives []string
+}
+
+func (f homeFS) Home() (string, error) { return f.home, nil }
+
+func (f homeFS) Drives() []string { return f.drives }
+
 // fbRoot is the start folder of every test. FromSlash and
 // fileBrowserAbs keep the expected paths in the form the browser
 // returns: the browser makes every folder absolute, which on Windows
@@ -164,7 +181,7 @@ func TestFileBrowserPathBarNavigates(t *testing.T) {
 	w := fileBrowserTestWindow(t)
 	nativeOpenDialogImpl(w, NativeOpenDialogCfg{StartDir: filepath.Join(fbRoot, "sub")}, false)
 	w.TestRender(nil)
-	w.fileBrowser.pathText = fbRoot
+	w.fileBrowser.query = fbRoot
 	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +189,7 @@ func TestFileBrowserPathBarNavigates(t *testing.T) {
 		t.Fatalf("dir = %q after path bar Enter", d)
 	}
 	// A path that is not a folder leaves the folder alone and says so.
-	w.fileBrowser.pathText = filepath.Join(fbRoot, "missing")
+	w.fileBrowser.query = filepath.Join(fbRoot, "missing")
 	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -491,7 +508,7 @@ func TestFileBrowserFolderOKAfterBadPath(t *testing.T) {
 		OnDone:   func(r NativeDialogResult, _ *Window) { got = r },
 	}, false)
 	w.TestRender(nil)
-	w.fileBrowser.pathText = filepath.Join(fbRoot, "missing")
+	w.fileBrowser.query = filepath.Join(fbRoot, "missing")
 	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -916,7 +933,7 @@ func TestFileBrowserEmptyPathBarStays(t *testing.T) {
 	start := filepath.Join(wd, "proj")
 	nativeOpenDialogImpl(w, NativeOpenDialogCfg{StartDir: start}, false)
 	w.TestRender(nil)
-	w.fileBrowser.pathText = ""
+	w.fileBrowser.query = ""
 	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
 		t.Fatal(err)
 	}
