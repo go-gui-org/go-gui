@@ -43,14 +43,14 @@ and this project adheres to
   Videos, the volumes in `/Volumes` on macOS and the drives on Windows. The path
   bar is now a breadcrumb trail (`~` for the home folder) under the list, with a
   Refresh button at its end. The text field filters the folder as you type. Text
-  that starts with `/`, `~` or a drive goes to that path on Enter, and in open
-  mode a path to a file accepts it. A row of pill buttons sorts by name, date or
-  size (a second click on the active key flips the order), shows dotfiles
-  (`Hidden`, or Cmd/Ctrl+Shift+.). At its right end a file type select picks one
-  of the app's filters or "All files". The active place, sort key and toggle
-  take the accent fill; the others use the quieter secondary text. The list has
-  the theme's list fill and border, and each row is taller and shows an icon,
-  the size and the date. An empty list says why: empty folder, no folders
+  that starts with `/`, `~`, `./`, `../` or a drive goes to that path on Enter,
+  and in open mode a path to a file accepts it. A row of pill buttons sorts by
+  name, date or size (a second click on the active key flips the order), shows
+  dotfiles (`Hidden`, or Cmd/Ctrl+Shift+.). At its right end a file type select
+  picks one of the app's filters or "All files". The active place, sort key and
+  toggle take the accent fill; the others use the quieter secondary text. The
+  list has the theme's list fill and border, and each row is taller and shows an
+  icon, the size and the date. An empty list says why: empty folder, no folders
   (folder mode), no matches, or no files of the filter's type. Escape clears a
   typed filter before it closes the dialog, and Cmd/Ctrl+Up on the list goes to
   the parent folder. The dialog is 600 px wide (was 480). The only new API is

@@ -416,6 +416,10 @@ func fileBrowserNavigate(w *Window, dir string) bool {
 // all-files toggles, the active extension filter and the query. ".."
 // stays first while the query is empty or matches it.
 func fileBrowserRefilter(st *fileBrowserState) {
+	// A rebuilt list can put another entry at the row of a first click,
+	// so a second click there must start a new double-click, not finish
+	// one (it would open the wrong entry).
+	st.lastClickAt = 0
 	var exts []string
 	if st.filterIdx < len(st.filterExts) && !st.showAllFiles {
 		exts = st.filterExts[st.filterIdx]

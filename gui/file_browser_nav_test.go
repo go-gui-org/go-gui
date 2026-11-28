@@ -474,6 +474,14 @@ func TestFileBrowserLooksLikePath(t *testing.T) {
 		"c:/x":   true,
 		"1:/x":   false,
 		"C:file": false,
+		"./x":    true,
+		"../x":   true,
+		`..\x`:   true,
+		`.\x`:    true,
+		".g":     false,
+		"..":     false,
+		".":      false,
+		"...":    false,
 	} {
 		if got := fileBrowserLooksLikePath(s); got != want {
 			t.Errorf("fileBrowserLooksLikePath(%q) = %v, want %v", s, got, want)
@@ -867,5 +875,52 @@ func TestFileBrowserListIsDelineated(t *testing.T) {
 		if list.SizeBorder == 0 && list.Color == th.dialogStyle.Colors.Base {
 			t.Fatalf("%s: list has no border and the dialog's fill %v", th.Name, list.Color)
 		}
+	}
+}
+
+// "./" and "../" in the filter box are paths from the current folder,
+// so Enter goes there instead of acting on the cursor row.
+func TestFileBrowserQueryEnterRelativePath(t *testing.T) {
+	w, _ := fbOpenBrowser(t, nil)
+	w.fileBrowser.query = "./sub"
+	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
+		t.Fatalf("after ./sub: dir = %q, want %q", w.fileBrowser.dir, want)
+	}
+	w.fileBrowser.query = "../sub"
+	if err := w.TestKey(fileBrowserPathID, KeyEnter, 0); err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(fbRoot, "sub"); w.fileBrowser.dir != want {
+		t.Fatalf("after ../sub: dir = %q, want %q", w.fileBrowser.dir, want)
+	}
+}
+
+// A change that rebuilds the list moves other entries to the clicked
+// row's index, so it ends a half-made double-click: the second click
+// must not open the entry that now sits where the first one was.
+func TestFileBrowserListChangeEndsDoubleClick(t *testing.T) {
+	w, got := fbOpenBrowser(t, fbSortedFS())
+	now := goldenInstant()
+	w.setVirtualNow(&now)
+	// Rows: "..", "z", "a.txt", "b.txt", "c.txt".
+	if err := w.TestClick(fileBrowserRowID(2)); err != nil {
+		t.Fatal(err)
+	}
+	// A second click on the active Name pill flips the order, so row 2
+	// is now c.txt.
+	if err := w.TestClick(fileBrowserSortButtonID(fileBrowserSortName)); err != nil {
+		t.Fatal(err)
+	}
+	if name := w.fileBrowser.entries[2].name; name != "c.txt" {
+		t.Fatalf("row 2 after flip = %q, want c.txt", name)
+	}
+	if err := w.TestClick(fileBrowserRowID(2)); err != nil {
+		t.Fatal(err)
+	}
+	if w.fileBrowser == nil || len(got.Paths) > 0 {
+		t.Fatalf("the click after the sort ended the dialog: browser nil %v, result %+v", w.fileBrowser == nil, *got)
 	}
 }

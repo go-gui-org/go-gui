@@ -190,7 +190,10 @@ func fileBrowserHasTypeSelect(st *fileBrowserState) bool {
 
 // fileBrowserLooksLikePath reports whether filter box text names a
 // path to go to rather than text to filter by: it starts at the home
-// folder ("~", "~/"), at a root ("/", "\\"), or at a drive ("C:\").
+// folder ("~", "~/"), at a root ("/", "\\"), at a drive ("C:\"), or at
+// the current folder ("./", "../"). A bare "." or ".." and a name such
+// as ".git" stay filter text: ".." finds the parent row, ".g" finds
+// dotfiles.
 func fileBrowserLooksLikePath(s string) bool {
 	switch {
 	case s == "":
@@ -199,9 +202,20 @@ func fileBrowserLooksLikePath(s string) bool {
 		return true
 	case s[0] == '/' || s[0] == '\\':
 		return true
+	case fileBrowserHasDotPrefix(s, "./"), fileBrowserHasDotPrefix(s, "../"):
+		return true
 	}
 	return len(s) >= 3 && s[1] == ':' && (s[2] == '\\' || s[2] == '/') &&
 		(s[0]|0x20 >= 'a' && s[0]|0x20 <= 'z')
+}
+
+// fileBrowserHasDotPrefix reports whether s starts with prefix, which
+// ends in "/", or with prefix ending in "\\" instead: either separator
+// works on Windows, and "\\" is a plain name on other OSes but a path
+// typed there is still meant as one.
+func fileBrowserHasDotPrefix(s, prefix string) bool {
+	n := len(prefix)
+	return len(s) >= n && s[:n-1] == prefix[:n-1] && (s[n-1] == '/' || s[n-1] == '\\')
 }
 
 // fileBrowserExpandHome replaces a leading "~" with home. Text with no

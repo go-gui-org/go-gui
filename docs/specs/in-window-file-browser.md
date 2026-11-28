@@ -69,11 +69,11 @@ grant.
   breadcrumbs then show.
 - **Filter-or-path box.** Typed text filters the folder by name, without case;
   `..` stays only when it matches. The cursor goes to the first match. Text that
-  starts with `~`, `/`, `\` or a drive (`C:\`) is a path, not a filter, so the
-  list stays whole while it is typed. Enter on a path goes to that folder; in
-  open mode a path to a file accepts it. Enter on filter text acts on the cursor
-  row, as Enter on the list does. Down moves focus to the list. A folder change
-  clears the box.
+  starts with `~`, `/`, `\`, `./`, `../` or a drive (`C:\`) is a path, not a
+  filter (a bare `..` or `.git` stays a filter), so the list stays whole while
+  it is typed. Enter on a path goes to that folder; in open mode a path to a
+  file accepts it. Enter on filter text acts on the cursor row, as Enter on the
+  list does. Down moves focus to the list. A folder change clears the box.
 - **Toolbar.** A row of pills: Name, Date, Size and Hidden. At the right end is
   the file type select: one option per filter the app gave, then "All files"
   when a filter limits extensions. It shows when there is a choice: two or more
@@ -106,11 +106,13 @@ grant.
   through `StrNotAFolder`). `SetLocale` keeps a `Locale` as given, so an app
   locale built before these fields has them empty; `fileBrowserLocale` fills
   each empty one with the en-US text.
-- **Open.** The row under the cursor is the choice. With `AllowMultiple`,
-  Ctrl/Cmd-click marks files, and the marked files are the choice. A
-  Ctrl/Cmd-click is never half of a double-click, so two quick ones unmark a
-  file. Enter or a double-click opens a folder and accepts a file. OK is
-  disabled until the choice is a file.
+- **Open.** The row under the cursor is the choice. A change that rebuilds the
+  list (a sort, a filter, a toggle) ends a half-made double-click, because
+  another entry may now be at that row. With `AllowMultiple`, Ctrl/Cmd-click
+  marks files, and the marked files are the choice. A Ctrl/Cmd-click is never
+  half of a double-click, so two quick ones unmark a file. Enter or a
+  double-click opens a folder and accepts a file. OK is disabled until the
+  choice is a file.
 - **Save.** A click on a file copies its name to the name field. A name that is
   empty, `.`, `..`, or holds a path separator shows an error. On Windows so does
   a name with `<>:"|?*`, as in the native dialog: `a.txt:x` would write an NTFS
