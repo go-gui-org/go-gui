@@ -8,6 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Mahjong Solitaire example (`examples/mahjong`).** A complete game: 144 tiles
+  on Turtle, Fortress and Pyramid layouts, with hints, undo, restart, a shuffle
+  assist when no moves remain, a clock and keyboard shortcuts. Every deal can be
+  cleared. The rules are in a separate `engine` package that does not import
+  go-gui, and layouts are data. The tile art is one SVG atlas of `<symbol>`
+  elements, built by a generator from the public-domain (CC0) FluffyStuff tiles
+  plus eight new flower and season faces. It shows how to draw a large stacked
+  board with `Canvas`, render SVG symbols with `<use>`, and fade removed tiles
+  with `Opacity`.
+
 ### Fixed
 
 - **`WithTooltip` no longer moves or grows the view it wraps (#1381).** Its

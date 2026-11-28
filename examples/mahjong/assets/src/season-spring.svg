@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Season 1: spring. Authored for the Go-Gui Mahjong Solitaire example.
+     Released into the public domain under CC0 1.0. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+  <path d="M15 0 V48 M7 9 L15 0" transform="translate(36 34) scale(1.25)" fill="none" stroke="#142896" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(150 225) scale(1.2) translate(-150 -225)">
+  <path d="M60 330 C120 300 170 250 240 120" fill="none" stroke="#000000" stroke-width="10" stroke-linecap="round"/>
+  <path d="M150 270 C190 270 220 250 245 230" fill="none" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="205" cy="152.6" r="19.2" fill="#e07a8a" transform="rotate(0 205 175)"/>
+  <circle cx="205" cy="152.6" r="19.2" fill="#e07a8a" transform="rotate(72 205 175)"/>
+  <circle cx="205" cy="152.6" r="19.2" fill="#e07a8a" transform="rotate(144 205 175)"/>
+  <circle cx="205" cy="152.6" r="19.2" fill="#e07a8a" transform="rotate(216 205 175)"/>
+  <circle cx="205" cy="152.6" r="19.2" fill="#e07a8a" transform="rotate(288 205 175)"/>
+  <circle cx="205" cy="175" r="8.0" fill="#b93c3c"/>
+  <circle cx="130" cy="265.4" r="16.8" fill="#e07a8a" transform="rotate(0 130 285)"/>
+  <circle cx="130" cy="265.4" r="16.8" fill="#e07a8a" transform="rotate(72 130 285)"/>
+  <circle cx="130" cy="265.4" r="16.8" fill="#e07a8a" transform="rotate(144 130 285)"/>
+  <circle cx="130" cy="265.4" r="16.8" fill="#e07a8a" transform="rotate(216 130 285)"/>
+  <circle cx="130" cy="265.4" r="16.8" fill="#e07a8a" transform="rotate(288 130 285)"/>
+  <circle cx="130" cy="285" r="7.0" fill="#b93c3c"/>
+  <circle cx="240" cy="212.6" r="13.2" fill="#e07a8a" transform="rotate(0 240 228)"/>
+  <circle cx="240" cy="212.6" r="13.2" fill="#e07a8a" transform="rotate(72 240 228)"/>
+  <circle cx="240" cy="212.6" r="13.2" fill="#e07a8a" transform="rotate(144 240 228)"/>
+  <circle cx="240" cy="212.6" r="13.2" fill="#e07a8a" transform="rotate(216 240 228)"/>
+  <circle cx="240" cy="212.6" r="13.2" fill="#e07a8a" transform="rotate(288 240 228)"/>
+  <circle cx="240" cy="228" r="5.5" fill="#b93c3c"/>
+  <ellipse cx="238" cy="122" rx="11" ry="15" fill="#004900"/>
+  <ellipse cx="95" cy="315" rx="11" ry="15" fill="#004900"/>
+  </g>
+</svg>

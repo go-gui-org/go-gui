@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Flower 4: bamboo. Authored for the Go-Gui Mahjong Solitaire example.
+     Released into the public domain under CC0 1.0. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+  <path d="M21 48 V0 L1 32 H30" transform="translate(36 34) scale(1.25)" fill="none" stroke="#b93c3c" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(150 225) scale(1.2) translate(-150 -225)">
+  <rect x="114" y="110" width="22" height="250" rx="6" fill="#004900"/>
+  <rect x="110" y="160" width="30" height="7" rx="3" fill="#000000"/>
+  <rect x="110" y="220" width="30" height="7" rx="3" fill="#000000"/>
+  <rect x="110" y="280" width="30" height="7" rx="3" fill="#000000"/>
+  <rect x="110" y="340" width="30" height="7" rx="3" fill="#000000"/>
+  <rect x="174" y="150" width="22" height="210" rx="6" fill="#004900"/>
+  <rect x="170" y="200" width="30" height="7" rx="3" fill="#000000"/>
+  <rect x="170" y="260" width="30" height="7" rx="3" fill="#000000"/>
+  <rect x="170" y="320" width="30" height="7" rx="3" fill="#000000"/>
+  <ellipse cx="125" cy="112" rx="11" ry="38" fill="#2f7a2f" transform="rotate(-40 125 150)"/>
+  <ellipse cx="125" cy="192" rx="11" ry="38" fill="#2f7a2f" transform="rotate(-60 125 230)"/>
+  <ellipse cx="185" cy="152" rx="11" ry="38" fill="#2f7a2f" transform="rotate(40 185 190)"/>
+  <ellipse cx="185" cy="232" rx="11" ry="38" fill="#2f7a2f" transform="rotate(55 185 270)"/>
+  <ellipse cx="125" cy="262" rx="11" ry="38" fill="#2f7a2f" transform="rotate(-35 125 300)"/>
+  </g>
+</svg>

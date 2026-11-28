@@ -1,0 +1,264 @@
+package main
+
+import (
+	"os"
+	"testing"
+
+	"github.com/go-gui-org/go-gui/examples/mahjong/engine"
+	"github.com/go-gui-org/go-gui/gui"
+)
+
+// TestMain sets the theme once. gui.SetTheme writes package state, so a call
+// inside parallel tests races with the layout that reads it.
+func TestMain(m *testing.M) {
+	gui.SetTheme(gui.ThemeDark)
+	os.Exit(m.Run())
+}
+
+// testWindow renders the game for a fixed deal.
+func testWindow(t *testing.T) (*gui.Window, *App) {
+	t.Helper()
+	app := newApp(7)
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 1180, Height: 780})
+	// Hold the window clock: the fade and the flash then last until a
+	// test steps it, however slow the machine is.
+	w.TestStep(0)
+	w.TestRender(mainView)
+	return w, app
+}
+
+// click clicks the widget whose leaf ID is leaf and re-renders.
+func click(t *testing.T, w *gui.Window, leaf string) {
+	t.Helper()
+	ids := w.ResolveID(leaf)
+	if len(ids) != 1 {
+		t.Fatalf("ResolveID(%q) = %v, want one", leaf, ids)
+	}
+	if err := w.TestClick(ids[0]); err != nil {
+		t.Fatalf("TestClick(%q): %v", ids[0], err)
+	}
+	w.TestRender(mainView)
+}
+
+func tileID(i int) string { return gui.ScopeIDN("tile", "", i) }
+
+func TestClickMatchingPairRemovesIt(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	pair, ok := app.Game.Hint(0)
+	if !ok {
+		t.Fatal("fresh deal has no moves")
+	}
+	click(t, w, tileID(pair[0]))
+	if app.Game.Selected != pair[0] {
+		t.Fatalf("Selected = %d, want %d", app.Game.Selected, pair[0])
+	}
+	click(t, w, tileID(pair[1]))
+	if app.Game.Moves() != 1 || app.Game.TilesLeft() != engine.DeckSize-2 {
+		t.Fatalf("moves %d, left %d after a match", app.Game.Moves(), app.Game.TilesLeft())
+	}
+	if len(app.Ghosts) != 2 {
+		t.Fatalf("%d fading ghosts, want 2", len(app.Ghosts))
+	}
+
+	w.TestStep(fadeDuration)
+	if len(app.Ghosts) != 0 {
+		t.Fatalf("%d ghosts after the fade time", len(app.Ghosts))
+	}
+
+	click(t, w, "undo")
+	if app.Game.Moves() != 0 || app.Game.TilesLeft() != engine.DeckSize {
+		t.Fatalf("undo: moves %d, left %d", app.Game.Moves(), app.Game.TilesLeft())
+	}
+}
+
+func TestClickBlockedTileIsRefused(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	// A covered tile is hidden from the pointer, so pick one with nothing
+	// on top that is blocked on both sides.
+	blocked := -1
+	for i := range app.Game.Live {
+		if !app.Game.Free(i) && !app.Game.Board.Covered(i, app.Game.Live) {
+			blocked = i
+			break
+		}
+	}
+	click(t, w, tileID(blocked))
+	if app.Game.Selected != -1 {
+		t.Fatalf("blocked tile %d became selected", blocked)
+	}
+	if app.Flash != blocked || !app.MessageBad {
+		t.Fatalf("no feedback: flash %d bad %v", app.Flash, app.MessageBad)
+	}
+	w.TestStep(flashDuration)
+	if app.Flash != -1 {
+		t.Fatalf("flash %d still on after the flash time", app.Flash)
+	}
+}
+
+func TestHintButtonMarksAPair(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	click(t, w, "hint")
+	if !app.HintOn {
+		t.Fatal("hint not shown")
+	}
+	a, b := app.HintPair[0], app.HintPair[1]
+	if !app.Game.Free(a) || !app.Game.Free(b) ||
+		!engine.Matches(app.Game.Faces[a], app.Game.Faces[b]) {
+		t.Fatalf("hint %v is not a legal pair", app.HintPair)
+	}
+}
+
+func TestLayoutButtonsSwitchLayout(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	for i, l := range app.Layouts {
+		click(t, w, gui.ScopeIDN("layout", "", i))
+		if app.LayoutIdx != i || app.Game.Layout().Name != l.Name {
+			t.Fatalf("layout button %d: got %q", i, app.Game.Layout().Name)
+		}
+		if app.Game.TilesLeft() != engine.DeckSize {
+			t.Fatalf("%s: %d tiles", l.Name, app.Game.TilesLeft())
+		}
+	}
+}
+
+func TestRestartKeepsDeal(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	before := append([]engine.Face(nil), app.Game.Faces...)
+	pair, _ := app.Game.Hint(0)
+	click(t, w, tileID(pair[0]))
+	click(t, w, tileID(pair[1]))
+	click(t, w, "restart")
+	if app.Game.TilesLeft() != engine.DeckSize {
+		t.Fatal("restart did not restore the board")
+	}
+	for i := range before {
+		if before[i] != app.Game.Faces[i] {
+			t.Fatal("restart changed the deal")
+		}
+	}
+}
+
+func TestKeyboardShortcuts(t *testing.T) {
+	t.Parallel()
+	app := newApp(7)
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 1180, Height: 780})
+	key := func(k gui.KeyCode, mods gui.Modifier) {
+		handleEvent(&gui.Event{Type: gui.EventKeyDown, KeyCode: k, Modifiers: mods}, w)
+	}
+	key(gui.KeyH, 0)
+	if !app.HintOn {
+		t.Fatal("H: no hint")
+	}
+	pair := app.HintPair
+	app.Game.Select(pair[0])
+	app.Game.Select(pair[1])
+	key(gui.KeyZ, 0) // plain Z is not undo
+	if app.Game.Moves() != 1 {
+		t.Fatal("plain Z undid a move")
+	}
+	key(gui.KeyZ, gui.ModSuper)
+	if app.Game.Moves() != 0 {
+		t.Fatal("Cmd+Z did not undo")
+	}
+	key(gui.Key3, 0)
+	if app.LayoutIdx != 2 {
+		t.Fatalf("3: layout %d", app.LayoutIdx)
+	}
+	key(gui.KeyF, 0)
+	if app.ShowFree {
+		t.Fatal("F did not toggle shading")
+	}
+	key(gui.KeyS, 0) // not stuck: refused with a message
+	if app.Game.Shuffles != 0 || !app.MessageBad {
+		t.Fatal("S shuffled a board that has moves")
+	}
+}
+
+func TestStuckBannerAndShuffle(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	// Play the hint until stuck or won; a solvable deal played greedily
+	// often ends stuck. Then the shuffle button must be enabled and work.
+	for app.Game.Status() == engine.StatusPlaying {
+		p, _ := app.Game.Hint(0)
+		app.Game.Select(p[0])
+		app.Game.Select(p[1])
+	}
+	w.TestRender(mainView)
+	if app.Game.Status() == engine.StatusWon {
+		t.Fatal("greedy play won deal 7; pick a seed that ends stuck")
+	}
+	if len(w.ResolveID("banner")) != 1 {
+		t.Fatal("no stuck banner")
+	}
+	click(t, w, "shuffle")
+	if app.Game.Shuffles != 1 {
+		t.Fatal("shuffle button did nothing")
+	}
+}
+
+func TestAtlasViewRenders(t *testing.T) {
+	t.Parallel()
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newApp(1), Width: 900, Height: 700})
+	w.TestRender(atlasView)
+}
+
+func TestClock(t *testing.T) {
+	t.Parallel()
+	for secs, want := range map[int]string{0: "0:00", 9: "0:09", 61: "1:01", 600: "10:00"} {
+		if got := clock(secs); got != want {
+			t.Errorf("clock(%d) = %q, want %q", secs, got, want)
+		}
+	}
+}
+
+// findTile returns the arranged layout of the tile with leaf ID id.
+func findTile(l *gui.Layout, id string) *gui.Layout {
+	if l.Shape != nil && l.Shape.ID == id {
+		return l
+	}
+	for k := range l.Children {
+		if found := findTile(&l.Children[k], id); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+// The selection ring is drawn over the face, so it must not move or
+// shrink the face art. A thick border on the face box itself shrank its
+// content box while the SVG kept its fixed size, and the art slid right.
+func TestSelectionRingKeepsFaceArtInPlace(t *testing.T) {
+	t.Parallel()
+	w, app := testWindow(t)
+	pair, ok := app.Game.Hint(0)
+	if !ok {
+		t.Fatal("fresh deal has no moves")
+	}
+	id := tileID(pair[0])
+	art := func() gui.Shape {
+		tile := findTile(w.TestRender(mainView), id)
+		if tile == nil {
+			t.Fatalf("no tile %s in the layout", id)
+		}
+		face := tile.Children[2] // back slab, side slab, face
+		return *face.Children[0].Shape
+	}
+	before := art()
+	click(t, w, id)
+	if app.Game.Selected != pair[0] {
+		t.Fatalf("Selected = %d, want %d", app.Game.Selected, pair[0])
+	}
+	after := art()
+	if before.X != after.X || before.Y != after.Y ||
+		before.Width != after.Width || before.Height != after.Height {
+		t.Fatalf("face art moved on select: %v,%v %vx%v -> %v,%v %vx%v",
+			before.X, before.Y, before.Width, before.Height,
+			after.X, after.Y, after.Width, after.Height)
+	}
+}
