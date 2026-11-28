@@ -1,0 +1,68 @@
+# go-gui-golden v1
+Rect xy=15.00,15.00 wh=80.80,31.60 color=#2f6fe0ff radius=6.00 fill
+StrokeRect xy=15.00,15.00 wh=80.80,31.60 color=#2f6fe0ff radius=6.00 thickness=1.00
+Text xy=28.00,23.46 wh=0.00,0.00 color=#ffffffff text="\uf12f" size=12.00
+Text xy=49.20,21.62 wh=0.00,0.00 color=#ffffffff text="Home" size=14.00
+Rect xy=15.00,60.60 wh=610.00,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=15.00,60.60 wh=610.00,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=26.00,66.60 wh=588.00,19.60
+Text xy=26.00,66.60 wh=0.00,0.00 color=#1a1d217c text="Filter or path…" size=14.00
+Clip xy=0.00,0.00 wh=640.00,640.00
+Text xy=28.00,112.82 wh=0.00,0.00 color=#1a1d21ae text="Name" size=14.00
+Rect xy=80.60,106.20 wh=80.80,31.60 color=#2f6fe0ff radius=6.00 fill
+StrokeRect xy=80.60,106.20 wh=80.80,31.60 color=#2f6fe0ff radius=6.00 thickness=1.00
+Text xy=93.60,114.66 wh=0.00,0.00 color=#ffffffff text="\uf100" size=12.00
+Text xy=114.80,112.82 wh=0.00,0.00 color=#ffffffff text="Date" size=14.00
+Text xy=180.40,112.82 wh=0.00,0.00 color=#1a1d21ae text="Size" size=14.00
+Rect xy=233.00,106.20 wh=97.60,31.60 color=#2f6fe0ff radius=6.00 fill
+StrokeRect xy=233.00,106.20 wh=97.60,31.60 color=#2f6fe0ff radius=6.00 thickness=1.00
+Text xy=246.00,114.66 wh=0.00,0.00 color=#ffffffff text="\uf127" size=12.00
+Text xy=267.20,112.82 wh=0.00,0.00 color=#ffffffff text="Hidden" size=14.00
+Rect xy=15.00,151.80 wh=610.00,256.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=15.00,151.80 wh=610.00,256.00 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Rect xy=16.00,152.80 wh=608.00,31.60 color=#2f6fe01e radius=6.00 fill
+Text xy=22.00,160.20 wh=0.00,0.00 color=#1a1d21ff text="\uf103" size=12.00
+Clip xy=43.20,158.80 wh=381.80,19.60
+Text xy=43.20,158.80 wh=0.00,0.00 color=#1a1d21ff text=".." size=14.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Text xy=22.00,191.80 wh=0.00,0.00 color=#1a1d21ff text="\uf12a" size=12.00
+Clip xy=43.20,190.40 wh=381.80,19.60
+Text xy=43.20,190.40 wh=0.00,0.00 color=#1a1d21ff text="sub/" size=14.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Text xy=22.00,223.40 wh=0.00,0.00 color=#1a1d21ff text="\uf1b1" size=12.00
+Clip xy=43.20,222.00 wh=381.80,19.60
+Text xy=43.20,222.00 wh=0.00,0.00 color=#1a1d21ff text="b.md" size=14.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Text xy=473.00,222.00 wh=0.00,0.00 color=#1a1d21ae text="300 B" size=14.00
+Text xy=529.00,222.00 wh=0.00,0.00 color=#1a1d21ae text="2001-03-03" size=14.00
+Text xy=22.00,255.00 wh=0.00,0.00 color=#1a1d21ff text="\uf1b1" size=12.00
+Clip xy=43.20,253.60 wh=381.80,19.60
+Text xy=43.20,253.60 wh=0.00,0.00 color=#1a1d21ff text=".env" size=14.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Text xy=481.40,253.60 wh=0.00,0.00 color=#1a1d21ae text="12 B" size=14.00
+Text xy=529.00,253.60 wh=0.00,0.00 color=#1a1d21ae text="2001-03-02" size=14.00
+Text xy=22.00,286.60 wh=0.00,0.00 color=#1a1d21ff text="\uf1b1" size=12.00
+Clip xy=43.20,285.20 wh=381.80,19.60
+Text xy=43.20,285.20 wh=0.00,0.00 color=#1a1d21ff text="a.txt" size=14.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Text xy=464.60,285.20 wh=0.00,0.00 color=#1a1d21ae text="2.0 KB" size=14.00
+Text xy=529.00,285.20 wh=0.00,0.00 color=#1a1d21ae text="2001-03-01" size=14.00
+Clip xy=16.00,397.80 wh=608.00,7.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Clip xy=615.00,152.80 wh=7.00,254.00
+Clip xy=16.00,152.80 wh=608.00,254.00
+Clip xy=0.00,0.00 wh=640.00,640.00
+Clip xy=15.00,423.80 wh=490.00,27.60
+Text xy=27.00,427.80 wh=0.00,0.00 color=#1a1d21ff text="/" size=14.00
+Text xy=46.40,427.80 wh=0.00,0.00 color=#1a1d21ae text="›" size=14.00
+Text xy=65.80,427.80 wh=0.00,0.00 color=#1a1d21ff text="proj" size=14.00
+Clip xy=0.00,0.00 wh=640.00,640.00
+Text xy=532.00,430.26 wh=0.00,0.00 color=#1a1d21ae text="\uf194" size=12.00
+Text xy=553.20,428.42 wh=0.00,0.00 color=#1a1d21ae text="Refresh" size=14.00
+Rect xy=253.40,467.40 wh=42.80,31.60 color=#ffffff7f radius=6.00 fill
+StrokeRect xy=253.40,467.40 wh=42.80,31.60 color=#d8dde47f radius=6.00 thickness=1.00
+Text xy=266.40,474.02 wh=0.00,0.00 color=#1a1d2195 text="OK" size=14.00
+Rect xy=310.20,467.40 wh=76.40,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=310.20,467.40 wh=76.40,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Text xy=323.20,474.02 wh=0.00,0.00 color=#1a1d21ff text="Cancel" size=14.00

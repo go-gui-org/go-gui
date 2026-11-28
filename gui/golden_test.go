@@ -47,10 +47,11 @@ const (
 func renderGolden(t *testing.T, theme Theme, c goldenCase) string {
 	t.Helper()
 
+	width, height := c.size()
 	w := NewTestWindow(t, WindowCfg{
 		State:  new(int),
-		Width:  goldenWidth,
-		Height: goldenHeight,
+		Width:  width,
+		Height: height,
 	})
 	// Wrap in a filling root. A widget generated as the bare root
 	// sizes Fit, and with a nil TextMeasurer several collapse to zero
@@ -112,6 +113,24 @@ type goldenCase struct {
 	// target stays empty. Without this the hit assert below would fail
 	// every disabled-hover case, which are the ones worth recording.
 	hoverInert bool
+
+	// width and height size the window for a case that does not fit
+	// goldenWidth x goldenHeight. Zero takes the default. Keep the
+	// default where the widget fits: a bigger window records more
+	// commands for every theme.
+	width, height int
+}
+
+// size returns the case's window size.
+func (c goldenCase) size() (int, int) {
+	w, h := c.width, c.height
+	if w == 0 {
+		w = goldenWidth
+	}
+	if h == 0 {
+		h = goldenHeight
+	}
+	return w, h
 }
 
 // wrapGoldenRoot wraps a case build in a filling root. See
@@ -159,10 +178,11 @@ func TestBridgeGoldenUpdateFlag(t *testing.T) {
 func TestGolden(t *testing.T) {
 	for _, c := range goldenCases() {
 		t.Run(c.name, func(t *testing.T) {
+			width, height := c.size()
 			w := NewTestWindow(t, WindowCfg{
 				State:  new(int),
-				Width:  goldenWidth,
-				Height: goldenHeight,
+				Width:  width,
+				Height: height,
 			})
 			w.SetView(wrapGoldenRoot(c.build))
 			w.TestGolden(t, GoldenCfg{

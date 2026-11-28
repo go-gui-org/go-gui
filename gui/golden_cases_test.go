@@ -1993,19 +1993,24 @@ func goldenCases() []goldenCase {
 			build: goldenThinkingOrbConnectingColor,
 		},
 		// The in-window file browser body (#831), without the dialog
-		// around it: the dialog frame is the DialogCustom golden's,
-		// and at 480 wide it would not fit the golden window. The
-		// fake folder holds a subfolder and two files.
+		// around it: the dialog frame is the DialogCustom golden's.
+		// The cases take a window as wide as the dialog body and tall
+		// enough for the rows, the status line and the buttons. The
+		// fake folder holds a subfolder, two files and a dotfile, with
+		// fixed sizes and dates; home is the folder, so the places row
+		// holds one active Home button.
 		{
 			// Open: ".." under the cursor with the focus ring on it.
-			name:    "file_browser_open",
+			name:  "file_browser_open",
+			width: fileBrowserWidth + 40, height: 640,
 			build:   goldenFileBrowser(fileBrowserCfg{mode: fileBrowserOpen}),
 			focusID: fileBrowserListID,
 		},
 		{
 			// Save: the filter select (two filters), the name field and
 			// the overwrite question.
-			name: "file_browser_save_overwrite",
+			name:  "file_browser_save_overwrite",
+			width: fileBrowserWidth + 40, height: 640,
 			build: goldenFileBrowser(fileBrowserCfg{
 				mode:             fileBrowserSave,
 				defaultName:      "a.txt",
@@ -2020,7 +2025,27 @@ func goldenCases() []goldenCase {
 		{
 			// Folder: folders only, and no selected fill.
 			name:  "file_browser_folder",
+			width: fileBrowserWidth + 40, height: 640,
 			build: goldenFileBrowser(fileBrowserCfg{mode: fileBrowserFolder}),
+		},
+		{
+			// Hidden on and the date sort, newest first: the dotfile is
+			// listed, and the toolbar shows the toggle and the order.
+			name:  "file_browser_hidden_date",
+			width: fileBrowserWidth + 40, height: 640,
+			build: goldenFileBrowserWith(fileBrowserCfg{mode: fileBrowserOpen}, func(w *Window) {
+				w.fileBrowser.showHidden = true
+				fileBrowserSetSort(w, fileBrowserSortDate)
+			}),
+		},
+		{
+			// A filter that matches nothing: the list is empty and the
+			// status line says why.
+			name:  "file_browser_no_matches",
+			width: fileBrowserWidth + 40, height: 640,
+			build: goldenFileBrowserWith(fileBrowserCfg{mode: fileBrowserOpen}, func(w *Window) {
+				fileBrowserSetQuery(w, "zzz")
+			}),
 		},
 		{
 			// The stock scrollbars: the vertical bar's gutter and
@@ -2820,21 +2845,39 @@ func goldenInputGroupSegments() []InputGroupSegment {
 // on a fake folder, and records its body. A save case with
 // confirmOverwrite shows the overwrite question for its default name.
 func goldenFileBrowser(cfg fileBrowserCfg) func(*Window) View {
+	return goldenFileBrowserWith(cfg, nil)
+}
+
+// goldenFileBrowserWith is goldenFileBrowser with a hook that changes
+// the browser state once, after the folder is read.
+func goldenFileBrowserWith(cfg fileBrowserCfg, setup func(*Window)) func(*Window) View {
+	// 2001, so the date column shows the full date whatever day the
+	// golden runs. The date is formatted in the location of w.Now(),
+	// which a golden pins to goldenInstant, in UTC: noon UTC stays the
+	// same day on every machine, whatever its TZ.
+	day := func(d int) time.Time { return time.Date(2001, time.March, d, 12, 0, 0, 0, time.UTC) }
 	return func(w *Window) View {
 		if w.fileBrowser == nil {
-			w.fileBrowserFS = mapDirFS{fstest.MapFS{
-				"proj/a.txt":     {},
-				"proj/b.md":      {},
-				"proj/sub/c.txt": {},
-			}}
+			w.fileBrowserFS = homeFS{
+				mapDirFS: mapDirFS{fstest.MapFS{
+					"proj/a.txt":     {Data: make([]byte, 2048), ModTime: day(1)},
+					"proj/b.md":      {Data: make([]byte, 300), ModTime: day(3)},
+					"proj/.env":      {Data: make([]byte, 12), ModTime: day(2)},
+					"proj/sub/c.txt": {},
+				}},
+				home: fbRoot,
+			}
 			cfg.startDir = fbRoot
 			fileBrowserInit(w, cfg)
 			if cfg.confirmOverwrite {
 				w.fileBrowser.confirmPath = filepath.Join(fbRoot, cfg.defaultName)
 			}
 			// fbRoot is C:\proj (or another drive) on Windows. Pin the
-			// path bar text so the recording is the same on every OS.
-			w.fileBrowser.pathText = "/proj"
+			// trail so the recording is the same on every OS.
+			w.fileBrowser.crumbs = []fileBrowserCrumb{{"/", "/"}, {"proj", "/proj"}}
+			if setup != nil {
+				setup(w)
+			}
 		}
 		return fileBrowserView(w)
 	}
