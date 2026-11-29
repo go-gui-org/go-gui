@@ -160,6 +160,38 @@ func TestScrollCullKeepsChildrenThatPaintIntoView(t *testing.T) {
 				})},
 			})
 		}, RenderShadow, shadowColor},
+		// A Row of fixed height that does not clip, holding a taller child
+		// that reaches up into view.
+		{"tall descendant", func() View {
+			return Row(ContainerCfg{
+				Sizing: FillFixed, Height: 10, SizeBorder: NoBorder,
+				Content: []View{Column(ContainerCfg{
+					Sizing: FixedFixed, Width: 50, Height: 10, SizeBorder: NoBorder,
+					Content: []View{Row(ContainerCfg{
+						Sizing: FixedFixed, Width: 40, Height: 400,
+						SizeBorder: NoBorder, Color: cullProbeColor,
+						AmendLayout: func(ctx EventCtx) { ctx.Layout.Shape.Y -= 380 },
+					})},
+				})},
+			})
+		}, RenderRect, cullProbeColor},
+		// A filter blur on the card spreads every child's paint.
+		{"filter blur", func() View {
+			return Row(ContainerCfg{
+				Sizing: FillFixed, Height: 10, SizeBorder: NoBorder,
+				ColorFilter: &colorFilterIdentity, BlurRadius: 40,
+				// The child sits 20 px past cullMargin under the view; only
+				// the blur halo reaches into it. Its own rect is cut by the
+				// viewport clip, so the test looks for the filter bracket.
+				Content: []View{Row(ContainerCfg{
+					Sizing: FixedFixed, Width: 40, Height: 20,
+					SizeBorder: NoBorder, Color: cullProbeColor,
+					AmendLayout: func(ctx EventCtx) {
+						ctx.Layout.Shape.Y = cullViewH + cullMargin + 20
+					},
+				})},
+			})
+		}, RenderFilterBegin, Color{}},
 		{"nested transform", func() View {
 			return Row(ContainerCfg{
 				Sizing: FillFixed, Height: cullCardH, Clip: true, SizeBorder: NoBorder,
@@ -234,6 +266,12 @@ func TestChildClippedOut(t *testing.T) {
 			fx: &shapeEffects{Shadow: &BoxShadow{OffsetY: -250}}}, false},
 		{"nan shadow", &Shape{Y: 300, Width: 10, Height: 10,
 			fx: &shapeEffects{Shadow: &BoxShadow{BlurRadius: nan}}}, false},
+		{"blur reaches in", &Shape{Y: 100 + cullMargin + 30, Width: 10, Height: 10,
+			fx: &shapeEffects{BlurRadius: 20}}, false},
+		{"color filter", &Shape{Y: 300, Width: 10, Height: 10,
+			fx: &shapeEffects{ColorFilter: &colorFilterIdentity, BlurRadius: 70}}, false},
+		{"blur short of view", &Shape{Y: 100 + cullMargin + 30, Width: 10, Height: 10,
+			fx: &shapeEffects{BlurRadius: 5}}, true},
 	}
 	for _, c := range cases {
 		if got := childClippedOut(c.shape, clip); got != c.want {

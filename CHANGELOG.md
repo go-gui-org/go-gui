@@ -44,12 +44,12 @@ and this project adheres to
   string each frame. Longer text keeps the key by string pointer. A block that
   no view pass uses for two passes is dropped. A scroll container that clips now
   skips children that are fully outside its viewport, so they no longer emit an
-  empty `Clip` pair. A child is never skipped if it is a float, has a transform
-  or a quarter turn, draws over its siblings, or casts a shadow, or has ink that
-  reaches into view. A render-only frame never skips a child, because
-  `AmendLayout` can move one into view. On a 400-row column of 600-byte wrapped
-  paragraphs, one scroll frame went from 60 ms and 42 MB to 0.5 ms and 142 KB.
-  Approach by @akaenner.
+  empty `Clip` pair. A child is never skipped if it is a float, has a transform,
+  a quarter turn or a color filter, or draws over its siblings. It is also kept
+  if its shadow, blur or ink, or any descendant, can paint into view. A
+  render-only frame never skips a child, because `AmendLayout` can move one into
+  view. On a 400-row column of 600-byte wrapped paragraphs, one scroll frame
+  went from 60 ms and 42 MB to 0.5 ms and 142 KB. Approach by @akaenner.
 
 - **macOS: wake requests from other goroutines coalesce (#1387).** The Metal
   backend now sends at most one wake to the main queue at a time. Scroll and

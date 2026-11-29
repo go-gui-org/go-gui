@@ -227,7 +227,7 @@ func renderLayoutChildren(layout *Layout, bgColor Color, clip drawClip, w *Windo
 	for i := range layout.Children {
 		child := &layout.Children[i]
 		if cull && childClippedOut(child.Shape, shapeClip) &&
-			!subtreePaintsOut(child, child.Shape != nil && child.Shape.Clip) {
+			!subtreePaintsOut(child, child.Shape != nil && child.Shape.Clip, shapeClip) {
 			continue
 		}
 		renderLayoutDepth(child, color, shapeClip, w, depth+1)
@@ -247,6 +247,12 @@ const cullMargin = float32(64)
 // a transformed or a turned view.
 func childClippedOut(s *Shape, clip drawClip) bool {
 	if s == nil || s.OverDraw || s.Float || s.xf != nil || s.QuarterTurns > 0 {
+		return false
+	}
+	// A ColorFilter draws its whole subtree in an offscreen pass and uses
+	// BlurRadius as a Gaussian sigma whose kernel reaches 6 sigma. Such a
+	// shape is rare; never cull it rather than size that halo.
+	if s.fx != nil && s.fx.ColorFilter != nil {
 		return false
 	}
 	b := shapeBounds(s)
@@ -277,6 +283,16 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 			return false
 		}
 	}
+	// A blur paints a halo past the bounds; the GL backend spreads it
+	// about 1.5x the radius, so 2x leaves room.
+	if s.fx != nil && s.fx.BlurRadius != 0 {
+		halo := 2 * f32Abs(s.fx.BlurRadius)
+		if !f32IsFinite(halo) {
+			return false
+		}
+		mx += halo
+		my += halo
+	}
 	grown := drawClip{
 		X: b.X - mx, Y: b.Y - my,
 		Width: b.Width + 2*mx, Height: b.Height + 2*my,
@@ -284,13 +300,15 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 	return !rectsOverlap(grown, clip)
 }
 
-// subtreePaintsOut reports whether a descendant of l may paint outside
-// the bounds of l. childClippedOut looks at the child alone, so a
-// culled child must pass this test too. A transform, a quarter turn or
-// an OverDraw shape can escape any clip. A shadow or wide ink escapes
-// only when no shape on the way down clips; clipped is true once one
-// does. It runs only for a child that is already outside the viewport.
-func subtreePaintsOut(l *Layout, clipped bool) bool {
+// subtreePaintsOut reports whether a descendant of l may paint inside
+// clip. childClippedOut looks at the child alone, so a culled child
+// must pass this test too. A transform, a quarter turn or an OverDraw
+// shape can escape any clip. Below a shape that clips, other paint
+// stays inside that shape, and clipped is true. Without one, each
+// descendant gets the same test as the child: its own bounds (a fixed
+// height parent can hold a taller child), ink, shadow and blur. It runs
+// only for a child that is already outside the viewport.
+func subtreePaintsOut(l *Layout, clipped bool, clip drawClip) bool {
 	for i := range l.Children {
 		c := &l.Children[i]
 		s := c.Shape
@@ -300,10 +318,10 @@ func subtreePaintsOut(l *Layout, clipped bool) bool {
 		if s.xf != nil || s.QuarterTurns > 0 || s.OverDraw {
 			return true
 		}
-		if !clipped && (s.inkOverflowW > 0 || (s.fx != nil && s.fx.Shadow != nil)) {
+		if !clipped && !childClippedOut(s, clip) {
 			return true
 		}
-		if subtreePaintsOut(c, clipped || s.Clip) {
+		if subtreePaintsOut(c, clipped || s.Clip, clip) {
 			return true
 		}
 	}
