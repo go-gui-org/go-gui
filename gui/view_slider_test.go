@@ -516,3 +516,15 @@ func TestSliderWheelPreciseAccumulates(t *testing.T) {
 		t.Fatalf("after 10 events %d steps, want 1", steps)
 	}
 }
+
+// A zero or non-finite delta is declined, not marked handled.
+func TestSliderWheelZeroDeltaNotHandled(t *testing.T) {
+	for _, dy := range []float32{0, float32(math.NaN())} {
+		e := &Event{ScrollY: dy}
+		sliderOnMouseScroll(e, &Window{}, func(float32, EventCtx) {},
+			"s", 50, 0, 100, 1, false)
+		if e.IsHandled {
+			t.Errorf("dy=%v: marked handled", dy)
+		}
+	}
+}

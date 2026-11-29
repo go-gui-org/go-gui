@@ -602,6 +602,17 @@ func TestDatePickerRollerWheelZeroDeltaNoStep(t *testing.T) {
 	}
 }
 
+// A zero-delta event is declined: it stays unhandled so an enclosing
+// scroller gets it.
+func TestDatePickerRollerWheelZeroDeltaNotConsumed(t *testing.T) {
+	w, x, y, _ := rollerWheelFixture(t)
+	e := &Event{Type: EventMouseScroll, MouseX: x, MouseY: y, ScrollX: 5}
+	w.EventFn(e)
+	if e.IsHandled {
+		t.Error("zero-delta scroll must not be marked handled")
+	}
+}
+
 // A discrete event steps once however large its delta is.
 func TestDatePickerRollerWheelDiscreteOneStep(t *testing.T) {
 	for _, dy := range []float32{-3, -9, 3, 9} {
@@ -693,7 +704,7 @@ func TestDatePickerRollerWheelIdleResets(t *testing.T) {
 	w, x, y, fired := rollerWheelFixture(t)
 	rollerWheel(w, x, y, -2.9, true)
 	m := StateMap[wheelKey, wheelState](w, nsWheelAccum, capModerate)
-	key := wheelKey{w.layout.Children[1].Shape.idKey(), 1}
+	key := wheelKey{w.layout.Children[1].Shape.idKey(), "month"}
 	st, ok := m.Get(key)
 	if !ok {
 		t.Fatal("no carried remainder stored")

@@ -156,14 +156,16 @@ func (rv *datePickerRollerView) GenerateLayout(w *Window) Layout {
 				ctx.Layout.Shape.ColorBorder = cfg.ColorBorderFocus
 			}
 			ctx.Layout.Shape.events.OnMouseScroll = func(ctx EventCtx) {
-				ctx.Consume()
-				if onChange == nil {
-					return
-				}
 				dy := ctx.Event.ScrollY
 				// Zero (horizontal-only or phase events) and
-				// non-finite deltas never move the drum.
+				// non-finite deltas never move the drum. They are not
+				// consumed either, so an enclosing scroller still
+				// gets them.
 				if dy == 0 || !f32IsFinite(dy) {
+					return
+				}
+				ctx.Consume()
+				if onChange == nil {
 					return
 				}
 				delta := 1
@@ -190,7 +192,7 @@ func (rv *datePickerRollerView) GenerateLayout(w *Window) Layout {
 						// total is kept per drum.
 						if ctx.Event.ScrollPrecise &&
 							!wheelAccumulate(ctx.Window,
-								wheelKey{ctx.Layout.Shape.idKey(), i},
+								wheelKey{ctx.Layout.Shape.idKey(), drumNames[i]},
 								dy) {
 							return
 						}

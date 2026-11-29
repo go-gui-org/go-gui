@@ -17,11 +17,12 @@ const wheelEpsilon = 1e-3
 const wheelIdle = 500 * time.Millisecond
 
 // wheelKey names one scrolled target: a widget and, for a composite such
-// as the date roller, one of its drums (0 otherwise). A struct key avoids
+// as the date roller, one of its drums (empty otherwise). Keyed by name, not
+// position, so a display mode change cannot pass one drum's remainder to another. A struct key avoids
 // building a string per event.
 type wheelKey struct {
 	id   string
-	part int
+	part string
 }
 
 // wheelState is the carried remainder and when it last changed.

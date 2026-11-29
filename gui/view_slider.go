@@ -734,6 +734,11 @@ func sliderOnMouseScroll(
 	onChange func(float32, EventCtx), id string,
 	curValue, minVal, maxVal, step float32, roundValue bool,
 ) {
+	// A zero or non-finite delta (horizontal-only or phase event) is
+	// not acted on, so it is not marked handled either.
+	if e.ScrollY == 0 || !f32IsFinite(e.ScrollY) {
+		return
+	}
 	e.IsHandled = true
 	if onChange == nil || e.Modifiers != ModNone {
 		return
@@ -743,8 +748,7 @@ func sliderOnMouseScroll(
 	// smooth-scroll mouse, momentum) sends many small events per
 	// gesture, so those add up until one notch is reached, then move
 	// one Step. NumericInput steps by sign only.
-	if e.ScrollPrecise && e.ScrollY != 0 && f32IsFinite(e.ScrollY) &&
-		!wheelAccumulate(w, wheelKey{id, 0}, e.ScrollY) {
+	if e.ScrollPrecise && !wheelAccumulate(w, wheelKey{id: id}, e.ScrollY) {
 		return
 	}
 	var v float32
