@@ -156,12 +156,20 @@ func (rv *datePickerRollerView) GenerateLayout(w *Window) Layout {
 				ctx.Layout.Shape.ColorBorder = cfg.ColorBorderFocus
 			}
 			ctx.Layout.Shape.events.OnMouseScroll = func(ctx EventCtx) {
+				dy := ctx.Event.ScrollY
+				// Zero (horizontal-only or phase events) and
+				// non-finite deltas never move the drum. They are not
+				// consumed either, so an enclosing scroller still
+				// gets them.
+				if dy == 0 || !f32IsFinite(dy) {
+					return
+				}
 				ctx.Consume()
 				if onChange == nil {
 					return
 				}
 				delta := 1
-				if ctx.Event.ScrollY > 0 {
+				if dy > 0 {
 					delta = -1
 				}
 				// Dispatch hands the callback shape-relative
@@ -174,6 +182,20 @@ func (rv *datePickerRollerView) GenerateLayout(w *Window) Layout {
 				for i, child := range ctx.Layout.Children {
 					if i < len(drumNames) &&
 						child.Shape.PointInShape(mx, my) {
+						// A discrete wheel steps once per event, sign
+						// only. A precise source (trackpad,
+						// smooth-scroll mouse, momentum) sends many
+						// small events per gesture, so those add up
+						// until one notch's worth is reached. This
+						// runs after the hit-test, so an event over a
+						// gap or the padding spends nothing, and the
+						// total is kept per drum.
+						if ctx.Event.ScrollPrecise &&
+							!wheelAccumulate(ctx.Window,
+								wheelKey{ctx.Layout.Shape.idKey(), drumNames[i]},
+								dy) {
+							return
+						}
 						rollerDrumAdjust(drumNames[i],
 							delta, selectedDate,
 							minYear, maxYear, onChange, ctx.Window, wrapYear)

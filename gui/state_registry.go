@@ -265,6 +265,7 @@ const (
 	nsTextAnim            = "gui.text_anim"
 	nsContentTransition   = "gui.content_transition"
 	nsMathSpinner         = "gui.math_spinner"
+	nsWheelAccum          = "gui.wheel.accum"
 	nsThinkingOrb         = "gui.thinking_orb"
 	nsAnimIDs             = "gui.anim_ids"
 	nsHoverInside         = "gui.hover.inside"
