@@ -67,11 +67,65 @@ type scrollApply struct {
 // Displayed offsets are written only on the main goroutine, via a
 // deferred commandApplyScrollSmooth, so the scrollX/scrollY maps stay
 // single-goroutine.
+//
+// Two places step the entries (#1388). While frames run, FrameFn steps
+// them at the start of each frame (stepScrollSmoothSync) by the real
+// time since the last step, and the background tick yields. The tick
+// phase then cannot beat against the display's vsync, and the first
+// step of an ease shows on the frame after the wheel event, not one
+// frame later. When no frame has run for scrollSyncStale (a hidden
+// window, a stalled loop, a test that only flushes commands), the
+// background tick steps them again.
 type scrollSmoothAnimation struct {
-	start   time.Time
-	entries []scrollSmoothEntry
-	pending []scrollApply // apply-pass scratch, main goroutine only
-	stopped bool
+	start time.Time
+	// lastStep is when either path last stepped the entries. The sync
+	// path measures its dt from it, so a background step and a sync step
+	// never cover the same time twice. Zero until the first step.
+	lastStep time.Time
+	// lastSync is when FrameFn last visited a running animation. While
+	// it is recent, the background tick yields (scrollSyncOwns).
+	lastSync time.Time
+	entries  []scrollSmoothEntry
+	pending  []scrollApply // apply-pass scratch, main goroutine only
+	stopped  bool
+}
+
+// Timing of the sync step (#1388).
+const (
+	// scrollSyncMinStep: a frame sooner than this after the last step
+	// does not step. A step that small moves less than a pixel, and it
+	// also stops a frame that runs right after a background step from
+	// stepping the same time again.
+	scrollSyncMinStep = time.Millisecond
+	// scrollSyncMaxStep caps the dt of one sync step, so a frame after a
+	// stall does not jump the ease most of the way at once.
+	scrollSyncMaxStep = 50 * time.Millisecond
+	// scrollSyncStale: when FrameFn has not visited for this long, the
+	// background tick takes the stepping back.
+	scrollSyncStale = 100 * time.Millisecond
+)
+
+// scrollSyncDT returns the dt in seconds for a sync step at now, with
+// lastStep the time of the last step by either path. The first step of
+// an ease (lastStep zero) takes the nominal animationCycle. ok is false
+// when less than scrollSyncMinStep has passed: the frame does not step.
+// A pure function, so the timing rules test with a fake clock.
+func scrollSyncDT(lastStep, now time.Time) (dt float32, ok bool) {
+	if lastStep.IsZero() {
+		return float32(animationCycle.Seconds()), true
+	}
+	elapsed := now.Sub(lastStep)
+	if elapsed < scrollSyncMinStep {
+		return 0, false
+	}
+	return float32(min(elapsed, scrollSyncMaxStep).Seconds()), true
+}
+
+// scrollSyncOwns reports whether FrameFn owns the stepping at now: it
+// visited less than scrollSyncStale ago (lastSync). The background tick
+// then yields, so the two never both step the same frame.
+func scrollSyncOwns(lastSync, now time.Time) bool {
+	return !lastSync.IsZero() && now.Sub(lastSync) < scrollSyncStale
 }
 
 // ID implements Animation.
@@ -109,11 +163,45 @@ func scrollEaseStep(dt, tau float32) float32 {
 }
 
 // Update implements Animation. Runs on the animation goroutine while
-// w.animMu is held (see animationLoop).
-func (s *scrollSmoothAnimation) Update(_ *Window, dt float32, ac *AnimationCommands) bool {
+// w.animMu is held (see animationLoop). It does nothing while FrameFn
+// steps the entries (scrollSyncOwns). The animation stays registered,
+// so the tick takes over again if the frames stop. A hidden window
+// draws no frames and its FrameFn does not step, so there the tick
+// always steps.
+func (s *scrollSmoothAnimation) Update(w *Window, dt float32, ac *AnimationCommands) bool {
+	now := ac.clock()
+	occluded := w != nil && w.occluded.Load()
+	if !occluded && scrollSyncOwns(s.lastSync, now) {
+		// No refresh is needed to keep the frames going: every backend
+		// calls FrameFn again after a frame that rebuilt, and the sync
+		// step marks a refresh while an entry still moves.
+		return false
+	}
+	s.lastStep = now
+	anyActive, anyDirty := s.advanceEntriesLocked(dt)
+	if !anyActive {
+		// All entries are inactive: drop them rather than retaining one
+		// per scrollable ever touched for the window's lifetime. The
+		// next ease rebuilds its entry from the displayed offset (see
+		// scrollSmoothArm), so nothing is lost. Entries with a dirty
+		// value the main thread has not applied yet are kept: the
+		// apply pass is keyed on dirty, and a slow flush must still
+		// apply the final value instead of ending fractionally short.
+		if !anyDirty {
+			s.entries = s.entries[:0]
+		}
+		s.stopped = true
+		return false
+	}
+	ac.appendOnDone(commandApplyScrollSmooth)
+	return true
+}
+
+// advanceEntriesLocked steps every active entry by dt seconds. It
+// reports whether any entry is still active and whether any holds a
+// value the apply pass has not written yet. Caller holds w.animMu.
+func (s *scrollSmoothAnimation) advanceEntriesLocked(dt float32) (anyActive, anyDirty bool) {
 	step := scrollEaseStep(dt, scrollSmoothTau)
-	anyActive := false
-	anyDirty := false
 	for i := range s.entries {
 		e := &s.entries[i]
 		if e.dirty {
@@ -145,22 +233,31 @@ func (s *scrollSmoothAnimation) Update(_ *Window, dt float32, ac *AnimationComma
 		e.dirty = true
 		anyActive = true
 	}
-	if !anyActive {
-		// All entries are inactive: drop them rather than retaining one
-		// per scrollable ever touched for the window's lifetime. The
-		// next ease rebuilds its entry from the displayed offset (see
-		// scrollSmoothArm), so nothing is lost. Entries with a dirty
-		// value the main thread has not applied yet are kept: the
-		// apply pass is keyed on dirty, and a slow flush must still
-		// apply the final value instead of ending fractionally short.
-		if !anyDirty {
-			s.entries = s.entries[:0]
+	return anyActive, anyDirty
+}
+
+// anyActiveLocked reports whether any entry still eases. Caller holds
+// w.animMu.
+func (s *scrollSmoothAnimation) anyActiveLocked() bool {
+	for i := range s.entries {
+		if s.entries[i].active {
+			return true
 		}
-		s.stopped = true
-		return false
 	}
-	ac.appendOnDone(commandApplyScrollSmooth)
-	return true
+	return false
+}
+
+// restartLocked marks the animation running again after an arm. A
+// stopped animation also forgets its step times: the first step of the
+// new ease takes the nominal dt (scrollSyncDT), not the time since the
+// last ease ended, and the background tick does not yield to a FrameFn
+// visit from that ease. Caller holds w.animMu.
+func (s *scrollSmoothAnimation) restartLocked() {
+	if s.stopped {
+		s.lastStep = time.Time{}
+		s.lastSync = time.Time{}
+	}
+	s.stopped = false
 }
 
 // entryFor returns the entry for id+axis, creating an inactive
@@ -289,7 +386,7 @@ func scrollSmoothArm(w *Window, id string, axis scrollAxis, displayed, maxOffset
 	e.target = newTarget
 	e.active = true
 	e.settled = false
-	ss.stopped = false
+	ss.restartLocked()
 	w.animationAddLocked(ss)
 	return true
 }
@@ -436,13 +533,78 @@ func commandApplyScrollSmooth(w *Window) {
 		return
 	}
 	w.animMu.Lock()
-	ss.pending = ss.pending[:0]
+	ss.collectPendingLocked(w)
+	w.animMu.Unlock()
+	ss.applyPending(w)
+}
+
+// stepScrollSmoothSync steps the running eases at the start of FrameFn,
+// on the main goroutine, by the real time since the last step, and
+// applies the result before the frame builds (#1388). The background
+// tick steps on its own clock, whose phase beats against the display's
+// vsync and shows as judder; its result also lands one frame late.
+// While this runs every frame, the tick yields (scrollSyncOwns).
+//
+// It marks a layout refresh while an offset moved. It does not wake the
+// main thread: it runs on it. Every backend calls FrameFn again after a
+// frame that rebuilt (Metal, X11 and Win32 poll without a wait, Wayland
+// waits for the frame callback, web, iOS and Android run on the display
+// clock), so the next frame comes without a wake and steps again.
+func (w *Window) stepScrollSmoothSync() {
+	// A hidden window draws nothing; the background tick steps it.
+	if w.occluded.Load() {
+		return
+	}
+	w.animMu.Lock()
+	ss := w.scrollSmooth
+	if ss == nil || ss.stopped {
+		w.animMu.Unlock()
+		return
+	}
+	now := w.clockNow()
+	// The visit claims the stepping even when it does not step: a frame
+	// right after a background step skips (scrollSyncMinStep), and the
+	// next frame then steps alone.
+	ss.lastSync = now
+	dt, ok := scrollSyncDT(ss.lastStep, now)
+	if !ok {
+		// A claim must still ask for the next frame while an ease runs.
+		// The tick yields to the claim and wakes nothing, and a backend
+		// that idles when FrameFn draws nothing (Metal waits with no
+		// timeout) would hold the ease still until scrollSyncStale.
+		keepGoing := ss.anyActiveLocked()
+		w.animMu.Unlock()
+		if keepGoing {
+			w.markLayoutRefresh(refreshAnimation)
+		}
+		return
+	}
+	ss.lastStep = now
+	anyActive, _ := ss.advanceEntriesLocked(dt)
+	// The collect also reaps the entries once none is active, after it
+	// took their final values, as the background path's apply does.
+	ss.collectPendingLocked(w)
+	if !anyActive {
+		// The background tick removes the stopped animation.
+		ss.stopped = true
+	}
+	w.animMu.Unlock()
+
+	if ss.applyPending(w) {
+		w.markLayoutRefresh(refreshAnimation)
+	}
+}
+
+// collectPendingLocked stops each fling on the edge it reached and moves
+// every unapplied value into s.pending. Caller holds w.animMu.
+func (s *scrollSmoothAnimation) collectPendingLocked(w *Window) {
+	s.pending = s.pending[:0]
 	// Reap fully-quiesced entries below: the animation tick cannot
 	// clear a final value the main thread has not applied yet (see
 	// Update), so the apply pass releases them once applied.
 	quiesced := true
-	for i := range ss.entries {
-		e := &ss.entries[i]
+	for i := range s.entries {
+		e := &s.entries[i]
 		if e.tau > 0 && (e.active || e.dirty) {
 			scrollFlingEdge(w, e)
 		}
@@ -452,7 +614,7 @@ func commandApplyScrollSmooth(w *Window) {
 		// ease fractionally short of its target.
 		if e.dirty {
 			e.dirty = false
-			ss.pending = append(ss.pending, scrollApply{
+			s.pending = append(s.pending, scrollApply{
 				id: e.id, axis: e.axis, val: e.current,
 			})
 		}
@@ -461,11 +623,15 @@ func commandApplyScrollSmooth(w *Window) {
 		}
 	}
 	if quiesced {
-		ss.entries = ss.entries[:0]
+		s.entries = s.entries[:0]
 	}
-	w.animMu.Unlock()
+}
 
-	for _, p := range ss.pending {
+// applyPending writes the values collectPendingLocked took to the scroll
+// maps and fires OnScroll. It reports whether it wrote any. Main
+// goroutine only, outside w.animMu, so OnScroll may re-enter animMu.
+func (s *scrollSmoothAnimation) applyPending(w *Window) bool {
+	for _, p := range s.pending {
 		if p.axis == scrollAxisY {
 			w.scrollY().Set(p.id, p.val)
 		} else {
@@ -475,4 +641,5 @@ func commandApplyScrollSmooth(w *Window) {
 			fireOnScroll(ly, w)
 		}
 	}
+	return len(s.pending) > 0
 }

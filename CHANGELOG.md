@@ -74,6 +74,15 @@ and this project adheres to
   shrinks. To keep them, put the wrapped view in a container with that padding
   inside `Content`. Padding on the wrapped view itself does not work for a
   fixed-size view: it stays the same size, and its content gets less room.
+- **Smooth wheel scrolling and flings no longer judder (#1388).** The background
+  animation tick stepped the ease on its own clock, and the next frame showed
+  the result. The tick's phase beat against the display's vsync, which showed as
+  judder on 60 Hz and 120 Hz displays, and the first step of an ease came one
+  frame late. Now each frame steps the ease at its start, by the real time since
+  the last step, before the frame builds. The background tick does nothing while
+  frames run. It steps again when no frame has run for 100 ms, for example in a
+  hidden window, so an ease never stalls. `TestStep` runs the same path.
+  Approach by @akaenner.
 - **Web: trackpad scrolling follows the fingers (#1386).** The web backend sent
   every wheel event as a notched mouse wheel. A trackpad or precision touchpad
   already has OS smoothing and momentum, so the gui wheel easing ran a second
