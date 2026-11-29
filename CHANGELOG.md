@@ -36,6 +36,14 @@ and this project adheres to
 
 ### Changed
 
+- **macOS: wake requests from other goroutines coalesce (#1387).** The Metal
+  backend now sends at most one wake to the main queue at a time. Scroll and
+  animation wakes that come before the main thread serves the pending one do
+  nothing, because that one wake already starts the next frame. Before, each
+  call put one more dispatch on the main queue and posted one more empty event,
+  so fast wakes could fill the queue. A wake that comes after the pending one
+  runs sends a new one, so no wake is lost. Approach by @akaenner.
+
 - **The in-window file browser has breadcrumbs, places, a filter box, sorting
   and file details (#1385).** `InWindowOpenDialog`, `InWindowSaveDialog`,
   `InWindowFolderDialog` and the native-picker fallback show the new browser. At
