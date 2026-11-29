@@ -165,7 +165,7 @@ func scrollMomentumStart(w *Window, id string, axis scrollAxis, velocity float32
 	e.tau = scrollMomentumTau
 	e.active = true
 	e.settled = false
-	ss.stopped = false
+	ss.restartLocked()
 	w.animationAddLocked(ss)
 	return true
 }
