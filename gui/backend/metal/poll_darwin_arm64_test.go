@@ -3,6 +3,7 @@
 package metal
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/ebitengine/purego/objc"
@@ -109,10 +110,51 @@ func TestStoreEventDoesNotAllocate(t *testing.T) {
 
 // TestWakeUpDoesNotAllocate: the animation loop calls wakeUp once a frame
 // from its own goroutine. The main queue is not served in this test, so
-// the wakes stay queued and never run.
+// the wakes stay queued and never run. Wakes coalesce (#1387), so each
+// run clears the pending flag first: without that, every run after the
+// first would return early and the dispatch would go unmeasured.
 func TestWakeUpDoesNotAllocate(t *testing.T) {
 	wakeUp() // load the symbols and callbacks first
-	if n := testing.AllocsPerRun(100, wakeUp); n != 0 {
+	if n := testing.AllocsPerRun(100, func() { wakeConsumed(); wakeUp() }); n != 0 {
 		t.Errorf("wakeUp allocates %v times, want 0", n)
+	}
+}
+
+// TestWakeUpCoalesces: a burst of wakeUp calls from many goroutines makes
+// one main-queue dispatch, not one per call (#1387). Scroll and animation
+// wakes come faster than the main thread serves them, and each extra
+// dispatch posted one more empty NSEvent. Once the main queue runs the
+// wake (wakeConsumed), the next wakeUp must dispatch again, or the loop
+// would sleep through work queued after the wake. The main queue is not
+// served in this test, so wakeConsumed stands in for postWakeEvent.
+func TestWakeUpCoalesces(t *testing.T) {
+	loadMainQueue()
+	wakeConsumed()
+	dispatches := func() uint64 {
+		mainQueue.mu.Lock()
+		defer mainQueue.mu.Unlock()
+		return mainQueue.wakeDispatches
+	}
+	before := dispatches()
+
+	const callers = 64
+	var start, done sync.WaitGroup
+	start.Add(1)
+	for range callers {
+		done.Go(func() {
+			start.Wait()
+			wakeUp()
+		})
+	}
+	start.Done()
+	done.Wait()
+	if got := dispatches() - before; got != 1 {
+		t.Fatalf("%d concurrent wakeUp calls made %d dispatches, want 1", callers, got)
+	}
+
+	wakeConsumed()
+	wakeUp()
+	if got := dispatches() - before; got != 2 {
+		t.Errorf("wakeUp after the wake ran: %d dispatches in total, want 2", got)
 	}
 }

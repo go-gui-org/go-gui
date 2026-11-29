@@ -9,6 +9,7 @@ package metal
 
 import (
 	"sync"
+	"sync/atomic"
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
@@ -456,9 +457,17 @@ var mainQueue struct {
 	wakeCB uintptr // posts the wake event
 	runCB  uintptr // runs the oldest fns entry
 
+	// wakePending is true from the time wakeUp dispatches a wake until
+	// postWakeEvent runs it. It coalesces wakes (see wakeUp).
+	wakePending atomic.Bool
+
 	mu     sync.Mutex
 	caller darwinffi.Caller // guarded by mu
 	fns    []func()         // guarded by mu
+
+	// wakeDispatches counts the dispatches wakeUp makes. Guarded by mu.
+	// Only tests read it (TestWakeUpCoalesces).
+	wakeDispatches uint64
 }
 
 func loadMainQueue() {
@@ -477,19 +486,45 @@ func loadMainQueue() {
 // Objective-C message on the calling thread: dispatch_async_f is a C call
 // that is safe from any thread, and the event is built on the main
 // thread.
+//
+// Wakes coalesce (#1387). While a wake is dispatched and has not run yet,
+// more calls do nothing: one empty event already wakes the loop, and
+// scroll and animation wakes can come faster than the main thread serves
+// them. Without this, each call put one more dispatch on the main queue
+// and posted one more empty NSEvent.
+//
+// No wake is lost. postWakeEvent clears wakePending before it posts the
+// event, on the main thread. A call that comes after the clear dispatches
+// a new wake. A call that comes before the clear finds the flag set and
+// returns, but the event that is about to be posted wakes the loop, and
+// the loop then sees the work that call announced.
 func wakeUp() {
+	if !mainQueue.wakePending.CompareAndSwap(false, true) {
+		return
+	}
 	loadMainQueue()
 	mainQueue.mu.Lock()
 	mainQueue.caller.Call(mainQueue.asyncF, mainQueue.queue, 0, mainQueue.wakeCB)
+	mainQueue.wakeDispatches++
 	mainQueue.mu.Unlock()
 }
 
 // postWakeEvent posts the wake event. Main thread, from the main queue.
 func postWakeEvent() {
+	// Clear the flag first, also when there is no app, so the next
+	// wakeUp dispatches again. A clear after the post could drop a wake
+	// that came between the two.
+	wakeConsumed()
 	if objs.app == 0 {
 		return
 	}
 	msg(objs.app, sels.postEvent, uintptr(msgWakeEvent()), 0)
+}
+
+// wakeConsumed lets the next wakeUp dispatch again. postWakeEvent calls
+// it as the dispatched wake runs.
+func wakeConsumed() {
+	mainQueue.wakePending.Store(false)
 }
 
 // mainQueueAsync runs fn on the main thread, from the main queue, after
