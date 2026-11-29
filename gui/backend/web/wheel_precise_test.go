@@ -2,14 +2,20 @@
 
 package web
 
-import "testing"
+import (
+	"syscall/js"
+	"testing"
+)
 
 // Rows for classifyWheel, one per browser, OS, display scale and
-// device (#1386). Chromium values follow from its tick math: wheelDelta
-// is wheel ticks × 120 and does not change with devicePixelRatio, while
-// deltaY is CSS px (100 device px a notch on Windows, 53 on Linux,
-// 40 px a line on macOS). Rows marked "unverified" are not yet checked
-// on real hardware; the issue's manual check confirms or corrects them.
+// device (#1386). Chromium values follow from its tick math in Blink's
+// third_party/blink/renderer/core/events/wheel_event.cc: wheelDelta is
+// wheel ticks × 120 and deltaY is device px, both divided by
+// devicePixelRatio, and wheelDelta is then cut to a whole number. A
+// notch is 100 device px on Windows and 53 on Linux, a macOS line 40 px.
+// So a Windows notch at 125% is deltaY 80 with wheelDelta -96. Rows
+// marked "unverified" are not yet checked on real hardware; the issue's
+// manual check confirms or corrects them.
 func TestClassifyWheel(t *testing.T) {
 	cases := []struct {
 		name string
@@ -18,17 +24,19 @@ func TestClassifyWheel(t *testing.T) {
 	}{
 		// Chrome / Edge, Windows mouse wheel at 100%, 125%, 150%.
 		{"chrome_win100_wheel", wheelSample{dy: 100, wdy: -120, dpr: 1}, wheelNotched},
-		{"chrome_win125_wheel", wheelSample{dy: 80, wdy: -120, dpr: 1.25}, wheelNotched},
-		{"chrome_win150_wheel", wheelSample{dy: 66.66666666666667, wdy: -120, dpr: 1.5}, wheelNotched},
-		// At 250% a notch is 40 CSS px with wheelDelta -120: the same
-		// numbers as the macOS -3 ratio. Device px per tick tells them apart.
-		{"chrome_win250_wheel", wheelSample{dy: 40, wdy: -120, dpr: 2.5}, wheelNotched},
-		{"chrome_win250_wheel_2notch_sideways", wheelSample{dx: -80, wdx: 240, dpr: 2.5}, wheelNotched},
-		{"chrome_win150_wheel_2notch", wheelSample{dy: -133.33333333333334, wdy: 240, dpr: 1.5}, wheelNotched},
+		{"chrome_win125_wheel", wheelSample{dy: 80, wdy: -96, dpr: 1.25}, wheelNotched},
+		{"chrome_win150_wheel", wheelSample{dy: 66.66666666666667, wdy: -80, dpr: 1.5}, wheelNotched},
+		// At 250% two notches sideways are 80 CSS px with wheelDelta 96, and
+		// one notch is 40 CSS px: the size of a macOS trackpad tick. Device
+		// px per tick tells them apart.
+		{"chrome_win250_wheel", wheelSample{dy: 40, wdy: -48, dpr: 2.5}, wheelNotched},
+		{"chrome_win250_wheel_2notch_sideways", wheelSample{dx: -80, wdx: 96, dpr: 2.5}, wheelNotched},
+		{"chrome_win175_wheel_cut", wheelSample{dy: 57.142857142857146, wdy: -68, dpr: 1.75}, wheelNotched},
+		{"chrome_win150_wheel_2notch", wheelSample{dy: -133.33333333333334, wdy: 160, dpr: 1.5}, wheelNotched},
 		// Chrome / Edge, Windows precision touchpad: wheelDelta is the raw
 		// WM_MOUSEWHEEL value, a fraction of 120.
 		{"chrome_win100_touchpad", wheelSample{dy: 5, wdy: -6, dpr: 1}, wheelPrecise},
-		{"chrome_win150_touchpad", wheelSample{dy: 3.3333333333333335, wdy: -6, dpr: 1.5}, wheelPrecise},
+		{"chrome_win150_touchpad", wheelSample{dy: 3.3333333333333335, wdy: -4, dpr: 1.5}, wheelPrecise},
 		{"chrome_win125_touchpad_sideways", wheelSample{dx: -8, wdx: 12, dpr: 1.25}, wheelPrecise},
 		// Chrome, macOS trackpad: wheelDelta is exactly -3 × delta. 40 px
 		// is a multiple of 120 in wheelDelta, so the ratio rule must win.
@@ -170,5 +178,48 @@ func TestNormalizeWebWheel(t *testing.T) {
 			t.Errorf("normalizeWebWheel(%d, %v, %v) = (%v, %v), want (%v, %v)",
 				tc.mode, tc.rawX, tc.rawY, dx, dy, tc.wantX, tc.wantY)
 		}
+	}
+}
+
+// firefoxWheel builds an event that acts like Firefox's WheelEvent for
+// a mouse wheel: the first of deltaMode or deltaX/deltaY that the page
+// reads fixes the unit. Read deltaMode first and the event is in lines
+// (3 a notch); read a delta first and it is in pixels (57 here, three
+// lines of 19 px).
+var firefoxWheel = js.Global().Get("Function").New(`
+	let mode = null;
+	const e = { timeStamp: 10 };
+	const delta = (lines) => () => {
+		if (mode === null) mode = 0;
+		return mode === 1 ? lines : lines * 19;
+	};
+	Object.defineProperty(e, "deltaMode", { get() {
+		if (mode === null) mode = 1;
+		return mode;
+	} });
+	Object.defineProperty(e, "deltaX", { get: delta(0) });
+	Object.defineProperty(e, "deltaY", { get: delta(3) });
+	return e;
+`)
+
+// readWheelSample reads deltaMode before the deltas, so a Firefox mouse
+// wheel comes in lines: notched, and 3 lines a notch as Event.ScrollY
+// documents. Read the other way, it came in pixels and moved 57 / 17.7
+// = 3.2 lines.
+func TestReadWheelSampleFirefoxReadOrder(t *testing.T) {
+	s := readWheelSample(firefoxWheel.Invoke())
+	if s.mode != 1 || s.dy != 3 {
+		t.Fatalf("readWheelSample = mode %d dy %v, want mode 1 dy 3", s.mode, s.dy)
+	}
+	if k := classifyWheel(s); k != wheelNotched {
+		t.Fatalf("classifyWheel = %v, want notched", k)
+	}
+	if _, dy := normalizeWebWheel(s.mode, s.dx, s.dy); dy != 3 {
+		t.Fatalf("normalized dy = %v, want 3 lines", dy)
+	}
+	// The same event read delta first, as before #1386.
+	e := firefoxWheel.Invoke()
+	if dy, mode := e.Get("deltaY").Float(), e.Get("deltaMode").Int(); mode != 0 || dy != 57 {
+		t.Fatalf("delta-first read = mode %d dy %v, want mode 0 dy 57", mode, dy)
 	}
 }

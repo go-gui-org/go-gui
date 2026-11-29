@@ -2,7 +2,10 @@
 
 package web
 
-import "math"
+import (
+	"math"
+	"syscall/js"
+)
 
 // Wheel delta normalization constants. Converts browser delta values to
 // gui.Event's scroll unit, lines of text (see Event.ScrollY):
@@ -32,10 +35,14 @@ const (
 //     reports a mouse wheel in lines when the page reads deltaMode before
 //     deltaX/deltaY (it converts to pixels only for a page that reads
 //     the deltas first), so events.go reads deltaMode first.
-//  2. The legacy wheelDeltaX/Y (Chromium, WebKit). Chromium sets it to
-//     wheel ticks × 120. A notch is a whole tick at every display scale,
-//     while deltaY is in CSS px and so is 66.67 at 150%. On macOS a
-//     trackpad tick is 40 px, so there wheelDelta is exactly -3 × delta.
+//  2. The legacy wheelDeltaX/Y (Chromium, WebKit). Blink's WheelEvent
+//     (third_party/blink/renderer/core/events/wheel_event.cc) sets it to
+//     wheel ticks × 120 and deltaY to device px, divides both by
+//     devicePixelRatio, and cuts wheelDelta to a whole number. So a
+//     Windows notch at 125% is deltaY 80 with wheelDelta -96. × dpr gives
+//     back whole ticks of 120 and a notch of 100 device px. On macOS a
+//     trackpad tick is 40 px, so there wheelDelta is -3 × delta at every
+//     scale.
 //  3. Magnitude, when wheelDelta is absent: measured in device px so a
 //     scaled notch (66.67 CSS px at 150%) is still a whole 100.
 //
@@ -49,7 +56,8 @@ const (
 	// gesture whole and short enough that changing device starts anew.
 	wheelStreamGapMs = 150
 
-	// wheelTickDelta is Chromium's wheelDelta for one wheel tick.
+	// wheelTickDelta is Chromium's wheelDelta for one wheel tick, in
+	// device units: the DOM value × devicePixelRatio.
 	wheelTickDelta = 120
 
 	// chromeMacWheelQuantum is the deltaY step of a mouse wheel in Chrome
@@ -115,17 +123,17 @@ func classifyWheel(s wheelSample) wheelKind {
 }
 
 // classifyByWheelDelta uses Chromium/WebKit's wheelDelta. The checks go
-// from most to least specific: a 40 px trackpad tick has a wheelDelta of
-// 120 too, so the -3 ratio must come before the 120 rule.
+// from most to least specific: a 40 px trackpad tick is one whole tick
+// too, so the -3 ratio must come before the whole-tick rule.
 func classifyByWheelDelta(s wheelSample) wheelKind {
 	if isQuantumMultiple(s.dx, chromeMacWheelQuantum) &&
 		isQuantumMultiple(s.dy, chromeMacWheelQuantum) {
 		return wheelNotched
 	}
 	// Whole ticks of one notch each in device px. At 250% a notch is 40
-	// CSS px with wheelDelta -120, the same numbers as a macOS trackpad
-	// tick, so this must come before the ratio rule. The trackpad tick is
-	// 40 CSS px, 80 device px at dpr 2, which is no notch.
+	// CSS px, the size of a macOS trackpad tick, so this must come before
+	// the ratio rule. The trackpad tick is 40 CSS px, 80 device px at dpr
+	// 2, which is no notch.
 	if wholeNotchTicks(s.dx, s.wdx, s.dpr) && wholeNotchTicks(s.dy, s.wdy, s.dpr) {
 		return wheelNotched
 	}
@@ -137,7 +145,7 @@ func classifyByWheelDelta(s wheelSample) wheelKind {
 	if math.Abs(s.wdx+3*s.dx) < 1 && math.Abs(s.wdy+3*s.dy) < 1 {
 		return wheelPrecise
 	}
-	if math.Mod(s.wdx, wheelTickDelta) == 0 && math.Mod(s.wdy, wheelTickDelta) == 0 {
+	if wholeTicksOrNone(s.wdx, s.dpr) && wholeTicksOrNone(s.wdy, s.dpr) {
 		return wheelNotched
 	}
 	// A part of a tick: a Windows precision touchpad (raw WM_MOUSEWHEEL
@@ -151,10 +159,7 @@ func classifyByWheelDelta(s wheelSample) wheelKind {
 // a notch. The #1383 timing rule (gap < 35 ms) is gone: a fast wheel
 // spin matched it, and wheelStream now holds a gesture together.
 func classifyByMagnitude(s wheelSample) wheelKind {
-	dpr := s.dpr
-	if !(dpr > 0) {
-		dpr = 1
-	}
+	dpr := wheelDPR(s.dpr)
 	ax, ay := math.Abs(s.dx)*dpr, math.Abs(s.dy)*dpr
 	if !nearWhole(ax) || !nearWhole(ay) {
 		return wheelPrecise
@@ -177,22 +182,50 @@ func isNotchPx(v float64) bool {
 		math.Abs(v-53) < wheelPxTolerance
 }
 
+// wheelDPR is devicePixelRatio, with 0 or less (missing) read as 1.
+func wheelDPR(dpr float64) float64 {
+	if !(dpr > 0) {
+		return 1
+	}
+	return dpr
+}
+
+// wheelTicks turns a DOM wheelDelta back into wheel ticks. Blink
+// divides ticks × 120 by devicePixelRatio and cuts the result to a whole
+// number, so × dpr can be up to dpr short of a multiple of 120: 120 /
+// 1.75 = 68.57 is sent as 68, and 68 × 1.75 = 119. whole is false for a
+// part tick or no tick.
+func wheelTicks(wd, dpr float64) (ticks float64, whole bool) {
+	dpr = wheelDPR(dpr)
+	device := math.Abs(wd) * dpr
+	ticks = math.Round(device / wheelTickDelta)
+	return ticks, ticks >= 1 && math.Abs(device-ticks*wheelTickDelta) < dpr
+}
+
+// wholeTicksOrNone reports whether wd is 0 or a whole number of ticks.
+func wholeTicksOrNone(wd, dpr float64) bool {
+	if wd == 0 {
+		return true
+	}
+	_, whole := wheelTicks(wd, dpr)
+	return whole
+}
+
 // wholeNotchTicks reports whether one axis is a whole number of wheel
-// ticks (wd a multiple of 120) with each tick one notch in device px. An
-// axis with no delta and no wheelDelta passes, so the other axis
-// decides. dpr 0 or less reads as 1.
+// ticks with each tick one notch in device px. An axis with no delta
+// and no wheelDelta passes, so the other axis decides.
 func wholeNotchTicks(d, wd, dpr float64) bool {
 	if d == 0 && wd == 0 {
 		return true
 	}
-	if d == 0 || wd == 0 || math.Mod(wd, wheelTickDelta) != 0 {
+	if d == 0 || wd == 0 {
 		return false
 	}
-	if !(dpr > 0) {
-		dpr = 1
+	ticks, whole := wheelTicks(wd, dpr)
+	if !whole {
+		return false
 	}
-	ticks := math.Abs(wd) / wheelTickDelta
-	return isNotchPx(math.Abs(d) * dpr / ticks)
+	return isNotchPx(math.Abs(d) * wheelDPR(dpr) / ticks)
 }
 
 func nearWhole(v float64) bool {
@@ -238,6 +271,26 @@ func (st *wheelStream) precise(s wheelSample) bool {
 		}
 	}
 	return st.isPrecise
+}
+
+// readWheelSample reads the fields classifyWheel needs from a DOM
+// WheelEvent. deltaMode is read before the deltas on purpose: Firefox
+// fixes the unit at the first of them a page reads, and with deltaMode
+// first it reports a mouse wheel in lines (3 a notch, as Event.ScrollY
+// documents) and only a touchpad in pixels. devicePixelRatio is the
+// browser's own, not the backend's dpiScale: GOGUI_DEVICE_SCALE changes
+// the canvas scale, not the deltas the browser sends.
+func readWheelSample(e js.Value) wheelSample {
+	mode := jsInt(e.Get("deltaMode"))
+	return wheelSample{
+		mode: mode,
+		dx:   jsFloat(e.Get("deltaX")),
+		dy:   jsFloat(e.Get("deltaY")),
+		wdx:  jsFloat(e.Get("wheelDeltaX")),
+		wdy:  jsFloat(e.Get("wheelDeltaY")),
+		dpr:  jsFloat(js.Global().Get("devicePixelRatio")),
+		ts:   jsFloat(e.Get("timeStamp")),
+	}
 }
 
 // normalizeWebWheel converts DOM WheelEvent deltas into gui scroll

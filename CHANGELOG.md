@@ -71,14 +71,17 @@ and this project adheres to
   already has OS smoothing and momentum, so the gui wheel easing ran a second
   time, and scrolling felt slow and late. The backend now sets `ScrollPrecise`
   for these devices, and they scroll at once. A mouse wheel is still eased. The
-  test uses `deltaMode` (Firefox reports a mouse wheel in lines), the legacy
-  `wheelDelta` (Chromium and WebKit count it in 120 per tick at every display
-  scale) and, when neither decides, the size of the delta in device pixels. A
-  notch at 125% or 150% scaling is therefore not taken for a trackpad. The
-  result is decided once per gesture, so a fast wheel spin does not change path
-  part of the way through. The distance does not change: a web trackpad still
-  moves 17.7 CSS px a line, not the 0.075 lines a point of macOS and Wayland.
-  Approach and first heuristic by @akaenner (#1383).
+  test uses `deltaMode`, the legacy `wheelDelta` (Chromium and WebKit count it
+  in 120 per tick; Chromium divides it by `devicePixelRatio`, so the backend
+  multiplies it back) and, when neither decides, the size of the delta in device
+  pixels. A notch at 125% or 150% scaling is therefore not taken for a trackpad.
+  The result is decided once per gesture, so a fast wheel spin does not change
+  path part of the way through. A trackpad moves as far as before: 17.7 CSS px a
+  line, not the 0.075 lines a point of macOS and Wayland. A Firefox mouse wheel
+  now moves exactly 3 lines a notch, as `Event.ScrollY` documents. The backend
+  reads `deltaMode` first, and Firefox then reports a mouse wheel in lines, not
+  in pixels divided by 17.7. Before, a notch moved a distance that depended on
+  Firefox's line height. Approach and first heuristic by @akaenner (#1383).
 
 ## [v0.100.1] - 2026-11-27
 

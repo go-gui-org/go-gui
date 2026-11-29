@@ -59,22 +59,9 @@ func (b *Backend) registerEvents(w *gui.Window) {
 	reg(canvas, "wheel", func(_ js.Value, args []js.Value) any {
 		e := args[0]
 		e.Call("preventDefault")
-		// deltaMode is read before the deltas on purpose: Firefox then
-		// reports a mouse wheel in lines and only a touchpad in pixels.
-		mode := jsInt(e.Get("deltaMode"))
-		s := wheelSample{
-			mode: mode,
-			dx:   jsFloat(e.Get("deltaX")),
-			dy:   jsFloat(e.Get("deltaY")),
-			wdx:  jsFloat(e.Get("wheelDeltaX")),
-			wdy:  jsFloat(e.Get("wheelDeltaY")),
-			// The browser's own ratio, not b.dpiScale: GOGUI_DEVICE_SCALE
-			// changes the canvas scale, not the deltas the browser sends.
-			dpr: jsFloat(js.Global().Get("devicePixelRatio")),
-			ts:  jsFloat(e.Get("timeStamp")),
-		}
+		s := readWheelSample(e)
 		precise := wheel.precise(s)
-		dx, dy := normalizeWebWheel(mode, s.dx, s.dy)
+		dx, dy := normalizeWebWheel(s.mode, s.dx, s.dy)
 		*evt = gui.Event{
 			Type:          gui.EventMouseScroll,
 			ScrollX:       -float32(dx),
