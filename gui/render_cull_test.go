@@ -270,6 +270,15 @@ func TestChildClippedOut(t *testing.T) {
 			fx: &shapeEffects{BlurRadius: 20}}, false},
 		{"color filter", &Shape{Y: 300, Width: 10, Height: 10,
 			fx: &shapeEffects{ColorFilter: &colorFilterIdentity, BlurRadius: 70}}, false},
+		{"wide group title reaches in", &Shape{X: -400, Width: 20, Height: 10,
+			fx: &shapeEffects{groupTitle: &Shape{Width: 600, Height: 10}}}, false},
+		// RTL: the title runs left from the right edge, and the ink
+		// overflow on the right must not shrink that reach.
+		{"rtl group title with ink reaches in", &Shape{X: 300, Width: 20, Height: 10,
+			TextDir: TextDirRTL, inkOverflowW: 200,
+			fx: &shapeEffects{groupTitle: &Shape{Width: 300, Height: 10}}}, false},
+		{"short group title", &Shape{X: -400, Width: 20, Height: 10,
+			fx: &shapeEffects{groupTitle: &Shape{Width: 10, Height: 10}}}, true},
 		{"blur short of view", &Shape{Y: 100 + cullMargin + 30, Width: 10, Height: 10,
 			fx: &shapeEffects{BlurRadius: 5}}, true},
 	}

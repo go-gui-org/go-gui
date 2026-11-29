@@ -262,6 +262,22 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 		!f32IsFinite(b.Width) || !f32IsFinite(b.Height) {
 		return false
 	}
+	// A group-box title is drawn by the box itself, not as a child, and
+	// may be wider than the box. It starts at the leading edge, which RTL
+	// mirrors, so grow both sides by what it reaches past Width. This
+	// comes before the ink growth below, which reaches right only.
+	if s.fx != nil && s.fx.groupTitle != nil {
+		t := s.fx.groupTitle
+		reach := groupTitleLead(s) + t.Width + 2*groupTitlePad
+		if !f32IsFinite(reach) || !f32IsFinite(t.Height) {
+			return false
+		}
+		if extra := reach - b.Width; extra > 0 {
+			b.X -= extra
+			b.Width += 2 * extra
+		}
+		b.Height = max(b.Height, t.Height)
+	}
 	// Text that cannot wrap paints past Width (inkOverflowW). Added, not
 	// compared, so either reading of it (an extent past Width, or the
 	// whole ink width) stays inside the test.
