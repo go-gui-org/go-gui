@@ -103,13 +103,42 @@ func runFramePumpMainThreadTests() {
 		panic("frame pump: timer left armed after returning to the default mode")
 	}
 
+	// A default-mode run inside a modal run (a modal callback that runs
+	// the default mode) returns to the modal run with no entry for it. The
+	// timer must stay armed through it, and frames must flow after it.
+	var armedAfter bool
+	var mid uint64
+	ran := testRunInMode(appKitString("NSModalPanelRunLoopMode"), 100, func() {
+		testRunDefaultMode(20)
+		armedAfter = testFramePumpActive()
+		// Count only the frames after the inner run has returned: frames
+		// from before it, or from inside it, do not show that the modal
+		// run pumps again.
+		mid = framePumpCount.Load()
+	})
+	if !ran {
+		panic("frame pump: one-shot timer did not fire in the modal mode")
+	}
+	if !armedAfter {
+		panic("frame pump: timer disarmed by a default-mode run inside a modal run")
+	}
+	if framePumpCount.Load() <= mid {
+		panic("frame pump: no frames pumped after a default-mode run inside a modal run")
+	}
+	// Back in no run loop: the modal run is over, so the next default
+	// mode entry must retire the timer.
+	testRunDefaultMode(20)
+	if testFramePumpActive() {
+		panic("frame pump: timer left armed after the modal run ended")
+	}
+
 	// A timer that fires outside a nested mode disarms itself and pumps
 	// nothing. That happens when a nested mode returns to a default mode
 	// run that was already active, so no entry disarms the timer. The
 	// first case fires it in such a default mode run, the second with no
 	// run loop running, where there is no current mode.
 	before = framePumpCount.Load()
-	ran := testRunInMode(objs.defaultMode, 50, func() {
+	ran = testRunInMode(objs.defaultMode, 50, func() {
 		framePumpArm()
 		framePumpFire()
 	})

@@ -280,9 +280,9 @@ func metalAppFinishLaunch() {
 // The Go event loop pumps only NSDefaultRunLoopMode, so a nested AppKit
 // run loop (a modal dialog, menu tracking, live resize) gives no window a
 // frame. A repeating timer is armed when such a nested mode is entered.
-// It is disarmed when the default mode is entered again (issue #406). In
-// the default mode no timer exists, so an idle app costs the run loop
-// nothing and can take App Nap.
+// It is disarmed when the default mode is entered with no nested mode
+// running (issue #406). In the idle default mode no timer exists, so an
+// idle app costs the run loop nothing and can take App Nap.
 //
 // The timer is not disarmed when a nested mode exits. AppKit's modal and
 // menu-tracking loops run the mode once per event, so the mode is entered
@@ -299,6 +299,11 @@ var framePump struct {
 	target   objc.ID // GoGuiFramePumpTarget, +1
 	timer    objc.ID // NSTimer, +1, or 0 when not armed
 	observer uintptr // CFRunLoopObserverRef, +1, or 0
+	// depth is how many nested (non-default) mode runs are active. A
+	// default-mode run inside a modal run returns to it with no entry, so
+	// only the depth shows that the timer is still needed (a menu over a
+	// modal dialog is 2).
+	depth int
 
 	callback uintptr // the observer's C callback
 
@@ -313,8 +318,11 @@ var framePump struct {
 	}
 }
 
-// cfRunLoopEntry is the CFRunLoopActivity value for a mode entry.
-const cfRunLoopEntry = 1 << 0
+// CFRunLoopActivity values.
+const (
+	cfRunLoopEntry = 1 << 0
+	cfRunLoopExit  = 1 << 7
+)
 
 func framePumpMethods() []objc.MethodDef {
 	return []objc.MethodDef{{
@@ -375,21 +383,31 @@ func framePumpInNestedMode() bool {
 }
 
 // framePumpModeObserver arms the pump when a nested mode is entered and
-// disarms it when the default mode is entered. The Go loop polls in the
-// default mode, so the first poll after a modal dialog or a menu ends
-// disarms the timer before the run loop waits. It runs on the main thread
-// inside the run loop, so the timer can change here.
+// disarms it when the default mode is entered with no nested mode active.
+// The Go loop polls in the default mode, so the first poll after a modal
+// dialog or a menu ends disarms the timer before the run loop waits. It
+// runs on the main thread inside the run loop, so the timer can change
+// here.
 //
-// A menu over a modal dialog needs no count: the timer stays armed until
-// the default mode runs again, whatever nested modes come between.
+// A nested exit only lowers the depth. It does not disarm (issue #1392).
+// A default-mode run inside a modal run does not disarm either: the depth
+// is above 0, and the modal run it returns to needs the timer.
 func framePumpModeObserver(_, activity, _ uintptr) {
-	if activity != cfRunLoopEntry {
-		return
-	}
-	if framePumpInNestedMode() {
-		framePumpArm()
-	} else {
-		framePumpDisarm()
+	nested := framePumpInNestedMode()
+	switch activity {
+	case cfRunLoopEntry:
+		if nested {
+			framePump.depth++
+			framePumpArm()
+		} else if framePump.depth == 0 {
+			framePumpDisarm()
+		}
+	case cfRunLoopExit:
+		// An exit can come for a mode entered before the observer was
+		// added, so the depth never goes below zero.
+		if nested && framePump.depth > 0 {
+			framePump.depth--
+		}
 	}
 }
 
@@ -398,8 +416,10 @@ func framePumpModeObserver(_, activity, _ uintptr) {
 // mode run that was already active, with no entry to disarm the timer.
 // There the Go loop owns frame timing, so the timer disarms itself and
 // pumps nothing: a pumped frame would double the frames of the Go loop.
+// With a nested mode active (depth above 0) the Go loop does not run, so
+// the pump draws even in a default-mode run inside it.
 func framePumpFire() {
-	if !framePumpInNestedMode() {
+	if framePump.depth == 0 && !framePumpInNestedMode() {
 		framePumpDisarm()
 		return
 	}
@@ -415,7 +435,7 @@ func metalStartFramePump() {
 	cf := &framePump.cf
 	// CFRunLoopObserverCreate(allocator, activities, repeats, order,
 	// callout, context).
-	framePump.observer = msgCall(cf.create, 0, cfRunLoopEntry, 1, 0,
+	framePump.observer = msgCall(cf.create, 0, cfRunLoopEntry|cfRunLoopExit, 1, 0,
 		framePump.callback, 0)
 	msgCall(cf.addObserver, msgCall(cf.getMain), framePump.observer, cf.commonModes)
 }
@@ -428,6 +448,7 @@ func metalStopFramePump() {
 		framePump.observer = 0
 	}
 	framePumpDisarm()
+	framePump.depth = 0
 }
 
 // framePumpCount counts goMetalPumpFrames calls that ran (reached Go from
