@@ -405,7 +405,10 @@ type Event struct {
 	// precise/trackpad delta (ScrollPrecise true) is fractional lines: a
 	// backend that gets points of finger travel converts them at 0.075
 	// lines per point (macOS, Wayland), so under the default multiplier
-	// a trackpad moves 1.5 px per point. Consumers that care about the
+	// a trackpad moves 1.5 px per point. The web backend keeps its one
+	// ratio for every pixel delta, 17.7 CSS px a line (about 1.13 px per
+	// px), so a web trackpad moves as far as it did before #1386 marked
+	// it precise. Consumers that care about the
 	// difference — a terminal grid scrolling whole rows, say — branch on
 	// ScrollPrecise: a wheel arrives in whole notches, a trackpad in
 	// small steps. A touch pan is not a scroll event; it moves the

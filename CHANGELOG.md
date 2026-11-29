@@ -66,6 +66,19 @@ and this project adheres to
   shrinks. To keep them, put the wrapped view in a container with that padding
   inside `Content`. Padding on the wrapped view itself does not work for a
   fixed-size view: it stays the same size, and its content gets less room.
+- **Web: trackpad scrolling follows the fingers (#1386).** The web backend sent
+  every wheel event as a notched mouse wheel. A trackpad or precision touchpad
+  already has OS smoothing and momentum, so the gui wheel easing ran a second
+  time, and scrolling felt slow and late. The backend now sets `ScrollPrecise`
+  for these devices, and they scroll at once. A mouse wheel is still eased. The
+  test uses `deltaMode` (Firefox reports a mouse wheel in lines), the legacy
+  `wheelDelta` (Chromium and WebKit count it in 120 per tick at every display
+  scale) and, when neither decides, the size of the delta in device pixels. A
+  notch at 125% or 150% scaling is therefore not taken for a trackpad. The
+  result is decided once per gesture, so a fast wheel spin does not change path
+  part of the way through. The distance does not change: a web trackpad still
+  moves 17.7 CSS px a line, not the 0.075 lines a point of macOS and Wayland.
+  Approach and first heuristic by @akaenner (#1383).
 
 ## [v0.100.1] - 2026-11-27
 
