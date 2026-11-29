@@ -3,8 +3,11 @@
 package metal
 
 import (
+	"fmt"
 	"runtime"
 	"testing"
+
+	"github.com/ebitengine/purego/objc"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -20,9 +23,10 @@ func TestFramePumpNestedMode(t *testing.T) {
 
 // runFramePumpMainThreadTests verifies the nested-runloop frame pump:
 // the timer must be armed only while the main runloop runs in a nested
-// mode — it must fire (and reach Go) there, must not exist at all in
-// NSDefaultRunLoopMode where the backend's own event loop owns frame
-// timing, and must be retired by Destroy.
+// mode — it must fire (and reach Go) there, also across many short runs
+// of the mode, must not exist at all in NSDefaultRunLoopMode where the
+// backend's own event loop owns frame timing, and must be retired by
+// Destroy.
 //
 // Regression test for windows freezing — no repaint, no command flush,
 // no terminal reflow on resize — for as long as a modal dialog or open
@@ -55,12 +59,30 @@ func runFramePumpMainThreadTests() {
 		panic("frame pump: timer armed outside a nested mode (issue #406)")
 	}
 
+	// The mode check runs on each run-loop entry and each timer tick,
+	// so it must not allocate. It is measured inside a run of each mode:
+	// with no run loop running there is no current mode, and the check
+	// returns before its isEqualToString: send.
+	testModeCheck("NSModalPanelRunLoopMode", appKitString("NSModalPanelRunLoopMode"), true)
+	testModeCheck("NSDefaultRunLoopMode", objs.defaultMode, false)
+
 	// Nested mode: the pump must run. 200 ms is ~12 ticks at 60 Hz, so
 	// this does not depend on precise timer scheduling.
 	before := framePumpCount.Load()
 	testRunModalMode(200)
 	if framePumpCount.Load() == before {
 		panic("frame pump: no frames pumped in NSModalPanelRunLoopMode")
+	}
+
+	// Short runs: a modal or menu loop runs the mode once per event, so
+	// the mode is entered and exited every few milliseconds while the
+	// user moves the mouse. The pump must keep firing across those runs.
+	// 5 ms runs are shorter than the 16.7 ms interval, so a timer that
+	// starts again on each entry never fires (issue #1392).
+	before = framePumpCount.Load()
+	testRunModalModeSlices(200, 5)
+	if framePumpCount.Load() == before {
+		panic("frame pump: no frames pumped across short nested runs (issue #1392)")
 	}
 
 	// A second nested mode over the first (menu over a modal dialog)
@@ -81,10 +103,59 @@ func runFramePumpMainThreadTests() {
 		panic("frame pump: timer left armed after returning to the default mode")
 	}
 
+	// A timer that fires outside a nested mode disarms itself and pumps
+	// nothing. That happens when a nested mode returns to a default mode
+	// run that was already active, so no entry disarms the timer. The
+	// first case fires it in such a default mode run, the second with no
+	// run loop running, where there is no current mode.
+	before = framePumpCount.Load()
+	ran := testRunInMode(objs.defaultMode, 50, func() {
+		framePumpArm()
+		framePumpFire()
+	})
+	if !ran {
+		panic("frame pump: one-shot timer did not fire in NSDefaultRunLoopMode")
+	}
+	if framePumpCount.Load() != before {
+		panic("frame pump: timer pumped in a default mode run")
+	}
+	if testFramePumpActive() {
+		panic("frame pump: timer fired in a default mode run and stayed armed")
+	}
+	framePumpArm()
+	framePumpFire()
+	if framePumpCount.Load() != before {
+		panic("frame pump: timer pumped with no current mode")
+	}
+	if testFramePumpActive() {
+		panic("frame pump: timer fired with no current mode and stayed armed")
+	}
+
 	// Destroy must retire the observer; a live pump would keep pumping
 	// frames for windows that no longer exist.
 	b.Destroy()
 	if testFramePumpActive() {
 		panic("frame pump: timer still valid after Destroy")
+	}
+}
+
+// testModeCheck runs mode and checks, from inside that run, that
+// framePumpInNestedMode returns want and does not allocate. Panics on
+// failure, matching runMainThreadTests.
+func testModeCheck(name string, mode objc.ID, want bool) {
+	var got bool
+	var allocs float64
+	ran := testRunInMode(mode, 50, func() {
+		got = framePumpInNestedMode()
+		allocs = testing.AllocsPerRun(100, func() { framePumpInNestedMode() })
+	})
+	if !ran {
+		panic("frame pump: one-shot timer did not fire in " + name)
+	}
+	if got != want {
+		panic(fmt.Sprintf("frame pump: framePumpInNestedMode in %s = %v, want %v", name, got, want))
+	}
+	if allocs != 0 {
+		panic(fmt.Sprintf("frame pump: framePumpInNestedMode allocates %v times in %s", allocs, name))
 	}
 }

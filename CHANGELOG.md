@@ -92,6 +92,16 @@ and this project adheres to
   first, and Firefox then reports a mouse wheel in lines, not in pixels divided
   by 17.7. Before, a notch moved a distance that depended on Firefox's line
   height. Approach and first heuristic by @akaenner (#1383).
+- **macOS: windows keep drawing while a menu or modal dialog gets fast events
+  (#1392).** The frame pump that draws windows during a nested run loop armed a
+  new 60 Hz timer each time the nested mode started and removed it each time the
+  mode ended. AppKit runs the mode once per event, so with events coming faster
+  than 60 a second (a mouse moving over an open menu) each run ended before the
+  timer fired, and no window drew until the events stopped. The timer now stays
+  armed until the default mode runs again. Also, the opt-in main-thread test
+  suite of the Metal backend passes again: its wake-leak check now warms up
+  before it measures, so the one-time growth of the malloc caches is not taken
+  for a leak.
 
 ## [v0.100.1] - 2026-11-27
 

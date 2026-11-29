@@ -479,17 +479,26 @@ type mallocStats struct {
 // so an object autoreleased in the poll (the dequeued NSEvent, the wake
 // event) lives for ever without one: about 60 NSEvents a second under a
 // repeating animation (solar_system example). It runs the real wake path
-// cycles times and returns the growth of the malloc zones in bytes. -1
-// means a wake did not arrive within 1 s: a dead wake path would allocate
-// nothing and pass.
-func testPollWakeGrowth(cycles int) int {
+// warm times unmeasured, then cycles times, and returns the growth of the
+// malloc zones over the measured cycles in bytes. -1 means a wake did not
+// arrive within 1 s: a dead wake path would allocate nothing and pass.
+//
+// The warm-up is necessary. The first few thousand cycles grow the zones
+// by 26 to 270 KB while malloc and AppKit fill their caches, and the
+// amount depends on what earlier steps left behind. After that the growth
+// stops: five runs of 20000 warm cycles each grew between -2 KB and
+// +33 KB (issue #1392). Without the warm-up, that one-time growth was
+// measured as a leak.
+func testPollWakeGrowth(warm, cycles int) int {
 	for metalPollEvent(0) {
 	}
-	wakeUp()
-	if !metalPollEvent(1000) {
-		return -1
-	}
-	for metalPollEvent(0) {
+	for range warm + 1 {
+		wakeUp()
+		if !metalPollEvent(1000) {
+			return -1
+		}
+		for metalPollEvent(0) {
+		}
 	}
 
 	stats := darwinffi.Func(darwinffi.Open("/usr/lib/libSystem.B.dylib"), "malloc_zone_statistics")
@@ -549,6 +558,26 @@ func testRunMode(mode objc.ID, ms int) {
 	}
 }
 
+// testRunModalModeSlices runs NSModalPanelRunLoopMode for ms milliseconds
+// as many short runs of sliceMs each. AppKit's modal and menu-tracking
+// loops do this: nextEventMatchingMask:untilDate:inMode: runs the mode
+// once per event, so a stream of events faster than 60 Hz enters and
+// exits the mode more often than the pump interval. Each run has a
+// limit date, so the short runs do not depend on events that the window
+// server happens to send (issue #1392).
+func testRunModalModeSlices(ms, sliceMs int) {
+	pool := darwinffi.PoolPush()
+	defer darwinffi.PoolPop(pool)
+	mode := appKitString("NSModalPanelRunLoopMode")
+	loop := darwinffi.Class("NSRunLoop").Send(darwinffi.Sel("mainRunLoop"))
+	deadline := time.Now().Add(time.Duration(ms) * time.Millisecond)
+	slice := time.Duration(sliceMs) * time.Millisecond
+	for time.Now().Before(deadline) {
+		until := msgDateSinceNow(min(slice, time.Until(deadline)).Seconds())
+		loop.Send(darwinffi.Sel("runMode:beforeDate:"), mode, until)
+	}
+}
+
 func appKitString(name string) objc.ID {
 	return objc.ID(darwinffi.Data(darwinffi.Open(darwinffi.PathAppKit), name))
 }
@@ -558,6 +587,43 @@ func appKitString(name string) objc.ID {
 func testRunModalMode(ms int)   { testRunMode(appKitString("NSModalPanelRunLoopMode"), ms) }
 func testRunDefaultMode(ms int) { testRunMode(objs.defaultMode, ms) }
 
+// testInMode is the state of testRunInMode: the one-shot timer's class
+// and the function its fire: method calls.
+var testInMode struct {
+	once sync.Once
+	cls  objc.Class
+	fn   func()
+	ran  bool
+}
+
+// testRunInMode runs mode for ms milliseconds and calls fn once from a
+// one-shot timer 10 ms in. fn then runs while mode is the current mode of
+// the main run loop, as code reached from the run loop does. It reports
+// whether fn ran.
+func testRunInMode(mode objc.ID, ms int, fn func()) bool {
+	testInMode.once.Do(func() {
+		testInMode.cls = mustClass("GoGuiTestInModeTarget", "NSObject", nil, []objc.MethodDef{{
+			Cmd: darwinffi.Sel("fire:"),
+			Fn: func(objc.ID, objc.SEL, objc.ID) {
+				testInMode.ran = true
+				testInMode.fn()
+			},
+		}})
+	})
+	testInMode.fn, testInMode.ran = fn, false
+	pool := darwinffi.PoolPush()
+	target := objc.ID(testInMode.cls).Send(sels.new).Send(sels.autorelease)
+	t := darwinffi.Class("NSTimer").Send(
+		darwinffi.Sel("timerWithTimeInterval:target:selector:userInfo:repeats:"),
+		0.01, target, darwinffi.Sel("fire:"), objc.ID(0), false)
+	darwinffi.Class("NSRunLoop").Send(darwinffi.Sel("mainRunLoop")).
+		Send(darwinffi.Sel("addTimer:forMode:"), t, mode)
+	darwinffi.PoolPop(pool)
+	testRunMode(mode, ms)
+	testInMode.fn = nil
+	return testInMode.ran
+}
+
 // testTimer is the target of the one-shot timer of
 // testNestedModesPumpStaysArmed.
 var testTimer struct {
@@ -566,9 +632,9 @@ var testTimer struct {
 	disarmed bool
 }
 
-// testNestedModesPumpStaysArmed tests the depth count: while a nested
-// mode runs, a second nested mode (a menu over a modal dialog) must keep
-// the pump armed. Only the exit of the last nested mode may disarm it. It
+// testNestedModesPumpStaysArmed tests a nested mode over a nested mode:
+// while a nested mode runs, a second nested mode (a menu over a modal
+// dialog) must keep the pump armed, on entry and on exit. It
 // runs the modal mode. 60 ms in, a one-shot timer enters the tracking
 // mode for 30 ms and checks the timer on both sides of that change. It
 // returns true if the timer was disarmed in the nesting.
@@ -581,8 +647,7 @@ func testNestedModesPumpStaysArmed() bool {
 					testTimer.disarmed = true
 				}
 				// Enter the tracking mode while the modal mode is still
-				// active (depth 1 to 2), then let it exit (2 to 1): the
-				// pump must stay armed.
+				// active, then let it exit: the pump must stay armed.
 				until := msgDateSinceNow(0.03)
 				darwinffi.Class("NSRunLoop").Send(darwinffi.Sel("mainRunLoop")).
 					Send(darwinffi.Sel("runMode:beforeDate:"),
