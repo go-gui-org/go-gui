@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unsafe"
 
 	"github.com/go-gui-org/go-glyph"
 )
@@ -128,12 +129,54 @@ func plainTextLayoutWidthArg(
 	return 0
 }
 
+// anonTextBlockKey keys the block of a text shape with no identity
+// (nsAnonTextBlock, #1389). Without it, an unchanged paragraph in a long
+// non-virtualized column was shaped again on every scroll frame.
+//
+// A text of textChunkBytes or less is keyed by its content (text), so a
+// view that builds the same string again each frame (fmt.Sprintf) still
+// hits. The key shares the string's memory with the block's own text, so
+// it copies nothing, and hashing even a full chunk costs far less than
+// shaping it. A longer text is keyed by its backing memory (ptr, n), so
+// a large label the app keeps across frames is not hashed in full on
+// every lookup. That hit is content-checked by update, so a different
+// text behind the same pointer only costs a re-chunk.
+//
+// The width, the mode and the shaping style are part of the key: two
+// shapes showing one string at two widths or in two sizes would
+// otherwise share a block, reset it to each other's every frame, and
+// the first would draw what the second shaped.
+type anonTextBlockKey struct {
+	text      string
+	ptr       uintptr
+	n         int
+	styleHash uint64
+	widthBits uint32
+	mode      TextMode
+}
+
+func makeAnonTextBlockKey(
+	text string, widthArg float32, mode TextMode, style TextStyle,
+) anonTextBlockKey {
+	k := anonTextBlockKey{
+		n:         len(text),
+		styleHash: textStyleShapingHash(style),
+		widthBits: math.Float32bits(widthArg),
+		mode:      mode,
+	}
+	if len(text) <= textChunkBytes {
+		k.text = text
+	} else {
+		k.ptr = uintptr(unsafe.Pointer(unsafe.StringData(text)))
+	}
+	return k
+}
+
 // plainTextBlock returns the chunked layout of a text shape's text at
 // the shape's width: the block the frame already resolved for the
 // shape, else the one cached under the shape's identity (an input's
-// owner, a Text's ID, or for a large anonymous text the string's own
-// memory), brought up to date, else a new one. A short anonymous label
-// gets a block for the frame, which shapes it once as before.
+// owner or a Text's ID), or for an anonymous text under its content or
+// memory (anonTextBlockKey), brought up to date, else a new one.
 func plainTextBlock(
 	text string, shape *Shape, style TextStyle, w *Window,
 ) (*textBlock, bool) {
@@ -144,16 +187,22 @@ func plainTextBlock(
 	tc := shape.TC
 	widthArg := plainTextLayoutWidthArg(shape, tc, style)
 	b := tc.block
+	// One of blocks (an identity) or anonBlocks (no identity) is set when
+	// the frame has not resolved the shape yet; neither when it has.
 	key := ""
 	var blocks *BoundedMap[string, *textBlock]
+	var anonKey anonTextBlockKey
+	var anonBlocks *BoundedMap[anonTextBlockKey, *textBlock]
 	if b == nil {
 		key = shape.focusKey()
-		if key == "" && len(text) > textChunkBytes {
-			key = textBlockAnonKey(text, widthArg, tc.TextMode, style)
-		}
 		if key != "" {
 			blocks = StateMap[string, *textBlock](w, nsTextBlock, capTextBlocks)
 			b, _ = blocks.Get(key)
+		} else {
+			anonKey = makeAnonTextBlockKey(text, widthArg, tc.TextMode, style)
+			anonBlocks = StateMap[anonTextBlockKey, *textBlock](
+				w, nsAnonTextBlock, capAnonTextBlocks)
+			b, _ = anonBlocks.Get(anonKey)
 		}
 	}
 
@@ -202,6 +251,8 @@ func plainTextBlock(
 		b = newTextBlock(text, widthArg, style, tc.TextMode, w)
 		if blocks != nil {
 			blocks.Set(key, b)
+		} else if anonBlocks != nil {
+			anonBlocks.Set(anonKey, b)
 		}
 	}
 	b.sourceText, b.sourceTextSet, b.sourceLineBreaks = "", false, 0
@@ -210,7 +261,7 @@ func plainTextBlock(
 		b.sourceTextSet = true
 		b.sourceLineBreaks = sourceLineBreaks
 	}
-	if key != "" {
+	if blocks != nil || anonBlocks != nil {
 		b.seen = w.viewPass
 	}
 	tc.block = b
@@ -231,23 +282,35 @@ func plainTextBlock(
 // capTextBlocks other identities pushed it out. Same rule as
 // pruneContentTransitionStates. Called once per view pass, after layout.
 func sweepTextBlocks(w *Window) {
-	m := StateMapRead[string, *textBlock](w, nsTextBlock)
+	sweepTextBlockMap(StateMapRead[string, *textBlock](w, nsTextBlock),
+		&w.scratch.textBlockStale, w.viewPass)
+	sweepTextBlockMap(StateMapRead[anonTextBlockKey, *textBlock](w, nsAnonTextBlock),
+		&w.scratch.anonTextBlockStale, w.viewPass)
+}
+
+// sweepTextBlockMap drops from m the blocks not seen in viewPass or the
+// one before. stale is a scratch slice kept across passes, so the sweep
+// allocates nothing once it has grown.
+func sweepTextBlockMap[K comparable](
+	m *BoundedMap[K, *textBlock], stale *[]K, viewPass uint64,
+) {
 	if m == nil || m.Len() == 0 {
 		return
 	}
 	// Walk the entries in place: Range takes a closure, which would
 	// escape and allocate on every pass.
-	stale := w.scratch.textBlockStale[:0]
+	buf := (*stale)[:0]
 	for k, e := range m.data {
-		if b := e.val; b == nil || b.seen+1 < w.viewPass {
-			stale = append(stale, k)
+		if b := e.val; b == nil || b.seen+1 < viewPass {
+			buf = append(buf, k)
 		}
 	}
-	for _, k := range stale {
+	for _, k := range buf {
 		m.Delete(k)
 	}
-	clear(stale)
-	w.scratch.textBlockStale = stale[:0]
+	// Clear so the scratch slice does not keep dropped texts alive.
+	clear(buf)
+	*stale = buf[:0]
 }
 
 // textBlockWarnRefused reports a chunk the shaper refused, once per
@@ -351,7 +414,7 @@ func fontFeaturesEqual(a, b *glyph.FontFeatures) bool {
 
 // textStyleShapingHash hashes what textLayoutStyleEqual compares, so two
 // styles it calls equal hash alike, for the key of a block with no
-// identity (textBlockAnonKey). TestTextStyleShapingHashCoversEquality
+// identity (anonTextBlockKey). TestTextStyleShapingHashCoversEquality
 // fails when a field that shapes is left out.
 func textStyleShapingHash(s TextStyle) uint64 {
 	h := shapingHash(14695981039346656037) // FNV-1a offset basis

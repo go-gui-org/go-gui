@@ -210,9 +210,104 @@ func renderLayoutChildren(layout *Layout, bgColor Color, clip drawClip, w *Windo
 	if layout.Shape.Color != ColorTransparent {
 		color = layout.Shape.Color
 	}
+	// A scroll container draws only the children that can reach its
+	// clip (#1389). In a long non-virtualized column most children are
+	// scrolled out of view, and each one still walked its subtree and
+	// emitted a Clip pair that cut to nothing. The test needs the clip and
+	// the children in one frame, so it is off under a quarter turn or a
+	// transform. It is off on a render-only frame too: that frame re-runs
+	// an amendOnRender hook inside renderLayoutDepth, after this test, and
+	// the hook may move a child into view, or a skipped child would skip
+	// its hook as well. A scroll moves the content through a full frame,
+	// so scrolling still culls.
+	cull := layout.Shape.Clip && layout.Shape.Scrollable &&
+		layout.Shape.QuarterTurns == 0 && len(w.xfStack) == 0 &&
+		!w.renderOnlyPass &&
+		shapeClip.Width > 0 && shapeClip.Height > 0
 	for i := range layout.Children {
-		renderLayoutDepth(&layout.Children[i], color, shapeClip, w, depth+1)
+		child := &layout.Children[i]
+		if cull && childClippedOut(child.Shape, shapeClip) &&
+			!subtreePaintsOut(child, child.Shape != nil && child.Shape.Clip) {
+			continue
+		}
+		renderLayoutDepth(child, color, shapeClip, w, depth+1)
 	}
+}
+
+// cullMargin is how far past its bounds a culled child may still paint:
+// a border, a focus ring, a text descender or a small overflow of its
+// own children. A child whose ink reaches further than this out of a
+// scroll viewport is cut short at that edge.
+const cullMargin = float32(64)
+
+// childClippedOut reports whether a child of a scroll container cannot
+// paint inside clip: its bounds, grown by its ink overflow, cullMargin
+// and its shadow, do not overlap clip. A child that draws outside its
+// place in the layout is never culled: an OverDraw scrollbar, a Float,
+// a transformed or a turned view.
+func childClippedOut(s *Shape, clip drawClip) bool {
+	if s == nil || s.OverDraw || s.Float || s.xf != nil || s.QuarterTurns > 0 {
+		return false
+	}
+	b := shapeBounds(s)
+	// A non-finite geometry cannot be placed: draw it as before and let
+	// the shape's own renderer decide.
+	if !f32IsFinite(b.X) || !f32IsFinite(b.Y) ||
+		!f32IsFinite(b.Width) || !f32IsFinite(b.Height) {
+		return false
+	}
+	// Text that cannot wrap paints past Width (inkOverflowW). Added, not
+	// compared, so either reading of it (an extent past Width, or the
+	// whole ink width) stays inside the test.
+	if f32IsFinite(s.inkOverflowW) && s.inkOverflowW > 0 {
+		b.Width += s.inkOverflowW
+	}
+	mx, my := cullMargin, cullMargin
+	if s.fx != nil && s.fx.Shadow != nil {
+		sh := s.fx.Shadow
+		ext := f32Abs(sh.BlurRadius) + f32Abs(sh.Spread)
+		if dx := f32Abs(sh.OffsetX) + ext; f32IsFinite(dx) {
+			mx += dx
+		} else {
+			return false
+		}
+		if dy := f32Abs(sh.OffsetY) + ext; f32IsFinite(dy) {
+			my += dy
+		} else {
+			return false
+		}
+	}
+	grown := drawClip{
+		X: b.X - mx, Y: b.Y - my,
+		Width: b.Width + 2*mx, Height: b.Height + 2*my,
+	}
+	return !rectsOverlap(grown, clip)
+}
+
+// subtreePaintsOut reports whether a descendant of l may paint outside
+// the bounds of l. childClippedOut looks at the child alone, so a
+// culled child must pass this test too. A transform, a quarter turn or
+// an OverDraw shape can escape any clip. A shadow or wide ink escapes
+// only when no shape on the way down clips; clipped is true once one
+// does. It runs only for a child that is already outside the viewport.
+func subtreePaintsOut(l *Layout, clipped bool) bool {
+	for i := range l.Children {
+		c := &l.Children[i]
+		s := c.Shape
+		if s == nil {
+			continue
+		}
+		if s.xf != nil || s.QuarterTurns > 0 || s.OverDraw {
+			return true
+		}
+		if !clipped && (s.inkOverflowW > 0 || (s.fx != nil && s.fx.Shadow != nil)) {
+			return true
+		}
+		if subtreePaintsOut(c, clipped || s.Clip) {
+			return true
+		}
+	}
+	return false
 }
 
 // renderShape dispatches to the type-specific renderer, applying
