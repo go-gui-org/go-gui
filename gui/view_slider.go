@@ -437,6 +437,7 @@ func (v sliderLookView) GenerateLayout(w *Window) Layout {
 		},
 		OnMouseScroll: func(ctx EventCtx) {
 			sliderOnMouseScroll(ctx.Event, ctx.Window, onChange,
+				ctx.Layout.Shape.idKey(),
 				value, minVal, maxVal, step, roundValue)
 		},
 		Content: content,
@@ -541,6 +542,7 @@ func sliderAmendLayoutSlide(
 	}
 	layout.Shape.events.OnMouseScroll = func(ctx EventCtx) {
 		sliderOnMouseScroll(ctx.Event, ctx.Window, onChange,
+			ctx.Layout.Shape.idKey(),
 			value, minVal, maxVal, step, roundValue)
 	}
 
@@ -729,17 +731,22 @@ func applySliderDefaults(cfg *SliderCfg) {
 
 func sliderOnMouseScroll(
 	e *Event, w *Window,
-	onChange func(float32, EventCtx),
+	onChange func(float32, EventCtx), id string,
 	curValue, minVal, maxVal, step float32, roundValue bool,
 ) {
 	e.IsHandled = true
 	if onChange == nil || e.Modifiers != ModNone {
 		return
 	}
-	// ScrollY is lines for a wheel and points for a trackpad (see
-	// Event), so its size means nothing here. Only the sign is used:
-	// one Step per event, the same distance as an arrow key. NumericInput
-	// does the same.
+	// A discrete wheel moves one Step per event, in the sign of
+	// ScrollY: its size means nothing here. A precise source (trackpad,
+	// smooth-scroll mouse, momentum) sends many small events per
+	// gesture, so those add up until one notch is reached, then move
+	// one Step. NumericInput steps by sign only.
+	if e.ScrollPrecise && e.ScrollY != 0 && f32IsFinite(e.ScrollY) &&
+		!wheelAccumulate(w, wheelKey{id, 0}, e.ScrollY) {
+		return
+	}
 	var v float32
 	switch {
 	case e.ScrollY > 0:

@@ -101,7 +101,7 @@ func TestSliderMouseScroll(t *testing.T) {
 	var got float32
 	onChange := func(v float32, ctx EventCtx) { got = v }
 	e := &Event{ScrollY: 5}
-	sliderOnMouseScroll(e, &Window{}, onChange,
+	sliderOnMouseScroll(e, &Window{}, onChange, "s",
 		50, 0, 100, 2, false)
 	if got != 52 {
 		t.Errorf("scroll: got %f, want 52", got)
@@ -130,7 +130,7 @@ func TestSliderRoundValue(t *testing.T) {
 	var got float32
 	onChange := func(v float32, ctx EventCtx) { got = v }
 	e := &Event{ScrollY: 0.1}
-	sliderOnMouseScroll(e, &Window{}, onChange,
+	sliderOnMouseScroll(e, &Window{}, onChange, "s",
 		50, 0, 100, 0.7, true)
 	if got != float32(math.Round(50.7)) {
 		t.Errorf("rounded: got %f, want %f",
@@ -492,5 +492,27 @@ func TestSliderWheelMovesByStep(t *testing.T) {
 				t.Errorf("value %v, want %v", value, tt.want)
 			}
 		})
+	}
+}
+
+// Precise deltas add up: ten events of 0.3 lines (one notch) move one
+// Step, not ten.
+func TestSliderWheelPreciseAccumulates(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	steps := 0
+	onChange := func(float32, EventCtx) { steps++ }
+	for range 5 {
+		e := &Event{ScrollY: 0.3, ScrollPrecise: true}
+		sliderOnMouseScroll(e, w, onChange, "s", 50, 0, 100, 1, false)
+	}
+	if steps != 0 {
+		t.Fatalf("after 5 events %d steps, want 0", steps)
+	}
+	for range 5 {
+		e := &Event{ScrollY: 0.3, ScrollPrecise: true}
+		sliderOnMouseScroll(e, w, onChange, "s", 50, 0, 100, 1, false)
+	}
+	if steps != 1 {
+		t.Fatalf("after 10 events %d steps, want 1", steps)
 	}
 }

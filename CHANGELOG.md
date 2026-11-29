@@ -81,6 +81,16 @@ and this project adheres to
 
 ### Fixed
 
+- **Date picker roller and slider wheel move one step per detent (#1396).** The
+  wheel handler stepped one item for every scroll event. A trackpad, a
+  smooth-scroll mouse or a mouse utility sends many small events per notch, so
+  the drum ran several items. An event with no vertical delta also moved the
+  drum forward. Now a discrete wheel moves one item per event, and precise
+  deltas add up: one notch (3 lines) is one item. A change of direction drops
+  the carried remainder, and a momentum burst gives at most one item per event.
+  An event with no vertical delta does nothing. `Slider` uses the same rule: a
+  precise source no longer moves it several `Step`s per notch.
+
 - **`WithTooltip` no longer moves or grows the view it wraps (#1381).** Its
   wrapper set no padding or spacing, so the theme's default container padding
   applied: 14 px on each side in the default theme. A view that got a tooltip

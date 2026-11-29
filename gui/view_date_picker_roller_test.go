@@ -552,3 +552,156 @@ func TestWrapRange(t *testing.T) {
 		t.Errorf("wrapRange(6,1,12) = %d, want 6", v)
 	}
 }
+
+// rollerWheelFixture builds a roller away from the origin and returns
+// the window, a point over the month drum and a pointer to the count of
+// OnChange calls. The setup mirrors TestDatePickerRollerMouseScroll.
+func rollerWheelFixture(t *testing.T) (*Window, float32, float32, *int) {
+	t.Helper()
+	w := &Window{}
+	w.windowWidth = 800
+	w.windowHeight = 600
+	fired := new(int)
+	v := Column(ContainerCfg{
+		ID: "panel",
+		Content: []View{
+			Column(ContainerCfg{Height: 300}),
+			DatePickerRoller(DatePickerRollerCfg{
+				ID:           "roller",
+				Focusable:    true,
+				SelectedDate: time.Date(2025, 6, 15, 0, 0, 0, 0, time.Local),
+				OnChange:     func(time.Time, EventCtx) { *fired++ },
+			}),
+		},
+	})
+	w.layout = generateViewLayout(v, w)
+	_ = layoutArrange(&w.layout, w)
+	layoutSetShapeClips(&w.layout, w.windowRect())
+	roller := &w.layout.Children[1]
+	if len(roller.Children) < 3 {
+		t.Fatalf("drums = %d, want 3", len(roller.Children))
+	}
+	drum := &roller.Children[1]
+	return w, drum.Shape.X + drum.Shape.Width/2,
+		drum.Shape.Y + drum.Shape.Height/2, fired
+}
+
+func rollerWheel(w *Window, x, y, dy float32, precise bool) {
+	w.EventFn(&Event{Type: EventMouseScroll, MouseX: x, MouseY: y,
+		ScrollY: dy, ScrollPrecise: precise})
+}
+
+// A zero-delta event (horizontal-only or phase event) used to step
+// forward one item.
+func TestDatePickerRollerWheelZeroDeltaNoStep(t *testing.T) {
+	w, x, y, fired := rollerWheelFixture(t)
+	rollerWheel(w, x, y, 0, false)
+	rollerWheel(w, x, y, 0, true)
+	if *fired != 0 {
+		t.Fatalf("fired %d, want 0", *fired)
+	}
+}
+
+// A discrete event steps once however large its delta is.
+func TestDatePickerRollerWheelDiscreteOneStep(t *testing.T) {
+	for _, dy := range []float32{-3, -9, 3, 9} {
+		w, x, y, fired := rollerWheelFixture(t)
+		rollerWheel(w, x, y, dy, false)
+		if *fired != 1 {
+			t.Errorf("dy=%v: fired %d, want 1", dy, *fired)
+		}
+	}
+}
+
+// Precise deltas add up: one notch (3 lines) is one step.
+func TestDatePickerRollerWheelPreciseAccumulates(t *testing.T) {
+	w, x, y, fired := rollerWheelFixture(t)
+	for range 5 {
+		rollerWheel(w, x, y, -0.3, true)
+	}
+	if *fired != 0 {
+		t.Fatalf("after 5 events fired %d, want 0", *fired)
+	}
+	for range 5 {
+		rollerWheel(w, x, y, -0.3, true)
+	}
+	if *fired != 1 {
+		t.Fatalf("after 10 events fired %d, want 1", *fired)
+	}
+}
+
+// A change of direction drops the carried remainder.
+func TestDatePickerRollerWheelPreciseDirectionResets(t *testing.T) {
+	w, x, y, fired := rollerWheelFixture(t)
+	for range 8 { // -2.4, short of a notch
+		rollerWheel(w, x, y, -0.3, true)
+	}
+	for range 8 { // +2.4 alone, also short
+		rollerWheel(w, x, y, 0.3, true)
+	}
+	if *fired != 0 {
+		t.Fatalf("fired %d, want 0", *fired)
+	}
+}
+
+// One huge precise event (momentum burst) gives one step, and the
+// remainder is clamped so the drum does not run on.
+func TestDatePickerRollerWheelPreciseBurstClamped(t *testing.T) {
+	w, x, y, fired := rollerWheelFixture(t)
+	rollerWheel(w, x, y, -30, true)
+	if *fired != 1 {
+		t.Fatalf("burst fired %d, want 1", *fired)
+	}
+	rollerWheel(w, x, y, -0.01, true)
+	if *fired != 1 {
+		t.Fatalf("after clamp fired %d, want 1", *fired)
+	}
+}
+
+// An event over the gap between drums or the padding spends nothing.
+func TestDatePickerRollerWheelGapSpendsNothing(t *testing.T) {
+	w, x, y, fired := rollerWheelFixture(t)
+	roller := &w.layout.Children[1]
+	d0, d1 := &roller.Children[0], &roller.Children[1]
+	gx := (d0.Shape.X + d0.Shape.Width + d1.Shape.X) / 2
+	if d0.Shape.PointInShape(gx, y) || d1.Shape.PointInShape(gx, y) {
+		t.Skip("no gap between drums")
+	}
+	rollerWheel(w, gx, y, -30, true)
+	rollerWheel(w, x, y, -2, true) // would reach 3 if the gap kept 1+
+	if *fired != 0 {
+		t.Fatalf("fired %d, want 0", *fired)
+	}
+}
+
+// The remainder is per drum: a partial gesture on one drum does not
+// move another.
+func TestDatePickerRollerWheelPerDrum(t *testing.T) {
+	w, x, y, fired := rollerWheelFixture(t)
+	roller := &w.layout.Children[1]
+	d0 := &roller.Children[0]
+	x0 := d0.Shape.X + d0.Shape.Width/2
+	rollerWheel(w, x, y, -2, true)
+	rollerWheel(w, x0, y, -2, true)
+	if *fired != 0 {
+		t.Fatalf("fired %d, want 0", *fired)
+	}
+}
+
+// A remainder left by an old gesture does not count toward a new one.
+func TestDatePickerRollerWheelIdleResets(t *testing.T) {
+	w, x, y, fired := rollerWheelFixture(t)
+	rollerWheel(w, x, y, -2.9, true)
+	m := StateMap[wheelKey, wheelState](w, nsWheelAccum, capModerate)
+	key := wheelKey{w.layout.Children[1].Shape.idKey(), 1}
+	st, ok := m.Get(key)
+	if !ok {
+		t.Fatal("no carried remainder stored")
+	}
+	st.at = st.at.Add(-time.Second)
+	m.Set(key, st)
+	rollerWheel(w, x, y, -0.2, true)
+	if *fired != 0 {
+		t.Fatalf("fired %d, want 0", *fired)
+	}
+}
