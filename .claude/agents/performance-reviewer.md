@@ -1,6 +1,7 @@
 ---
 name: performance-reviewer
 description: Review Go code for heap allocation and performance issues
+model: sonnet
 ---
 
 # Performance Reviewer

@@ -243,13 +243,11 @@ with `updates to go.mod needed` is this case: CI builds against go-glyph main
   and Metal through purego (decided in #1304, ported in six steps, the renderer
   last in #1323). darwin/amd64 is dropped: it stops at link
   (`gui/backend/run_darwin_amd64.go`). Do not re-propose cgo on macOS or a
-  second `!cgo` backend. On the per-frame paths use `msg`/`darwinffi.FCaller` (0
-  allocations); `objc.ID.Send` and `purego.RegisterFunc` allocate on every call.
-  The renderer batches quads and caches encoder state, because a purego send
-  costs ~2.4× a send inside C. iOS and Android keep cgo. On iOS that is only the
-  UIKit shell (`ios_app.m`) and purego's own need for cgo there: iOS draws with
-  the macOS renderer, `gui/backend/internal/mtldraw` (#1342). Do not re-propose
-  a second iOS renderer.
+  second `!cgo` backend. Per-frame purego rules are in `gui/backend/CLAUDE.md`.
+  iOS and Android keep cgo. On iOS that is only the UIKit shell (`ios_app.m`)
+  and purego's own need for cgo there: iOS draws with the macOS renderer,
+  `gui/backend/internal/mtldraw` (#1342). Do not re-propose a second iOS
+  renderer.
 
 Full history and rationale in `docs/specs/cgo-free-backend-feasibility.md`.
 

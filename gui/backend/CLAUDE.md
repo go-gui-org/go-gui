@@ -21,6 +21,10 @@ the crossing. When a bug sits on this boundary:
   `uint16` there reaches AppKit at the wrong offset. Float and NSPoint/NSRect
   results need `darwinffi.FCaller` or `objc.Send`: `purego.SyscallN` returns
   only integer registers.
+- On the per-frame paths use `msg`/`darwinffi.FCaller` (0 allocations);
+  `objc.ID.Send` and `purego.RegisterFunc` allocate on every call. The renderer
+  batches quads and caches encoder state, because a purego send costs ~2.4× a
+  send inside C.
 - If the log on one side never appears, the value was lost or the code path was
   never reached.
 
