@@ -1,0 +1,32 @@
+# go-gui-golden v1
+Clip xy=15.00,15.00 wh=290.00,100.00
+Rect xy=15.00,15.00 wh=290.00,30.00 color=#283c50ff radius=6.00 fill
+Clip xy=29.00,29.00 wh=262.00,2.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+Rect xy=15.00,45.00 wh=290.00,30.00 color=#283c58ff radius=6.00 fill
+Clip xy=29.00,59.00 wh=262.00,2.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+Rect xy=15.00,75.00 wh=290.00,30.00 color=#283c60ff radius=6.00 fill
+Clip xy=29.00,89.00 wh=262.00,2.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+Rect xy=15.00,105.00 wh=290.00,30.00 color=#283c68ff radius=6.00 fill
+Clip xy=0.00,0.00 wh=0.00,0.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+Clip xy=0.00,0.00 wh=0.00,0.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+Clip xy=0.00,0.00 wh=0.00,0.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+Shadow xy=15.00,375.00 wh=290.00,30.00 color=#c82828ff radius=6.00 blur=4.00 offset=0.00,-300.00
+Clip xy=0.00,0.00 wh=0.00,0.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+TransformBegin xy=15.00,465.00 wh=290.00,30.00 h=[1.00,0.00,40.00;0.00,1.00,-420.00;0.00000,0.00000,1.00]
+Rect xy=15.00,465.00 wh=290.00,30.00 color=#283cc8ff radius=6.00 fill
+Clip xy=69.00,59.00 wh=236.00,2.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+TransformEnd xy=0.00,0.00 wh=0.00,0.00
+Clip xy=15.00,105.00 wh=290.00,7.00
+Clip xy=15.00,15.00 wh=290.00,100.00
+Clip xy=295.00,15.00 wh=7.00,100.00
+Rect xy=295.00,17.00 wh=7.00,16.00 color=#e0e5ecff radius=4.00 fill
+Clip xy=15.00,15.00 wh=290.00,100.00
+Clip xy=0.00,0.00 wh=320.00,240.00

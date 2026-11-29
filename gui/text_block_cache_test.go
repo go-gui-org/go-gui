@@ -111,3 +111,149 @@ func TestAnonymousTextBlockPerStyle(t *testing.T) {
 		t.Fatalf("five unchanged frames shaped %d layouts, want 0", n)
 	}
 }
+
+// A short anonymous wrapped Text keeps its block across frames (#1389).
+// Before, a text of textChunkBytes or less got a new block each frame,
+// so an unchanged paragraph was shaped again on every scroll frame.
+func TestAnonymousShortTextBlockPersists(t *testing.T) {
+	n := shapesPerRebuild(t, func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			Text(TextCfg{Text: "lorem ipsum dolor sit amet", Mode: TextModeWrap}),
+			Text(TextCfg{Text: "consectetur adipiscing elit"}),
+		}})
+	})
+	if n != 0 {
+		t.Fatalf("five unchanged frames shaped %d layouts, want 0", n)
+	}
+}
+
+// A view that builds its string again each frame (fmt.Sprintf in an app)
+// gives the same content at a new address. A short text is keyed by
+// content, so it still hits (#1389).
+func TestAnonymousRebuiltTextBlockHits(t *testing.T) {
+	for _, size := range []int{80, 600, textChunkBytes} {
+		src := strings.Repeat("x", size)
+		n := shapesPerRebuild(t, func(*Window) View {
+			return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+				Text(TextCfg{Text: strings.Clone(src), Mode: TextModeWrap}),
+			}})
+		})
+		if n != 0 {
+			t.Errorf("%d B: five rebuilt frames shaped %d layouts, want 0", size, n)
+		}
+	}
+}
+
+// Two anonymous Texts with one string in two modes keep a block each:
+// the mode is part of the key.
+func TestAnonymousTextBlockPerMode(t *testing.T) {
+	n := shapesPerRebuild(t, func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			Text(TextCfg{Text: "lorem ipsum dolor", Mode: TextModeWrap}),
+			Text(TextCfg{Text: "lorem ipsum dolor", Mode: TextModeSingleLine}),
+		}})
+	})
+	if n != 0 {
+		t.Fatalf("five unchanged frames shaped %d layouts, want 0", n)
+	}
+}
+
+// Two anonymous Texts with one key share one block in a frame. Each
+// still lays out to the same box, and neither reshapes on a later frame.
+func TestAnonymousTextBlockSharedByTwin(t *testing.T) {
+	view := func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			Text(TextCfg{ID: "a", Text: "twin text here", Mode: TextModeWrap}),
+			Text(TextCfg{Text: "twin text here", Mode: TextModeWrap}),
+			Text(TextCfg{Text: "twin text here", Mode: TextModeWrap}),
+		}})
+	}
+	if n := shapesPerRebuild(t, view); n != 0 {
+		t.Fatalf("five unchanged frames shaped %d layouts, want 0", n)
+	}
+	w := newBlockTestWindow(t)
+	w.TestRender(view)
+	kids := w.layout.Children[0].Children
+	if len(kids) != 3 {
+		t.Fatalf("got %d children, want 3", len(kids))
+	}
+	for i := 1; i < 3; i++ {
+		a, b := kids[0].Shape, kids[i].Shape
+		if a.Width != b.Width || a.Height != b.Height {
+			t.Errorf("twin %d is %vx%v, want %vx%v", i, b.Width, b.Height, a.Width, a.Height)
+		}
+	}
+	if kids[1].Shape.TC.block != kids[2].Shape.TC.block {
+		t.Error("two anonymous twins do not share one block")
+	}
+}
+
+// A changed anonymous text, width or style misses the cache and shapes
+// again.
+func TestAnonymousTextBlockMissesOnChange(t *testing.T) {
+	w := newBlockTestWindow(t)
+	m := &probeCountingBlockMeasurer{}
+	w.textMeasurer = m
+	text, width, size := "lorem ipsum dolor", float32(300), float32(14)
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{Sizing: FixedFit, Width: width,
+			SizeBorder: NoBorder, Content: []View{
+				Text(TextCfg{Text: text, Mode: TextModeWrap,
+					TextStyle: TextStyle{Size: size, Color: RGB(255, 255, 255)}}),
+			}})
+	})
+	for _, change := range []struct {
+		name string
+		do   func()
+	}{
+		{"text", func() { text = "sit amet consectetur" }},
+		{"width", func() { width = 200 }},
+		{"style", func() { size = 20 }},
+	} {
+		change.do()
+		before := m.full + m.probes
+		w.TestRender(nil)
+		if m.full+m.probes == before {
+			t.Errorf("a %s change shaped nothing", change.name)
+		}
+	}
+}
+
+// An anonymous text that leaves the tree drops its block within two view
+// passes; one that stays keeps it.
+func TestAnonymousTextBlockCacheDropsTextsThatLeft(t *testing.T) {
+	w := newBlockTestWindow(t)
+	show := true
+	w.TestRender(func(*Window) View {
+		content := []View{Text(TextCfg{Text: "stays", Mode: TextModeWrap})}
+		if show {
+			content = append(content, Text(TextCfg{Text: "leaves", Mode: TextModeWrap}))
+		}
+		return Column(ContainerCfg{Sizing: FillFill, Content: content})
+	})
+	held := func() map[string]*textBlock {
+		out := map[string]*textBlock{}
+		if m := StateMapRead[anonTextBlockKey, *textBlock](w, nsAnonTextBlock); m != nil {
+			m.Range(func(_ anonTextBlockKey, b *textBlock) bool {
+				out[b.text] = b
+				return true
+			})
+		}
+		return out
+	}
+	first := held()
+	if first["stays"] == nil || first["leaves"] == nil {
+		t.Fatalf("cache holds %v, want both texts", first)
+	}
+	show = false
+	for range 2 {
+		w.TestRender(nil)
+	}
+	after := held()
+	if after["leaves"] != nil {
+		t.Error("a text that left the tree still holds its block")
+	}
+	if after["stays"] != first["stays"] {
+		t.Error("a text that stayed lost its block")
+	}
+}

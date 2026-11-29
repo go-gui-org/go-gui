@@ -210,9 +210,138 @@ func renderLayoutChildren(layout *Layout, bgColor Color, clip drawClip, w *Windo
 	if layout.Shape.Color != ColorTransparent {
 		color = layout.Shape.Color
 	}
+	// A scroll container draws only the children that can reach its
+	// clip (#1389). In a long non-virtualized column most children are
+	// scrolled out of view, and each one still walked its subtree and
+	// emitted a Clip pair that cut to nothing. The test needs the clip and
+	// the children in one frame, so it is off under a quarter turn or a
+	// transform. It is off on a render-only frame too: that frame re-runs
+	// an amendOnRender hook inside renderLayoutDepth, after this test, and
+	// the hook may move a child into view, or a skipped child would skip
+	// its hook as well. A scroll moves the content through a full frame,
+	// so scrolling still culls.
+	cull := layout.Shape.Clip && layout.Shape.Scrollable &&
+		layout.Shape.QuarterTurns == 0 && len(w.xfStack) == 0 &&
+		!w.renderOnlyPass &&
+		shapeClip.Width > 0 && shapeClip.Height > 0
 	for i := range layout.Children {
-		renderLayoutDepth(&layout.Children[i], color, shapeClip, w, depth+1)
+		child := &layout.Children[i]
+		if cull && childClippedOut(child.Shape, shapeClip) &&
+			!subtreePaintsOut(child, child.Shape != nil && child.Shape.Clip, shapeClip) {
+			continue
+		}
+		renderLayoutDepth(child, color, shapeClip, w, depth+1)
 	}
+}
+
+// cullMargin is how far past its bounds a culled child may still paint:
+// a border, a focus ring, a text descender or a small overflow of its
+// own children. A child whose ink reaches further than this out of a
+// scroll viewport is cut short at that edge.
+const cullMargin = float32(64)
+
+// childClippedOut reports whether a child of a scroll container cannot
+// paint inside clip: its bounds, grown by its ink overflow, cullMargin
+// and its shadow, do not overlap clip. A child that draws outside its
+// place in the layout is never culled: an OverDraw scrollbar, a Float,
+// a transformed or a turned view.
+func childClippedOut(s *Shape, clip drawClip) bool {
+	if s == nil || s.OverDraw || s.Float || s.xf != nil || s.QuarterTurns > 0 {
+		return false
+	}
+	// A ColorFilter draws its whole subtree in an offscreen pass and uses
+	// BlurRadius as a Gaussian sigma whose kernel reaches 6 sigma. Such a
+	// shape is rare; never cull it rather than size that halo.
+	if s.fx != nil && s.fx.ColorFilter != nil {
+		return false
+	}
+	b := shapeBounds(s)
+	// A non-finite geometry cannot be placed: draw it as before and let
+	// the shape's own renderer decide.
+	if !f32IsFinite(b.X) || !f32IsFinite(b.Y) ||
+		!f32IsFinite(b.Width) || !f32IsFinite(b.Height) {
+		return false
+	}
+	// A group-box title is drawn by the box itself, not as a child, and
+	// may be wider than the box. It starts at the leading edge, which RTL
+	// mirrors, so grow both sides by what it reaches past Width. This
+	// comes before the ink growth below, which reaches right only.
+	if s.fx != nil && s.fx.groupTitle != nil {
+		t := s.fx.groupTitle
+		reach := groupTitleLead(s) + t.Width + 2*groupTitlePad
+		if !f32IsFinite(reach) || !f32IsFinite(t.Height) {
+			return false
+		}
+		if extra := reach - b.Width; extra > 0 {
+			b.X -= extra
+			b.Width += 2 * extra
+		}
+		b.Height = max(b.Height, t.Height)
+	}
+	// Text that cannot wrap paints past Width (inkOverflowW). Added, not
+	// compared, so either reading of it (an extent past Width, or the
+	// whole ink width) stays inside the test.
+	if f32IsFinite(s.inkOverflowW) && s.inkOverflowW > 0 {
+		b.Width += s.inkOverflowW
+	}
+	mx, my := cullMargin, cullMargin
+	if s.fx != nil && s.fx.Shadow != nil {
+		sh := s.fx.Shadow
+		ext := f32Abs(sh.BlurRadius) + f32Abs(sh.Spread)
+		if dx := f32Abs(sh.OffsetX) + ext; f32IsFinite(dx) {
+			mx += dx
+		} else {
+			return false
+		}
+		if dy := f32Abs(sh.OffsetY) + ext; f32IsFinite(dy) {
+			my += dy
+		} else {
+			return false
+		}
+	}
+	// A blur paints a halo past the bounds; the GL backend spreads it
+	// about 1.5x the radius, so 2x leaves room.
+	if s.fx != nil && s.fx.BlurRadius != 0 {
+		halo := 2 * f32Abs(s.fx.BlurRadius)
+		if !f32IsFinite(halo) {
+			return false
+		}
+		mx += halo
+		my += halo
+	}
+	grown := drawClip{
+		X: b.X - mx, Y: b.Y - my,
+		Width: b.Width + 2*mx, Height: b.Height + 2*my,
+	}
+	return !rectsOverlap(grown, clip)
+}
+
+// subtreePaintsOut reports whether a descendant of l may paint inside
+// clip. childClippedOut looks at the child alone, so a culled child
+// must pass this test too. A transform, a quarter turn or an OverDraw
+// shape can escape any clip. Below a shape that clips, other paint
+// stays inside that shape, and clipped is true. Without one, each
+// descendant gets the same test as the child: its own bounds (a fixed
+// height parent can hold a taller child), ink, shadow and blur. It runs
+// only for a child that is already outside the viewport.
+func subtreePaintsOut(l *Layout, clipped bool, clip drawClip) bool {
+	for i := range l.Children {
+		c := &l.Children[i]
+		s := c.Shape
+		if s == nil {
+			continue
+		}
+		if s.xf != nil || s.QuarterTurns > 0 || s.OverDraw {
+			return true
+		}
+		if !clipped && !childClippedOut(s, clip) {
+			return true
+		}
+		if subtreePaintsOut(c, clipped || s.Clip, clip) {
+			return true
+		}
+	}
+	return false
 }
 
 // renderShape dispatches to the type-specific renderer, applying
