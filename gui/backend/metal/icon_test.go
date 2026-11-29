@@ -325,11 +325,15 @@ func runMainThreadTests() {
 	// 13. The poll must free what it autoreleases. The Go loop has no
 	//     Cocoa run loop to drain a pool, so without one in the poll
 	//     every wake NSEvent leaked: ~60 a second (~600 B each) under
-	//     a repeating animation. 2000 cycles leaked ~1.2 MB; allow
-	//     well under that for allocator noise.
+	//     a repeating animation. 2000 cycles leaked ~1.2 MB.
+	//     The 256 KB limit is a fifth of that leak, and the leak shows
+	//     at any limit below it. 4000 warm-up cycles come first: the
+	//     zones grow by up to ~270 KB while malloc and AppKit fill
+	//     their caches, and that one-time growth is not a leak (issue
+	//     #1392). After the warm-up, 2000 cycles grow ~50 to 80 KB.
 	//     A negative result means a wake never arrived, so nothing
 	//     was measured.
-	grew := testPollWakeGrowth(2000)
+	grew := testPollWakeGrowth(4000, 2000)
 	if grew < 0 {
 		panic("metalPollEvent: wake event not delivered within 1s; " +
 			"growth not measured")

@@ -45,7 +45,8 @@ func lookupWindow(id uint32) *windowState {
 // cannot clobber it.
 var pumpScratch []*windowState
 
-// goMetalPumpFrames is the frame-pump timer action (app_darwin.go).
+// goMetalPumpFrames pumps one frame for each window. framePumpFire, the
+// frame-pump timer action (app_darwin.go), calls it in a nested mode.
 func goMetalPumpFrames() {
 	framePumpCount.Add(1)
 	pumpWindows(pumpWindow)

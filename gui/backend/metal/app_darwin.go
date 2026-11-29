@@ -279,9 +279,16 @@ func metalAppFinishLaunch() {
 //
 // The Go event loop pumps only NSDefaultRunLoopMode, so a nested AppKit
 // run loop (a modal dialog, menu tracking, live resize) gives no window a
-// frame. A repeating timer is armed only while such a nested mode runs
-// (issue #406). In the default mode no timer exists, so an idle app costs
-// the run loop nothing and can take App Nap.
+// frame. A repeating timer is armed when such a nested mode is entered.
+// It is disarmed when the default mode is entered with no nested mode
+// running (issue #406). In the idle default mode no timer exists, so an
+// idle app costs the run loop nothing and can take App Nap.
+//
+// The timer is not disarmed when a nested mode exits. AppKit's modal and
+// menu-tracking loops run the mode once per event, so the mode is entered
+// and exited every few milliseconds while events arrive. A timer that is
+// armed again on each entry starts its 16.7 ms interval again each time
+// and never fires while the mouse moves (issue #1392).
 
 // framePumpInterval is 60 Hz. A frame with nothing dirty is cheap:
 // Window.PumpFrame flushes commands and returns false without rendering
@@ -292,12 +299,20 @@ var framePump struct {
 	target   objc.ID // GoGuiFramePumpTarget, +1
 	timer    objc.ID // NSTimer, +1, or 0 when not armed
 	observer uintptr // CFRunLoopObserverRef, +1, or 0
-	// depth is how many nested (non-default) modes run. The timer is
-	// armed while it is more than 0 (a menu over a modal dialog is 2).
+	// depth is how many nested (non-default) mode runs are active. A
+	// default-mode run inside a modal run returns to it with no entry, so
+	// only the depth shows that the timer is still needed (a menu over a
+	// modal dialog is 2).
 	depth int
 
 	callback uintptr // the observer's C callback
-	cf       struct {
+
+	// The class and selectors of framePumpInNestedMode. It runs on each
+	// run-loop entry and each timer tick, so it sends through msg, which
+	// does not allocate, with values looked up once in loadFramePump.
+	runLoopClass                            objc.ID
+	currentRunLoop, currentMode, isEqualStr objc.SEL
+	cf                                      struct {
 		create, addObserver, removeObserver, release, getMain uintptr
 		commonModes                                           uintptr
 	}
@@ -312,9 +327,7 @@ const (
 func framePumpMethods() []objc.MethodDef {
 	return []objc.MethodDef{{
 		Cmd: sels.pumpFrames,
-		// Reached only while a nested mode is current: the run-loop
-		// observer arms the timer, so no timer wakes in the default mode.
-		Fn: func(objc.ID, objc.SEL, objc.ID) { goMetalPumpFrames() },
+		Fn:  func(objc.ID, objc.SEL, objc.ID) { framePumpFire() },
 	}}
 }
 
@@ -329,6 +342,10 @@ var loadFramePump = sync.OnceFunc(func() {
 	cf.commonModes = darwinffi.Data(cfLib, "kCFRunLoopCommonModes")
 	framePump.callback = purego.NewCallback(framePumpModeObserver)
 	framePump.target = objc.ID(pumpTargetClass).Send(sels.new)
+	framePump.runLoopClass = darwinffi.Class("NSRunLoop")
+	framePump.currentRunLoop = darwinffi.Sel("currentRunLoop")
+	framePump.currentMode = darwinffi.Sel("currentMode")
+	framePump.isEqualStr = darwinffi.Sel("isEqualToString:")
 })
 
 // framePumpArm schedules the timer in NSRunLoopCommonModes, which holds
@@ -356,31 +373,57 @@ func framePumpDisarm() {
 	framePump.timer = 0
 }
 
-// framePumpModeObserver arms the pump when a nested mode begins and
-// disarms it when the last one ends. It runs on the main thread inside
-// the run loop, so the timer can change here.
+// framePumpInNestedMode reports whether the main run loop runs a mode
+// other than NSDefaultRunLoopMode now. It does not allocate
+// (runFramePumpMainThreadTests checks it).
+func framePumpInNestedMode() bool {
+	loop := objc.ID(msg(framePump.runLoopClass, framePump.currentRunLoop))
+	mode := objc.ID(msg(loop, framePump.currentMode))
+	return mode != 0 && msg(mode, framePump.isEqualStr, uintptr(objs.defaultMode))&0xff == 0
+}
+
+// framePumpModeObserver arms the pump when a nested mode is entered and
+// disarms it when the default mode is entered with no nested mode active.
+// The Go loop polls in the default mode, so the first poll after a modal
+// dialog or a menu ends disarms the timer before the run loop waits. It
+// runs on the main thread inside the run loop, so the timer can change
+// here.
+//
+// A nested exit only lowers the depth. It does not disarm (issue #1392).
+// A default-mode run inside a modal run does not disarm either: the depth
+// is above 0, and the modal run it returns to needs the timer.
 func framePumpModeObserver(_, activity, _ uintptr) {
-	mode := darwinffi.Class("NSRunLoop").Send(darwinffi.Sel("currentRunLoop")).
-		Send(darwinffi.Sel("currentMode"))
-	nested := mode != 0 && !objc.Send[bool](mode, darwinffi.Sel("isEqualToString:"), objs.defaultMode)
+	nested := framePumpInNestedMode()
 	switch activity {
 	case cfRunLoopEntry:
 		if nested {
 			framePump.depth++
-			if framePump.depth == 1 {
-				framePumpArm()
-			}
+			framePumpArm()
+		} else if framePump.depth == 0 {
+			framePumpDisarm()
 		}
 	case cfRunLoopExit:
 		// An exit can come for a mode entered before the observer was
 		// added, so the depth never goes below zero.
 		if nested && framePump.depth > 0 {
 			framePump.depth--
-			if framePump.depth == 0 {
-				framePumpDisarm()
-			}
 		}
 	}
+}
+
+// framePumpFire is the timer action. The timer is in the common modes,
+// which hold the default mode too. A nested mode can return to a default
+// mode run that was already active, with no entry to disarm the timer.
+// There the Go loop owns frame timing, so the timer disarms itself and
+// pumps nothing: a pumped frame would double the frames of the Go loop.
+// With a nested mode active (depth above 0) the Go loop does not run, so
+// the pump draws even in a default-mode run inside it.
+func framePumpFire() {
+	if framePump.depth == 0 && !framePumpInNestedMode() {
+		framePumpDisarm()
+		return
+	}
+	goMetalPumpFrames()
 }
 
 func metalStartFramePump() {
