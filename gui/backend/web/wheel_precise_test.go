@@ -38,10 +38,13 @@ func TestClassifyWheel(t *testing.T) {
 		{"chrome_win100_touchpad", wheelSample{dy: 5, wdy: -6, dpr: 1}, wheelPrecise},
 		{"chrome_win150_touchpad", wheelSample{dy: 3.3333333333333335, wdy: -4, dpr: 1.5}, wheelPrecise},
 		{"chrome_win125_touchpad_sideways", wheelSample{dx: -8, wdx: 12, dpr: 1.25}, wheelPrecise},
-		// Chrome, macOS trackpad: wheelDelta is exactly -3 × delta. 40 px
-		// is a multiple of 120 in wheelDelta, so the ratio rule must win.
+		// Chrome, macOS trackpad: wheelDelta is exactly -3 × delta.
 		{"chrome_mac_trackpad", wheelSample{dy: 7, wdy: -21, dpr: 2}, wheelPrecise},
-		{"chrome_mac_trackpad_40px", wheelSample{dy: 40, wdy: -120, dpr: 2}, wheelPrecise},
+		// A trackpad event of exactly one line (40 px) has the same values as
+		// a one-line mouse notch, and the line-step rule takes it as a notch.
+		// This is the accepted cost of that rule: it decides a stream only
+		// when it is the first event, and first trackpad events are small.
+		{"mac_trackpad_whole_line_reads_notched", wheelSample{dy: 40, wdy: -120, dpr: 2}, wheelNotched},
 		// Fractional trackpad deltas: wheelDelta is an integer, so it is
 		// -3 × delta cut to a whole number. Here it lands on -120.
 		{"chrome_mac_trackpad_fractional_120", wheelSample{dx: 0.2, dy: 40.2, wdy: -120, dpr: 2}, wheelPrecise},
@@ -61,8 +64,15 @@ func TestClassifyWheel(t *testing.T) {
 		{"firefox_mac_trackpad", wheelSample{dy: 2, wdy: -6, dpr: 2}, wheelPrecise},
 		{"firefox_win_touchpad_no_wheeldelta", wheelSample{dy: 12.5, dpr: 1}, wheelPrecise},
 		{"firefox_linux_touchpad_no_wheeldelta", wheelSample{dy: 3, dpr: 1}, wheelPrecise},
-		// Safari, macOS (unverified).
-		{"safari_mac_wheel", wheelSample{dy: 4, wdy: -120, dpr: 2}, wheelNotched},
+		// Safari, macOS. WebKit's PlatformEventFactoryMac.mm sends a mouse
+		// as deltaY = AppKit lines × 40 and wheelDelta = lines × 120, and a
+		// trackpad as wheelDelta = px × 3: the same -3 ratio, with no dpr
+		// term. Whole lines are a notch; the slowest notch, 0.1000061 lines,
+		// is the quantum.
+		{"safari_mac_wheel_1line", wheelSample{dy: 40, wdy: -120, dpr: 2}, wheelNotched},
+		{"safari_mac_wheel_2lines_up", wheelSample{dy: -80, wdy: 240, dpr: 2}, wheelNotched},
+		{"safari_mac_wheel_slow", wheelSample{dy: 4.000244140625, wdy: -12, dpr: 2}, wheelNotched},
+		{"safari_mac_wheel_1line_dpr1", wheelSample{dy: 40, wdy: -120, dpr: 1}, wheelNotched},
 		{"safari_mac_trackpad", wheelSample{dy: 3, wdy: -9, dpr: 2}, wheelPrecise},
 		// No wheelDelta: magnitude rules in device px.
 		{"fallback_notch_100", wheelSample{dy: 100, dpr: 1}, wheelNotched},

@@ -41,8 +41,8 @@ const (
 //     devicePixelRatio, and cuts wheelDelta to a whole number. So a
 //     Windows notch at 125% is deltaY 80 with wheelDelta -96. × dpr gives
 //     back whole ticks of 120 and a notch of 100 device px. On macOS a
-//     trackpad tick is 40 px, so there wheelDelta is -3 × delta at every
-//     scale.
+//     tick is 40 px for a mouse line and for a trackpad, so wheelDelta is
+//     -3 × delta for both; there only whole lines mark a mouse.
 //  3. Magnitude, when wheelDelta is absent: measured in device px so a
 //     scaled notch (66.67 CSS px at 150%) is still a whole 100.
 //
@@ -61,11 +61,16 @@ const (
 	wheelTickDelta = 120
 
 	// chromeMacWheelQuantum is the deltaY step of a mouse wheel in Chrome
-	// on macOS: AppKit's accelerated line delta, quantized to 1/4096
-	// (0.1000061 lines), × 40 px a line. Its deltas are fractional, so
+	// and Safari on macOS: AppKit's slowest accelerated line delta
+	// (0.1000061 lines) × 40 px a line. Its deltas are fractional, so
 	// without this rule they read as a trackpad. Not yet confirmed on
 	// hardware (#1386).
 	chromeMacWheelQuantum = 4.000244140625
+
+	// macLinePx is a macOS line step in WebKit and Chromium
+	// (Scrollbar::pixelsPerLineStep): a mouse delta of n whole lines is
+	// n × 40 CSS px.
+	macLinePx = 40
 
 	// wheelSmallDevicePx is the largest delta, in device px, that the
 	// magnitude rules still call a trackpad. The smallest notch seen is
@@ -143,6 +148,16 @@ func classifyByWheelDelta(s wheelSample) wheelKind {
 	// whole-notch rules above already took the wheels that this wider
 	// check could catch.
 	if math.Abs(s.wdx+3*s.dx) < 1 && math.Abs(s.wdy+3*s.dy) < 1 {
+		// On macOS a mouse has this ratio too: WebKit and Chromium send it
+		// as deltaY = AppKit lines × 40 px and wheelDelta = lines × 120
+		// (WebKit's PlatformEventFactoryMac.mm). The ratio cannot tell the
+		// two apart, so whole lines are taken as a notch. A trackpad event
+		// of exactly 40 or 80 px reads as a notch too; that decides a
+		// stream only as its first event, and first trackpad events are a
+		// few px.
+		if isQuantumMultiple(s.dx, macLinePx) && isQuantumMultiple(s.dy, macLinePx) {
+			return wheelNotched
+		}
 		return wheelPrecise
 	}
 	if wholeTicksOrNone(s.wdx, s.dpr) && wholeTicksOrNone(s.wdy, s.dpr) {
