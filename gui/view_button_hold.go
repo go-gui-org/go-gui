@@ -187,6 +187,9 @@ func holdComplete(w *Window, gen uint32) {
 		return
 	}
 	id, sound, byKey := h.id, h.sound, h.byKey
+	// A Space hold needs the focus it started with. Focus may have moved
+	// since the last frame, before the amend pass could queue the release.
+	focusLost := byKey && !w.IsFocus(id)
 	*h = holdState{}
 	if !byKey {
 		// The button is still down; the mouse goes back to normal
@@ -195,7 +198,7 @@ func holdComplete(w *Window, gen uint32) {
 	}
 	w.InvalidateLayout()
 	ly, ok := w.layout.findByID(id)
-	if !ok || ly.Shape == nil || ly.Shape.Disabled {
+	if focusLost || !ok || ly.Shape == nil || ly.Shape.Disabled {
 		return
 	}
 	// The action is the one the button carries now, not the one it had at
@@ -222,11 +225,13 @@ func holdRelease(w *Window) {
 		return
 	}
 	h.releaseQueued = false
-	if !h.byKey {
-		w.MouseUnlock()
-	}
+	// A drain already running has let go of the mouse. The lock may be
+	// another widget's by now, so only the first release drops it.
 	if h.draining {
 		return
+	}
+	if !h.byKey {
+		w.MouseUnlock()
 	}
 	h.draining = true
 	w.viewState.holdSeq++
@@ -277,9 +282,9 @@ func holdMouseUp(ctx EventCtx) {
 	ctx.Window.MouseUnlock()
 }
 
-// holdReleaseKey abandons a Space hold, for the paths that end a held
-// Space press without a key up: the window lost focus, or Escape. A mouse
-// hold is left alone; MouseCancel ends it.
+// holdReleaseKey abandons a Space hold, for the window losing focus,
+// which ends a held Space press without a key up. A mouse hold is left
+// alone; MouseCancel ends it.
 func holdReleaseKey(w *Window) {
 	if w.viewState.hold.byKey {
 		holdRelease(w)
@@ -302,9 +307,13 @@ func holdPaint(ctx EventCtx) {
 	w := ctx.Window
 	s := ctx.Layout.Shape
 	h := &w.viewState.hold
-	// A Space hold ends when its button loses focus. The amend pass runs
-	// under the frame lock, so the release is queued, not called.
-	if h.byKey && !h.draining && !h.releaseQueued && !w.IsFocus(s.idKey()) {
+	// A hold ends when its button stops being a hold button (it turned
+	// Loading, so its key-up handler is gone), and a Space hold ends when
+	// the button loses focus. The amend pass runs under the frame lock,
+	// so the release is queued, not called.
+	if !h.draining && !h.releaseQueued &&
+		(s.bc.holdDuration <= 0 ||
+			(h.byKey && !w.IsFocus(s.idKey()))) {
 		h.releaseQueued = true
 		// Bound to this hold: the queue may run after the hold ended and a
 		// new one began, and that one must not be drained. One allocation,

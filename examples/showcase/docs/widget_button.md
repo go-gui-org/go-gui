@@ -44,7 +44,8 @@ gui.Button(gui.ButtonCfg{
 Set `HoldDuration` to guard a destructive action. `OnClick` fires only after the
 user presses and holds for that long. The button fills from left to right while
 it is held. Releasing early, moving off the button, or losing focus cancels it.
-Holding Space on a focused button works the same way. Enter does nothing.
+Holding Space on a focused button works the same way. Enter does nothing. A
+screen reader's press fires `OnClick` at once, because it cannot hold.
 
 ```go
 gui.Button(gui.ButtonCfg{

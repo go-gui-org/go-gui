@@ -411,3 +411,128 @@ func TestButtonHoldStaleFillDoneIgnored(t *testing.T) {
 		t.Fatalf("the new hold fired %d times, want 1", *clicks)
 	}
 }
+
+// Escape also cancels a mouse hold.
+func TestButtonHoldEscapeCancelsMouseHold(t *testing.T) {
+	w, clicks := holdTestWindow(t, ButtonCfg{})
+	holdMouse(t, w, EventMouseDown)
+	stepFor(w, 3)
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeyEscape})
+	w.settle()
+	if !w.viewState.hold.draining || w.mouseIsLocked() {
+		t.Fatal("Escape did not end the mouse hold")
+	}
+	stepFor(w, 60)
+	if *clicks != 0 {
+		t.Fatalf("OnClick fired %d times after Escape", *clicks)
+	}
+}
+
+// A Space hold whose button lost focus fires nothing, even when the fill
+// completes before the amend pass could queue the release.
+func TestButtonHoldSpaceCompletionNeedsFocus(t *testing.T) {
+	w, clicks := holdTestWindow(t, ButtonCfg{})
+	if err := w.TestFocus("b"); err != nil {
+		t.Fatal(err)
+	}
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeySpace})
+	w.settle()
+	stepFor(w, 3)
+	done := w.animations[holdAnimID].(*TweenAnimation).OnDone
+	w.ClearFocus()
+	done(w) // the completion runs before any frame saw the focus loss
+	if *clicks != 0 {
+		t.Fatalf("OnClick fired %d times without focus", *clicks)
+	}
+}
+
+// An anonymous hold button that is not focusable still gets an ID, so
+// its hold can run and fire.
+func TestButtonHoldAnonymousFocusDisabledFires(t *testing.T) {
+	clicks := 0
+	w := loadingWindow(t)
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing: FillFill, Padding: NoPadding, SizeBorder: NoBorder,
+			Content: []View{Button(ButtonCfg{
+				Label: "Go", FocusDisabled: true,
+				HoldDuration: testHoldDuration,
+				OnClick:      func(EventCtx) { clicks++ },
+			})},
+		})
+	})
+	w.TestStep(0)
+	var btn *Layout
+	var find func(l *Layout)
+	find = func(l *Layout) {
+		if l.Shape != nil && l.Shape.bc != nil {
+			btn = l
+		}
+		for i := range l.Children {
+			find(&l.Children[i])
+		}
+	}
+	find(&w.layout)
+	if btn == nil || btn.Shape.idKey() == "" {
+		t.Fatal("anonymous hold button has no ID")
+	}
+	x, y, _ := shapeHitPoint(btn)
+	w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
+		MouseX: x, MouseY: y})
+	w.settle()
+	stepFor(w, 20)
+	if clicks != 1 {
+		t.Fatalf("OnClick fired %d times, want 1", clicks)
+	}
+}
+
+// A button that turns Loading during a Space hold ends the hold: its
+// key-up handler is gone, so nothing else would.
+func TestButtonHoldLoadingMidHoldEnds(t *testing.T) {
+	w, clicks := holdTestWindow(t, ButtonCfg{})
+	if err := w.TestFocus("b"); err != nil {
+		t.Fatal(err)
+	}
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeySpace})
+	w.settle()
+	stepFor(w, 3)
+	build := func(loading bool) func(*Window) View {
+		return func(*Window) View {
+			return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+				Button(ButtonCfg{ID: "b", Label: "Submit", Loading: loading,
+					HoldDuration: testHoldDuration,
+					OnClick:      func(EventCtx) { *clicks++ }}),
+			}})
+		}
+	}
+	w.TestRender(build(true))
+	stepFor(w, 5)
+	// Ended: draining, or already cleared. Never still filling.
+	if h := w.viewState.hold; h.id != "" && !h.draining {
+		t.Fatal("Loading did not end the hold")
+	}
+	w.TestRender(build(false))
+	stepFor(w, 40)
+	if *clicks != 0 {
+		t.Fatalf("OnClick fired %d times after Loading ended", *clicks)
+	}
+}
+
+// Escape during a drain must not drop a mouse lock another widget took
+// after the release.
+func TestButtonHoldEscapeDuringDrainKeepsOtherLock(t *testing.T) {
+	w, _ := holdTestWindow(t, ButtonCfg{})
+	holdMouse(t, w, EventMouseDown)
+	stepFor(w, 3)
+	holdMouse(t, w, EventMouseUp) // drain starts, lock released
+	cancelled := false
+	w.MouseLock(MouseLockCfg{
+		MouseMove: func(EventCtx) {},
+		Cancel:    func(*Window) { cancelled = true },
+	})
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeyEscape})
+	w.settle()
+	if !w.mouseIsLocked() || cancelled {
+		t.Fatal("Escape during the drain dropped another widget's lock")
+	}
+}

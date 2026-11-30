@@ -182,8 +182,9 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
   ([`examples/single_instance/`](examples/single_instance/))
 - **Hold-to-action button** — `ButtonCfg.HoldDuration` makes a button fire only
   after a press and hold. The fill sweeps across the button, and an early
-  release cancels. A guard for delete and wipe actions that is lighter than a
-  confirm dialog ([`examples/hold_button/`](examples/hold_button/))
+  release cancels. A screen reader press fires at once. A guard for delete and
+  wipe actions that is lighter than a confirm dialog
+  ([`examples/hold_button/`](examples/hold_button/))
 - **Developer tools** — time-travel debugging, headless testing, headless
   rendering, layout inspection, and pixel-level regression testing. A key
   inspector shows what every key press reports on your keyboard layout

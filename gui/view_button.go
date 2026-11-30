@@ -322,7 +322,11 @@ func TextButtonVariant(label string, v ButtonVariant, onClick func(EventCtx)) Vi
 func Button(cfg ButtonCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go.
-	if cfg.ID == "" && !cfg.FocusDisabled {
+	// A hold button needs an ID even when it is not focusable: the hold
+	// state is keyed by it, and an empty ID reads as "no hold".
+	holdNeedsID := cfg.HoldDuration > 0 && cfg.OnClick != nil &&
+		!cfg.Loading && !cfg.Disabled
+	if cfg.ID == "" && (!cfg.FocusDisabled || holdNeedsID) {
 		autoCfg := cfg
 		return ViewFunc(func(vw *Window) View {
 			autoCfg.ID = vw.autoLeaf("button")

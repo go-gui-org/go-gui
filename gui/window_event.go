@@ -161,11 +161,12 @@ func (w *Window) handleUnfocusedEvent() {
 }
 
 func (w *Window) handleKeyDownEvent(layout *Layout, e *Event) {
-	// Escape cancels a held Space press without a click, and still
-	// goes on to whatever else handles it (closing a dialog, say).
+	// Escape cancels a held Space press or a hold-to-action fill without
+	// a click, and still goes on to whatever else handles it (closing a
+	// dialog, say).
 	if e.KeyCode == KeyEscape {
 		w.clearKeyPress()
-		holdReleaseKey(w)
+		holdRelease(w)
 	}
 	// Global commands fire before focus dispatch.
 	w.commandDispatch(e, true)

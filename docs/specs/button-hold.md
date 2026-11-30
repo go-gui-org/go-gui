@@ -1,6 +1,6 @@
 # Spec: hold-to-action button
 
-Issue: not yet filed. Status: **implemented** (unreleased).
+Issue: none; PR #1397. Status: **implemented** (unreleased).
 
 ## Problem
 
@@ -31,8 +31,9 @@ Rules:
   not fire on the press. A synthetic mouse-down event is passed, so a handler
   that reads `ctx.Event` (a `CommandButton`'s does) works.
 - **Cancel.** A release before the end, a pointer that leaves the button, a lost
-  mouse capture (`MouseCancel`) and a lost focus (Space hold) all cancel. The
-  fill drains from where it is to 0 in 150 ms with `EaseOutCubic`.
+  mouse capture (`MouseCancel`), a lost focus (Space hold), a window blur,
+  Escape and a button that turns `Loading` all cancel. The fill drains from
+  where it is to 0 in 150 ms with `EaseOutCubic`.
 - **Keyboard.** Space down on the focused button starts a hold, Space up
   cancels. Enter does nothing, because a guard that Enter bypasses guards
   nothing. A key repeat is ignored.
@@ -68,6 +69,10 @@ Rules:
 
 ### Known limits
 
+- A release in the same frame that the fill completes cancels the hold. The
+  completion is queued, and the release wins. Counting it as a fire was
+  rejected: it would need a second state for "filled, not yet fired" and gains
+  one frame of grace.
 - The drag-off check uses the button rect at the press. If the button moves
   during the hold (a scroll), the check uses the old place.
 - No progress value for assistive tech yet. A screen reader sees a plain button
