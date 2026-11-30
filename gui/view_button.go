@@ -1,5 +1,7 @@
 package gui
 
+import "time"
+
 // ButtonVariant picks a button's hierarchy position (visual-refresh
 // §6). The zero value is today's button, so existing call sites are
 // unaffected in structure.
@@ -120,6 +122,24 @@ type ButtonCfg struct {
 	// not jump while the work runs. The a11y state gets AccessStateBusy.
 	// The spinner animates only while Loading is true.
 	Loading bool
+	// HoldDuration turns the button into a hold-to-action button. The
+	// user presses and holds: the button's fill sweeps from left to
+	// right, and OnClick fires once, when the fill reaches the right
+	// edge, HoldDuration after the press. Releasing early, moving the
+	// pointer off the button, or losing focus (a Space hold) cancels:
+	// OnClick does not fire and the fill drains back over about 150 ms.
+	// Use it to guard a destructive action that a plain click would make
+	// too easy and a confirm dialog would make too heavy.
+	//
+	// Zero is a plain button. A positive duration also needs OnClick; a
+	// Disabled or Loading button never starts a hold. OnClick does not
+	// fire on the press. Space held on a focused button drives the fill
+	// the same way; Enter does nothing. An assistive technology's press
+	// action fires OnClick at once: that press is deliberate and the AT
+	// cannot hold. The click cue plays on completion, not on the press.
+	// The fill color is the pressed color moved one lightness step, so
+	// caller colors work too. Only one hold runs per window.
+	HoldDuration time.Duration
 	// opticalDigitLabel centres this button's label on the face's
 	// figure band rather than its cap band. Digits measure shorter than
 	// caps, so a digit-only label centred on the cap band lands as far
@@ -191,13 +211,19 @@ func buttonAmendLayout(ctx EventCtx) {
 	// pointer is not over. A held Space is the press this pass can see
 	// (#658); the mouse button is the one the hover pass can.
 	focused := ctx.Window.IsFocus(ctx.Layout.Shape.idKey())
+	// A button mid-hold reads as pressed, in the fill phase and the drain.
+	holding := ctx.Window.holdsButton(ctx.Layout.Shape.idKey())
 	ctx.Layout.Shape.Color, ctx.Layout.Shape.ColorBorder =
 		ctx.Layout.Shape.bc.colors.pick(stateFlags{
 			disabled: ctx.Layout.Shape.Disabled,
 			selected: ctx.Layout.Shape.bc.selected,
-			pressed:  ctx.Window.isKeyPressed(ctx.Layout.Shape.idKey()),
-			focused:  focused,
+			pressed: holding ||
+				ctx.Window.isKeyPressed(ctx.Layout.Shape.idKey()),
+			focused: focused,
 		})
+	if holding {
+		holdPaint(ctx)
+	}
 	if focused {
 		applyFocusRingShadow(ctx.Layout.Shape, ctx.Window,
 			ctx.Layout.Shape.bc.focusRing)
@@ -249,9 +275,10 @@ func buttonOnHover(ctx EventCtx) {
 		ctx.Layout.Shape.bc.colors.pick(stateFlags{
 			disabled: ctx.Layout.Shape.Disabled,
 			selected: ctx.Layout.Shape.bc.selected,
-			pressed:  ctx.Window.IsPressed(ctx.Layout.Shape.idKey()),
-			focused:  ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
-			hovered:  true,
+			pressed: ctx.Window.IsPressed(ctx.Layout.Shape.idKey()) ||
+				ctx.Window.holdsButton(ctx.Layout.Shape.idKey()),
+			focused: ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+			hovered: true,
 		})
 	if ctx.Layout.Shape.bc.OnHover != nil {
 		ctx.Layout.Shape.bc.OnHover(EventCtx{ctx.Layout, ctx.Event, ctx.Window})
@@ -295,7 +322,13 @@ func TextButtonVariant(label string, v ButtonVariant, onClick func(EventCtx)) Vi
 func Button(cfg ButtonCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go.
-	if cfg.ID == "" && !cfg.FocusDisabled {
+	// A hold button needs an ID even when it is not focusable: the hold
+	// state is keyed by it, and an empty ID reads as "no hold". The test
+	// is the config alone, never Loading or Disabled: those flip while a
+	// hold runs, and a flip must not move this button's generated ID to
+	// the next anonymous button in the scope.
+	holdNeedsID := cfg.HoldDuration > 0
+	if cfg.ID == "" && (!cfg.FocusDisabled || holdNeedsID) {
 		autoCfg := cfg
 		return ViewFunc(func(vw *Window) View {
 			autoCfg.ID = vw.autoLeaf("button")
@@ -348,6 +381,24 @@ func Button(cfg ButtonCfg) View {
 		onClick = nil
 		soundCue = SoundNone
 		a11yState |= AccessStateBusy
+	}
+
+	// A hold button swaps the caller's OnClick for the press handler and
+	// keeps the original on the shape's button state, where the hold
+	// calls it on completion. Space is claimed by OnKeyDown so the
+	// default Space-to-click path (which would fire on key up) is off.
+	// Enter is off too: a hold guard that Enter bypasses guards nothing.
+	// The cue moves to completion (holdSound), so the press is silent.
+	hold := cfg.HoldDuration > 0 && cfg.OnClick != nil &&
+		!cfg.Loading && !cfg.Disabled
+	var onKeyDown, onKeyUp func(EventCtx)
+	holdSound := SoundNone
+	if hold {
+		onClick = buttonHoldPress
+		onKeyDown = buttonHoldKeyDown
+		onKeyUp = buttonHoldKeyUp
+		holdSound = soundCue
+		soundCue = SoundNone
 	}
 
 	a11yRole := cfg.A11YRole
@@ -411,9 +462,11 @@ func Button(cfg ButtonCfg) View {
 		FloatOffsetX:  cfg.FloatOffsetX,
 		FloatOffsetY:  cfg.FloatOffsetY,
 		OnClick:       onClick,
+		OnKeyDown:     onKeyDown,
+		OnKeyUp:       onKeyUp,
 		Sound:         soundCue,
-		ClickOnSpace:  true,
-		ClickOnEnter:  true,
+		ClickOnSpace:  !hold,
+		ClickOnEnter:  !hold,
 		// A button's label takes the optical correction (issue #346);
 		// tabs, command buttons and every other widget built on Button
 		// inherit it. The hook here is not the one that runs —
@@ -440,6 +493,11 @@ func Button(cfg ButtonCfg) View {
 	cv.userAmendLayout = cfg.AmendLayout
 	cv.opticalDigits = cfg.opticalDigitLabel
 	cv.loading = cfg.Loading
+	if hold {
+		cv.holdDuration = cfg.HoldDuration
+		cv.holdAction = cfg.OnClick
+		cv.holdSound = holdSound
+	}
 
 	return cv
 }

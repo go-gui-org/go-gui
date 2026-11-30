@@ -1192,6 +1192,38 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// A hold button 40% filled: the fill color left of a
+			// hard edge, the pressed color right of it. The hold state is
+			// set in the build because there is no pointer to drive it.
+			name: "button_hold_fill",
+			build: func(w *Window) View {
+				w.viewState.hold = holdState{id: "btn", progress: 0.4}
+				return Button(ButtonCfg{
+					ID:           "btn",
+					Variant:      ButtonDanger,
+					Label:        "Hold to delete",
+					HoldDuration: time.Second,
+					OnClick:      func(EventCtx) {},
+				})
+			},
+		},
+		{
+			// The same button draining after an early release: the fill
+			// is shorter and nothing has fired.
+			name: "button_hold_drain",
+			build: func(w *Window) View {
+				w.viewState.hold = holdState{
+					id: "btn", progress: 0.15, draining: true}
+				return Button(ButtonCfg{
+					ID:           "btn",
+					Variant:      ButtonDanger,
+					Label:        "Hold to delete",
+					HoldDuration: time.Second,
+					OnClick:      func(EventCtx) {},
+				})
+			},
+		},
+		{
 			// A descending label takes the same offset as a cap-only
 			// one: a button is a control whose text is a label, and a
 			// row of them must agree. This records level with `button`

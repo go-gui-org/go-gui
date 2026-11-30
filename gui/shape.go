@@ -2,6 +2,7 @@ package gui
 
 import (
 	"strings"
+	"time"
 
 	"github.com/go-gui-org/go-glyph"
 )
@@ -611,6 +612,13 @@ type shapeButtonColors struct {
 	// content layer, and both passes keep painting focus and hover
 	// although Button dropped the OnClick.
 	loading bool
+	// holdDuration, holdAction and holdSound are ButtonCfg.HoldDuration,
+	// the caller's OnClick and the click cue. Zero holdDuration means the
+	// button is not a hold button. The handlers that run the hold are
+	// plain funcs (view_button_hold.go) and read these off the shape.
+	holdDuration time.Duration
+	holdAction   func(EventCtx)
+	holdSound    SoundCue
 }
 
 // BoxShadow defines drop shadow properties.

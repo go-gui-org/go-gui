@@ -1,0 +1,4 @@
+# go-gui-golden v1
+Gradient xy=15.00,15.00 wh=143.60,31.60 radius=6.00 +gradient(linear dir=2 stops=4 [0.00 #70302eff | 0.40 #70302eff | 0.40 #b31f28ff | 1.00 #b31f28ff])
+StrokeRect xy=15.00,15.00 wh=143.60,31.60 color=#d64545ff radius=6.00 thickness=1.00
+Text xy=28.00,21.62 wh=0.00,0.00 color=#ffffffff text="Hold to delete" size=14.00

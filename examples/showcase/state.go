@@ -46,6 +46,8 @@ type ShowcaseApp struct {
 	// ButtonLoading is true while the Loading demo's simulated save
 	// runs (#1264).
 	ButtonLoading bool
+	// ButtonHoldCount counts completed holds of the hold-to-action demo.
+	ButtonHoldCount int
 
 	InputDate  time.Time
 	RollerDate time.Time

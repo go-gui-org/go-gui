@@ -179,6 +179,15 @@ type windowInspector struct {
 type viewState struct {
 	gesture gestureState
 
+	// hold is the hold-to-action button press in progress, at most one
+	// per window (view_button_hold.go).
+	hold holdState
+	// holdSeq numbers the holds and drains of this window. A tween's
+	// callbacks capture the number they started under and do nothing once
+	// it moved on (view_button_hold.go). It lives outside holdState
+	// because that struct is reset whole.
+	holdSeq uint32
+
 	mouseLock MouseLockCfg
 	// xfPress holds the inverse maps the press walk has applied to the
 	// pointer, outer first: view transforms and quarter turns. MouseLock
