@@ -142,6 +142,18 @@ func buttonFeatureRows(w *gui.Window) []gui.View {
 				ctx.Consume()
 			},
 		})),
+		buttonFeatureRow("Hold", gui.Button(gui.ButtonCfg{
+			ID:      "showcase-button-hold",
+			Variant: gui.ButtonDanger,
+			Label:   fmt.Sprintf("Hold to delete (%d)", app.ButtonHoldCount),
+			// OnClick fires only after the button is held for
+			// HoldDuration; releasing early cancels it.
+			HoldDuration: 1200 * time.Millisecond,
+			OnClick: func(ctx gui.EventCtx) {
+				appState(ctx.Window).ButtonHoldCount++
+				ctx.Consume()
+			},
+		})),
 	}
 }
 

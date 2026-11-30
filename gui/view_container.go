@@ -1,5 +1,7 @@
 package gui
 
+import "time"
+
 // ContainerCfg configures container views ([Column], [Row], [Canvas],
 // [Circle], [Wrap]). Containers layout children vertically,
 // horizontally, or freely with sizing, alignment, scrolling,
@@ -379,6 +381,9 @@ type containerView struct {
 	selected        bool
 	noFocusRing     bool
 	loading         bool
+	holdDuration    time.Duration
+	holdAction      func(EventCtx)
+	holdSound       SoundCue
 	// colors is the button's resolved ColorSet, carried whole rather
 	// than fanned into flat fields and packed back into a set at the
 	// shape (#690).
@@ -431,6 +436,9 @@ func (cv *containerView) GenerateLayout(w *Window) Layout {
 			focusRing:     ring,
 			labelColor:    cv.labelColor,
 			loading:       cv.loading,
+			holdDuration:  cv.holdDuration,
+			holdAction:    cv.holdAction,
+			holdSound:     cv.holdSound,
 		}
 		if w != nil {
 			layout.Shape.bc = w.scratch.buttonColors.alloc(bc)

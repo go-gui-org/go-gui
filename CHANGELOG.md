@@ -33,6 +33,19 @@ and this project adheres to
   `fmt` formats with one `%s`. An app `Locale` that leaves a browser field empty
   (one built before this release) gets the en-US text for it, so the browser
   never shows a blank label or a broken format.
+- **Hold-to-action button (`ButtonCfg.HoldDuration`).** Set `HoldDuration` on a
+  button and `OnClick` fires only after the user presses and holds for that
+  long. The button fills from left to right while it is held, and the action
+  fires when the fill reaches the right edge. Use it for a destructive action
+  (delete, wipe, revoke) that a click makes too easy and a confirm dialog makes
+  too heavy. Releasing early, moving the pointer off the button, or losing focus
+  cancels the hold: nothing fires and the fill drains back in about 150 ms.
+  Holding Space on a focused button works the same way, and Enter does nothing.
+  A screen reader's press action fires `OnClick` at once, because it cannot
+  hold. The fill is the pressed color moved one lightness step, so every
+  variant, theme and caller color works. The click sound plays on completion.
+  Zero keeps today's button. A `Disabled` or `Loading` button never starts a
+  hold. One hold runs per window. See `examples/hold_button`.
 
 ### Changed
 
