@@ -536,3 +536,40 @@ func TestButtonHoldEscapeDuringDrainKeepsOtherLock(t *testing.T) {
 		t.Fatal("Escape during the drain dropped another widget's lock")
 	}
 }
+
+// Two anonymous, non-focusable hold buttons keep their generated IDs when
+// the first turns Loading: the second must not take over the first's ID.
+func TestButtonHoldAnonymousIDsStayWhenLoadingToggles(t *testing.T) {
+	ids := func(loading bool) []string {
+		w := loadingWindow(t)
+		w.TestRender(func(*Window) View {
+			mk := func(l bool) View {
+				return Button(ButtonCfg{
+					Label: "Go", FocusDisabled: true, Loading: l,
+					HoldDuration: testHoldDuration,
+					OnClick:      func(EventCtx) {},
+				})
+			}
+			return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+				mk(loading), mk(false),
+			}})
+		})
+		var out []string
+		var walk func(l *Layout)
+		walk = func(l *Layout) {
+			if l.Shape != nil && l.Shape.bc != nil {
+				out = append(out, l.Shape.idKey())
+			}
+			for i := range l.Children {
+				walk(&l.Children[i])
+			}
+		}
+		walk(&w.layout)
+		return out
+	}
+	idle, busy := ids(false), ids(true)
+	if len(idle) != 2 || len(busy) != 2 || idle[0] == "" ||
+		idle[0] != busy[0] || idle[1] != busy[1] {
+		t.Fatalf("ids changed with Loading: idle %v, busy %v", idle, busy)
+	}
+}

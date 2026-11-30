@@ -323,9 +323,11 @@ func Button(cfg ButtonCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go.
 	// A hold button needs an ID even when it is not focusable: the hold
-	// state is keyed by it, and an empty ID reads as "no hold".
-	holdNeedsID := cfg.HoldDuration > 0 && cfg.OnClick != nil &&
-		!cfg.Loading && !cfg.Disabled
+	// state is keyed by it, and an empty ID reads as "no hold". The test
+	// is the config alone, never Loading or Disabled: those flip while a
+	// hold runs, and a flip must not move this button's generated ID to
+	// the next anonymous button in the scope.
+	holdNeedsID := cfg.HoldDuration > 0
 	if cfg.ID == "" && (!cfg.FocusDisabled || holdNeedsID) {
 		autoCfg := cfg
 		return ViewFunc(func(vw *Window) View {
