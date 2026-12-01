@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [v0.101.0] - 2026-12-01
+
 ### Added
 
 - **Mahjong Solitaire example (`examples/mahjong`).** A complete game: 144 tiles
@@ -92,6 +94,9 @@ and this project adheres to
   typed filter before it closes the dialog, and Cmd/Ctrl+Up on the list goes to
   the parent folder. The dialog is 600 px wide (was 480). The only new API is
   the `Locale` strings above.
+- **Bump go-glyph v1.30.0 to v1.31.0 and regexp2 v2.13.3 to v2.14.0 (#1398).**
+  Text shaping and glyph rasterization come from the new go-glyph; regexp2 is
+  pulled in by chroma for code highlighting. The public API does not change.
 
 ### Fixed
 
