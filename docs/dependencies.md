@@ -12,7 +12,7 @@ Go toolchain pin: `go 1.26.0`.
 | ------ | ------- | ------- |
 | `github.com/alecthomas/chroma/v2` | v2.27.0 | Syntax highlighting in the markdown widget. |
 | `github.com/ebitengine/purego` | v0.11.3 | cgo-free dynamic loading of libEGL and the OpenGL entry points (`gui/backend/internal/glbind`) for the native Linux and Windows backends. |
-| `github.com/go-gui-org/go-glyph` | v1.30.0 | Text shaping + glyph rasterization. Required by every backend. |
+| `github.com/go-gui-org/go-glyph` | v1.31.0 | Text shaping + glyph rasterization. Required by every backend. |
 | `github.com/go-pdf/fpdf` | v0.9.0 | PDF generation for the print-dialog backend. |
 | `github.com/godbus/dbus/v5` | v5.2.4 | Linux native platform: notifications, portals. |
 | `github.com/gopxl/beep/v2` | v2.1.1 | Audio decode + mixing (sound effects, music, mixer, fade) for `gui/audio`. |
@@ -33,7 +33,7 @@ Pulled in transitively; listed for completeness.
 
 | Module | Version | Pulled in by |
 | ------ | ------- | ------------ |
-| `github.com/dlclark/regexp2/v2` | v2.13.3 | chroma |
+| `github.com/dlclark/regexp2/v2` | v2.14.0 | chroma |
 | `github.com/ebitengine/oto/v3` | v3.5.1 | gopxl/beep (audio output). Used on Windows/macOS, and on Linux only under `-tags otoaudio` (ALSA, cgo). |
 | `github.com/go-text/typesetting` | v0.3.5 | go-glyph (pure-Go text shaping) |
 | `github.com/hajimehoshi/go-mp3` | v0.3.4 | gopxl/beep (MP3 decode) |
@@ -57,7 +57,7 @@ go mod tidy
 Example:
 
 ```bash
-go get github.com/go-gui-org/go-glyph@v1.30.0
+go get github.com/go-gui-org/go-glyph@v1.31.0
 go mod tidy
 ```
 
