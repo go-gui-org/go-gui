@@ -97,7 +97,7 @@ func TestAllocFloatingLayoutNew(t *testing.T) {
 }
 
 func TestScratchObjPoolAlloc(t *testing.T) {
-	pool := scratchObjPool[TextStyle]{retainMax: 64, shrinkTo: 8}
+	pool := scratchObjPool[TextStyle]{shrinkTo: 8}
 	s1 := TextStyle{Family: "sans", Size: 14}
 	p1 := pool.alloc(s1)
 	if p1.Family != "sans" || p1.Size != 14 {
@@ -109,7 +109,7 @@ func TestScratchObjPoolAlloc(t *testing.T) {
 }
 
 func TestScratchObjPoolReuse(t *testing.T) {
-	pool := scratchObjPool[TextStyle]{retainMax: 64, shrinkTo: 8}
+	pool := scratchObjPool[TextStyle]{shrinkTo: 8}
 	s1 := TextStyle{Family: "serif", Size: 12}
 	first := pool.alloc(s1)
 
@@ -126,14 +126,15 @@ func TestScratchObjPoolReuse(t *testing.T) {
 }
 
 func TestScratchObjPoolResetShrink(t *testing.T) {
-	pool := scratchObjPool[TextStyle]{retainMax: 2, shrinkTo: 1}
+	pool := scratchObjPool[TextStyle]{shrinkTo: 1}
 	for i := range 5 {
 		pool.alloc(TextStyle{Size: float32(i)})
 	}
 	if len(pool.items) != 5 {
 		t.Fatalf("want 5 items, got %d", len(pool.items))
 	}
-	pool.reset()
+	pool.reset() // last frame used all 5: kept
+	pool.reset() // last frame used none: released
 	if len(pool.items) != 0 || cap(pool.items) != 1 {
 		t.Fatalf("want shrunk pool, got len=%d cap=%d",
 			len(pool.items), cap(pool.items))
@@ -143,7 +144,7 @@ func TestScratchObjPoolResetShrink(t *testing.T) {
 func TestScratchObjPoolResetShrinkLowUsage(t *testing.T) {
 	// After a spike of 1000 allocs, a frame using only 10 (1%)
 	// should trigger the usage-based shrink.
-	pool := scratchObjPool[TextStyle]{retainMax: 16384, shrinkTo: 32}
+	pool := scratchObjPool[TextStyle]{shrinkTo: 32}
 	for i := range 1000 {
 		pool.alloc(TextStyle{Size: float32(i)})
 	}
@@ -160,7 +161,7 @@ func TestScratchObjPoolResetShrinkLowUsage(t *testing.T) {
 }
 
 func TestScratchObjPoolResetNoShrinkWhenUsageHigh(t *testing.T) {
-	pool := scratchObjPool[TextStyle]{retainMax: 16384, shrinkTo: 32}
+	pool := scratchObjPool[TextStyle]{shrinkTo: 32}
 	for i := range 1000 {
 		pool.alloc(TextStyle{Size: float32(i)})
 	}
@@ -174,7 +175,7 @@ func TestScratchObjPoolResetNoShrinkWhenUsageHigh(t *testing.T) {
 }
 
 func TestScratchObjPoolResetBoundaryNoShrinkAtQuarter(t *testing.T) {
-	pool := scratchObjPool[TextStyle]{retainMax: 16384, shrinkTo: 32}
+	pool := scratchObjPool[TextStyle]{shrinkTo: 32}
 	for i := range 1000 {
 		pool.alloc(TextStyle{Size: float32(i)})
 	}
@@ -303,7 +304,8 @@ func TestResetRenderPools_TruncatesVColArena(t *testing.T) {
 func TestResetRenderPools_ShrinksOversizedVColArena(t *testing.T) {
 	var p scratchPools
 	_ = p.takeVColors(svgVColRetainMax + 1)
-	p.resetRenderPools()
+	p.resetRenderPools() // the frame that used it: kept
+	p.resetRenderPools() // an idle frame: released
 	if cap(p.svgVColArena) > svgVColShrinkTo {
 		t.Fatalf("expected shrink to <=%d, got cap=%d",
 			svgVColShrinkTo, cap(p.svgVColArena))
@@ -408,7 +410,8 @@ func TestResetViewPools_TruncatesLayoutChildrenArena(t *testing.T) {
 func TestResetViewPools_ShrinksOversizedLayoutChildrenArena(t *testing.T) {
 	var p scratchPools
 	_ = p.takeLayoutChildren(layoutChildrenRetainMax + 1)
-	p.resetViewPools()
+	p.resetViewPools() // the frame that used it: kept
+	p.resetViewPools() // an idle frame: released
 	if cap(p.layoutChildrenArena) > layoutChildrenShrinkTo {
 		t.Fatalf("expected shrink to <=%d, got cap=%d",
 			layoutChildrenShrinkTo, cap(p.layoutChildrenArena))
@@ -608,9 +611,10 @@ func TestScratchMapTakeRegrowsForLargeHint(t *testing.T) {
 
 func TestScratchObjPoolZeroValueShrinks(t *testing.T) {
 	var pool scratchObjPool[TextStyle]
-	for i := range defaultScratchObjRetainMax + 100 {
+	for i := range 4 * defaultScratchObjShrinkTo {
 		pool.alloc(TextStyle{Size: float32(i)})
 	}
+	pool.reset()
 	pool.reset()
 	if len(pool.items) != 0 {
 		t.Fatalf("want shrunk pool, got len=%d", len(pool.items))
@@ -621,19 +625,14 @@ func TestScratchObjPoolZeroValueShrinks(t *testing.T) {
 	}
 }
 
-func TestScratchObjPoolEffectiveLimits(t *testing.T) {
+func TestScratchObjPoolFloor(t *testing.T) {
 	var zero scratchObjPool[TextStyle]
-	retainMax, shrinkTo := zero.effectiveLimits()
-	if retainMax != defaultScratchObjRetainMax ||
-		shrinkTo != defaultScratchObjShrinkTo {
-		t.Fatalf("zero pool must use defaults, got (%d, %d)",
-			retainMax, shrinkTo)
+	if got := zero.floor(); got != defaultScratchObjShrinkTo {
+		t.Fatalf("zero pool must use the default, got %d", got)
 	}
-	custom := scratchObjPool[TextStyle]{retainMax: 64, shrinkTo: 8}
-	retainMax, shrinkTo = custom.effectiveLimits()
-	if retainMax != 64 || shrinkTo != 8 {
-		t.Fatalf("explicit limits must win, got (%d, %d)",
-			retainMax, shrinkTo)
+	custom := scratchObjPool[TextStyle]{shrinkTo: 8}
+	if got := custom.floor(); got != 8 {
+		t.Fatalf("explicit shrinkTo must win, got %d", got)
 	}
 }
 
