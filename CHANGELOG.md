@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **A large window reuses its per-frame buffers.** The frame pools and arenas
+  released memory when they passed a fixed cap, even when the last frame used
+  all of it. A window past a cap, for example one with more than 512 buttons,
+  allocated those buffers again on every frame. A pool now releases memory only
+  when the last frame used less than a quarter of it. In a headless run of
+  `examples/benchmark` with 5000 widgets, allocations per frame fell by 45% to
+  68%. A pooled wrap row also no longer allocates a `Shape` on the heap.
+
 ## [v0.101.0] - 2026-12-01
 
 ### Added

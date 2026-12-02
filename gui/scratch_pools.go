@@ -131,38 +131,61 @@ func (s *scratchMap[K, V]) put(m map[K]V) {
 	s.sizedFor = max(s.sizedFor, len(m))
 }
 
+// scratchIdle is the release rule of the frame-scoped object pools, arenas
+// and floating-layout buffers: give memory back only when it is past floor
+// and the last frame used less than a quarter of it. held and used are in
+// the same unit.
+//
+// scratchSlice and scratchMap do not follow it: they still release past an
+// absolute retainMax. Some are checked out many times in a frame, so one
+// put does not show what the frame used.
+//
+// The rule looks at use, not only at size. A rule that released everything
+// past an absolute cap made a large window rebuild its pools on every
+// frame, which is the cost the pools exist to remove. Memory stays bounded:
+// past floor, a pool never holds more than about four times what the last
+// frame used.
+func scratchIdle(held, used, floor int) bool {
+	return held > floor && used < held/4
+}
+
+// resetArena empties a frame-scoped arena for the next frame. held is the
+// capacity and used is the length the last frame reached. An arena that
+// scratchIdle releases is replaced by one of capacity shrinkTo, or by nil
+// when shrinkTo is 0.
+func resetArena[T any](arena []T, floor, shrinkTo int) []T {
+	if !scratchIdle(cap(arena), len(arena), floor) {
+		return arena[:0]
+	}
+	if shrinkTo == 0 {
+		return nil
+	}
+	return make([]T, 0, shrinkTo)
+}
+
 // scratchObjPool is a reusable pool of individually heap-allocated
 // objects. Pointers handed out remain valid until reset. On reuse,
 // existing allocations are overwritten; new ones are appended.
 // Only the owning frame pass must touch a pool, as with scratchSlice.
 type scratchObjPool[T any] struct {
-	items     []*T
-	used      int
-	retainMax int
-	shrinkTo  int
+	items []*T
+	used  int
+	// shrinkTo is the size the pool may always keep, and the capacity it
+	// restarts with after a release. There is no upper cap: see
+	// scratchIdle.
+	shrinkTo int
 }
 
-// Default bounds for a zero-value scratchObjPool. An explicit zero
-// retainMax means "use these defaults", not "retain everything".
-// Every pool must stay bounded, including one built without
-// newScratchPools.
-const (
-	defaultScratchObjRetainMax = 4096
-	defaultScratchObjShrinkTo  = 256
-)
+// defaultScratchObjShrinkTo applies to a zero-value scratchObjPool, so a
+// pool built without newScratchPools follows the same rule.
+const defaultScratchObjShrinkTo = 256
 
-// effectiveLimits returns the shrink bounds in force. Explicit
-// positive values win. Zero or negative values fall back to the
-// defaults above.
-func (p *scratchObjPool[T]) effectiveLimits() (retainMax, shrinkTo int) {
-	retainMax, shrinkTo = p.retainMax, p.shrinkTo
-	if retainMax <= 0 {
-		retainMax = defaultScratchObjRetainMax
+// floor returns shrinkTo, or the default when it is zero or negative.
+func (p *scratchObjPool[T]) floor() int {
+	if p.shrinkTo <= 0 {
+		return defaultScratchObjShrinkTo
 	}
-	if shrinkTo <= 0 {
-		shrinkTo = defaultScratchObjShrinkTo
-	}
-	return retainMax, shrinkTo
+	return p.shrinkTo
 }
 
 func (p *scratchObjPool[T]) alloc(src T) *T {
@@ -179,13 +202,8 @@ func (p *scratchObjPool[T]) alloc(src T) *T {
 }
 
 func (p *scratchObjPool[T]) reset() {
-	retainMax, shrinkTo := p.effectiveLimits()
-	if len(p.items) > retainMax {
-		// Exceeded absolute cap — shrink hard.
-		p.items = make([]*T, 0, shrinkTo)
-	} else if len(p.items) > shrinkTo && p.used < len(p.items)/4 {
-		// Usage far below capacity (< 25%); release memory.
-		p.items = make([]*T, 0, shrinkTo)
+	if floor := p.floor(); scratchIdle(len(p.items), p.used, floor) {
+		p.items = make([]*T, 0, floor)
 	}
 	p.used = 0
 }
@@ -337,6 +355,9 @@ type scratchPools struct {
 
 	floatingPoolUsed    int
 	placeholderPoolUsed int
+	// floatingLayoutsAsked is the capacity the last takeFloatingLayouts
+	// asked for. It counts as use of the slice (see putFloatingLayouts).
+	floatingLayoutsAsked int
 
 	// fillGen increments at the start of each fill pass
 	// (layoutFillWidths + layoutFillHeights). Shapes cache
@@ -366,19 +387,19 @@ func newScratchPools() scratchPools {
 		svgAnimTriangles:       scratchSlice[TessellatedPath]{retainMax: 1024, shrinkTo: 64},
 		svgAnimContribs:        scratchSlice[animContrib]{retainMax: 1024, shrinkTo: 64},
 		fillCandidates:         scratchSlice[int]{retainMax: 256, shrinkTo: 32},
-		viewShapes:             scratchObjPool[Shape]{retainMax: 16384, shrinkTo: 1024},
-		buttonColors:           scratchObjPool[shapeButtonColors]{retainMax: 512, shrinkTo: 32},
-		viewEvents:             scratchObjPool[eventHandlers]{retainMax: 4096, shrinkTo: 256},
-		viewWindows:            scratchObjPool[containerView]{retainMax: 1024, shrinkTo: 64},
-		viewEffects:            scratchObjPool[shapeEffects]{retainMax: 4096, shrinkTo: 256},
-		viewXforms:             scratchObjPool[shapeTransform]{retainMax: 1024, shrinkTo: 64},
-		viewA11Y:               scratchObjPool[accessInfo]{retainMax: 4096, shrinkTo: 256},
-		viewTextCfgs:           scratchObjPool[ShapeTextConfig]{retainMax: 4096, shrinkTo: 256},
-		viewTextSty:            scratchObjPool[TextStyle]{retainMax: 256, shrinkTo: 32},
-		renderTextStyles:       scratchObjPool[TextStyle]{retainMax: 4096, shrinkTo: 256},
-		renderGlyphLayouts:     scratchObjPool[glyph.Layout]{retainMax: 1024, shrinkTo: 64},
-		renderAffineTransforms: scratchObjPool[glyph.AffineTransform]{retainMax: 256, shrinkTo: 16},
-		renderTextShimmers:     scratchObjPool[textAnimShimmer]{retainMax: 256, shrinkTo: 16},
+		viewShapes:             scratchObjPool[Shape]{shrinkTo: 1024},
+		buttonColors:           scratchObjPool[shapeButtonColors]{shrinkTo: 32},
+		viewEvents:             scratchObjPool[eventHandlers]{shrinkTo: 256},
+		viewWindows:            scratchObjPool[containerView]{shrinkTo: 64},
+		viewEffects:            scratchObjPool[shapeEffects]{shrinkTo: 256},
+		viewXforms:             scratchObjPool[shapeTransform]{shrinkTo: 64},
+		viewA11Y:               scratchObjPool[accessInfo]{shrinkTo: 256},
+		viewTextCfgs:           scratchObjPool[ShapeTextConfig]{shrinkTo: 256},
+		viewTextSty:            scratchObjPool[TextStyle]{shrinkTo: 32},
+		renderTextStyles:       scratchObjPool[TextStyle]{shrinkTo: 256},
+		renderGlyphLayouts:     scratchObjPool[glyph.Layout]{shrinkTo: 64},
+		renderAffineTransforms: scratchObjPool[glyph.AffineTransform]{shrinkTo: 16},
+		renderTextShimmers:     scratchObjPool[textAnimShimmer]{shrinkTo: 16},
 	}
 }
 
@@ -393,9 +414,9 @@ func (p *scratchPools) beginFillPass() {
 }
 
 // resetViewPools resets the view-phase object pools and truncates
-// the view-phase arenas. Called before generateViewLayout. Each arena
-// shrinks only when it has grown past its retain cap, so a one-off
-// deep frame does not hold the capacity indefinitely.
+// the view-phase arenas. Called before generateViewLayout. Pools and arenas
+// release memory by the scratchIdle rule, so a one-off deep frame does not
+// hold the capacity, and a steady large frame keeps it.
 func (p *scratchPools) resetViewPools() {
 	p.viewShapes.reset()
 	p.buttonColors.reset()
@@ -408,20 +429,13 @@ func (p *scratchPools) resetViewPools() {
 	p.viewTextCfgs.reset()
 	p.viewTextSty.reset()
 	p.viewSizers = 0
-	if cap(p.layoutChildrenArena) > layoutChildrenRetainMax {
-		p.layoutChildrenArena = make([]Layout, 0, layoutChildrenShrinkTo)
-	} else {
-		p.layoutChildrenArena = p.layoutChildrenArena[:0]
-	}
-	if cap(p.viewArena) > viewArenaRetainMax {
-		p.viewArena = make([]View, 0, viewArenaShrinkTo)
-	} else {
-		// Cleared, not only truncated: the views hold app closures and
-		// data, and the slots of a widget that is gone are not written
-		// again.
-		clear(p.viewArena)
-		p.viewArena = p.viewArena[:0]
-	}
+	p.layoutChildrenArena = resetArena(p.layoutChildrenArena,
+		layoutChildrenRetainMax, layoutChildrenShrinkTo)
+	// Cleared, not only truncated: the views hold app closures and data,
+	// and the slots of a widget that is gone are not written again. The
+	// clear comes first, while the length still covers the last frame.
+	clear(p.viewArena)
+	p.viewArena = resetArena(p.viewArena, viewArenaRetainMax, viewArenaShrinkTo)
 }
 
 // releaseViewWindows drops what the last frame's scroll windows show.
@@ -474,38 +488,23 @@ func (p *scratchPools) takeLayoutChildren(n int) []Layout {
 }
 
 // resetRenderPools resets the render-phase object pools and truncates
-// the render-phase arena. Called at the start of each frame before
-// building the render command list. svgVColArena shrinks only when it
-// has grown past svgVColRetainMax, so a one-off spike frame does not
-// hold hundreds of KB of vertex-color capacity indefinitely.
+// the render-phase arenas. Called at the start of each frame before
+// building the render command list. Pools and arenas release memory by the
+// scratchIdle rule.
 func (p *scratchPools) resetRenderPools() {
 	p.renderTextStyles.reset()
 	p.renderGlyphLayouts.reset()
 	p.renderAffineTransforms.reset()
 	p.renderTextShimmers.reset()
 	p.renderTextGradients.reset()
-	if cap(p.svgVColArena) > svgVColRetainMax {
-		p.svgVColArena = make([]Color, 0, svgVColShrinkTo)
-	} else {
-		p.svgVColArena = p.svgVColArena[:0]
-	}
-	// Same one-off-spike rule as svgVColArena. Items are large, so the
-	// cap is in elements of a size that suits labels, not documents.
-	if cap(p.textItemArena) > textItemRetainMax {
-		p.textItemArena = nil
-	} else {
-		p.textItemArena = p.textItemArena[:0]
-	}
-	if cap(p.textGlyphArena) > textGlyphRetainMax {
-		p.textGlyphArena = nil
-	} else {
-		p.textGlyphArena = p.textGlyphArena[:0]
-	}
-	if cap(p.textGradStopArena) > textGradStopRetainMax {
-		p.textGradStopArena = nil
-	} else {
-		p.textGradStopArena = p.textGradStopArena[:0]
-	}
+	p.svgVColArena = resetArena(p.svgVColArena,
+		svgVColRetainMax, svgVColShrinkTo)
+	// Items are large, so the floors are in elements of a size that suits
+	// labels, not documents.
+	p.textItemArena = resetArena(p.textItemArena, textItemRetainMax, 0)
+	p.textGlyphArena = resetArena(p.textGlyphArena, textGlyphRetainMax, 0)
+	p.textGradStopArena = resetArena(p.textGradStopArena,
+		textGradStopRetainMax, 0)
 }
 
 const (
@@ -635,6 +634,7 @@ func (p *scratchPools) takeFloatingLayouts(requiredCap int) []*Layout {
 	if cap(s) < requiredCap {
 		s = make([]*Layout, 0, requiredCap)
 	}
+	p.floatingLayoutsAsked = requiredCap
 	// Taking the slice also rewinds both object pools. Their cursors
 	// are scoped to the same extraction pass as the slice, so one
 	// take opens the whole floating group and one put closes it.
@@ -644,17 +644,25 @@ func (p *scratchPools) takeFloatingLayouts(requiredCap int) []*Layout {
 }
 
 func (p *scratchPools) putFloatingLayouts(s []*Layout) {
-	if cap(s) > scratchFloatingLayoutsRetainMax {
+	// One take and one put bracket a layout pass, so the slice and the two
+	// cursors show what this pass used (see scratchIdle). For the slice,
+	// the capacity asked for counts too: the caller sizes it from the
+	// root's child count, and most children do not float. By length alone
+	// a wide root with few floats would release it on every frame.
+	if scratchIdle(cap(s), max(len(s), p.floatingLayoutsAsked),
+		scratchFloatingLayoutsRetainMax) {
 		s = make([]*Layout, 0, scratchFloatingLayoutsShrinkTo)
 	}
 	p.floatingLayouts = s[:0]
 	// The slice cap bounds retained backing memory, but the object
 	// pools below hold pointers, so their length counts retained
-	// allocations. Each uses its own bound for that reason.
-	if len(p.floatingLayoutPool) > scratchFloatingPoolRetainMax {
+	// allocations. Each uses its own floor for that reason.
+	if scratchIdle(len(p.floatingLayoutPool), p.floatingPoolUsed,
+		scratchFloatingPoolRetainMax) {
 		p.floatingLayoutPool = make([]*Layout, 0, scratchFloatingPoolShrinkTo)
 	}
-	if len(p.placeholderShapePool) > scratchPlaceholderPoolRetainMax {
+	if scratchIdle(len(p.placeholderShapePool), p.placeholderPoolUsed,
+		scratchPlaceholderPoolRetainMax) {
 		p.placeholderShapePool = make([]*Shape, 0, scratchPlaceholderPoolShrinkTo)
 	}
 }

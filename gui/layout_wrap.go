@@ -202,7 +202,10 @@ func layoutWrapContainersDepth(layout *Layout, w *Window, depth int) {
 		if w != nil {
 			sp = w.scratch.viewShapes.alloc(rowShape)
 		} else {
-			sp = &rowShape
+			// A copy, so that only this branch puts a Shape on the heap.
+			// Taking &rowShape makes the variable escape on both.
+			heap := rowShape
+			sp = &heap
 		}
 		newChildren = append(newChildren, Layout{
 			Shape:    sp,
