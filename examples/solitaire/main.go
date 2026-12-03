@@ -159,6 +159,7 @@ func handleEvent(e *gui.Event, w *gui.Window) {
 	case gui.KeyN:
 		if app.Screen == ScreenPlaying {
 			app.Game.Reset(nil)
+			app.DragActive = false // The held cards are gone.
 			e.IsHandled = true
 		}
 	case gui.KeyEscape:
@@ -722,6 +723,12 @@ func startDrag(app *App, layout *gui.Layout, e *gui.Event, w *gui.Window, src Dr
 // the player can grab a card near any edge.
 func dropCards(app *App, mx, my float32) {
 	game := app.Game
+	// The game can end, or a new deal can replace it, while the
+	// mouse holds a card. A move then would reopen a lost game or
+	// take cards from the new deal.
+	if !app.DragActive || game.State != StatePlaying {
+		return
+	}
 	// Top-left corner of the first dragged card.
 	x := mx - app.DragOffsetX
 	y := my - app.DragOffsetY

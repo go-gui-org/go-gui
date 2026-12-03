@@ -130,3 +130,37 @@ func TestDragGhostDrawsAtDropPosition(t *testing.T) {
 		t.Error("no ghost card at (400, 500)")
 	}
 }
+
+// A verdict or a new deal can arrive while the mouse holds a card.
+// The release must then move nothing.
+func TestDropAfterDragEnded(t *testing.T) {
+	cases := []struct {
+		name  string
+		end   func(app *App)
+		state GameState
+	}{
+		{"lost", func(app *App) { app.Game.State = StateLost }, StateLost},
+		{"canceled", func(app *App) { app.DragActive = false }, StatePlaying},
+	}
+	for _, tc := range cases {
+		g := &Game{DrawMode: DrawOne, Waste: []Card{up(Hearts, 8)}}
+		g.Tableau[2] = []Card{up(Spades, 9)}
+		app := dragged(g, 10, 10)
+		tc.end(app)
+		drop(app, colX(2), tableauTopY)
+		if len(g.Waste) != 1 || g.State != tc.state {
+			t.Errorf("%s: waste = %d, state = %d, want 1, %d",
+				tc.name, len(g.Waste), g.State, tc.state)
+		}
+	}
+}
+
+// N deals a new game, so the held cards no longer exist.
+func TestNewGameCancelsDrag(t *testing.T) {
+	app := &App{Game: NewGame(DrawOne, nil), Screen: ScreenPlaying, DragActive: true}
+	w := gui.NewWindow(gui.WindowCfg{State: app})
+	handleEvent(&gui.Event{Type: gui.EventKeyDown, KeyCode: gui.KeyN}, w)
+	if app.DragActive {
+		t.Error("drag still active after a new deal")
+	}
+}
