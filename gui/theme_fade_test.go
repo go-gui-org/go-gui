@@ -460,7 +460,7 @@ func TestGoldenThemeFade(t *testing.T) {
 			w.themeFadeStep(w.themeFade.gen, 0.5)
 			w.markLayoutRefresh(refreshTest)
 			w.FrameFn()
-			checkGoldenFile(t, "testdata", "theme_fade_mid."+d.name,
+			checkGoldenFile(t, goldenDir, "theme_fade_mid."+d.name,
 				goldenHeader+serializeCmds(w.renderers))
 		})
 	}

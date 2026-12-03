@@ -124,7 +124,7 @@ benchstat before.txt after.txt
 ## Golden tests
 
 SVG tessellation and animation changes must keep golden tests passing. Golden
-files live in `gui/svg/testdata/`:
+files live in `gui/svg/testdata/goldens/`:
 
 | Golden file               | Covers                   | Regenerate flag  |
 | ------------------------- | ------------------------ | ---------------- |
@@ -144,7 +144,7 @@ go test ./gui/svg/ -run TestPhase0SmilSpinnerFingerprint -phase0-update
 go test ./gui/svg/ -run TestPhaseGCssSpinnerFingerprint -phaseG-update
 ```
 
-Review the diff in `testdata/` before committing regenerated goldens.
+Review the diff in `testdata/goldens/` before committing regenerated goldens.
 
 ## Common patterns
 

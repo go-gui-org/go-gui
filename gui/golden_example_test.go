@@ -15,7 +15,7 @@ import (
 //
 // TestGoldenExample pins a button's appearance as text. TestRender
 // builds the view, and TestGolden records one frame per theme into
-// testdata/save_button.{dark,light}.golden. Re-record with
+// testdata/goldens/save_button.{dark,light}.golden. Re-record with
 // GOGUI_UPDATE_GOLDEN=1 after reading the diff.
 
 func TestGoldenExample(t *testing.T) {
@@ -28,7 +28,7 @@ func TestGoldenExample(t *testing.T) {
 			},
 		})
 	})
-	w.TestGolden(t, gui.GoldenCfg{Name: "save_button"})
+	w.TestGolden(t, gui.GoldenCfg{Name: "save_button", Dir: "testdata/goldens"})
 }
 
 // doc:snippet-end golden

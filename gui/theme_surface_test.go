@@ -8,7 +8,7 @@ import (
 )
 
 // TestThemeSurface pins the exported fields of Theme, ThemeCfg and
-// TextStyle to testdata/theme_surface.golden (issue #846). Apps read
+// TextStyle to testdata/goldens/theme_surface.golden (issue #846). Apps read
 // the text roles from Theme, custom themes build through ThemeCfg, and
 // both read TextStyle fields, so a rename on any of the three breaks
 // callers outside this repo.
@@ -41,6 +41,6 @@ func TestThemeSurface(t *testing.T) {
 	}
 	sort.Strings(lines)
 	// A field listing, not render commands, so no golden header.
-	checkGoldenText(t, "testdata", "theme_surface",
+	checkGoldenText(t, goldenDir, "theme_surface",
 		strings.Join(lines, "\n")+"\n")
 }

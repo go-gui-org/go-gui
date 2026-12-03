@@ -54,12 +54,12 @@ examples/bin/
 
 # Pixel-golden failure artifacts, written by TestPixelGolden on a
 # mismatch and uploaded by CI. Committed references live alongside.
-gui/backend/soft/testdata/failures/
+gui/backend/soft/testdata/goldens/failures/
 
 # Command-golden failure artifacts, written by TestGolden on a
 # mismatch. Committed references live alongside.
-gui/testdata/failures/
-gui/datagrid/testdata/failures/
+gui/testdata/goldens/failures/
+gui/datagrid/testdata/goldens/failures/
 
 # iOS c-archive build artifacts
 *.a

@@ -716,8 +716,8 @@ no ID all three return `gui.ErrNoAppID`.
 `(*Window).TestGolden` pins what a window looks like as text. It runs one frame
 under `ThemeDark` and one under `ThemeLight`, serializes the emitted render
 commands with floats rounded to two decimals, and diffs each against
-`testdata/<name>.dark.golden` and `testdata/<name>.light.golden`. Interact
-first, then assert:
+`<Dir>/<name>.dark.golden` and `<Dir>/<name>.light.golden`. `Dir` is `testdata`
+when empty. Interact first, then assert:
 
 ```go
 func TestGoldenExample(t *testing.T) {
@@ -730,7 +730,7 @@ func TestGoldenExample(t *testing.T) {
 			},
 		})
 	})
-	w.TestGolden(t, gui.GoldenCfg{Name: "save_button"})
+	w.TestGolden(t, gui.GoldenCfg{Name: "save_button", Dir: "testdata/goldens"})
 }
 ```
 
@@ -743,8 +743,8 @@ func TestGoldenExample(t *testing.T) {
   and fails with a re-record hint, not a wall of diffs.
 - The clock is pinned, so a view reading `w.Now()` records the same output every
   day. The window's theme and pointer state are restored afterwards.
-- A mismatch writes the recording under `testdata/failures/` for review.
-  Git-ignore that directory.
+- A mismatch writes the recording under `<Dir>/failures/` for review. Git-ignore
+  that directory.
 - `GoldenCfg` also carries `FocusID`, `KeyPressID`, `HoverX`/`HoverY`,
   `MousePressed`, `Dir` (golden dir, default `testdata`) and `HoverInert` (pins
   a disabled widget's hovered look) for appearances `TestClick` cannot reach: a

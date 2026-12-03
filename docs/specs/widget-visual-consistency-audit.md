@@ -353,7 +353,7 @@ then §1 and §3 (an author trips on them), and leave §5 alone.
 The source-literal findings were read from the tree at commit `b6adf899`. The
 rendered values in §1.1 come from `gui/golden_test.go`, which drives the real
 frame pipeline and records the emitted `[]RenderCmd` per widget per theme into
-`gui/testdata/`.
+`gui/testdata/goldens/`.
 
 That distinction is the audit's own lesson. §1.1 originally recorded the
 opposite conclusion — that disabled text is dimmed once — reached by walking a

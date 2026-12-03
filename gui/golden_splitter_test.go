@@ -28,7 +28,7 @@ func TestGoldenSplitter(t *testing.T) {
 				Height: goldenHeight,
 			})
 			w.SetView(wrapGoldenRoot(goldenSplitter))
-			w.TestGolden(t, GoldenCfg{Dir: "testdata", Name: c.name})
+			w.TestGolden(t, GoldenCfg{Dir: goldenDir, Name: c.name})
 		})
 	}
 }

@@ -6,7 +6,7 @@
 // match the script, so the Makefile target and the CI gate keep working
 // from `go run` on every OS, including Windows runners without bash.
 //
-// What it gates: gui/testdata/theme_surface.golden lists every exported
+// What it gates: gui/testdata/goldens/theme_surface.golden lists every exported
 // field of Theme, ThemeCfg and TextStyle, one "Type.Field type" line each.
 // A removed golden line is a field that was removed, renamed or retyped,
 // and that breaks apps and custom themes outside this repo. Such a branch
@@ -30,7 +30,7 @@ import (
 )
 
 const (
-	golden = "gui/testdata/theme_surface.golden"
+	golden = "gui/testdata/goldens/theme_surface.golden"
 	file   = "CHANGELOG.md"
 	marker = "**BREAKING:"
 )

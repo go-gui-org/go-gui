@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	orbGoldenPath = "testdata/thinking_orbs_golden.json"
+	orbGoldenPath = goldenDir + "/thinking_orbs_golden.json"
 )
 
 // orbGoldenResolved mirrors one entry of the golden "resolved"

@@ -33,7 +33,7 @@ func TestGoldenDataGridPins(t *testing.T) {
 					}
 				})
 			})
-			w.TestGolden(t, gg.GoldenCfg{Name: c.name})
+			w.TestGolden(t, gg.GoldenCfg{Name: c.name, Dir: "testdata/goldens"})
 		})
 	}
 }
@@ -61,5 +61,6 @@ func TestGoldenDataGridNarrowBars(t *testing.T) {
 					})}}),
 			}})
 	})
-	w.TestGolden(t, gg.GoldenCfg{Name: "data_grid_narrow_bars"})
+	w.TestGolden(t, gg.GoldenCfg{Name: "data_grid_narrow_bars",
+		Dir: "testdata/goldens"})
 }

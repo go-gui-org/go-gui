@@ -205,12 +205,12 @@ showcase guide, wiki) because earlier changes skipped this pass.
   step was skipped, say so.
 - **Visual claims get recorded, not read.** `gui/golden_test.go` builds a
   widget, drives the real frame pipeline and diffs the emitted `[]RenderCmd`
-  against `gui/testdata/`, in both `ThemeDark` and `ThemeLight`. Re-record with
-  `go test ./gui/ -run TestGolden -update` **after reading the diff**. Reading
-  source is not equivalent: `GenerateLayout` output is taken before
-  `layoutDisables` and before arrange, so it shows neither inherited `Disabled`
-  nor resolved geometry. Add a case for any widget whose appearance a change can
-  move; set `focusID` on it to record a focus state.
+  against `gui/testdata/goldens/`, in both `ThemeDark` and `ThemeLight`.
+  Re-record with `go test ./gui/ -run TestGolden -update` **after reading the
+  diff**. Reading source is not equivalent: `GenerateLayout` output is taken
+  before `layoutDisables` and before arrange, so it shows neither inherited
+  `Disabled` nor resolved geometry. Add a case for any widget whose appearance a
+  change can move; set `focusID` on it to record a focus state.
 - After touching the exported surface of `gui/`, run `make export-audit`: every
   export must be referenced from outside `gui/` or carry a `// exportaudit:keep`
   marker. The consumer scan is authoritative, the in-repo run advisory;
