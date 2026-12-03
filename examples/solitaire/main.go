@@ -5,6 +5,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -47,6 +48,11 @@ type App struct {
 
 	// Drag state
 	DragActive bool
+
+	// Position that the solver last started on.
+	solveGame *Game
+	solveRev  uint64
+	solveStop context.CancelFunc
 }
 
 // state is the typed state accessor for this window. Callbacks
@@ -87,6 +93,7 @@ func main() {
 						app.Game.AllFaceUp() {
 						app.Game.AutoComplete()
 					}
+					app.analyze(w)
 				},
 			})
 		},
@@ -102,6 +109,45 @@ func main() {
 	backend.Run(w)
 }
 
+// --- Winnable check ---
+
+// analyze starts a search of a new position in the background. It
+// runs on the main thread, from the animation tick, so one call site
+// covers every way the position can change.
+func (app *App) analyze(w *gui.Window) {
+	g := app.Game
+	if app.Screen != ScreenPlaying || g.State != StatePlaying ||
+		(app.solveGame == g && app.solveRev == g.rev) {
+		return
+	}
+	if app.solveStop != nil {
+		app.solveStop() // The older position no longer matters.
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	app.solveGame, app.solveRev, app.solveStop = g, g.rev, cancel
+	// Copy the position here: the goroutine must not read g.
+	p, draw, rev := newPosition(g), uint8(g.DrawMode), g.rev
+	go func() {
+		defer cancel()
+		v := solvePosition(ctx, p, draw, solveLimit)
+		if v != Unwinnable {
+			return
+		}
+		w.QueueCommand(func(w *gui.Window) {
+			applyVerdict(g, rev, v)
+			w.InvalidateLayout()
+		})
+	}()
+}
+
+// applyVerdict ends the game if v proves that the current position
+// is lost.
+func applyVerdict(g *Game, rev uint64, v Verdict) {
+	if v == Unwinnable && g.rev == rev && g.State == StatePlaying {
+		g.State = StateLost
+	}
+}
+
 // --- Event handling ---
 
 func handleEvent(e *gui.Event, w *gui.Window) {
@@ -113,6 +159,7 @@ func handleEvent(e *gui.Event, w *gui.Window) {
 	case gui.KeyN:
 		if app.Screen == ScreenPlaying {
 			app.Game.Reset(nil)
+			app.DragActive = false // The held cards are gone.
 			e.IsHandled = true
 		}
 	case gui.KeyEscape:
@@ -336,7 +383,13 @@ func gameView(w *gui.Window, ww, wh float32) gui.View {
 
 	// --- Win overlay ---
 	if game.State == StateWon {
-		views = append(views, winOverlay(theme, ww, wh))
+		views = append(views, endOverlay(theme, ww, wh,
+			"YOU WIN!", "CONGRATULATIONS", colorNeonYellow, colorGold))
+	}
+	// --- Lose overlay ---
+	if game.State == StateLost {
+		views = append(views, endOverlay(theme, ww, wh,
+			"YOU LOSE", "THIS GAME CAN NO LONGER BE WON", colorNeonPink, colorNeonCyan))
 	}
 
 	return gui.Canvas(gui.ContainerCfg{
@@ -345,7 +398,10 @@ func gameView(w *gui.Window, ww, wh float32) gui.View {
 		Sizing:     gui.FixedFixed,
 		Color:      colorFelt,
 		SizeBorder: gui.NoBorder,
-		Content:    views,
+		// Cards are placed with colX and the drop test compares
+		// them with mouse positions. Padding would offset the two.
+		Padding: gui.NoPadding,
+		Content: views,
 	})
 }
 
@@ -662,30 +718,58 @@ func startDrag(app *App, layout *gui.Layout, e *gui.Event, w *gui.Window, src Dr
 	})
 }
 
+// dropCards moves the dragged cards to the pile under them. The
+// position of the card decides the target, not the cursor, because
+// the player can grab a card near any edge.
 func dropCards(app *App, mx, my float32) {
 	game := app.Game
-
-	// Check foundation drop (top row, columns 3–6).
-	if my < tableauTopY {
-		for s := Spades; s <= Clubs; s++ {
-			fx := colX(int(s) + 3)
-			if mx >= fx && mx < fx+cardW {
-				if tryFoundationDrop(app, game, s) {
-					return
-				}
-			}
-		}
+	// The game can end, or a new deal can replace it, while the
+	// mouse holds a card. A move then would reopen a lost game or
+	// take cards from the new deal.
+	if !app.DragActive || game.State != StatePlaying {
+		return
 	}
+	// Top-left corner of the first dragged card.
+	x := mx - app.DragOffsetX
+	y := my - app.DragOffsetY
 
-	// Check tableau drop.
-	for col := range 7 {
-		cx := colX(col)
-		if mx >= cx && mx < cx+cardW {
-			if tryTableauDrop(app, game, col) {
+	// Foundation drop: the cursor or the card center is above the
+	// tableau.
+	if my < tableauTopY || y+cardH/2 < tableauTopY {
+		for s := Spades; s <= Clubs; s++ {
+			if overlapX(x, int(s)+3) > 0 && tryFoundationDrop(app, game, s) {
 				return
 			}
 		}
 	}
+
+	// Tableau drop. A card is narrower than two columns plus the
+	// gap, so it overlaps two columns at most. Try the column with
+	// the larger overlap first.
+	best, next := -1, -1
+	for col := range 7 {
+		switch o := overlapX(x, col); {
+		case o <= 0:
+		case best < 0:
+			best = col
+		case o > overlapX(x, best):
+			best, next = col, best
+		default:
+			next = col
+		}
+	}
+	for _, col := range [...]int{best, next} {
+		if col >= 0 && tryTableauDrop(app, game, col) {
+			return
+		}
+	}
+}
+
+// overlapX returns the width that a card with its left edge at x
+// shares with column col. A value of zero or less means none.
+func overlapX(x float32, col int) float32 {
+	d := x - colX(col)
+	return cardW - max(d, -d)
 }
 
 func tryFoundationDrop(app *App, game *Game, suit Suit) bool {
@@ -742,6 +826,7 @@ func dragGhostView(app *App) gui.View {
 		OverDraw:   true,
 		SizeBorder: gui.NoBorder,
 		Opacity:    gui.SomeF(0.85),
+		Padding:    gui.NoPadding, // Keep the card at x, y.
 		Content:    views,
 	})
 }
@@ -779,9 +864,11 @@ func statusBar(app *App, theme gui.Theme, ww, wh float32) gui.View {
 	})
 }
 
-// --- Win overlay ---
+// --- End-of-game overlay ---
 
-func winOverlay(theme gui.Theme, ww, wh float32) gui.View {
+// endOverlay dims the board and shows the result of the game.
+func endOverlay(theme gui.Theme, ww, wh float32,
+	title, subtitle string, titleColor, subtitleColor gui.Color) gui.View {
 	return gui.Column(gui.ContainerCfg{
 		X:          0,
 		Y:          0,
@@ -794,14 +881,16 @@ func winOverlay(theme gui.Theme, ww, wh float32) gui.View {
 		Spacing:    gui.SpacingMedium,
 		SizeBorder: gui.NoBorder,
 		OverDraw:   true,
+		// A lost board can still have moves. Stop clicks here.
+		OnAnyClick: func(ctx gui.EventCtx) { ctx.Consume() },
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
-				Text:      "YOU WIN!",
-				TextStyle: ts(theme.TextStyleDisplay, 52, colorNeonYellow),
+				Text:      title,
+				TextStyle: ts(theme.TextStyleDisplay, 52, titleColor),
 			}),
 			gui.Text(gui.TextCfg{
-				Text:      "CONGRATULATIONS",
-				TextStyle: ts(theme.TextStyleTitleSmall, 20, colorGold),
+				Text:      subtitle,
+				TextStyle: ts(theme.TextStyleTitleSmall, 20, subtitleColor),
 			}),
 			gui.Text(gui.TextCfg{
 				Text:      "PRESS N FOR NEW GAME \u2022 ESC FOR MENU",
