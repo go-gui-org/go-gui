@@ -77,6 +77,7 @@ type GameState uint8
 const (
 	StatePlaying GameState = iota
 	StateWon
+	StateLost
 )
 
 // SourceType identifies where a card came from.
@@ -104,6 +105,7 @@ type Game struct {
 	State      GameState
 	Moves      int
 	Score      int
+	rev        uint64 // counts positions, to match solver results
 }
 
 // NewGame creates and deals a new game. If rng is nil a default
@@ -118,8 +120,8 @@ func NewGame(mode DrawMode, rng RandSource) *Game {
 
 // Reset re-deals the game with a fresh shuffle.
 func (g *Game) Reset(rng RandSource) {
-	mode := g.DrawMode
-	*g = Game{DrawMode: mode}
+	// rev carries over, so a result for the old deal stays stale.
+	*g = Game{DrawMode: g.DrawMode, rev: g.rev}
 	deck := newDeck()
 	shuffle(deck, rng)
 	deal(g, deck)
@@ -163,6 +165,7 @@ func deal(g *Game, deck []Card) {
 	// Remaining cards go to stock (face-down).
 	g.Stock = make([]Card, len(deck)-idx)
 	copy(g.Stock, deck[idx:])
+	g.updateState()
 }
 
 // Draw moves cards from stock to waste. If stock is empty,
@@ -170,7 +173,7 @@ func deal(g *Game, deck []Card) {
 func (g *Game) Draw() {
 	if len(g.Stock) == 0 {
 		if len(g.Waste) == 0 {
-			return
+			return // Nothing changed, so the position is not new.
 		}
 		// Recycle: reverse waste back to stock.
 		for i := range slices.Backward(g.Waste) {
@@ -181,6 +184,7 @@ func (g *Game) Draw() {
 		if g.DrawMode == DrawThree {
 			g.Score = max(g.Score-100, 0)
 		}
+		g.updateState()
 		return
 	}
 
@@ -193,6 +197,7 @@ func (g *Game) Draw() {
 		g.Stock = g.Stock[:top]
 		g.Waste = append(g.Waste, c)
 	}
+	g.updateState()
 }
 
 // TopWaste returns the top waste card or nil.
@@ -251,6 +256,7 @@ func (g *Game) MoveWasteToTableau(col int) bool {
 	g.Waste = g.Waste[:len(g.Waste)-1]
 	g.Moves++
 	g.Score += 5
+	g.updateState()
 	return true
 }
 
@@ -268,7 +274,7 @@ func (g *Game) MoveWasteToFoundation() bool {
 	g.Waste = g.Waste[:len(g.Waste)-1]
 	g.Moves++
 	g.Score += 10
-	g.checkWin()
+	g.updateState()
 	return true
 }
 
@@ -290,6 +296,7 @@ func (g *Game) MoveTableauToTableau(srcCol, cardIdx, dstCol int) bool {
 	g.Tableau[srcCol] = src[:cardIdx]
 	g.flipTopCard(srcCol)
 	g.Moves++
+	g.updateState()
 	return true
 }
 
@@ -312,7 +319,7 @@ func (g *Game) MoveTableauToFoundation(srcCol int) bool {
 	g.flipTopCard(srcCol)
 	g.Moves++
 	g.Score += 10
-	g.checkWin()
+	g.updateState()
 	return true
 }
 
@@ -331,6 +338,7 @@ func (g *Game) MoveFoundationToTableau(suit Suit, col int) bool {
 	g.Foundation[suit] = pile[:len(pile)-1]
 	g.Moves++
 	g.Score -= 15
+	g.updateState()
 	return true
 }
 
@@ -413,7 +421,11 @@ func (g *Game) flipTopCard(col int) {
 	}
 }
 
-func (g *Game) checkWin() {
+// updateState sets State after a deal, draw or move, and marks the
+// position as new. A loss comes later, from the solver.
+func (g *Game) updateState() {
+	g.rev++
+	g.State = StatePlaying
 	if g.TotalFoundationCards() == 52 {
 		g.State = StateWon
 	}

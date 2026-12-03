@@ -288,7 +288,7 @@ func TestWinDetection(t *testing.T) {
 				Card{Suit: s, Rank: r, FaceUp: true})
 		}
 	}
-	g.checkWin()
+	g.updateState()
 	if g.State != StateWon {
 		t.Error("game should be won")
 	}

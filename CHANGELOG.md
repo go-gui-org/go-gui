@@ -8,7 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **The solitaire example shows when a game is lost.** A solver searches each
+  new position in the background. When it proves that the game can no longer be
+  won, a "YOU LOSE" overlay covers the board, even if moves remain. It never
+  reports a loss for a search that it did not finish.
+
 ### Fixed
+
+- **A card dropped in the solitaire example lands on the column under the
+  card.** Before, the cursor had to be over the column. The board also no longer
+  draws off its drop targets because of default padding.
 
 - **A large window reuses its per-frame buffers.** The frame pools and arenas
   released memory when they passed a fixed cap, even when the last frame used
