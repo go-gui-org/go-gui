@@ -12,7 +12,7 @@ func TestGoldenCanvasFitChild(t *testing.T) {
 		Height: goldenHeight,
 	})
 	w.SetView(wrapGoldenRoot(goldenCanvasFitChild))
-	w.TestGolden(t, GoldenCfg{Dir: "testdata", Name: "canvas_fit_child"})
+	w.TestGolden(t, GoldenCfg{Dir: goldenDir, Name: "canvas_fit_child"})
 }
 
 func goldenCanvasFitChild(_ *Window) View {

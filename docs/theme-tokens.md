@@ -181,8 +181,8 @@ Rules:
    release, with a `**BREAKING:` entry.
 4. At 1.0 the role set is frozen.
 
-The gate: `gui/testdata/theme_surface.golden` lists every exported field of
-`Theme`, `ThemeCfg` and `TextStyle`. `TestThemeSurface` keeps it in step with
+The gate: `gui/testdata/goldens/theme_surface.golden` lists every exported field
+of `Theme`, `ThemeCfg` and `TextStyle`. `TestThemeSurface` keeps it in step with
 the code. `make theme-surface-check` (part of `make check` and CI) fails a
 branch that removes a line from the golden, unless the branch adds a
 `**BREAKING:` entry under `## [Unreleased]` in `CHANGELOG.md`. Re-recording the

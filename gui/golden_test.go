@@ -6,7 +6,7 @@ package gui
 // person looking at a screen once. These tests make a visual change
 // reviewable as a diff: build a widget, run the real pipeline to
 // w.renderers, serialize the emitted []RenderCmd to a stable text
-// form, and compare against a recorded file in testdata/.
+// form, and compare against a recorded file in testdata/goldens/.
 //
 // The harness itself is public (gui/golden.go): TestGolden is what
 // apps and sibling repos call to pin their own appearance. This file
@@ -39,6 +39,10 @@ const (
 	goldenWidth  = 320
 	goldenHeight = 240
 )
+
+// goldenDir holds the in-repo goldens of this package. It is not the public default:
+// GoldenCfg.Dir stays "testdata" for callers outside the repo.
+const goldenDir = "testdata/goldens"
 
 // renderGolden drives one frame of one case under one theme and
 // returns the header-prefixed serialized command list. Single-theme
@@ -186,7 +190,7 @@ func TestGolden(t *testing.T) {
 			})
 			w.SetView(wrapGoldenRoot(c.build))
 			w.TestGolden(t, GoldenCfg{
-				Dir:          "testdata",
+				Dir:          goldenDir,
 				Name:         c.name,
 				FocusID:      c.focusID,
 				KeyPressID:   c.keyPressID,

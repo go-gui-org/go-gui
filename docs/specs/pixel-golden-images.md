@@ -11,7 +11,7 @@ antialiasing, rounded-corner geometry, shadow and blur shapes. Those are exactly
 the bugs a CPU rasterizer introduces, so `gui/backend/soft` needed its own
 pixel-level gate. `TestPixelGolden` renders text-free views through the real
 pipeline via `RenderToImage` and compares the buffer against committed PNGs in
-`gui/backend/soft/testdata/`.
+`gui/backend/soft/testdata/goldens/`.
 
 ## The stability problem, and the text-free gate
 
@@ -70,10 +70,11 @@ reviewing the diff. An accidental one reds the suite.
 ## Failure artifacts
 
 On mismatch the test writes `actual.png`, `expected.png` and `diff.png`
-(differing pixels in magenta) under `gui/backend/soft/testdata/failures/` and
-reports the differing-pixel count, fraction and max channel delta. The directory
-is gitignored. CI uploads it as an artifact when the test job fails, so a red
-pixel test is reviewable rather than a log line.
+(differing pixels in magenta) under
+`gui/backend/soft/testdata/goldens/failures/` and reports the differing-pixel
+count, fraction and max channel delta. The directory is gitignored. CI uploads
+it as an artifact when the test job fails, so a red pixel test is reviewable
+rather than a log line.
 
 ## Case set
 

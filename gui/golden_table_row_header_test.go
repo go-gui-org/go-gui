@@ -49,7 +49,7 @@ func TestGoldenTableRowHeader(t *testing.T) {
 				Height: goldenHeight,
 			})
 			w.SetView(wrapGoldenRoot(c.build))
-			w.TestGolden(t, GoldenCfg{Dir: "testdata", Name: c.name})
+			w.TestGolden(t, GoldenCfg{Dir: goldenDir, Name: c.name})
 		})
 	}
 }

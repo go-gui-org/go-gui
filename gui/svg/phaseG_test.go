@@ -46,7 +46,7 @@ var phaseGSpinners = []string{
 
 func TestPhaseGCssSpinnerFingerprint(t *testing.T) {
 	got := buildPhaseGFingerprints(t)
-	goldenPath := filepath.Join("testdata", "phaseG_css_goldens.txt")
+	goldenPath := filepath.Join("testdata", "goldens", "phaseG_css_goldens.txt")
 	if *phaseGUpdate {
 		if err := os.WriteFile(goldenPath, []byte(got), 0o644); err != nil {
 			t.Fatalf("write goldens: %v", err)

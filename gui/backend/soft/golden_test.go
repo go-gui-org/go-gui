@@ -9,7 +9,7 @@ package soft
 // or rounded-corner geometry. Those are exactly the bugs a CPU
 // rasterizer introduces, and this suite pins them as pixels: build a
 // text-free view, run the real pipeline through RenderToImage, and
-// compare the buffer against a committed PNG in testdata/.
+// compare the buffer against a committed PNG in testdata/goldens/.
 //
 // Re-record after reading the diff:
 //
@@ -34,7 +34,7 @@ package soft
 // per-channel delta and maxDiffFraction caps how many pixels may
 // differ at all. The trade is named in the issue: a small real
 // regression inside the tolerance is missed. On failure the actual,
-// expected and diff images are written under testdata/failures/ so a
+// expected and diff images are written under testdata/goldens/failures/ so a
 // red run is reviewable; CI uploads that directory as an artifact.
 
 import (
@@ -210,14 +210,18 @@ func assertTextFree(t *testing.T, w *gui.Window) {
 	}
 }
 
-// checkPixelGolden compares img against testdata/<name>.png, or
+// pixelGoldenDir holds the committed PNG references and, on a mismatch, the failures/
+// artifacts. CI uploads that directory (.github/workflows/ci.yml).
+const pixelGoldenDir = "testdata/goldens"
+
+// checkPixelGolden compares img against <pixelGoldenDir>/<name>.png, or
 // records it under -update.
 func checkPixelGolden(t *testing.T, name string, img *image.RGBA) {
 	t.Helper()
-	path := filepath.Join("testdata", name+".png")
+	path := filepath.Join(pixelGoldenDir, name+".png")
 	if *updatePixelGolden {
-		if err := os.MkdirAll("testdata", 0o755); err != nil {
-			t.Fatalf("mkdir testdata: %v", err)
+		if err := os.MkdirAll(pixelGoldenDir, 0o755); err != nil {
+			t.Fatalf("mkdir %s: %v", pixelGoldenDir, err)
 		}
 		f, err := os.Create(path)
 		if err != nil {
@@ -241,7 +245,7 @@ func checkPixelGolden(t *testing.T, name string, img *image.RGBA) {
 	if diffPixels, maxDelta, err := pixelDiff(img, want, pixelTol); err != nil {
 		t.Fatalf("compare: %v", err)
 	} else if frac := float64(diffPixels) / float64(img.Bounds().Dx()*img.Bounds().Dy()); frac > maxDiffFraction {
-		dir := filepath.Join("testdata", "failures", name)
+		dir := filepath.Join(pixelGoldenDir, "failures", name)
 		writeFailure(dir, img, want)
 		t.Errorf("golden mismatch for %s: %d/%d pixels differ "+
 			"(%.2f%% > %.2f%%), max channel delta %d — artifacts in %s/",

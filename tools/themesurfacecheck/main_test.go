@@ -91,7 +91,7 @@ func TestResolveBaseRefOverride(t *testing.T) {
 // TestGoldenHasNoDuplicates guards the input the gate reads: a duplicated
 // golden line would hide a removal behind the surviving twin.
 func TestGoldenHasNoDuplicates(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "gui", "testdata", "theme_surface.golden"))
+	b, err := os.ReadFile(filepath.Join("..", "..", "gui", "testdata", "goldens", "theme_surface.golden"))
 	if err != nil {
 		t.Fatal(err)
 	}

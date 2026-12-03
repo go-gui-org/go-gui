@@ -21,7 +21,7 @@ import (
 // output before the CSS / @keyframes refactor begins. Any cascade
 // rewrite (Phase A) that perturbs static geometry, animation parse,
 // or the override-driven re-tessellation path will surface as a diff
-// against testdata/phase0_smil_goldens.txt.
+// against testdata/goldens/phase0_smil_goldens.txt.
 //
 // Run `go test ./gui/svg/ -run TestPhase0 -phase0-update` to regen
 // the goldens after a deliberate change.
@@ -51,7 +51,7 @@ var phase0SmilSpinners = []string{
 
 func TestPhase0SmilSpinnerFingerprint(t *testing.T) {
 	got := buildPhase0Fingerprints(t)
-	goldenPath := filepath.Join("testdata", "phase0_smil_goldens.txt")
+	goldenPath := filepath.Join("testdata", "goldens", "phase0_smil_goldens.txt")
 	if *phase0Update {
 		if err := os.WriteFile(goldenPath, []byte(got), 0o644); err != nil {
 			t.Fatalf("write goldens: %v", err)

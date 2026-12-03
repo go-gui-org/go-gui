@@ -105,13 +105,13 @@ jobs:
       # A failing pixel golden is undebuggable from a log: the actual,
       # expected and diff PNGs are what tell whether the renderer
       # moved or the tolerance needs widening. TestPixelGolden writes
-      # them under gui/backend/soft/testdata/failures/ (gitignored).
+      # them under gui/backend/soft/testdata/goldens/failures/ (gitignored).
       - name: Upload pixel-golden failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: pixel-golden-failures-${{ matrix.os }}-preempt-${{ matrix.preempt }}
-          path: gui/backend/soft/testdata/failures
+          path: gui/backend/soft/testdata/goldens/failures
           if-no-files-found: ignore
           retention-days: 14
 
