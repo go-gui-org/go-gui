@@ -32,7 +32,8 @@ the system browser, PKCE and a loopback redirect, opened with
 
 ## Non-goals
 
-- Linux in v1. See [Platforms](#platforms).
+- Linux for `webview.View` in v1. `webview.Window` covers Linux. See
+  [Platforms](#platforms).
 - A bundled engine (CEF, Chromium).
 - OAuth inside a web view.
 
@@ -92,7 +93,16 @@ gowt is licensed EPL-2.0. See [Clean-room rule](#clean-room-rule).
 
 ## Decision
 
-**Design A, in the separate `go-webview` repo, macOS and Windows first.**
+**One `go-webview` repo with two modes and one API.**
+
+| Mode             | Design                           | Platforms                         | Core changes                               |
+| ---------------- | -------------------------------- | --------------------------------- | ------------------------------------------ |
+| `webview.Window` | C, in a helper process (phase 0) | Windows, macOS, Linux X11/Wayland | none                                       |
+| `webview.View`   | A                                | macOS and Windows first           | `NativeChildHost` and a placement callback |
+
+`Window` ships first. It needs no core change. `View` follows.
+
+**Design A for `View`.**
 
 - Only A gives full fidelity on macOS. gowt shows that A works with no cgo on
   both platforms.
@@ -108,6 +118,42 @@ Decided 2026-11-24:
 - The occlusion policy is a snapshot swap, not a plain hide.
 - Core gets a narrow attach and detach interface, not a raw handle getter.
 - The repo name is `go-webview`. The clean-room rule applies.
+
+Decided 2026-12-04:
+
+- Add `Window` mode. ollex's spike in #1179 shows that it works on Windows,
+  macOS arm64, Linux X11 and GNOME Wayland with no go-gui change.
+- Both modes share one API, so an app can move from a window to a panel and keep
+  its handlers.
+
+## Window mode (phase 0)
+
+The app starts its own binary a second time as a helper process. The helper runs
+[glaze](https://github.com/crgimenes/glaze) (MIT, purego). It owns its main
+thread, its event loop and its GTK version. One helper serves one web window.
+Parent and helper exchange JSON lines over stdin and stdout. No port is opened.
+The helper quits when the pipe closes.
+
+- **Helper entry.** The app calls `webview.RunHelperIfChild()` as the first line
+  of `main`. The call must come before `instance.Acquire`. `Acquire` forwards
+  the arguments of a second launch to the primary
+  (`gui/instance/instance.go:98`). Thus a late call sends the helper launch to
+  the parent as an open event, and no web window appears.
+- **Build isolation.** `Window` and `View` are separate packages. A `View` build
+  does not link glaze.
+- **glaze gaps.** Its scheme API passes only the URL, and it always answers 200
+  with a `Content-Type`. `http.Handler` needs the method, headers and body of
+  the request, the status and headers of the response, and an asynchronous
+  reply. Offer these changes upstream first. If upstream does not take them, pin
+  a fork under `go-gui-org`.
+- **macOS Edit menu.** WKWebView gets Cmd+C and Cmd+V only through an Edit menu
+  wired to `copy:`, `paste:` and the related actions. The helper installs one.
+  The Go-Gui default menu bar has only the app menu and the Window menu
+  (`gui/backend/metal/app_darwin.go`), so `View` mode has the same problem.
+- **macOS Dock.** The helper has its own Dock icon and menu bar. Accessory mode
+  is an option, not the default: such a window has no Dock or Cmd+Tab entry.
+- **Wayland.** The app cannot position the helper window or read the position of
+  the Go-Gui window.
 
 ## Go-Gui core changes (draft)
 
@@ -188,22 +234,36 @@ acceptable for v1.
 
 ## Module API (go-webview)
 
-The API is a sketch. It follows the feature set that gowt shows to be possible.
+The API is a sketch. `Window` and `View` share it.
 
-| Function              | Purpose                                                                   |
-| --------------------- | ------------------------------------------------------------------------- |
-| `webview.View(cfg)`   | Factory. Returns a `gui.View`. Takes `ID`, sizing and the callbacks below |
-| `Navigate(url)`       | Load a URL                                                                |
-| `SetHTML(html)`       | Load an HTML string                                                       |
-| `Eval(js, cb)`        | Run JavaScript. `cb` gets the result as JSON text                         |
-| `OnMessage`           | Gets strings that the page sends with `window.gogui.postMessage`          |
-| `HandleScheme(s, fn)` | Serve a custom scheme (`app://`) from Go. Set before the first load       |
-| `OnNavigation*`       | Started, finished and failed events                                       |
+| Go                  | Purpose                                                                   |
+| ------------------- | ------------------------------------------------------------------------- |
+| `webview.Window`    | A web page in a separate window                                           |
+| `webview.View(cfg)` | Factory. Returns a `gui.View`. Takes `ID`, sizing and the callbacks below |
+| `http.Handler`      | Answers `app://` requests. Set before the first load                      |
+| `Handle(name, fn)`  | Registers `fn(args json.RawMessage) (any, error)` for calls from the page |
+| `Emit(name, v)`     | Sends an event with a JSON payload to the page                            |
+| `Navigate(url)`     | Load a URL                                                                |
+| `SetHTML(html)`     | Load an HTML string                                                       |
+| `Eval(js, cb)`      | Run JavaScript. `cb` gets the result as JSON text or an error             |
+| `OnNavigation*`     | Started, finished and failed events                                       |
 
-Engine callbacks arrive on the UI thread. The module sends them to the app with
-`w.QueueCommand`, so app code runs outside the frame lock.
+In the page, `await gogui.call(name, args)` calls a `Handle` function.
+`gogui.on(name, fn)` receives `Emit` events. The result of `fn` resolves the
+promise. A non-nil error rejects it with the error text. A call to an unknown
+name also rejects it.
+
+The bridge exists only on `app://` pages. An external page gets no bridge.
+
+`Handle` functions, `Eval` callbacks and `OnNavigation*` events run on the UI
+thread through `w.QueueCommand`, outside the frame lock, and the module then
+calls `InvalidateLayout`. The `http.Handler` runs on its own goroutine, as under
+`net/http`.
 
 ## Platforms
+
+The table is for `View`. `Window` uses the system engine through glaze on
+Windows, macOS and Linux.
 
 | Platform    | Engine             | Bindings                        | v1       |
 | ----------- | ------------------ | ------------------------------- | -------- |
@@ -217,7 +277,7 @@ X11 has XEmbed, but only with GTK 3, and Wayland has no equivalent. WPE WebKit
 renders offscreen into DMA-BUF buffers. These buffers can go straight into the
 `PixelSurface` DMA-BUF path, so Linux uses design B. The cost is input, IME and
 accessibility forwarding. A later issue covers a WPE spike. If the spike fails,
-Linux falls back to design C.
+Linux keeps only `Window` mode.
 
 **DPI.** macOS uses points, so the backend passes logical units through.
 WebView2 uses physical pixels. The Win32 backend multiplies by the window scale,
@@ -245,9 +305,10 @@ module. Thus:
 
 | Phase | Work                                                                                                                 | Repo       | Status   |
 | ----- | -------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| 0     | go-webview `Window` mode: helper process, `http.Handler`, `Handle`, `Emit`, `Eval`, glaze changes, README, example   | go-webview | pending  |
 | 1     | Spike: WKWebView as a subview of `MetalContentView`, placed from `AmendLayout`. Proves attach, resize, focus, Retina | scratch    | pending  |
 | 2     | `NativeChildHost` and the placement callback (metal and Win32 backends), tests with a nil platform, CHANGELOG        | go-gui     | pending  |
-| 3     | go-webview on macOS: View, Navigate, SetHTML, Eval, OnMessage, HandleScheme, snapshot swap                           | go-webview | pending  |
+| 3     | go-webview on macOS: View, Navigate, the shared API, snapshot swap                                                   | go-webview | pending  |
 | 4     | go-webview on Windows (x64 and arm64)                                                                                | go-webview | pending  |
 | 5     | Docs: go-webview README and example, Go-Gui `README.md` sibling entry, wiki                                          | both       | pending  |
 | 6     | Linux: WPE spike (separate issue)                                                                                    | go-webview | deferred |
@@ -278,6 +339,13 @@ module. Thus:
   open. The snapshot swap costs little more.
 - **System browser and loopback as the full answer.** It covers OAuth, not
   panels. It stays the OAuth path.
+- **`OnMessage` strings and `HandleScheme(s, fn)`.** The first draft of the API.
+  Each app would build its own call and reply protocol on raw strings.
+  `http.Handler` also gives POST, range requests and standard middleware.
+- **glaze in the Go-Gui process.** On Wayland, the libdecor GTK3 plugin and the
+  GTK4 of glaze cannot share a process. On macOS, glaze replaces the `NSApp`
+  delegate, which handles Quit and file open.
+- **A positioned overlay window.** Wayland does not let a client place it.
 - **`AmendLayout` as the placement hook.** It runs before the transitions and
   the clips (Constraint 3).
 
@@ -292,3 +360,6 @@ module. Thus:
    or stay a separate native element?
 4. Can the Go-Gui 1.0 surface carry `NativeChildHost`, or does it stay marked
    experimental until Windows ships?
+5. Do both modes take a `*gui.Window` at construction? `QueueCommand` needs one.
+6. `Handle` functions run on the UI thread, so a slow one stops the frames. Does
+   the API need an asynchronous reply form?
