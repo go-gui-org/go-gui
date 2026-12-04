@@ -219,3 +219,14 @@ func TestVirtualScrollTargetSparseIndexBase(t *testing.T) {
 		t.Errorf("target = %v, %v, want -70, true", got, ok)
 	}
 }
+
+// A large extra on an earlier row must not round away the height of a later one.
+func TestSparseModelHeightAfterLargeExtra(t *testing.T) {
+	m := sparseTestModel(t, &Window{}, ListHeights{
+		Count: 4, RowHeight: 10,
+		TallAt: []int{0, 2}, TallExtra: []float32{1 << 28, 0},
+	})
+	if got := m.Height(2); got != 10 {
+		t.Fatalf("Height(2) = %v, want 10", got)
+	}
+}

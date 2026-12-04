@@ -182,7 +182,9 @@ func (m *listHeightModel) Height(i int) float32 {
 	if m.uniform {
 		// setTall keeps only rows in range, so a hit needs no check on i.
 		if k, ok := slices.BinarySearch(m.tallAt, i); ok {
-			return m.rowH + m.tallCum[k+1] - m.tallCum[k]
+			// Take the difference first. Added to rowH before the subtraction, a
+			// large earlier extra rounds rowH away in float32.
+			return m.rowH + (m.tallCum[k+1] - m.tallCum[k])
 		}
 		return m.rowH
 	}

@@ -85,7 +85,8 @@ type ListHeights struct {
 	Count int
 	// IndexBase is the index that a caller uses for item 0 of the model.
 	IndexBase int
-	// RowHeight is the height of a row that is not in TallAt.
+	// RowHeight is the height of a row that is not in TallAt. A positive
+	// value below 1 counts as 1.
 	RowHeight float32
 	// StaticTop is the height of the content above item 0 inside the
 	// scrollable.
