@@ -126,7 +126,7 @@ func resolveClipRadius(parentRadius float32, shape *Shape) float32 {
 	}
 	var baseRadius float32
 	if shape.shapeType == shapeCircle {
-		// The circle renderCircle draws, below a title's band.
+		// The circle renderCircle draws, inside a title's band.
 		_, _, _, baseRadius = circleRing(shape)
 	} else {
 		baseRadius = shape.Radius
@@ -136,10 +136,17 @@ func resolveClipRadius(parentRadius float32, shape *Shape) float32 {
 	}
 	leftInset := shape.Padding.Left + shape.SizeBorder
 	rightInset := shape.Padding.Right + shape.SizeBorder
-	// The rounded corner is the body's, below a group-box title's band
-	// (containerBody), and the top padding counts that band too.
-	topInset := shape.Padding.Top + shape.SizeBorder - groupTitleBand(shape)
+	topInset := shape.Padding.Top + shape.SizeBorder
 	bottomInset := shape.Padding.Bottom + shape.SizeBorder
+	// The rounded corner is the body's, inside a group-box title's band
+	// (containerBody), and the padding on that side counts the band too.
+	if band := groupTitleBand(shape); band > 0 {
+		if shape.fx.titleCorner.isBottom() {
+			bottomInset -= band
+		} else {
+			topInset -= band
+		}
+	}
 	inset := max(leftInset, rightInset, topInset, bottomInset)
 	localRadius := f32Max(0, baseRadius-inset)
 	if localRadius <= 0 {

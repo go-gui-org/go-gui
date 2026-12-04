@@ -270,14 +270,16 @@ unaffected and still carries a live `ctx.Layout`.
 
 ## Group-box titles
 
-`ContainerCfg.Title` draws a label in the top border, like an HTML fieldset. The
-box reserves room for it inside its bounds, so a scroll view or another clipping
-parent does not cut the label's top, and the content starts below it. A label
-wider than its box still overhangs the trailing edge. A patch behind the label
-hides the border line. Unset, `TitleBG` takes the color drawn under the border,
-the box's own fill or what is behind it, which is right on any solid ground. Set
-it where that ground is not one flat color, or where a sibling is drawn
-underneath it, as in a `Stack`:
+`ContainerCfg.Title` draws a label in the border, like an HTML fieldset.
+`TitleCorner` picks the corner: `TitleTopStart` (default), `TitleTopEnd`,
+`TitleBottomStart` or `TitleBottomEnd`; start and end swap in RTL. The box
+reserves room for it inside its bounds, so a scroll view or another clipping
+parent does not cut the label, and the content stays clear of it. A label wider
+than its box still overhangs the side away from its corner. A patch behind the
+label hides the border line. Unset, `TitleBG` takes the color drawn under the
+border, the box's own fill or what is behind it, which is right on any solid
+ground. Set it where that ground is not one flat color, or where a sibling is
+drawn underneath it, as in a `Stack`:
 
 ```go
 // A group box on a gradient panel: no single color matches, so name the one

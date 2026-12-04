@@ -20,6 +20,13 @@ and this project adheres to
 
 ### Added
 
+- **A group-box title can sit in any corner (#1409).** Before,
+  `ContainerCfg.Title` was always on the top border at the leading edge. The new
+  field `ContainerCfg.TitleCorner` takes `TitleTopStart` (the default),
+  `TitleTopEnd`, `TitleBottomStart` or `TitleBottomEnd`. Start and end swap
+  sides in a right-to-left box. For a bottom corner the box reserves the room at
+  its bottom, and a horizontal scrollbar stays above the label.
+
 - **The index scroll APIs work on a data grid (#1404).** Before, a call such as
   `ScrollToIndex` on the scroll body of a grid did nothing.
   `datagrid.ScrollRowIntoView` and `datagrid.ScrollToRowAt` take a data row

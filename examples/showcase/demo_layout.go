@@ -159,6 +159,37 @@ func demoColumn(_ *gui.Window) gui.View {
 					}),
 				},
 			}),
+			gui.Text(gui.TextCfg{
+				Text:      "TitleCorner puts the title in any corner.",
+				TextStyle: t.TextStyleBody,
+			}),
+			gui.Row(gui.ContainerCfg{
+				Sizing:  gui.FillFit,
+				Spacing: gui.SpacingMedium,
+				Padding: gui.NoPadding,
+				Content: []gui.View{
+					demoTitleCorner("Top start", gui.TitleTopStart),
+					demoTitleCorner("Top end", gui.TitleTopEnd),
+					demoTitleCorner("Bottom start", gui.TitleBottomStart),
+					demoTitleCorner("Bottom end", gui.TitleBottomEnd),
+				},
+			}),
+		},
+	})
+}
+
+// demoTitleCorner is a small group box with its title in one corner.
+func demoTitleCorner(title string, corner gui.TitleCorner) gui.View {
+	return gui.Column(gui.ContainerCfg{
+		Title:       title,
+		TitleCorner: corner,
+		Width:       140,
+		Height:      90,
+		Sizing:      gui.FixedFixed,
+		HAlign:      gui.HAlignCenter,
+		VAlign:      gui.VAlignMiddle,
+		Content: []gui.View{
+			demoBoxSized("A", gui.CurrentTheme().ColorActive, 80, 30),
 		},
 	})
 }
