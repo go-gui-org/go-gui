@@ -29,11 +29,13 @@ func detailGrid(t *testing.T, n int, detailH float32, expanded []int,
 		open[strconv.Itoa(i)] = true
 	}
 	cfg := DataGridCfg{
-		ID:                   "g",
-		Columns:              []GridColumnCfg{{ID: "name", Title: "Name", Width: gg.SomeF(200)}},
-		Rows:                 rows,
-		RowHeight:            detailTestRowH,
-		Height:               300,
+		ID:        "g",
+		Columns:   []GridColumnCfg{{ID: "name", Title: "Name", Width: gg.SomeF(200)}},
+		Rows:      rows,
+		RowHeight: detailTestRowH,
+		Height:    300,
+		// Fixed height, so that Height is the viewport (#1406).
+		Sizing:               gg.FillFixed,
 		DetailExpandedRowIDs: open,
 		DetailRowView: func(GridRow, *gg.Window) gg.View {
 			return gg.Rectangle(gg.RectangleCfg{

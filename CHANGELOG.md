@@ -35,6 +35,14 @@ and this project adheres to
 
 ### Fixed
 
+- **A data grid builds the rows its arranged body shows (#1406).** Before, a
+  grid with `Height` or `MaxHeight` and the default `FillFill` sizing filled its
+  parent but built rows for `Height` only, so the lower part was blank. Now row
+  virtualization, keyboard scrolling, and jump to row use the arranged height of
+  the scroll body. For a grid with `Height` or `MaxHeight` that value is at most
+  the window height, or the largest of `Height`, `MaxHeight`, and `MinHeight` if
+  that is more. A fill grid with neither is now virtualized too, from its second
+  frame. A grid with `Fit` height still uses `Height`.
 - **A card dropped in the solitaire example lands on the column under the
   card.** Before, the cursor had to be over the column. The board also no longer
   draws off its drop targets because of default padding.

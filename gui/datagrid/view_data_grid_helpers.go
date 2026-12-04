@@ -71,8 +71,10 @@ func dataGridHeight(cfg *DataGridCfg) float32 {
 // dataGridScrollViewportHeight is the height the scroll body shows rows
 // in: the grid height less the chrome stacked outside it (CRUD toolbar,
 // quick filter, frozen header, frozen-top rows, pager) and the strip for
-// the horizontal scrollbar. Returns 0 when the
-// grid has no fixed height. Using the whole grid height let the
+// the horizontal scrollbar. It is computed from Height or MaxHeight, for
+// a Fit grid and for the first frame of other grids; later frames use
+// the arranged body (see dataGridViewportAmend). Returns 0 when neither
+// is set. Using the whole grid height let the
 // selected row scroll below the visible body before the grid moved.
 func dataGridScrollViewportHeight(cfg *DataGridCfg, pagerShown, crudEnabled bool, frozenTopRows int, rowHeight float32) float32 {
 	h := dataGridHeight(cfg)

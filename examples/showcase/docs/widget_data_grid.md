@@ -54,8 +54,12 @@ When `RowsData` is set, `Rows` is ignored. `DataSource` still wins over
 
 ## Virtualization
 
-Automatically virtualizes when `Height` or `MaxHeight > 0`. Scroll state is
-keyed by the widget's string ID + `":scroll"` suffix.
+The grid builds only the rows that its scroll body shows. It measures the
+arranged body. For a grid with `Height` or `MaxHeight`, that value is at most
+the window height, or the largest of `Height`, `MaxHeight`, and `MinHeight` if
+that is more. A grid with `Fit` height measures `Height` or `MaxHeight` instead,
+so set one of them on it. Scroll state is keyed by the widget ID + `":scroll"`
+suffix.
 
 ```go
 datagrid.New(w, datagrid.DataGridCfg{
