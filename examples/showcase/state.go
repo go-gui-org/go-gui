@@ -65,6 +65,7 @@ type ShowcaseApp struct {
 	DataGridQuery     datagrid.GridQueryState
 	DataSourceQuery   datagrid.GridQueryState
 	DataGridHidden    map[string]bool
+	DataGridDetails   map[string]bool
 	DataGridPins      map[string]datagrid.GridColumnPin
 	NavQuery          string
 	SelectedGroup     string

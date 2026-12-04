@@ -22,6 +22,7 @@ const (
 	nsDgQuickPending = "gui.dg.quick_pending"
 	nsDgSource       = "gui.dg.source"
 	nsDgRowIndices   = "gui.dg.row_indices"
+	nsDgDetailHeight = "gui.dg.detail_height"
 
 	// capModerate mirrors gui's capacity tier of the same name.
 	// Local sizing for grid maps; safe to tune here.

@@ -64,3 +64,27 @@ func TestGoldenDataGridNarrowBars(t *testing.T) {
 	w.TestGolden(t, gg.GoldenCfg{Name: "data_grid_narrow_bars",
 		Dir: "testdata/goldens"})
 }
+
+// TestGoldenDataGridDetail records a grid with a detail row taller than
+// RowHeight (#1403). The rows below it start under its content.
+func TestGoldenDataGridDetail(t *testing.T) {
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 280, Height: 240})
+	w.SetTextMeasurer(dataGridRenderTextMeasurer{})
+	w.SetView(func(w *gg.Window) gg.View {
+		return New(w, DataGridCfg{
+			ID:                   "g",
+			Columns:              []GridColumnCfg{{ID: "name", Title: "Name", Width: gg.SomeF(200)}},
+			Rows:                 makeTestRows(4),
+			Sizing:               gg.FillFixed,
+			Height:               220,
+			DetailExpandedRowIDs: map[string]bool{"b": true},
+			DetailRowView: func(GridRow, *gg.Window) gg.View {
+				return gg.Rectangle(gg.RectangleCfg{
+					Width: 120, Height: 70, Sizing: gg.FixedFixed,
+					Color: gg.RGB(80, 120, 200),
+				})
+			},
+		})
+	})
+	w.TestGolden(t, gg.GoldenCfg{Name: "data_grid_detail", Dir: "testdata/goldens"})
+}

@@ -17,16 +17,16 @@ type dataGridPagerContext struct {
 	totalRows     int
 	focusID       string
 	viewportH     float32
-	rowHeight     float32
+	geom          dataGridRowGeom
 	staticTop     float32
 	scrollID      string
 }
 
-func dataGridPagerRow(cfg *DataGridCfg, focusID string, pageIndex, pageCount, pageStart, pageEnd, totalRows int, viewportH, rowHeight, staticTop float32, scrollID string, dataToDisplay map[int]int, jumpText string) gg.View {
+func dataGridPagerRow(cfg *DataGridCfg, focusID string, pageIndex, pageCount, pageStart, pageEnd, totalRows int, viewportH float32, geom dataGridRowGeom, staticTop float32, scrollID string, dataToDisplay map[int]int, jumpText string) gg.View {
 	return dataGridBuildPagerRow(dataGridPagerContext{
 		cfg: cfg, focusID: focusID, pageIndex: pageIndex, pageCount: pageCount,
 		pageStart: pageStart, pageEnd: pageEnd, totalRows: totalRows,
-		viewportH: viewportH, rowHeight: rowHeight, staticTop: staticTop,
+		viewportH: viewportH, geom: geom, staticTop: staticTop,
 		scrollID: scrollID, dataToDisplay: dataToDisplay, jumpText: jumpText,
 	})
 }
@@ -198,7 +198,7 @@ func dataGridJumpContextFromPager(pctx dataGridPagerContext) dataGridJumpContext
 		totalRows:         pctx.totalRows,
 		pageIndex:         pctx.pageIndex,
 		viewportH:         pctx.viewportH,
-		rowHeight:         pctx.rowHeight,
+		geom:              pctx.geom,
 		staticTop:         pctx.staticTop,
 		scrollID:          pctx.scrollID,
 		dataToDisplay:     pctx.dataToDisplay,

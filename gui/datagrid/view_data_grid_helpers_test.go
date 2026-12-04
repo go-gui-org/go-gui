@@ -303,7 +303,7 @@ func TestScrollIDDerived(t *testing.T) {
 // --- dataGridVisibleRangeForScroll ---
 
 func TestVisibleRangeForScroll(t *testing.T) {
-	gotFirst, gotLast := dataGridVisibleRangeForScroll(50, 200, 25, 100, 0, 2)
+	gotFirst, gotLast := dataGridVisibleRangeForScroll(50, 200, dataGridRowGeom{rowHeight: 25}, 100, 0, 2)
 	// scrollY=50, viewportH=200, rowH=25 → visible rows 2..11, buffer → 0..13
 	if gotFirst != 0 {
 		t.Errorf("first: got %d, want 0", gotFirst)
@@ -314,21 +314,21 @@ func TestVisibleRangeForScroll(t *testing.T) {
 }
 
 func TestVisibleRangeZeroRows(t *testing.T) {
-	gotFirst, gotLast := dataGridVisibleRangeForScroll(0, 200, 25, 0, 0, 2)
+	gotFirst, gotLast := dataGridVisibleRangeForScroll(0, 200, dataGridRowGeom{rowHeight: 25}, 0, 0, 2)
 	if gotFirst != 0 || gotLast != -1 {
 		t.Errorf("got (%d, %d), want (0, -1)", gotFirst, gotLast)
 	}
 }
 
 func TestVisibleRangeZeroViewport(t *testing.T) {
-	gotFirst, gotLast := dataGridVisibleRangeForScroll(0, 0, 25, 10, 0, 2)
+	gotFirst, gotLast := dataGridVisibleRangeForScroll(0, 0, dataGridRowGeom{rowHeight: 25}, 10, 0, 2)
 	if gotFirst != 0 || gotLast != -1 {
 		t.Errorf("got (%d, %d), want (0, -1)", gotFirst, gotLast)
 	}
 }
 
 func TestVisibleRangeWithStaticTop(t *testing.T) {
-	gotFirst, _ := dataGridVisibleRangeForScroll(90, 200, 25, 100, 40, 1)
+	gotFirst, _ := dataGridVisibleRangeForScroll(90, 200, dataGridRowGeom{rowHeight: 25}, 100, 40, 1)
 	// scrollY=90, staticTop=40 → bodyScroll=50
 	if gotFirst < 0 {
 		t.Errorf("first: got %d, want >= 0", gotFirst)

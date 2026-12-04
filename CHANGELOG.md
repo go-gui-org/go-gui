@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **A data grid detail row is as high as its content (#1403).** Before, an
+  expanded detail row was always one `RowHeight` high, and a taller
+  `DetailRowView` was cut. Now the row takes the height of the view, and
+  `RowHeight` at least. Scrolling, row virtualization, jump to row, and frozen
+  top rows use the measured height. To keep a set height, give the detail view a
+  fixed `Height`. A detail row that was never on screen counts as one
+  `RowHeight` until the grid builds it.
+
 ### Added
 
 - **The solitaire example shows when a game is lost.** A solver searches each

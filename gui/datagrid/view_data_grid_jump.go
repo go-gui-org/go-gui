@@ -16,7 +16,7 @@ type dataGridJumpContext struct {
 	totalRows         int
 	pageIndex         int
 	viewportH         float32
-	rowHeight         float32
+	geom              dataGridRowGeom
 	staticTop         float32
 	scrollID          string
 	focusID           string
@@ -116,10 +116,10 @@ func dataGridJumpToLocalRow(ctx dataGridJumpContext, targetIdx int, e *gg.Event,
 	if !ok || displayIdx < 0 {
 		return
 	}
-	dataGridScrollRowIntoViewEx(ctx.viewportH, displayIdx, ctx.rowHeight, ctx.staticTop, ctx.scrollID, w)
+	dataGridScrollRowIntoViewEx(ctx.viewportH, displayIdx, ctx.geom, ctx.staticTop, ctx.scrollID, w)
 }
 
-func dataGridApplyPendingLocalJumpScroll(cfg *DataGridCfg, viewportH, rowHeight, staticTop float32, scrollID string, dataToDisplay map[int]int, w *gg.Window) {
+func dataGridApplyPendingLocalJumpScroll(cfg *DataGridCfg, viewportH float32, geom dataGridRowGeom, staticTop float32, scrollID string, dataToDisplay map[int]int, w *gg.Window) {
 	dgPJ := gg.StateMap[string, int](w, nsDgPendingJump, capModerate)
 	targetIdx, ok := dgPJ.Get(cfg.ID)
 	if !ok {
@@ -134,21 +134,21 @@ func dataGridApplyPendingLocalJumpScroll(cfg *DataGridCfg, viewportH, rowHeight,
 		dgPJ.Delete(cfg.ID)
 		return
 	}
-	dataGridScrollRowIntoViewEx(viewportH, displayIdx, rowHeight, staticTop, scrollID, w)
+	dataGridScrollRowIntoViewEx(viewportH, displayIdx, geom, staticTop, scrollID, w)
 	dgPJ.Delete(cfg.ID)
 }
 
 // --- Scroll ---
 
-func dataGridScrollRowIntoViewEx(viewportH float32, rowIdx int, rowHeight, staticTop float32, scrollID string, w *gg.Window) {
-	if viewportH <= 0 || rowHeight <= 0 {
+func dataGridScrollRowIntoViewEx(viewportH float32, rowIdx int, geom dataGridRowGeom, staticTop float32, scrollID string, w *gg.Window) {
+	if viewportH <= 0 || geom.rowHeight <= 0 {
 		return
 	}
 	// Default 0: absent entry means scroll is at origin.
 	currentNeg := w.ScrollY().GetOr(scrollID, 0)
 	current := -currentNeg
-	rowTop := staticTop + float32(rowIdx)*rowHeight
-	rowBottom := rowTop + rowHeight
+	rowTop := staticTop + geom.top(rowIdx)
+	rowBottom := staticTop + geom.top(rowIdx+1)
 	next := current
 	if rowTop < current {
 		next = rowTop

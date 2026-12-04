@@ -75,7 +75,7 @@ type dataGridKeydownContext struct {
 	colCount          int
 	viewportH         float32
 	editorFocusBase   string
-	rowHeight         float32
+	geom              dataGridRowGeom
 	staticTop         float32
 	scrollID          string
 	multiSelect       bool
@@ -84,7 +84,7 @@ type dataGridKeydownContext struct {
 	crudEnabled       bool
 }
 
-func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, rowHeight, staticTop, viewportH float32, scrollID string, pageIndices []int, frozenTopIDs map[string]bool, dataToDisplay map[int]int) func(gg.EventCtx) {
+func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, geom dataGridRowGeom, staticTop, viewportH float32, scrollID string, pageIndices []int, frozenTopIDs map[string]bool, dataToDisplay map[int]int) func(gg.EventCtx) {
 	keyCtx := dataGridKeydownContext{
 		gridID:            cfg.ID,
 		rows:              cfg.Rows,
@@ -100,11 +100,11 @@ func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, rowHeight,
 		pageSize:          cfg.PageSize,
 		pageIndex:         cfg.PageIndex,
 		viewportH:         viewportH,
-		pageRows:          dataGridPageRows(viewportH, rowHeight),
+		pageRows:          dataGridPageRows(viewportH, geom.rowHeight),
 		firstEditColIdx:   dataGridFirstEditableColumnIndex(cfg, columns),
 		editorFocusBase:   dataGridCellEditorFocusBaseID(cfg, len(columns)),
 		colCount:          len(columns),
-		rowHeight:         rowHeight,
+		geom:              geom,
 		staticTop:         staticTop,
 		scrollID:          scrollID,
 		pageIndices:       pageIndices,
@@ -274,6 +274,33 @@ func dataGridHandleEnterKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Window
 	return false
 }
 
+// dataGridPageTarget is the position PageUp (dir -1) or PageDown (dir 1)
+// moves to from position from. With uniform rows that is pageRows data
+// rows. An expanded detail row can be much taller (#1403), so with details
+// the step stops before the distance passes one page, and it is one row at
+// least. The result can be out of range; the caller clamps it.
+func dataGridPageTarget(kc dataGridKeydownContext, visibleIndices []int, from, dir int) int {
+	if len(kc.geom.details) == 0 || from >= len(visibleIndices) {
+		return from + dir*kc.pageRows
+	}
+	// A frozen row has no display index: it is outside the scroll body.
+	start, inBody := kc.dataToDisplay[visibleIndices[from]]
+	if !inBody {
+		return from + dir*kc.pageRows
+	}
+	page := float32(kc.pageRows) * kc.geom.rowHeight
+	target := from + dir
+	for next := target + dir; next >= 0 && next < len(visibleIndices) &&
+		dir*(next-from) <= kc.pageRows; next += dir {
+		d, ok := kc.dataToDisplay[visibleIndices[next]]
+		if !ok || float32(dir)*(kc.geom.top(d)-kc.geom.top(start)) > page {
+			break
+		}
+		target = next
+	}
+	return target
+}
+
 func dataGridHandleRowNavigationKeys(kc dataGridKeydownContext, visibleIndices []int, e *gg.Event, w *gg.Window) bool {
 	isShift := e.Modifiers.Has(gg.ModShift)
 	if e.Modifiers != 0 && !isShift {
@@ -293,9 +320,9 @@ func dataGridHandleRowNavigationKeys(kc dataGridKeydownContext, visibleIndices [
 	case gg.KeyEnd:
 		targetPos = len(visibleIndices) - 1
 	case gg.KeyPageUp:
-		targetPos -= kc.pageRows
+		targetPos = dataGridPageTarget(kc, visibleIndices, targetPos, -1)
 	case gg.KeyPageDown:
-		targetPos += kc.pageRows
+		targetPos = dataGridPageTarget(kc, visibleIndices, targetPos, 1)
 	default:
 		return false
 	}
@@ -318,7 +345,7 @@ func dataGridHandleRowNavigationKeys(kc dataGridKeydownContext, visibleIndices [
 		e.IsHandled = true
 		return true
 	}
-	dataGridScrollRowIntoViewEx(kc.viewportH, displayIdx, kc.rowHeight, kc.staticTop, kc.scrollID, w)
+	dataGridScrollRowIntoViewEx(kc.viewportH, displayIdx, kc.geom, kc.staticTop, kc.scrollID, w)
 	e.IsHandled = true
 	return true
 }

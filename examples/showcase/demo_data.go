@@ -252,12 +252,32 @@ func demoDataGrid(w *gui.Window) gui.View {
 				OnSelectionChange: func(selection datagrid.GridSelection, ctx gui.EventCtx) {
 					appState(ctx.Window).DataGridSelection = selection
 				},
+				DetailExpandedRowIDs: app.DataGridDetails,
+				DetailRowView:        showcaseDataGridDetail,
+				OnDetailExpandedChange: func(expanded map[string]bool, ctx gui.EventCtx) {
+					appState(ctx.Window).DataGridDetails = expanded
+				},
 			}),
 			w.Markdown(gui.MarkdownCfg{
 				ID:     "catalog-data-grid-features",
 				Source: showcaseDataGridFeaturesSource,
 				Style:  gridFeaturesStyle,
 			}),
+		},
+	})
+}
+
+// showcaseDataGridDetail is the content of an expanded row. The grid
+// gives the row the height of this column.
+func showcaseDataGridDetail(row datagrid.GridRow, _ *gui.Window) gui.View {
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{Text: "Email: " + row.Cells["email"]}),
+			gui.Text(gui.TextCfg{Text: "City: " + row.Cells["city"]}),
+			gui.Text(gui.TextCfg{Text: "Started: " + row.Cells["start"]}),
 		},
 	})
 }
