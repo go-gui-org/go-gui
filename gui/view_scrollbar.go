@@ -265,6 +265,12 @@ func scrollbarAmendLayout(
 		layout.Shape.Y = parent.Shape.Y + parent.Shape.Height - cfg.Size
 		layout.Shape.Width = parent.Shape.Width - parent.Shape.Padding.Width()
 		layout.Shape.Height = cfg.Size
+		// A bottom group-box title takes the box's bottom edge; the bar
+		// goes above the whole label, as the vertical bar starts below a
+		// top one (its top padding). A box too short for both keeps the
+		// bar inside itself.
+		layout.Shape.Y -= min(groupTitleFootprint(parent.Shape),
+			max(0, parent.Shape.Height-cfg.Size-gapEdge))
 
 		cWidth := contentWidth(parent)
 		if cWidth == 0 {

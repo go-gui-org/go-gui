@@ -1099,6 +1099,45 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// ContainerCfg.TitleCorner: top end.
+			name: "container_title_top_end",
+			build: func(_ *Window) View {
+				return Column(ContainerCfg{
+					Title:       "Group",
+					TitleCorner: TitleTopEnd,
+					Width:       200,
+					Height:      80,
+					Sizing:      FixedFixed,
+				})
+			},
+		},
+		{
+			// ContainerCfg.TitleCorner: bottom start.
+			name: "container_title_bottom_start",
+			build: func(_ *Window) View {
+				return Column(ContainerCfg{
+					Title:       "Group",
+					TitleCorner: TitleBottomStart,
+					Width:       200,
+					Height:      80,
+					Sizing:      FixedFixed,
+				})
+			},
+		},
+		{
+			// ContainerCfg.TitleCorner: bottom end.
+			name: "container_title_bottom_end",
+			build: func(_ *Window) View {
+				return Column(ContainerCfg{
+					Title:       "Group",
+					TitleCorner: TitleBottomEnd,
+					Width:       200,
+					Height:      80,
+					Sizing:      FixedFixed,
+				})
+			},
+		},
+		{
 			name: "text_disabled",
 			build: func(_ *Window) View {
 				return Text(TextCfg{

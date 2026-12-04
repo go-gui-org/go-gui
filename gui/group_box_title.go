@@ -3,33 +3,61 @@ package gui
 import "strings"
 
 // Group-box titles (#1238): ContainerCfg.Title draws a label on the
-// container's top border, like an HTML fieldset legend. The label is
-// not a child. It hangs off Shape.fx.groupTitle and the container draws
-// it itself, after its children and in its parent's clip, so it sits in
-// the main layer under every popup and is clipped like its box. As two
-// Float children it was drawn over any popup earlier in the tree and
-// escaped every clip. See docs/specs/group-box-title.md.
+// container's top or bottom border (ContainerCfg.TitleCorner), like an
+// HTML fieldset legend. The label is not a child. It hangs off
+// Shape.fx.groupTitle and the container draws it itself, after its
+// children and in its parent's clip, so it sits in the main layer under
+// every popup and is clipped like its box. As two Float children it was
+// drawn over any popup earlier in the tree and escaped every clip. See
+// docs/specs/group-box-title.md.
 
-// A group-box title starts groupTitleInset from the box's leading edge
-// (the right edge in RTL), and its eraser keeps groupTitlePad clear on
-// each side of the text.
+// TitleCorner is the corner of a container that its group-box title
+// sits in (ContainerCfg.TitleCorner). Start and end are logical: start
+// is the left side in a left-to-right box and the right side in a
+// right-to-left one. A value outside the constants acts as
+// TitleTopStart.
+type TitleCorner uint8
+
+const (
+	// TitleTopStart is the top border at the leading edge, the default.
+	TitleTopStart TitleCorner = iota
+	// TitleTopEnd is the top border at the trailing edge.
+	TitleTopEnd
+	// TitleBottomStart is the bottom border at the leading edge.
+	TitleBottomStart
+	// TitleBottomEnd is the bottom border at the trailing edge.
+	TitleBottomEnd
+)
+
+func (c TitleCorner) isBottom() bool {
+	return c == TitleBottomStart || c == TitleBottomEnd
+}
+
+func (c TitleCorner) isEnd() bool {
+	return c == TitleTopEnd || c == TitleBottomEnd
+}
+
+// A group-box title starts groupTitleInset from the side of its corner,
+// and its eraser keeps groupTitlePad clear on each side of the text.
 const (
 	groupTitleInset float32 = 20
 	groupTitlePad   float32 = 5
 )
 
 // addGroupBoxTitle gives a titled container its label and reserves the
-// room it takes. The label's first line is centred on the top border.
-// The half above the border is a band at the top of the box: the border,
-// fill and shadow are drawn that much lower (containerBody). The rest of
-// the label lies where the top padding is, and a top padding smaller
-// than that grows to it, so neither the label nor its eraser covers the
-// first child. Both amounts follow the label's measured height, so a
-// larger title font, or a title with more lines, reserves more. The
-// label is then wholly inside the box, where a scroll viewport, a
-// clipping parent or a RotatedBox keeps it whole.
-func addGroupBoxTitle(title string, titleBG, colorBorder Color,
-	w *Window, shape *Shape) {
+// room it takes. For a top corner, the label's first line is centred on
+// the top border. The half above the border is a band at the top of the
+// box: the border, fill and shadow are drawn that much lower
+// (containerBody). The rest of the label lies where the top padding is,
+// and a top padding smaller than that grows to it, so neither the label
+// nor its eraser covers the first child. A bottom corner is the mirror:
+// the last line is centred on the bottom border, the band is at the
+// bottom, and the bottom padding grows. Both amounts follow the label's
+// measured height, so a larger title font, or a title with more lines,
+// reserves more. The label is then wholly inside the box, where a scroll
+// viewport, a clipping parent or a RotatedBox keeps it whole.
+func addGroupBoxTitle(title string, corner TitleCorner,
+	titleBG, colorBorder Color, w *Window, shape *Shape) {
 	if len(title) == 0 {
 		return
 	}
@@ -42,11 +70,13 @@ func addGroupBoxTitle(title string, titleBG, colorBorder Color,
 	// measured whole; the second measurement is paid only then.
 	var textWidth, lineHeight, textHeight float32
 	if w != nil && w.textMeasurer != nil {
-		textWidth = w.textMeasurer.TextWidth(title, ts)
-		lineHeight = w.textMeasurer.FontHeight(ts)
+		textWidth = titleExtent(w.textMeasurer.TextWidth(title, ts))
+		lineHeight = titleExtent(w.textMeasurer.FontHeight(ts))
 		textHeight = lineHeight
 		if strings.IndexByte(title, '\n') >= 0 {
-			textHeight = max(lineHeight, w.textMeasurer.TextHeight(title, ts))
+			// Each height is checked before max, which passes a NaN on.
+			textHeight = max(lineHeight,
+				titleExtent(w.textMeasurer.TextHeight(title, ts)))
 		}
 	} else {
 		// Fallback for tests without a text measurer.
@@ -80,11 +110,26 @@ func addGroupBoxTitle(title string, titleBG, colorBorder Color,
 	shape.fx.titleBG = titleBG
 	half := lineHeight / 2
 	shape.fx.titleBand = half
+	shape.fx.titleCorner = corner
 	sb := shape.SizeBorder
 	if !f32IsFinite(sb) || sb < 0 {
 		sb = 0
 	}
-	shape.Padding.Top = half + max(shape.Padding.Top, textHeight-half-sb)
+	side := &shape.Padding.Top
+	if corner.isBottom() {
+		side = &shape.Padding.Bottom
+	}
+	*side = half + max(*side, textHeight-half-sb)
+}
+
+// titleExtent returns a measured title size, or 0 for one that is
+// negative or not finite. Such a size would reach the box's padding, its
+// body and the place of its scrollbar.
+func titleExtent(v float32) float32 {
+	if !f32IsFinite(v) || v < 0 {
+		return 0
+	}
+	return v
 }
 
 // groupTitleOf returns the title a container draws, or nil. A container
@@ -104,8 +149,8 @@ func groupTitleOf(shape *Shape) *Shape {
 }
 
 // groupTitleBand returns the height of the band a group-box title
-// reserves above the border: half the title's first line, capped at the
-// box's height. Zero for a container with no title.
+// reserves outside its border: half the title's line on that border,
+// capped at the box's height. Zero for a container with no title.
 func groupTitleBand(shape *Shape) float32 {
 	fx := shape.fx
 	if fx == nil || fx.groupTitle == nil {
@@ -114,9 +159,21 @@ func groupTitleBand(shape *Shape) float32 {
 	return max(0, min(fx.titleBand, shape.Height))
 }
 
-// groupTitleLead returns how far a title's eraser starts from the box's
-// leading edge: groupTitleInset, or a larger rounded corner's radius, so
-// the title and its eraser sit on the straight part of the top border.
+// groupTitleFootprint returns the height a bottom-corner title takes at
+// the foot of its box. Zero for a top corner or no title. A title with
+// invisible ink counts: its room is reserved all the same, so the test
+// is groupTitleBand's, not groupTitleOf's.
+func groupTitleFootprint(shape *Shape) float32 {
+	fx := shape.fx
+	if fx == nil || fx.groupTitle == nil || !fx.titleCorner.isBottom() {
+		return 0
+	}
+	return fx.groupTitle.Height
+}
+
+// groupTitleLead returns how far a title's eraser is from the side of
+// its corner: groupTitleInset, or a larger rounded corner's radius, so
+// the title and its eraser sit on the straight part of the border.
 // Over the curve an eraser in the box's fill would square off the
 // corner, and the border would run through the title.
 func groupTitleLead(s *Shape) float32 {
@@ -130,11 +187,14 @@ func groupTitleLead(s *Shape) float32 {
 
 // containerBody returns the rectangle a container paints its fill,
 // shadow and border over, and its rounded stencil follows: its bounds,
-// less the band a group-box title reserves above the border.
+// less the band a group-box title reserves above its top border or
+// below its bottom one.
 func containerBody(shape *Shape) drawClip {
 	b := shapeBounds(shape)
 	band := groupTitleBand(shape)
-	b.Y += band
+	if band > 0 && !shape.fx.titleCorner.isBottom() {
+		b.Y += band
+	}
 	b.Height -= band
 	return b
 }
@@ -142,21 +202,27 @@ func containerBody(shape *Shape) drawClip {
 // renderGroupBoxTitle draws a titled container's label over an eraser
 // that hides the border line behind it. clip is the parent's: the label
 // is inside the box's bounds but outside its content box, so the box's
-// own clip would cut it. RTL mirrors the label to the right edge with
-// the same inset.
+// own clip would cut it. An end corner puts the label on the right, and
+// RTL swaps the two sides, with the same inset.
 func renderGroupBoxTitle(layout *Layout, clip drawClip, w *Window) {
 	s := layout.Shape
 	text := s.fx.groupTitle
 	eraserW := text.Width + 2*groupTitlePad - 1
 	lead := groupTitleLead(s)
 	eraserX := s.X + lead
-	if effectiveTextDir(s) == TextDirRTL {
+	corner := s.fx.titleCorner
+	if corner.isEnd() != (effectiveTextDir(s) == TextDirRTL) {
 		eraserX = s.X + s.Width - lead - eraserW
 	}
 	// Assigned, not accumulated: a render-only frame draws the same
 	// shape again.
 	text.X = eraserX + groupTitlePad
 	text.Y = s.Y
+	if corner.isBottom() {
+		// The label ends at the box's bottom, so its last line is
+		// centred on the border, one band up.
+		text.Y = s.Y + s.Height - text.Height
+	}
 	text.TextDir = s.TextDir
 	text.Opacity = s.Opacity
 	text.Disabled = s.Disabled
@@ -189,7 +255,9 @@ func renderGroupBoxTitle(layout *Layout, clip drawClip, w *Window) {
 // anyway. It starts half a border width higher, because the web and
 // PDF backends centre a stroke on its path, but never above the box,
 // which a border thicker than the label would reach; and it ends at the
-// body's bottom in a box shorter than the label. Its color is what is
+// body's bottom in a box shorter than the label. At a bottom corner the
+// patch is the mirror: over the label above the border, ending half a
+// border width below it but never below the box. Its color is what is
 // drawn there (backdropColor), when that is one opaque color; where
 // none is, the border shows through as it did before #1238.
 func groupTitleEraser(layout *Layout, x, width float32, w *Window) (drawClip, Color, bool) {
@@ -204,8 +272,14 @@ func groupTitleEraser(layout *Layout, x, width float32, w *Window) (drawClip, Co
 		return r, Color{}, false
 	}
 	body := containerBody(s)
-	top := max(body.Y-s.SizeBorder/2, s.Y)
-	bottom := min(text.Y+text.Height, body.Y+body.Height)
+	var top, bottom float32
+	if s.fx.titleCorner.isBottom() {
+		top = max(text.Y, body.Y)
+		bottom = min(body.Y+body.Height+s.SizeBorder/2, s.Y+s.Height)
+	} else {
+		top = max(body.Y-s.SizeBorder/2, s.Y)
+		bottom = min(text.Y+text.Height, body.Y+body.Height)
+	}
 	r.Y, r.Height = top, bottom-top
 	c, ok := backdropColor(layout, w)
 	if !ok || c.A < 255 || !(r.Height > 0) {
@@ -220,8 +294,8 @@ func groupTitleEraser(layout *Layout, x, width float32, w *Window) (drawClip, Co
 // down to the first opaque one or else the window's clear color.
 //
 // It reports false when no one color matches what is drawn there: a
-// gradient or shader fill; the box's own blurred fill, whose soft top
-// edge lies under the patch; an ancestor that is not a container (an
+// gradient or shader fill; the box's own blurred fill, whose soft edge
+// lies under the patch; an ancestor that is not a container (an
 // image, a canvas); whatever shows through a float that is not opaque;
 // and fills outside a ColorFilter bracket the patch is drawn inside,
 // which the filter changes for the patch but not for them. Siblings

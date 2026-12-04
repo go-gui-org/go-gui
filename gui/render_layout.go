@@ -75,11 +75,11 @@ func renderLayoutDepth(layout *Layout, bgColor Color, clip drawClip, w *Window, 
 
 	renderShape(layout.Shape, bgColor, clip, w)
 	renderLayoutChildren(layout, bgColor, clip, w, depth)
-	// A group-box title sits on the top border, in the band it reserves
-	// above it, outside the box's content box. So the box draws it after
-	// its children, which the title covers like a legend, and after the
-	// brackets renderLayoutChildren opened around them, so in the
-	// parent's clip, not its own. The transform and filter brackets
+	// A group-box title sits on the top or bottom border, in the band
+	// reserved past it, outside the box's content box. So the box draws
+	// it after its children, which the title covers like a legend, and
+	// after the brackets renderLayoutChildren opened around them, so in
+	// the parent's clip, not its own. The transform and filter brackets
 	// above are still open: the title turns and filters with its box
 	// (#1238).
 	if groupTitleOf(layout.Shape) != nil {
@@ -151,7 +151,8 @@ func renderLayoutChildren(layout *Layout, bgColor Color, clip drawClip, w *Windo
 		}
 		sb = max(0, sb)
 		// The body, not the bounds: a group-box title's band sits
-		// above the border (containerBody). A Circle masks to its circle.
+		// outside the border (containerBody). A Circle masks to its
+		// circle.
 		body, radius := contentMask(layout.Shape)
 		stencil := RenderCmd{
 			X:      body.X + sb,
@@ -263,9 +264,10 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 		return false
 	}
 	// A group-box title is drawn by the box itself, not as a child, and
-	// may be wider than the box. It starts at the leading edge, which RTL
-	// mirrors, so grow both sides by what it reaches past Width. This
-	// comes before the ink growth below, which reaches right only.
+	// may be wider than the box. It starts at either side, by its corner
+	// and the text direction, so grow both sides by what it reaches past
+	// Width. This comes before the ink growth below, which reaches right
+	// only.
 	if s.fx != nil && s.fx.groupTitle != nil {
 		t := s.fx.groupTitle
 		reach := groupTitleLead(s) + t.Width + 2*groupTitlePad
@@ -276,7 +278,14 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 			b.X -= extra
 			b.Width += 2 * extra
 		}
-		b.Height = max(b.Height, t.Height)
+		// A title taller than the box hangs off the side opposite its
+		// border.
+		if extra := t.Height - b.Height; extra > 0 {
+			if s.fx.titleCorner.isBottom() {
+				b.Y -= extra
+			}
+			b.Height = t.Height
+		}
 	}
 	// Text that cannot wrap paints past Width (inkOverflowW). Added, not
 	// compared, so either reading of it (an extent past Width, or the
@@ -411,7 +420,7 @@ func renderShapeInner(shape *Shape, parentColor Color, clip drawClip, w *Window)
 
 // renderContainer draws a rectangle (possibly with shadow, gradient,
 // blur, or border) over its body: the shape's bounds, less the band a
-// group-box title reserves above its border (containerBody).
+// group-box title reserves outside its border (containerBody).
 func renderContainer(shape *Shape, _ Color, clip drawClip, w *Window) {
 	fx := shape.fx
 	hasFX := fx != nil
@@ -586,7 +595,7 @@ func renderShapeBorder(shape *Shape, dr drawClip, radius float32, w *Window) {
 
 // circleRing returns the circle a Circle draws: the largest that fits
 // its body (the shape's rectangular region, less the band a group-box
-// title reserves above it, containerBody), centred in it. It gives the
+// title reserves outside it, containerBody), centred in it. It gives the
 // square around the circle, its centre and its radius. The fill, the
 // border, the ClipContents mask and the clip radius all take it, so
 // they cannot drift apart. The body need not be square (a title's band

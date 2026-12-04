@@ -26,10 +26,14 @@ gui.Column(gui.ContainerCfg{
 
 ## Group Box (Titled Border)
 
+`TitleCorner` moves the title: `gui.TitleTopStart` (default), `gui.TitleTopEnd`,
+`gui.TitleBottomStart` or `gui.TitleBottomEnd`.
+
 ```go
 gui.Column(gui.ContainerCfg{
     Title:       "Settings",
     TitleBG:     theme.ColorPanel,
+    TitleCorner: gui.TitleBottomEnd, // default: gui.TitleTopStart
     ColorBorder: theme.ColorBorder,
     Content:     items,
 })
@@ -75,8 +79,9 @@ gui.Column(gui.ContainerCfg{
 | Gradient       | *GradientDef | Background gradient           |
 | BorderGradient | *GradientDef | Border gradient               |
 | Shader         | *Shader      | Custom shader                 |
-| Title          | string       | Group-box label in top border |
+| Title          | string       | Group-box label in the border |
 | TitleBG        | Color        | Background behind title text  |
+| TitleCorner    | TitleCorner  | Corner of the title           |
 
 ## Floating
 

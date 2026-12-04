@@ -5,8 +5,9 @@ Issue #1238. Status: **implemented**.
 ## Problem
 
 `ContainerCfg.Title` draws a label in a container's top border, like an HTML
-fieldset legend. `addGroupBoxTitle` built it as two `Float` children, an eraser
-rectangle and a text shape, positioned half the label's height above the box.
+fieldset legend (any corner since `TitleCorner`, below). `addGroupBoxTitle`
+built it as two `Float` children, an eraser rectangle and a text shape,
+positioned half the label's height above the box.
 
 Floats are lifted out of the tree into layers drawn above it, sorted by
 `FloatZIndex` and then by tree order. Every popup defaults to Z 0, so the title
@@ -110,15 +111,40 @@ collapse a container with no children to 0 on its cross axis, which a closed
 rule. The clip radius a rounded clipping box hands its images
 (`resolveClipRadius`) measures from the body's corner, not the box's.
 
+## Title corner
+
+Issue #1409. Status: **implemented**.
+
+`ContainerCfg.TitleCorner` picks one of four corners: `TitleTopStart` (zero, the
+behavior above), `TitleTopEnd`, `TitleBottomStart` and `TitleBottomEnd`. Start
+and end are logical, so RTL swaps them. A value outside the constants acts as
+`TitleTopStart`.
+
+A bottom corner is the vertical mirror of the top: the label's last line is
+centred on the bottom border, `containerBody` gives up the band at the bottom,
+the bottom padding grows, and the default eraser covers the label from the
+border up. The horizontal scrollbar sits at the box's bottom edge, so it moves
+up by the label's height (`groupTitleFootprint`).
+
+Rejected:
+
+- **Reuse `FloatAttach` as a title anchor.** It names physical left and right,
+  which would stop the title from mirroring under RTL, and five of its nine
+  values (middle and centre) mean nothing for a border label.
+- **Two bools, `TitleBottom` and `TitleEnd`.** One choice split over two fields,
+  and less easy to find than four named corners.
+- **Centre positions.** Not asked for. The enum can take them later.
+
 ## What it does not do
 
-- A title wider than its box still overhangs the trailing edge, and a clipping
-  parent cuts what overhangs it; the box's width does not count the title.
+- A title wider than its box still overhangs the side away from its corner, and
+  a clipping parent cuts what overhangs it; the box's width does not count the
+  title.
 - A box whose fixed height is under its title's does not shrink the title: the
-  label and an explicit `TitleBG` patch hang below the box, like any content too
-  big for a box that does not clip. Trimming only the patch would leave the
-  overhanging text without its ground, and clipping the label would hide the
-  title the reservation exists to show.
+  label and an explicit `TitleBG` patch hang below the box (above it at a bottom
+  corner), like any content too big for a box that does not clip. Trimming only
+  the patch would leave the overhanging text without its ground, and clipping
+  the label would hide the title the reservation exists to show.
 - Siblings drawn underneath, as in a `Stack`, are not part of the backdrop: the
   eraser takes the container's color over them. Set `TitleBG` there.
 - There is no per-box title style; every title uses the theme's

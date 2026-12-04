@@ -9,15 +9,14 @@ import "time"
 //
 // # Title and group-box style
 //
-// When Title is set, the container renders a group-box label in the
-// top border — like an HTML fieldset/legend, on the right in a
-// right-to-left box, and past a rounded corner wider than its inset.
-// The box reserves room for the label: its border, or a Circle's
-// circle, is drawn half the label's first line below its top edge, and
-// its content starts below the label's last line, so a small top
-// padding grows. The label stays inside the box and its parent's clip;
-// a label wider than the box overhangs its trailing edge. A patch
-// behind the label hides the border line; see TitleBG.
+// When Title is set, the container renders a group-box label in its
+// border, like an HTML fieldset/legend. TitleCorner picks the corner;
+// the default is the top border at the leading edge. The box reserves
+// room for the label on that side: the border, or a Circle's circle,
+// moves in, and the padding grows if it is small. The label stays
+// inside the box and its parent's clip; a label wider than the box
+// overhangs the side away from its corner. A patch behind the label
+// hides the border line; see TitleBG.
 type ContainerCfg struct {
 	ColorFilter    *ColorFilter
 	Shadow         *BoxShadow
@@ -167,8 +166,7 @@ type ContainerCfg struct {
 	// Identity
 	ID string
 
-	// Title renders a group-box label in the top border. See the
-	// type doc for the room it takes, and TitleBG.
+	// Title renders a group-box label in the border. See the type doc.
 	Title string
 
 	// ScrollLinkX is the effective ID of a Scrollable container whose
@@ -280,8 +278,8 @@ type ContainerCfg struct {
 	// whole title, even when the box is disabled; ColorTransparent
 	// turns the patch off.
 	//
-	// Unset, the patch covers the title from the border down, not the
-	// band above it, and takes the color drawn there: the box's own fill
+	// Unset, the patch covers the title from the border inward, not the
+	// band outside it, and takes the color drawn there: the box's own fill
 	// over its filled ancestors, translucent ones composited, or over
 	// the window background. Where no one color is drawn there it is
 	// left out and the border shows through the title: over a gradient
@@ -290,6 +288,9 @@ type ContainerCfg struct {
 	// sibling drawn underneath, as in a Stack, is not seen: the patch
 	// takes the container's color over it. Set TitleBG in these cases.
 	TitleBG Color
+
+	// TitleCorner is the group-box title's corner.
+	TitleCorner TitleCorner
 
 	Color       Color
 	ColorBorder Color
@@ -456,7 +457,8 @@ func (cv *containerView) GenerateLayout(w *Window) Layout {
 		// so only a button without one skips moves inside it (#973).
 		layout.Shape.events.hoverStatic = cv.userOnHover == nil
 	}
-	addGroupBoxTitle(cfg.Title, cfg.TitleBG, cfg.ColorBorder, w, layout.Shape)
+	addGroupBoxTitle(cfg.Title, cfg.TitleCorner, cfg.TitleBG, cfg.ColorBorder,
+		w, layout.Shape)
 	appendChildViews(w, &layout, cv.content)
 	return layout
 }
