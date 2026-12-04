@@ -164,37 +164,37 @@ func dataGridViewport(w *gg.Window, cfg *DataGridCfg,
 	}
 	viewports := gg.StateMap[string, float32](w, nsDgViewport, capViewport)
 	used := viewports.GetOr(cfg.ID, fallback)
-	pass := dataGridViewportPassOf(w)
-	pass.add()
-	return used, dataGridViewportAmend(viewports, pass, cfg.ID, used,
+	count := dataGridViewportCountOf(w)
+	count.add()
+	return used, dataGridViewportAmend(viewports, count, cfg.ID, used,
 		dataGridBodyStrip(cfg), rowHeight, capMin)
 }
 
-// dataGridViewportPass counts the grids of a window that read the
+// dataGridViewportCount counts the grids of a window that read the
 // viewport map in one view pass. All views of a pass are generated
 // before the first AmendLayout runs, so a read after an amend starts the
 // count of the next pass.
-type dataGridViewportPass struct {
+type dataGridViewportCount struct {
 	grids   int
 	amended bool
 }
 
-func (p *dataGridViewportPass) add() {
+func (p *dataGridViewportCount) add() {
 	if p.amended {
-		*p = dataGridViewportPass{}
+		*p = dataGridViewportCount{}
 	}
 	p.grids++
 }
 
-// dataGridViewportPassOf returns the pass counter of the window.
-func dataGridViewportPassOf(w *gg.Window) *dataGridViewportPass {
-	sm := gg.StateMap[string, *dataGridViewportPass](w, nsDgViewportPass, 1)
-	pass, ok := sm.Get("")
+// dataGridViewportCountOf returns the grid counter of the window.
+func dataGridViewportCountOf(w *gg.Window) *dataGridViewportCount {
+	sm := gg.StateMap[string, *dataGridViewportCount](w, nsDgViewportCount, 1)
+	count, ok := sm.Get("")
 	if !ok {
-		pass = &dataGridViewportPass{}
-		sm.Set("", pass)
+		count = &dataGridViewportCount{}
+		sm.Set("", count)
 	}
-	return pass
+	return count
 }
 
 // dataGridViewportAmend records the arranged viewport of the scroll
@@ -214,10 +214,10 @@ func dataGridViewportPassOf(w *gg.Window) *dataGridViewportPass {
 // and would turn virtualization off. The hook runs under the frame lock:
 // InvalidateLayout only sets a flag, so it is safe here.
 func dataGridViewportAmend(viewports *gg.BoundedMap[string, float32],
-	pass *dataGridViewportPass, gridID string,
+	count *dataGridViewportCount, gridID string,
 	used, strip, minViewport, capMin float32) func(gg.EventCtx) {
 	return func(ctx gg.EventCtx) {
-		pass.amended = true
+		count.amended = true
 		h := ctx.Layout.Shape.Height - strip
 		if capMin > 0 {
 			_, winH := ctx.Window.WindowSize()
@@ -228,7 +228,7 @@ func dataGridViewportAmend(viewports *gg.BoundedMap[string, float32],
 		if v := float64(h); math.IsNaN(v) || math.IsInf(v, 0) {
 			return
 		}
-		crowded := pass.grids > capViewport &&
+		crowded := count.grids > capViewport &&
 			viewports.Len() >= capViewport && !viewports.Contains(gridID)
 		viewports.Set(gridID, h)
 		if crowded {

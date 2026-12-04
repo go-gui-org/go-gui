@@ -324,7 +324,7 @@ func TestViewportAmendNonFinite(t *testing.T) {
 			viewports := gg.StateMap[string, float32](w, nsDgViewport, capViewport)
 			viewports.Delete("g")
 			amend := dataGridViewportAmend(
-				viewports, &dataGridViewportPass{}, "g", 100, 0, 20, capMin)
+				viewports, &dataGridViewportCount{}, "g", 100, 0, 20, capMin)
 			layout := &gg.Layout{Shape: &gg.Shape{Height: h}}
 			amend(gg.EventCtx{Layout: layout, Window: w})
 			v, ok := viewports.Get("g")
