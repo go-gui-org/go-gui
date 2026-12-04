@@ -314,23 +314,33 @@ func TestViewportFullOfStaleEntries(t *testing.T) {
 }
 
 // A body height that is not a number must not become the viewport: the
-// row range math turns it into an arbitrary integer.
+// row range math turns it into an arbitrary integer. A height that the
+// cap or the minimum makes finite is stored as that limit.
 func TestViewportAmendNonFinite(t *testing.T) {
+	const none = 0 // no entry stored
+	nan := float32(math.NaN())
+	posInf, negInf := float32(math.Inf(1)), float32(math.Inf(-1))
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 600})
-	for _, capMin := range []float32{0, 300} {
-		for _, h := range []float32{
-			float32(math.NaN()), float32(math.Inf(1)), float32(math.Inf(-1)),
-		} {
-			viewports := gg.StateMap[string, float32](w, nsDgViewport, capViewport)
-			viewports.Delete("g")
-			amend := dataGridViewportAmend(
-				viewports, &dataGridViewportCount{}, "g", 100, 0, 20, capMin)
-			layout := &gg.Layout{Shape: &gg.Shape{Height: h}}
-			amend(gg.EventCtx{Layout: layout, Window: w})
-			v, ok := viewports.Get("g")
-			if ok && (v < 20 || v > 600) {
-				t.Errorf("cap %v, height %v: stored viewport %v", capMin, h, v)
-			}
+	for _, tc := range []struct {
+		capMin, h, want float32
+	}{
+		{0, nan, none},
+		{0, posInf, none},
+		{0, negInf, 20},
+		{300, nan, none},
+		{300, posInf, 600}, // the window height is the cap
+		{300, negInf, 20},
+	} {
+		viewports := gg.StateMap[string, float32](w, nsDgViewport, capViewport)
+		viewports.Delete("g")
+		amend := dataGridViewportAmend(
+			viewports, &dataGridViewportCount{}, "g", 100, 0, 20, tc.capMin)
+		layout := &gg.Layout{Shape: &gg.Shape{Height: tc.h}}
+		amend(gg.EventCtx{Layout: layout, Window: w})
+		v, ok := viewports.Get("g")
+		if ok != (tc.want != none) || v != tc.want {
+			t.Errorf("cap %v, height %v: stored %v (%t), want %v",
+				tc.capMin, tc.h, v, ok, tc.want)
 		}
 	}
 }
