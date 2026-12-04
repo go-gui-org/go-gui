@@ -52,11 +52,18 @@ func dataGridDetailRowView(dctx dataGridCtx, rowData GridRow, rowIdx int) gg.Vie
 	padding := dataGridDetailPadding(cfg)
 	contentWidth := cfg.pins.detailWidth(
 		dataGridColumnsTotalWidth(dctx.columns, dctx.columnWidths), padding)
+	// The row is as high as its content, and RowHeight at least. The
+	// amend hook records that height for the scroll math.
+	var amend func(gg.EventCtx)
+	if dctx.detailHeights != nil {
+		amend = dataGridDetailAmend(dctx.detailHeights, rowID, dctx.RowHeight)
+	}
 	return gg.Row(gg.ContainerCfg{
 		ID:          gg.ScopeID(cfg.ID, "detail", rowID),
-		Height:      dctx.RowHeight,
+		MinHeight:   dctx.RowHeight,
 		MinWidth:    cfg.pins.rowMin,
-		Sizing:      gg.FillFixed,
+		Sizing:      gg.FillFit,
+		AmendLayout: amend,
 		Color:       cfg.ColorBackground,
 		ColorBorder: cfg.ColorsRow.Border,
 		SizeBorder:  gg.NoBorder,
@@ -64,8 +71,11 @@ func dataGridDetailRowView(dctx dataGridCtx, rowData GridRow, rowIdx int) gg.Vie
 		Spacing:     gg.SpacingPx(-cfg.SizeBorder.Or(0)),
 		Content: []gg.View{
 			cfg.pins.scrollWhole(gg.Row(gg.ContainerCfg{
-				Width:       contentWidth,
-				Sizing:      gg.FixedFill,
+				Width: contentWidth,
+				// A view that fills the height stretches over a
+				// row of one RowHeight.
+				MinHeight:   f32Max(0, dctx.RowHeight-padding.Height()),
+				Sizing:      gg.FixedFit,
 				Padding:     gg.NoPadding,
 				Color:       gg.ColorTransparent,
 				ColorBorder: gg.ColorTransparent,

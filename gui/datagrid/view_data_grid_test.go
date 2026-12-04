@@ -201,7 +201,8 @@ func TestDataGridPageBoundsZeroRows(t *testing.T) {
 func TestDataGridVisibleRangeTop(t *testing.T) {
 	t.Parallel()
 	first, last := dataGridVisibleRangeForScroll(
-		0, 100, 20, 50, 0, 0)
+		0, 100, dataGridRowGeom{rowHeight: 20},
+		50, 0, 0)
 	if first != 0 {
 		t.Errorf("first: got %d, want 0", first)
 	}
@@ -215,7 +216,8 @@ func TestDataGridVisibleRangeMiddle(t *testing.T) {
 	t.Parallel()
 	// scrollY=200, rowHeight=20 → first row index = 10
 	first, last := dataGridVisibleRangeForScroll(
-		200, 100, 20, 50, 0, 2)
+		200, 100, dataGridRowGeom{rowHeight: 20},
+		50, 0, 2)
 	if first != 8 { // 10-2 buffer
 		t.Errorf("first: got %d, want 8", first)
 	}
@@ -229,7 +231,8 @@ func TestDataGridVisibleRangeBottom(t *testing.T) {
 	t.Parallel()
 	// scrollY large enough to push past end; 20 rows total
 	first, last := dataGridVisibleRangeForScroll(
-		1000, 100, 20, 20, 0, 0)
+		1000, 100, dataGridRowGeom{rowHeight: 20},
+		20, 0, 0)
 	if last != 19 {
 		t.Errorf("last should clamp to 19, got %d", last)
 	}
@@ -241,7 +244,8 @@ func TestDataGridVisibleRangeBottom(t *testing.T) {
 func TestDataGridVisibleRangeEmpty(t *testing.T) {
 	t.Parallel()
 	first, last := dataGridVisibleRangeForScroll(
-		0, 100, 20, 0, 0, 0)
+		0, 100, dataGridRowGeom{rowHeight: 20},
+		0, 0, 0)
 	if first != 0 || last != -1 {
 		t.Errorf("empty: got [%d,%d], want [0,-1]", first, last)
 	}

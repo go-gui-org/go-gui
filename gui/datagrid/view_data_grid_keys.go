@@ -75,7 +75,7 @@ type dataGridKeydownContext struct {
 	colCount          int
 	viewportH         float32
 	editorFocusBase   string
-	rowHeight         float32
+	geom              dataGridRowGeom
 	staticTop         float32
 	scrollID          string
 	multiSelect       bool
@@ -84,7 +84,7 @@ type dataGridKeydownContext struct {
 	crudEnabled       bool
 }
 
-func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, rowHeight, staticTop, viewportH float32, scrollID string, pageIndices []int, frozenTopIDs map[string]bool, dataToDisplay map[int]int) func(gg.EventCtx) {
+func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, geom dataGridRowGeom, staticTop, viewportH float32, scrollID string, pageIndices []int, frozenTopIDs map[string]bool, dataToDisplay map[int]int) func(gg.EventCtx) {
 	keyCtx := dataGridKeydownContext{
 		gridID:            cfg.ID,
 		rows:              cfg.Rows,
@@ -100,11 +100,11 @@ func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, rowHeight,
 		pageSize:          cfg.PageSize,
 		pageIndex:         cfg.PageIndex,
 		viewportH:         viewportH,
-		pageRows:          dataGridPageRows(viewportH, rowHeight),
+		pageRows:          dataGridPageRows(viewportH, geom.rowHeight),
 		firstEditColIdx:   dataGridFirstEditableColumnIndex(cfg, columns),
 		editorFocusBase:   dataGridCellEditorFocusBaseID(cfg, len(columns)),
 		colCount:          len(columns),
-		rowHeight:         rowHeight,
+		geom:              geom,
 		staticTop:         staticTop,
 		scrollID:          scrollID,
 		pageIndices:       pageIndices,
@@ -318,7 +318,7 @@ func dataGridHandleRowNavigationKeys(kc dataGridKeydownContext, visibleIndices [
 		e.IsHandled = true
 		return true
 	}
-	dataGridScrollRowIntoViewEx(kc.viewportH, displayIdx, kc.rowHeight, kc.staticTop, kc.scrollID, w)
+	dataGridScrollRowIntoViewEx(kc.viewportH, displayIdx, kc.geom, kc.staticTop, kc.scrollID, w)
 	e.IsHandled = true
 	return true
 }

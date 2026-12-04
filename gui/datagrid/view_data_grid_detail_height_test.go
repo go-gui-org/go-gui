@@ -1,0 +1,242 @@
+package datagrid
+
+import (
+	"strconv"
+	"testing"
+
+	gg "github.com/go-gui-org/go-gui/gui"
+)
+
+// Tests for #1403: an expanded detail row takes the height of its content.
+
+const (
+	detailTestRowH = float32(20)
+	detailTestTall = float32(120)
+)
+
+// detailGrid renders a grid of n rows, with the rows in expanded showing
+// a detail view of height detailH.
+func detailGrid(t *testing.T, n int, detailH float32, expanded []int,
+	mut func(*DataGridCfg)) (*gg.Window, *gg.Layout) {
+	t.Helper()
+	rows := make([]GridRow, n)
+	for i := range rows {
+		rows[i] = GridRow{ID: strconv.Itoa(i),
+			Cells: map[string]string{"name": "row " + strconv.Itoa(i)}}
+	}
+	open := map[string]bool{}
+	for _, i := range expanded {
+		open[strconv.Itoa(i)] = true
+	}
+	cfg := DataGridCfg{
+		ID:                   "g",
+		Columns:              []GridColumnCfg{{ID: "name", Title: "Name", Width: gg.SomeF(200)}},
+		Rows:                 rows,
+		RowHeight:            detailTestRowH,
+		Height:               300,
+		DetailExpandedRowIDs: open,
+		DetailRowView: func(GridRow, *gg.Window) gg.View {
+			return gg.Rectangle(gg.RectangleCfg{
+				Width: 50, Height: detailH, Sizing: gg.FixedFixed,
+			})
+		},
+		PaddingCell: gg.NoPadding,
+		// The header stays out of the scroll body, so the body
+		// holds rows and spacers only.
+		FreezeHeader: true,
+	}
+	if mut != nil {
+		mut(&cfg)
+	}
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 400})
+	layout := w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	return w, layout
+}
+
+func detailTestFind(t *testing.T, layout *gg.Layout, parts ...string) *gg.Layout {
+	t.Helper()
+	id := gg.ScopeID("g", parts...)
+	ly, ok := layout.FindByID(id)
+	if !ok {
+		t.Fatalf("no layout %q", id)
+	}
+	return ly
+}
+
+// detailTestContentHeight sums the arranged heights of the scroll body's
+// rows and spacers, which is the scroll extent.
+func detailTestContentHeight(t *testing.T, layout *gg.Layout) float32 {
+	t.Helper()
+	var sum float32
+	for _, c := range detailTestFind(t, layout, "scroll").Children {
+		// Scrollbars float over the body and take no room in it.
+		if c.Shape.OverDraw {
+			continue
+		}
+		sum += c.Shape.Height
+	}
+	return sum
+}
+
+func TestDetailRowFitsContent(t *testing.T) {
+	_, layout := detailGrid(t, 5, detailTestTall, []int{1}, nil)
+	detail := detailTestFind(t, layout, "detail", "1")
+	if detail.Shape.Height < detailTestTall {
+		t.Fatalf("detail height = %v, want at least %v",
+			detail.Shape.Height, detailTestTall)
+	}
+	next := detailTestFind(t, layout, "row", "2")
+	if want := detail.Shape.Y + detail.Shape.Height; next.Shape.Y != want {
+		t.Errorf("row 2 Y = %v, want %v", next.Shape.Y, want)
+	}
+}
+
+func TestDetailRowShortContentKeepsRowHeight(t *testing.T) {
+	_, layout := detailGrid(t, 5, 4, []int{1}, nil)
+	got := detailTestFind(t, layout, "detail", "1").Shape.Height
+	if got != detailTestRowH {
+		t.Errorf("detail height = %v, want %v", got, detailTestRowH)
+	}
+}
+
+func TestDetailRowSpacersCoverContent(t *testing.T) {
+	const n = 200
+	w, layout := detailGrid(t, n, detailTestTall, []int{1}, nil)
+	h := detailTestFind(t, layout, "detail", "1").Shape.Height
+	want := float32(n)*detailTestRowH + h
+	if got := detailTestContentHeight(t, layout); got != want {
+		t.Errorf("at top: content height = %v, want %v", got, want)
+	}
+	// Scroll the detail row far out of the window: the leading spacer
+	// must still count its height.
+	w.ScrollVerticalTo(gg.ScopeID("g", "scroll"), -2000)
+	layout = w.TestRender(nil)
+	if _, ok := layout.FindByID(gg.ScopeID("g", "detail", "1")); ok {
+		t.Fatal("detail row should be virtualized away")
+	}
+	if got := detailTestContentHeight(t, layout); got != want {
+		t.Errorf("scrolled: content height = %v, want %v", got, want)
+	}
+}
+
+func TestDetailRowVisibleRangeInsideTallDetail(t *testing.T) {
+	// One detail taller than the viewport: scrolled into its middle,
+	// the detail itself must still be built.
+	w, _ := detailGrid(t, 200, 1000, []int{1}, nil)
+	w.ScrollVerticalTo(gg.ScopeID("g", "scroll"), -600)
+	layout := w.TestRender(nil)
+	detailTestFind(t, layout, "detail", "1")
+}
+
+func TestDetailRowScrollIntoView(t *testing.T) {
+	const n = 100
+	w, layout := detailGrid(t, n, detailTestTall, []int{1}, func(c *DataGridCfg) {
+		c.OnSelectionChange = func(GridSelection, gg.EventCtx) {}
+	})
+	h := detailTestFind(t, layout, "detail", "1").Shape.Height
+	viewport := detailTestFind(t, layout, "scroll").Shape
+	if err := w.TestKey("g", gg.KeyEnd, gg.ModNone); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	_, y, err := w.TestScrollOffset(gg.ScopeID("g", "scroll"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The last row's bottom edge sits at the bottom of the viewport.
+	want := float32(n)*detailTestRowH + h -
+		(viewport.Height - viewport.Padding.Height())
+	if got := -y; got < want-1 || got > want+viewport.Padding.Height()+1 {
+		t.Errorf("scroll offset = %v, want about %v", got, want)
+	}
+}
+
+func TestDetailRowFrozenTop(t *testing.T) {
+	_, layout := detailGrid(t, 50, detailTestTall, []int{0}, func(c *DataGridCfg) {
+		c.FrozenTopRowIDs = []string{"0"}
+	})
+	detail := detailTestFind(t, layout, "detail", "0").Shape
+	body := detailTestFind(t, layout, "scroll").Shape
+	if detail.Height < detailTestTall {
+		t.Fatalf("frozen detail height = %v", detail.Height)
+	}
+	if bottom := detail.Y + detail.Height; body.Y < bottom {
+		t.Errorf("body Y = %v overlaps frozen detail bottom %v", body.Y, bottom)
+	}
+}
+
+// A settled grid must not keep asking for frames.
+func TestDetailRowSettles(t *testing.T) {
+	w, _ := detailGrid(t, 50, detailTestTall, []int{1, 3}, nil)
+	w.TestStep(0)
+	if w.TestStep(0) {
+		t.Error("grid still rebuilds after it settled")
+	}
+}
+
+// With a pinned column the detail content sits in a scroll window, which
+// must pass the content height on.
+func TestDetailRowFitsContentWithPins(t *testing.T) {
+	_, layout := detailGrid(t, 5, detailTestTall, []int{1}, func(c *DataGridCfg) {
+		c.Columns = []GridColumnCfg{
+			{ID: "name", Title: "Name", Width: gg.SomeF(100), Pin: GridColumnPinLeft},
+			{ID: "b", Title: "B", Width: gg.SomeF(600)},
+		}
+	})
+	got := detailTestFind(t, layout, "detail", "1").Shape.Height
+	if got < detailTestTall {
+		t.Errorf("detail height = %v, want at least %v", got, detailTestTall)
+	}
+}
+
+func TestDataGridRowGeom(t *testing.T) {
+	// Rows of 10; rows 1 and 3 are detail rows with 30 and 5 extra.
+	g := dataGridRowGeom{rowHeight: 10, details: []int{1, 3}, cum: []float32{0, 30, 35}}
+	for i, want := range []float32{0, 10, 50, 60, 75, 85} {
+		if got := g.top(i); got != want {
+			t.Errorf("top(%d) = %v, want %v", i, got, want)
+		}
+	}
+	for _, c := range []struct {
+		y    float32
+		want int
+	}{{0, 0}, {10, 1}, {49, 1}, {50, 2}, {74, 3}, {75, 4}, {999, 4}} {
+		if got := g.indexAt(c.y, 5); got != c.want {
+			t.Errorf("indexAt(%v) = %d, want %d", c.y, got, c.want)
+		}
+	}
+	if got := g.span(1, 4, 10); got != 65 {
+		t.Errorf("span(1,4) = %v, want 65", got)
+	}
+}
+
+// A detail view that fills the height still stretches over a row of one
+// RowHeight, as it did when the row had a fixed height.
+func TestDetailRowFillContentStretches(t *testing.T) {
+	for _, pinned := range []bool{false, true} {
+		_, layout := detailGrid(t, 5, 0, []int{1}, func(c *DataGridCfg) {
+			if pinned {
+				c.Columns = []GridColumnCfg{
+					{ID: "name", Title: "Name", Width: gg.SomeF(100), Pin: GridColumnPinLeft},
+					{ID: "b", Title: "B", Width: gg.SomeF(600)},
+				}
+			}
+			c.DetailRowView = func(GridRow, *gg.Window) gg.View {
+				return gg.Column(gg.ContainerCfg{
+					ID: "fill", Sizing: gg.FillFill,
+					Padding: gg.NoPadding, SizeBorder: gg.NoBorder,
+				})
+			}
+		})
+		detail := detailTestFind(t, layout, "detail", "1")
+		fill, ok := detail.FindByID(gg.ScopeID("g", "detail", "1", "fill"))
+		if !ok {
+			t.Fatalf("pinned=%v: no fill view", pinned)
+		}
+		want := detailTestRowH - detail.Shape.Padding.Height()
+		if detail.Shape.Height != detailTestRowH || fill.Shape.Height != want {
+			t.Errorf("pinned=%v: row %v, fill %v, want %v and %v", pinned,
+				detail.Shape.Height, fill.Shape.Height, detailTestRowH, want)
+		}
+	}
+}

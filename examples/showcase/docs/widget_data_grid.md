@@ -186,6 +186,13 @@ The app stores the new value and sets it as `Pin` on the next frame.
 | OnCopyRows             | func([]GridRow, EventCtx) (string, bool)                          | Copy selected rows         |
 | OnRowActivate          | func(GridRow, EventCtx)                                           | Row double-click/enter     |
 
+## Detail rows
+
+Set `DetailRowView` to add an expandable row below a data row. The detail row
+takes the height of the view that you return, and `RowHeight` at least. To set a
+height, give that view a fixed `Height`. Keep the expanded IDs in
+`DetailExpandedRowIDs` and update them in `OnDetailExpandedChange`.
+
 ## Accessibility
 
 | Property | Type    | Description                          |

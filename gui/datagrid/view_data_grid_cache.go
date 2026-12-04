@@ -40,6 +40,7 @@ func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIn
 			return dataGridPresentation{
 				Rows:          cached.Rows,
 				DataToDisplay: cached.DataToDisplay,
+				Details:       cached.Details,
 			}
 		}
 	}
@@ -54,6 +55,7 @@ func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIn
 		Signature:     signature,
 		Rows:          pres.Rows,
 		DataToDisplay: pres.DataToDisplay,
+		Details:       pres.Details,
 		GroupRanges:   groupRanges,
 		GroupCols:     groupCols,
 	})
@@ -164,6 +166,7 @@ func dataGridPresentationRows(cfg *DataGridCfg, columns []GridColumnCfg, rowIndi
 func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg, visibleIndices []int, groupCols []string, groupRanges map[string]int, groupTitles map[string]string) dataGridPresentation {
 	rows := make([]dataGridDisplayRow, 0, len(visibleIndices)+8)
 	dataToDisplay := make(map[int]int, len(visibleIndices))
+	var details []int
 	if len(groupCols) == 0 || len(visibleIndices) == 0 {
 		for _, rowIdx := range visibleIndices {
 			row := cfg.Rows[rowIdx]
@@ -173,13 +176,14 @@ func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg
 				DataRowIdx: rowIdx,
 			})
 			if cfg.DetailRowView != nil && dataGridDetailRowExpanded(cfg, dataGridRowID(row, rowIdx)) {
+				details = append(details, len(rows))
 				rows = append(rows, dataGridDisplayRow{
 					Kind:       dataGridDisplayRowDetail,
 					DataRowIdx: rowIdx,
 				})
 			}
 		}
-		return dataGridPresentation{Rows: rows, DataToDisplay: dataToDisplay}
+		return dataGridPresentation{Rows: rows, DataToDisplay: dataToDisplay, Details: details}
 	}
 
 	prevValues := make([]string, len(groupCols))
@@ -233,6 +237,7 @@ func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg
 			DataRowIdx: rowIdx,
 		})
 		if cfg.DetailRowView != nil && dataGridDetailRowExpanded(cfg, dataGridRowID(row, rowIdx)) {
+			details = append(details, len(rows))
 			rows = append(rows, dataGridDisplayRow{
 				Kind:       dataGridDisplayRowDetail,
 				DataRowIdx: rowIdx,
@@ -241,7 +246,7 @@ func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg
 		copy(prevValues, values)
 		hasPrev = true
 	}
-	return dataGridPresentation{Rows: rows, DataToDisplay: dataToDisplay}
+	return dataGridPresentation{Rows: rows, DataToDisplay: dataToDisplay, Details: details}
 }
 
 func dataGridGroupColumns(groupBy []string, columns []GridColumnCfg) []string {
@@ -470,7 +475,7 @@ func dataGridScrollBodyRows(
 	if virtualize && firstVisible > 0 {
 		rows = append(rows, gg.Rectangle(gg.RectangleCfg{
 			Color:  gg.ColorTransparent,
-			Height: float32(firstVisible) * dctx.RowHeight,
+			Height: dctx.geom.span(0, firstVisible, dctx.RowHeight),
 			Sizing: gg.FillFixed,
 		}))
 	}
@@ -504,10 +509,9 @@ func dataGridScrollBodyRows(
 	}
 
 	if virtualize && lastVisible < lastRowIdx {
-		remaining := lastRowIdx - lastVisible
 		rows = append(rows, gg.Rectangle(gg.RectangleCfg{
 			Color:  gg.ColorTransparent,
-			Height: float32(remaining) * dctx.RowHeight,
+			Height: dctx.geom.span(lastVisible+1, lastRowIdx+1, dctx.RowHeight),
 			Sizing: gg.FillFixed,
 		}))
 	}
@@ -544,7 +548,7 @@ func dataGridFinalContent(
 			[]gg.View{headerView}, headerHeight, totalWidth, dctx.scrollID))
 	}
 	if frozenTopDisplayRows > 0 {
-		frozenHeight := float32(frozenTopDisplayRows) * dctx.RowHeight
+		frozenHeight := float32(frozenTopDisplayRows)*dctx.RowHeight + dctx.frozenExtra
 		content = append(content, dataGridFrozenTopZone(cfg,
 			frozenTopViews, frozenHeight, totalWidth, dctx.scrollID))
 	}
@@ -559,7 +563,7 @@ func dataGridFinalContent(
 		jumpText := dgJump.GetOr(cfg.ID, "")
 		content = append(content, dataGridPagerRow(cfg, dctx.focusID,
 			pageIndex, pageCount, pageStart, pageEnd, totalRows,
-			gridHeight, dctx.RowHeight, staticTop, dctx.scrollID,
+			gridHeight, dctx.geom, staticTop, dctx.scrollID,
 			presentation.DataToDisplay, jumpText))
 	}
 	if sourcePagerEnabled {

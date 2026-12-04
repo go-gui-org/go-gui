@@ -180,13 +180,6 @@ type dataGridDisplayRow struct {
 	Kind          dataGridDisplayRowKind
 }
 
-// dataGridPresentation is the flattened display row list
-// with a data-row-index → display-index map.
-type dataGridPresentation struct {
-	DataToDisplay map[int]int
-	Rows          []dataGridDisplayRow
-}
-
 // DataGridCfg configures a data grid widget.
 //
 //nolint:revive // DataGrid prefix intentional
@@ -237,6 +230,9 @@ type DataGridCfg struct {
 	OnCRUDError  func(string, gg.EventCtx)
 	// exportaudit:keep — caller-facing config (issue #372)
 	CellFormat func(GridRow, int, GridColumnCfg, string, *gg.Window) GridCellFormat
+	// DetailRowView builds the content of an expanded detail row. The
+	// row takes the height of that view, and RowHeight at least. To
+	// set a height, give the view a fixed Height.
 	// exportaudit:keep — caller-facing config (issue #372)
 	DetailRowView func(GridRow, *gg.Window) gg.View
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -475,6 +471,7 @@ type dataGridPresentationCache struct {
 	GroupRanges   map[string]int
 	Rows          []dataGridDisplayRow
 	GroupCols     []string
+	Details       []int
 	Signature     uint64
 }
 
@@ -542,24 +539,6 @@ type dataGridSourceState struct {
 	// OffsetStart. The app's PageIndex moves the offset only when it
 	// changes, so the source pager's own Next/Prev/jump persist.
 	ConfigPageIdx int
-}
-
-// dataGridCtx bundles commonly repeated DataGrid parameters
-// to reduce function signatures. Constructed once per frame
-// in DataGrid() and passed by value.
-type dataGridCtx struct {
-	cfg          *DataGridCfg
-	columnWidths map[string]float32
-	w            *gg.Window
-	editingRowID string
-	columns      []GridColumnCfg
-	// exportaudit:keep — caller-facing config (issue #372)
-	RowHeight float32
-	focusID   string
-	scrollID  string
-	// rowClick is what every row's OnClick shares this frame. Nil
-	// in a hand-built dctx (tests); dataGridRowView then makes one.
-	rowClick *dataGridRowClickCtx
 }
 
 // dataGridView defers the grid build to layout generation.
@@ -684,6 +663,14 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	gridHeight := dataGridScrollViewportHeight(&resolvedCfg,
 		pagerEnabled || sourcePagerEnabled, crudEnabled,
 		dataGridFrozenTopDisplayRowCount(&resolvedCfg, frozenTopIndices), rowHeight)
+	// Expanded detail rows can be taller than RowHeight. Their heights
+	// come from the arranged layout of earlier frames.
+	detailHeights := dataGridDetailHeights(&resolvedCfg, w)
+	frozenExtra := dataGridFrozenTopExtra(&resolvedCfg, frozenTopIndices,
+		detailHeights, rowHeight)
+	if gridHeight > 0 {
+		gridHeight = f32Max(0, gridHeight-frozenExtra)
+	}
 	virtualize := gridHeight > 0 && len(resolvedCfg.Rows) > 0
 	scrollY := float32(0)
 	if virtualize {
@@ -696,9 +683,10 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	columns := dataGridEffectiveColumns(resolvedCfg.Columns, resolvedCfg.ColumnOrder,
 		resolvedCfg.HiddenColumnIDs)
 	presentation := dataGridCachedPresentation(&resolvedCfg, columns, bodyPageIndices, w)
+	geom := newDataGridRowGeom(&resolvedCfg, presentation, detailHeights, rowHeight)
 	// Source grids use the same slot: dataGridSourceApplyPendingJumpSelection
 	// sets it to the jump target's index within the fetched page.
-	dataGridApplyPendingLocalJumpScroll(&resolvedCfg, gridHeight, rowHeight,
+	dataGridApplyPendingLocalJumpScroll(&resolvedCfg, gridHeight, geom,
 		staticTop, scrollID, presentation.DataToDisplay, w)
 
 	// Clear stale editing state.
@@ -722,6 +710,10 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		scrollID:     scrollID,
 		editingRowID: editingRowID,
 		w:            w,
+
+		detailHeights: detailHeights,
+		geom:          geom,
+		frozenExtra:   frozenExtra,
 	}
 	dctx.rowClick = newDataGridRowClickCtx(dctx)
 	resolvedCfg.pins = newDataGridPins(&resolvedCfg, columns, columnWidths, rowDeleteEnabled, scrollID, w)
@@ -736,7 +728,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	firstVisible, lastVisible := 0, len(presentation.Rows)-1
 	if virtualize {
 		firstVisible, lastVisible = dataGridVisibleRangeForScroll(scrollY, gridHeight,
-			rowHeight, len(presentation.Rows), staticTop, dataGridVirtualBufferRows)
+			geom, len(presentation.Rows), staticTop, dataGridVirtualBufferRows)
 	}
 
 	// Assemble scroll body rows.
@@ -776,7 +768,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		Focusable: !resolvedCfg.FocusDisabled,
 		A11YRole:  gg.AccessRoleGrid,
 		A11YCfg:   resolvedCfg.A11YCfg,
-		OnKeyDown: dataGridMakeOnKeydown(&resolvedCfg, columns, rowHeight,
+		OnKeyDown: dataGridMakeOnKeydown(&resolvedCfg, columns, geom,
 			staticTop, gridHeight, scrollID, pageIndices, frozenTopIDs, presentation.DataToDisplay),
 		OnChar:      dataGridMakeOnChar(&resolvedCfg, columns),
 		Color:       resolvedCfg.ColorBackground,

@@ -163,15 +163,22 @@ func dataGridScrollID(cfg *DataGridCfg) string {
 
 // dataGridVisibleRangeForScroll converts scroll position to
 // the range of row indices to render.
-func dataGridVisibleRangeForScroll(scrollY, viewportHeight, rowHeight float32, rowCount int, staticTop float32, buffer int) (int, int) {
+func dataGridVisibleRangeForScroll(scrollY, viewportHeight float32, geom dataGridRowGeom, rowCount int, staticTop float32, buffer int) (int, int) {
+	rowHeight := geom.rowHeight
 	if rowCount == 0 || rowHeight <= 0 || viewportHeight <= 0 {
 		return 0, -1
 	}
 	bodyScroll := max(scrollY-staticTop, 0)
-	first := int(bodyScroll / rowHeight)
-	visibleRows := int(viewportHeight/rowHeight) + 1
+	var first, last int
+	if len(geom.details) == 0 {
+		first = int(bodyScroll / rowHeight)
+		last = first + int(viewportHeight/rowHeight) + 1
+	} else {
+		first = geom.indexAt(bodyScroll, rowCount)
+		last = geom.indexAt(bodyScroll+viewportHeight, rowCount) + 1
+	}
 	firstVisible := max(first-buffer, 0)
-	lastVisible := min(first+visibleRows+buffer, rowCount-1)
+	lastVisible := min(last+buffer, rowCount-1)
 	firstVisible = min(firstVisible, lastVisible)
 	return firstVisible, lastVisible
 }
