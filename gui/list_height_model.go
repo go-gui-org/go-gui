@@ -3,18 +3,23 @@ package gui
 import (
 	"math"
 	"math/bits"
+	"slices"
+	"sort"
 )
 
 // list_height_model.go — the per-list height model behind
 // variable-height virtualization and index-addressed scrolling.
 //
-// Two shapes share one type:
+// Three shapes share one type:
 //
 //   - uniform: every row is rowH tall, so every query is arithmetic
 //     and nothing is stored per item. This is exactly what the
 //     existing ListBox/Table/Tree/Combobox virtualization already
 //     assumes, which is why registering it costs those widgets one
 //     line and buys them the index-addressed scroll API.
+//   - sparse: a uniform model with a few taller rows, listed with
+//     their extra height (#1404). Prefix and IndexAt are O(log k) for
+//     k taller rows, and nothing else is stored per item.
 //   - variable: per-item heights in a Fenwick (binary indexed) tree,
 //     seeded from an estimate and refined by measurement. Prefix and
 //     IndexAt are O(log n), a point update O(log n), a full rebuild
@@ -55,6 +60,13 @@ type listHeightModel struct {
 	// keyAt is the caller's identity function. Held on the model so
 	// both the rebuild and the measurement write-back read one source.
 	keyAt func(i int) string
+
+	// tallAt and tallCum make a uniform model sparse. tallAt holds the
+	// taller rows, ascending. tallCum[k] is the extra height of the
+	// first k of them, so len(tallCum) is len(tallAt)+1. Both are empty
+	// when all rows are equal. The buffers are reused between frames.
+	tallAt  []int
+	tallCum []float32
 
 	rowH      float32 // uniform only
 	staticTop float32 // content above item 0 inside the scrollable
@@ -150,7 +162,11 @@ func (m *listHeightModel) Total() float32 { return m.Prefix(m.n) }
 func (m *listHeightModel) Prefix(i int) float32 {
 	i = clampInt(i, 0, m.n)
 	if m.uniform {
-		return m.staticTop + float32(i)*m.rowH
+		y := m.staticTop + float32(i)*m.rowH
+		if len(m.tallAt) > 0 {
+			y += m.tallCum[sort.SearchInts(m.tallAt, i)]
+		}
+		return y
 	}
 	sum := float64(0)
 	for j := i; j > 0; j -= j & (-j) {
@@ -164,6 +180,10 @@ func (m *listHeightModel) Prefix(i int) float32 {
 // not seen yet).
 func (m *listHeightModel) Height(i int) float32 {
 	if m.uniform {
+		// setTall keeps only rows in range, so a hit needs no check on i.
+		if k, ok := slices.BinarySearch(m.tallAt, i); ok {
+			return m.rowH + m.tallCum[k+1] - m.tallCum[k]
+		}
 		return m.rowH
 	}
 	if i < 0 || i >= m.n {
@@ -191,6 +211,9 @@ func (m *listHeightModel) IndexAt(y float32) int {
 	}
 	if math.IsInf(float64(y), 1) {
 		return m.n - 1
+	}
+	if len(m.tallAt) > 0 {
+		return m.sparseIndexAt(float64(y))
 	}
 	if m.uniform {
 		// Same boundary tolerance as the variable path below: i*rowH
@@ -226,6 +249,61 @@ func (m *listHeightModel) IndexAt(y float32) int {
 		}
 	}
 	return clampInt(idx, 0, m.n-1)
+}
+
+// sparseIndexAt is IndexAt for a uniform model with taller rows. y is
+// measured from the top of item 0 and is positive and finite.
+func (m *listHeightModel) sparseIndexAt(y float64) int {
+	// The same boundary tolerance as the other two shapes.
+	y += y*(1.0/(1<<23)) + 1.0/1024
+	rowH := float64(m.rowH)
+	// k counts the taller rows that start at or above y.
+	k := sort.Search(len(m.tallAt), func(k int) bool {
+		return float64(m.tallAt[k])*rowH+float64(m.tallCum[k]) > y
+	})
+	if k == 0 {
+		return clampInt(int(y/rowH), 0, m.n-1)
+	}
+	last := m.tallAt[k-1]
+	end := float64(last+1)*rowH + float64(m.tallCum[k])
+	if y < end {
+		return last
+	}
+	// Clamp as a float: a huge y does not fit an int.
+	return last + 1 + int(math.Min((y-end)/rowH, float64(m.n)-float64(last)-2))
+}
+
+// setTall replaces the taller rows of a uniform model. at[k] is a row
+// and extra[k] is its height above rowH. An entry is dropped when its
+// row is out of range or not above the row before it, or when its extra
+// height is negative or not finite. An entry that makes the sum of the
+// extra heights too large for a float32 is dropped too. This keeps Prefix
+// monotonic and Height finite. An extra of 0 stays: it marks a row whose
+// height can still change.
+func (m *listHeightModel) setTall(at []int, extra []float32) {
+	m.tallAt, m.tallCum = m.tallAt[:0], m.tallCum[:0]
+	n := min(len(at), len(extra))
+	if n == 0 {
+		return
+	}
+	sum, prev := float32(0), -1
+	m.tallCum = append(m.tallCum, 0)
+	for k := range n {
+		i, h := at[k], extra[k]
+		if i <= prev || i >= m.n || h < 0 || !f32IsFinite(sum+h) {
+			continue
+		}
+		prev = i
+		sum += h
+		m.tallAt = append(m.tallAt, i)
+		m.tallCum = append(m.tallCum, sum)
+	}
+}
+
+// exact reports that no later frame can move an item of this model: it
+// holds no estimate and no measured height.
+func (m *listHeightModel) exact() bool {
+	return m.uniform && len(m.tallAt) == 0
 }
 
 // highBit returns the largest power of two <= n, the starting stride

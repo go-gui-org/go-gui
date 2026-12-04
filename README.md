@@ -109,7 +109,7 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
 - **Virtualized data** — `ListBox`, `Table`, and `Tree` virtualize rows they
   own. `VirtualList` handles rows the app builds, including rows whose height is
   known only during layout. `Window.ScrollToIndex` can address a row that does
-  not exist yet
+  not exist yet. On a `datagrid`, `ScrollRowIntoView` takes a data row index
 - **DataGridView-style tables** — `TableCfg.RowHeader` adds a row selector
   column and a select-all corner. The app can style the current-row marker and
   own which row shows it, for apps moving from WinForms

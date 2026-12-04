@@ -64,6 +64,67 @@ func listHeightRegisterUniform(
 	cur.staticTop = staticTop
 	cur.indexBase = indexBase
 	cur.n = n
+	cur.setTall(nil, nil)
+}
+
+// ListHeights describes a list whose rows share one height, except a
+// few taller ones. A widget outside this package passes it to
+// [RegisterListHeights] so the index scroll APIs work on its list.
+//
+// exportaudit:keep — the registration seam for widgets outside gui
+type ListHeights struct {
+	// TallAt holds the indices of the taller rows, ascending, counted
+	// from item 0 of the model. TallExtra[k] is the height of row
+	// TallAt[k] above RowHeight. An extra of 0 is permitted: list
+	// a row that is not measured yet, so a jump near it stays live until
+	// its height is known. Leave both nil when all rows are equal.
+	// The call copies them.
+	TallAt    []int
+	TallExtra []float32
+	// Count is the number of rows.
+	Count int
+	// IndexBase is the index that a caller uses for item 0 of the model.
+	IndexBase int
+	// RowHeight is the height of a row that is not in TallAt.
+	RowHeight float32
+	// StaticTop is the height of the content above item 0 inside the
+	// scrollable.
+	StaticTop float32
+}
+
+// RegisterListHeights records the row heights of a virtualized list, so
+// [Window.ScrollToIndex], [Window.ScrollToIndexAt],
+// [Window.ScrollIndexIntoView] and [Window.ScrollToEnd] work on it.
+//
+// Call it during layout generation, on each frame that builds the list,
+// with the same heights that the spacers of the list use. scrollID is
+// the effective ID of the scrollable. If Count or RowHeight is 0 or
+// less, the call removes the rows of an earlier call. A call that
+// changes no slice length does not allocate.
+//
+// exportaudit:keep — the registration seam for widgets outside gui
+func RegisterListHeights(w *Window, scrollID string, h ListHeights) {
+	if w == nil || scrollID == "" {
+		return
+	}
+	// A list that cannot be described must not keep the old model: an
+	// index call would then use rows that are not on screen.
+	if h.Count <= 0 || h.RowHeight <= 0 || !f32IsFinite(h.RowHeight) {
+		if store := StateMapRead[string, *listHeightModel](w, nsListHeights); store != nil {
+			store.Delete(scrollID)
+		}
+		return
+	}
+	// A bad StaticTop would put every row at an unusable offset.
+	staticTop := h.StaticTop
+	if staticTop < 0 || !f32IsFinite(staticTop) {
+		staticTop = 0
+	}
+	listHeightRegisterUniform(w, scrollID, h.Count,
+		h.RowHeight, staticTop, h.IndexBase)
+	if m, ok := listHeightLookup(w, scrollID); ok {
+		m.setTall(h.TallAt, h.TallExtra)
+	}
 }
 
 // listHeightAnchor captures where the viewport currently sits, as an

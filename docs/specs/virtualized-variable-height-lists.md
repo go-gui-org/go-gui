@@ -1,6 +1,6 @@
 # Spec: variable-height virtualized lists and index-addressed scrolling
 
-Status: **implemented** — issue #332.
+Status: **implemented** — issue #332. DataGrid: issue #1404.
 
 Two halves of one problem.
 
@@ -155,6 +155,28 @@ already on screen.
 | `gui/view_tree_rows.go`       | the **flat** row index, not the node index, re-registered per frame  |
 | `gui/view_combobox.go`        | the **filtered** items — moves with the query                        |
 | `gui/view_command_palette.go` | the **filtered** items — moves with the query                        |
+| `gui/datagrid`                | **display** rows of the page body; frozen top rows are outside       |
+
+### DataGrid (issue #1404)
+
+The grid registers through the exported `RegisterListHeights` with a **sparse**
+model: one row height, plus the extra height of each expanded detail row. A
+sparse model with taller rows does not settle on the first application, because
+a detail row near the target can be measured only after the jump builds it.
+`datagrid.ScrollToRowAt` and `datagrid.ScrollRowIntoView` translate a data row
+index to a display row through the presentation of the last frame. A row on
+another page or a frozen row returns `false`.
+
+Rejected:
+
+- **A `heightAt func(i) float32` registration.** `Prefix` becomes O(n), or the
+  model rebuilds a tree in O(n) on each frame, and the closure allocates.
+- **A variable model with measurement write-back.** The grid already measures
+  detail rows. A second measurement would disagree with the spacers of the grid.
+- **An exported `listHeightModel`.** It holds frame pipeline state.
+- **A registration package under `gui/internal/`.** Packages stay flat.
+- **Data row indices inside the model.** Frozen rows make the map
+  non-contiguous.
 
 Known limits inherited rather than fixed here:
 

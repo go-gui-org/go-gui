@@ -174,8 +174,8 @@ func layoutApplyVirtualScrolls(layout *Layout, w *Window) {
 		}
 		// Keep converging while the request is young: a jump into
 		// never-measured rows only lands exactly once those rows have
-		// been built and written back. A uniform model is exact on the
-		// first application, so it settles immediately.
+		// been built and written back. A uniform model with no taller
+		// rows is exact on the first application, so it settles at once.
 		if !applyVirtualScroll(r, sc, w, true) &&
 			w.frameCount-r.frame <= virtualScrollMaxAge {
 			kept = append(kept, r)
@@ -198,7 +198,9 @@ func applyVirtualScroll(
 	if !ok {
 		return true
 	}
-	settled = m.uniform
+	// A sparse model is not exact yet: the rows near the target can be
+	// measured only after the jump builds them.
+	settled = m.exact()
 	viewH := sc.Shape.Height - sc.Shape.paddingHeight()
 	if viewH <= 0 || !f32IsFinite(viewH) {
 		return settled

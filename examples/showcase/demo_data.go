@@ -222,6 +222,18 @@ func demoDataGrid(w *gui.Window) gui.View {
 			gui.Text(gui.TextCfg{
 				Text: fmt.Sprintf("Rows: %d  Selected: %d", len(rows), len(app.DataGridSelection.SelectedRowIDs)),
 			}),
+			gui.Button(gui.ButtonCfg{
+				ID:      "catalog-data-grid-jump",
+				Content: []gui.View{gui.Text(gui.TextCfg{Text: "Scroll to last row"})},
+				OnClick: func(ctx gui.EventCtx) {
+					// The index is a data row. The grid finds its place
+					// below group headers and detail rows.
+					if ids := ctx.Window.ResolveID("catalog-data-grid"); len(ids) > 0 {
+						datagrid.ScrollRowIntoView(ctx.Window, ids[0], len(rows)-1)
+					}
+					ctx.Consume()
+				},
+			}),
 			datagrid.New(w, datagrid.DataGridCfg{
 				ID: "catalog-data-grid",
 				// The grid takes the page's width and scrolls sideways
@@ -460,6 +472,11 @@ func showcaseDataGridRows() []datagrid.GridRow {
 		{ID: "3", Cells: map[string]string{"name": "Noah", "team": "Platform", "status": "Paused", "email": "noah@example.com", "city": "Boston", "role": "Designer", "start": "2025-04-22"}},
 		{ID: "4", Cells: map[string]string{"name": "Priya", "team": "Core", "status": "Active", "email": "priya@example.com", "city": "Chicago", "role": "Engineer", "start": "2022-06-01"}},
 		{ID: "5", Cells: map[string]string{"name": "Sam", "team": "Security", "status": "Offline", "email": "sam@example.com", "city": "Denver", "role": "QA", "start": "2025-09-30"}},
+		{ID: "6", Cells: map[string]string{"name": "Lena", "team": "Data", "status": "Active", "email": "lena@example.com", "city": "Seattle", "role": "Engineer", "start": "2023-03-14"}},
+		{ID: "7", Cells: map[string]string{"name": "Omar", "team": "Platform", "status": "Active", "email": "omar@example.com", "city": "Miami", "role": "QA", "start": "2024-07-19"}},
+		{ID: "8", Cells: map[string]string{"name": "Ines", "team": "Security", "status": "Paused", "email": "ines@example.com", "city": "Portland", "role": "Engineer", "start": "2022-12-05"}},
+		{ID: "9", Cells: map[string]string{"name": "Theo", "team": "Web", "status": "Offline", "email": "theo@example.com", "city": "Atlanta", "role": "Designer", "start": "2025-01-27"}},
+		{ID: "10", Cells: map[string]string{"name": "Yuki", "team": "Data", "status": "Active", "email": "yuki@example.com", "city": "Phoenix", "role": "QA", "start": "2023-08-03"}},
 	}
 }
 
