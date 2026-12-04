@@ -70,11 +70,13 @@ func addGroupBoxTitle(title string, corner TitleCorner,
 	// measured whole; the second measurement is paid only then.
 	var textWidth, lineHeight, textHeight float32
 	if w != nil && w.textMeasurer != nil {
-		textWidth = w.textMeasurer.TextWidth(title, ts)
-		lineHeight = w.textMeasurer.FontHeight(ts)
+		textWidth = titleExtent(w.textMeasurer.TextWidth(title, ts))
+		lineHeight = titleExtent(w.textMeasurer.FontHeight(ts))
 		textHeight = lineHeight
 		if strings.IndexByte(title, '\n') >= 0 {
-			textHeight = max(lineHeight, w.textMeasurer.TextHeight(title, ts))
+			// Each height is checked before max, which passes a NaN on.
+			textHeight = max(lineHeight,
+				titleExtent(w.textMeasurer.TextHeight(title, ts)))
 		}
 	} else {
 		// Fallback for tests without a text measurer.
@@ -82,9 +84,6 @@ func addGroupBoxTitle(title string, corner TitleCorner,
 		lineHeight = 16
 		textHeight = lineHeight * float32(strings.Count(title, "\n")+1)
 	}
-	textWidth = titleExtent(textWidth)
-	lineHeight = titleExtent(lineHeight)
-	textHeight = titleExtent(textHeight)
 	// Undimmed: renderGroupBoxTitle stamps the container's Disabled,
 	// inherited or its own, and renderText dims once (issue #341).
 	ts.Color = colorBorder

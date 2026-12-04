@@ -390,3 +390,28 @@ func TestTitleCornerWithoutTitle(t *testing.T) {
 		t.Errorf("body = %+v, want the bounds %+v", got, want)
 	}
 }
+
+// One broken measurement does not discard a good one: each is checked
+// before the two heights are compared.
+func TestGroupBoxTitleOneBrokenMeasurement(t *testing.T) {
+	nan := float32(math.NaN())
+	for _, tc := range []struct {
+		name              string
+		line, block, want float32
+	}{
+		{"line broken", nan, 32, 32},
+		{"block broken", 16, nan, 16},
+	} {
+		w := NewTestWindow(t, WindowCfg{Width: 400, Height: 400})
+		w.textMeasurer = &titleMeasurer{
+			stubTextMeasurer: stubTextMeasurer{charWidth: 8, fontHeight: tc.line},
+			block:            tc.block,
+			asked:            map[string]TextStyle{},
+		}
+		shape := &Shape{shapeType: shapeRectangle, Width: 100, Height: 50}
+		addGroupBoxTitle("a\nb", TitleTopStart, Color{}, RGB(1, 2, 3), w, shape)
+		if got := shape.fx.groupTitle.Height; got != tc.want {
+			t.Errorf("%s: title height = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
