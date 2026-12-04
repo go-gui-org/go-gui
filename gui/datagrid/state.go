@@ -24,13 +24,14 @@ const (
 	nsDgRowIndices   = "gui.dg.row_indices"
 	nsDgDetailHeight = "gui.dg.detail_height"
 	nsDgViewport     = "gui.dg.viewport"
+	nsDgViewportPass = "gui.dg.viewport_pass"
 
 	// capModerate mirrors gui's capacity tier of the same name.
 	// Local sizing for grid maps; safe to tune here.
 	capModerate = 50
 	// capViewport bounds the viewport map. It is far above capModerate
-	// because a grid whose entry is evicted asks for a new frame, so more
-	// grids than entries would rebuild the window without end.
+	// because a grid with no entry is built with the first-frame fallback,
+	// and past the cap it gets no new frame (see dataGridViewportAmend).
 	capViewport = 1024
 )
 

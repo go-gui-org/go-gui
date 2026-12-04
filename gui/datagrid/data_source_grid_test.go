@@ -771,6 +771,7 @@ func TestNamespaceValuesPinned(t *testing.T) {
 		"nsDgRowIndices":   nsDgRowIndices,
 		"nsDgDetailHeight": nsDgDetailHeight,
 		"nsDgViewport":     nsDgViewport,
+		"nsDgViewportPass": nsDgViewportPass,
 	}
 	want := map[string]string{
 		"nsDgColWidths":    "gui.dg.col_widths",
@@ -789,6 +790,7 @@ func TestNamespaceValuesPinned(t *testing.T) {
 		"nsDgRowIndices":   "gui.dg.row_indices",
 		"nsDgDetailHeight": "gui.dg.detail_height",
 		"nsDgViewport":     "gui.dg.viewport",
+		"nsDgViewportPass": "gui.dg.viewport_pass",
 	}
 	for name, got := range pinned {
 		if got != want[name] {

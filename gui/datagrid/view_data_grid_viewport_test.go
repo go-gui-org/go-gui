@@ -229,20 +229,62 @@ func TestViewportNoHeightScrolledPage(t *testing.T) {
 	}
 }
 
-// More grids than the other grid state maps hold must still settle. An
-// evicted viewport would ask for a new frame on every frame.
+// More grids than a viewport map holds must still settle. A grid whose
+// entry was evicted must not ask for a new frame on every frame. The
+// first count is above the other grid state maps, the second above the
+// viewport map itself.
 func TestViewportManyGridsSettle(t *testing.T) {
-	const grids = capModerate + 10
-	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 600})
-	w.TestRender(func(w *gg.Window) gg.View {
-		content := make([]gg.View, grids)
-		for i := range content {
-			content[i] = New(w, DataGridCfg{
-				ID:      "g" + strconv.Itoa(i),
-				Columns: []GridColumnCfg{{ID: "name", Title: "Name"}},
-				Rows:    []GridRow{{ID: "0", Cells: map[string]string{"name": "row"}}},
-				Height:  100,
+	for _, grids := range []int{capModerate + 10, capViewport + 10} {
+		t.Run(strconv.Itoa(grids), func(t *testing.T) {
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 600})
+			w.TestRender(func(w *gg.Window) gg.View {
+				content := make([]gg.View, grids)
+				for i := range content {
+					content[i] = New(w, DataGridCfg{
+						ID:      "g" + strconv.Itoa(i),
+						Columns: []GridColumnCfg{{ID: "name", Title: "Name"}},
+						Rows: []GridRow{{
+							ID: "0", Cells: map[string]string{"name": "row"},
+						}},
+						Height: 100,
+					})
+				}
+				return gg.Column(gg.ContainerCfg{
+					ID: "page", Sizing: gg.FillFill, Scrollable: true, Content: content,
+				})
 			})
+			for range 5 {
+				w.TestStep(0)
+			}
+			if w.TestStep(0) {
+				t.Error("grids still rebuild after they settled")
+			}
+		})
+	}
+}
+
+// A map that is full of entries from grids no longer shown must not
+// hold back the correction frame of a new grid.
+func TestViewportFullOfStaleEntries(t *testing.T) {
+	grid := func(w *gg.Window, id string, height float32) gg.View {
+		return New(w, DataGridCfg{
+			ID:      id,
+			Columns: []GridColumnCfg{{ID: "name", Title: "Name"}},
+			Rows:    []GridRow{{ID: "0", Cells: map[string]string{"name": "row"}}},
+			Height:  height,
+		})
+	}
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 600})
+	// One view function for both screens: SetView clears the state maps.
+	single, builds := false, 0
+	w.TestRender(func(w *gg.Window) gg.View {
+		if single {
+			builds++
+			return grid(w, "new", 100)
+		}
+		content := make([]gg.View, capViewport+10)
+		for i := range content {
+			content[i] = grid(w, "g"+strconv.Itoa(i), 100)
 		}
 		return gg.Column(gg.ContainerCfg{
 			ID: "page", Sizing: gg.FillFill, Scrollable: true, Content: content,
@@ -251,8 +293,23 @@ func TestViewportManyGridsSettle(t *testing.T) {
 	for range 5 {
 		w.TestStep(0)
 	}
+	viewports := gg.StateMap[string, float32](w, nsDgViewport, capViewport)
+	if viewports.Len() != capViewport {
+		t.Fatalf("%d viewports stored, want a full map", viewports.Len())
+	}
+
+	// A root FillFill grid takes the window, far from its Height of 100.
+	// TestRender runs the correction frame itself, so count the builds.
+	single = true
+	w.TestRender(nil)
+	if builds != 2 {
+		t.Errorf("new grid built %d times, want the first and a correction", builds)
+	}
 	if w.TestStep(0) {
-		t.Error("grids still rebuild after they settled")
+		t.Error("new grid still rebuilds after its correction frame")
+	}
+	if v := viewports.GetOr("new", 0); v <= 100 {
+		t.Errorf("viewport %v, want the arranged body", v)
 	}
 }
 
@@ -266,7 +323,8 @@ func TestViewportAmendNonFinite(t *testing.T) {
 		} {
 			viewports := gg.StateMap[string, float32](w, nsDgViewport, capViewport)
 			viewports.Delete("g")
-			amend := dataGridViewportAmend(viewports, "g", 100, 0, 20, capMin)
+			amend := dataGridViewportAmend(
+				viewports, &dataGridViewportPass{}, "g", 100, 0, 20, capMin)
 			layout := &gg.Layout{Shape: &gg.Shape{Height: h}}
 			amend(gg.EventCtx{Layout: layout, Window: w})
 			v, ok := viewports.Get("g")
