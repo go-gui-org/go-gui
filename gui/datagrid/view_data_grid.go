@@ -659,7 +659,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	sourcePagerEnabled := hasSource
 	// gridHeight is the scroll body's viewport, not the whole grid:
 	// keyboard scroll-into-view, jump scroll and virtualization all
-	// measure against it.
+	// measure against it. This figure comes from Height or MaxHeight.
 	gridHeight := dataGridScrollViewportHeight(&resolvedCfg,
 		pagerEnabled || sourcePagerEnabled, crudEnabled,
 		dataGridFrozenTopDisplayRowCount(&resolvedCfg, frozenTopIndices), rowHeight)
@@ -673,6 +673,8 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	if dataGridHeight(&resolvedCfg) > 0 {
 		gridHeight = f32Max(rowHeight, gridHeight-frozenExtra)
 	}
+	// The arranged body of the last frame replaces that figure.
+	gridHeight, bodyAmend := dataGridViewport(w, &resolvedCfg, gridHeight, rowHeight)
 	virtualize := gridHeight > 0 && len(resolvedCfg.Rows) > 0
 	scrollY := float32(0)
 	if virtualize {
@@ -753,6 +755,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		Spacing:       gg.NoSpacing,
 		Sizing:        gg.FillFill,
 		Content:       rows,
+		AmendLayout:   bodyAmend,
 		// 0 without pinned columns, which leaves the body as it is.
 		ScrollExtentX:   resolvedCfg.pins.extent,
 		ScrollExtentMin: resolvedCfg.pins.rowMin,

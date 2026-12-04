@@ -1,6 +1,7 @@
 package datagrid
 
 import (
+	"math"
 	"sort"
 
 	gg "github.com/go-gui-org/go-gui/gui"
@@ -12,9 +13,9 @@ import (
 // which is as high as its content (#1403). Only those few rows vary, so
 // the model stores their extra height and leaves the rest to arithmetic.
 
-// dataGridDetailDeadband is the smallest height change that asks for a
+// dataGridDeadband is the smallest height change that asks for a
 // new frame. It keeps float rounding from keeping a settled grid busy.
-const dataGridDetailDeadband = float32(0.5)
+const dataGridDeadband = float32(0.5)
 
 // dataGridRowGeom places the rows of the scroll body. With no expanded
 // detail row, details and cum are nil and every method is arithmetic.
@@ -132,6 +133,113 @@ func dataGridDetailHeights(cfg *DataGridCfg, w *gg.Window) map[string]float32 {
 	return heights
 }
 
+// dataGridViewport returns the viewport to build this frame with, and
+// the AmendLayout hook for the scroll body. fallback is the figure from
+// Height or MaxHeight. The arranged body of the last frame replaces it,
+// because a Fill grid does not take its height from Height (#1406). It
+// needs no chrome subtracted: the chrome bands are siblings of the body.
+//
+// A Fit grid is left out and gets a nil hook. Its body follows its
+// content, so it does not measure the room the grid has.
+//
+// In a parent with no height of its own, a Fill grid is as high as all
+// of its rows. A grid with Height or MaxHeight was virtualized there, so
+// its viewport gets a cap: the window height, or the largest height the
+// Cfg names if that is more. A grid that its Cfg makes taller than the
+// window is thus built in full. Rows that a parent scrolls past the cap
+// are not built. A window with no size has nothing to cap with, so such
+// a grid keeps fallback. A grid without either field gets no cap: it
+// builds every row there, and a parent can scroll to all of them.
+func dataGridViewport(w *gg.Window, cfg *DataGridCfg,
+	fallback, rowHeight float32) (float32, func(gg.EventCtx)) {
+	if cfg.Sizing.Height == gg.SizingFit {
+		return fallback, nil
+	}
+	var capMin float32 // 0 means no cap
+	if dataGridHeight(cfg) > 0 {
+		if _, winH := w.WindowSize(); winH <= 0 {
+			return fallback, nil
+		}
+		capMin = max(cfg.Height, cfg.MaxHeight, cfg.MinHeight)
+	}
+	viewports := gg.StateMap[string, float32](w, nsDgViewport, capViewport)
+	used := viewports.GetOr(cfg.ID, fallback)
+	count := dataGridViewportCountOf(w)
+	count.add()
+	return used, dataGridViewportAmend(viewports, count, cfg.ID, used,
+		dataGridBodyStrip(cfg), rowHeight, capMin)
+}
+
+// dataGridViewportCount counts the grids of a window that read the
+// viewport map in one view pass. All views of a pass are generated
+// before the first AmendLayout runs, so a read after an amend starts the
+// count of the next pass.
+type dataGridViewportCount struct {
+	grids   int
+	amended bool
+}
+
+func (p *dataGridViewportCount) add() {
+	if p.amended {
+		*p = dataGridViewportCount{}
+	}
+	p.grids++
+}
+
+// dataGridViewportCountOf returns the grid counter of the window.
+func dataGridViewportCountOf(w *gg.Window) *dataGridViewportCount {
+	sm := gg.StateMap[string, *dataGridViewportCount](w, nsDgViewportCount, 1)
+	count, ok := sm.Get("")
+	if !ok {
+		count = &dataGridViewportCount{}
+		sm.Set("", count)
+	}
+	return count
+}
+
+// dataGridViewportAmend records the arranged viewport of the scroll
+// body: its height less the strip for the horizontal scrollbar. used is
+// the viewport this frame was built with. A different arranged value
+// asks for one more frame. A capMin above 0 limits the value to the
+// window height or capMin, whichever is more (see dataGridViewport).
+//
+// When a pass has more grids than capViewport, a grid with no entry in
+// the full map gets no new frame. Each frame evicts the entry of another
+// grid there, so the requests would not end. Such a grid takes the value
+// on the next frame that something else asks for. With fewer grids, a
+// full map holds entries of grids no longer shown, those go first, and a
+// new grid gets its frame.
+//
+// The value stays at minViewport or more: 0 means "no known viewport"
+// and would turn virtualization off. The hook runs under the frame lock:
+// InvalidateLayout only sets a flag, so it is safe here.
+func dataGridViewportAmend(viewports *gg.BoundedMap[string, float32],
+	count *dataGridViewportCount, gridID string,
+	used, strip, minViewport, capMin float32) func(gg.EventCtx) {
+	return func(ctx gg.EventCtx) {
+		count.amended = true
+		h := ctx.Layout.Shape.Height - strip
+		if capMin > 0 {
+			_, winH := ctx.Window.WindowSize()
+			h = min(h, max(float32(winH), capMin))
+		}
+		h = max(h, minViewport)
+		// min and max pass NaN on, and +Inf passes without a cap.
+		if v := float64(h); math.IsNaN(v) || math.IsInf(v, 0) {
+			return
+		}
+		crowded := count.grids > capViewport &&
+			viewports.Len() >= capViewport && !viewports.Contains(gridID)
+		viewports.Set(gridID, h)
+		if crowded {
+			return
+		}
+		if h-used > dataGridDeadband || used-h > dataGridDeadband {
+			ctx.Window.InvalidateLayout()
+		}
+	}
+}
+
 // dataGridDetailAmend records the arranged height of a detail row. The
 // scroll math of this frame used the old value, so a change asks for one
 // more frame. The hook runs under the frame lock: InvalidateLayout only
@@ -144,7 +252,7 @@ func dataGridDetailAmend(heights map[string]float32, rowID string, rowHeight flo
 			old = rowHeight
 		}
 		heights[rowID] = h
-		if h-old > dataGridDetailDeadband || old-h > dataGridDetailDeadband {
+		if h-old > dataGridDeadband || old-h > dataGridDeadband {
 			ctx.Window.InvalidateLayout()
 		}
 	}

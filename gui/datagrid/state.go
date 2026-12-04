@@ -8,25 +8,31 @@ package datagrid
 // this package fails on a rename, so stored state is never renamed
 // by accident.
 const (
-	nsDgColWidths    = "gui.dg.col_widths"
-	nsDgPresentation = "gui.dg.presentation"
-	nsDgResize       = "gui.dg.resize"
-	nsDgHeaderHover  = "gui.dg.header_hover"
-	nsDgRange        = "gui.dg.range"
-	nsDgChooserOpen  = "gui.dg.chooser_open"
-	nsDgEdit         = "gui.dg.edit"
-	nsDgCrud         = "gui.dg.crud"
-	nsDgJump         = "gui.dg.jump"
-	nsDgPendingJump  = "gui.dg.pending_jump"
-	nsDgQuickDraft   = "gui.dg.quick_draft"
-	nsDgQuickPending = "gui.dg.quick_pending"
-	nsDgSource       = "gui.dg.source"
-	nsDgRowIndices   = "gui.dg.row_indices"
-	nsDgDetailHeight = "gui.dg.detail_height"
+	nsDgColWidths     = "gui.dg.col_widths"
+	nsDgPresentation  = "gui.dg.presentation"
+	nsDgResize        = "gui.dg.resize"
+	nsDgHeaderHover   = "gui.dg.header_hover"
+	nsDgRange         = "gui.dg.range"
+	nsDgChooserOpen   = "gui.dg.chooser_open"
+	nsDgEdit          = "gui.dg.edit"
+	nsDgCrud          = "gui.dg.crud"
+	nsDgJump          = "gui.dg.jump"
+	nsDgPendingJump   = "gui.dg.pending_jump"
+	nsDgQuickDraft    = "gui.dg.quick_draft"
+	nsDgQuickPending  = "gui.dg.quick_pending"
+	nsDgSource        = "gui.dg.source"
+	nsDgRowIndices    = "gui.dg.row_indices"
+	nsDgDetailHeight  = "gui.dg.detail_height"
+	nsDgViewport      = "gui.dg.viewport"
+	nsDgViewportCount = "gui.dg.viewport_count"
 
 	// capModerate mirrors gui's capacity tier of the same name.
 	// Local sizing for grid maps; safe to tune here.
 	capModerate = 50
+	// capViewport bounds the viewport map. It is far above capModerate
+	// because a grid with no entry is built with the first-frame fallback,
+	// and past the cap it gets no new frame (see dataGridViewportAmend).
+	capViewport = 1024
 )
 
 // Input and batch bounds. The ORM path validates these; the

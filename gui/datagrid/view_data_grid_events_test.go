@@ -1490,7 +1490,7 @@ func TestKeyDownScrollsAgainstBodyViewport(t *testing.T) {
 		SelectedRowIDs: map[string]bool{"7": true}}
 	cfg := DataGridCfg{
 		ID: "g1", Rows: rows, Columns: []GridColumnCfg{{ID: "c", Title: "C"}},
-		Height: 200, RowHeight: 20, HeaderHeight: 20,
+		Height: 200, Sizing: gg.FillFixed, RowHeight: 20, HeaderHeight: 20,
 		ShowQuickFilter: true, FreezeHeader: true,
 		OnSelectionChange: func(s GridSelection, ctx gg.EventCtx) { sel = s },
 	}
