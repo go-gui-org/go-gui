@@ -20,6 +20,14 @@ and this project adheres to
 
 ### Added
 
+- **The index scroll APIs work on a data grid (#1404).** Before, a call such as
+  `ScrollToIndex` on the scroll body of a grid did nothing.
+  `datagrid.ScrollRowIntoView` and `datagrid.ScrollToRowAt` take a data row
+  index, and return `false` for a row on another page or a frozen row.
+  `datagrid.ScrollID` gives the ID of the scroll body for the `Window` APIs,
+  which count display rows. A widget outside `gui` can register its own rows
+  with `gui.RegisterListHeights` and `gui.ListHeights`.
+
 - **The solitaire example shows when a game is lost.** A solver searches each
   new position in the background. When it proves that the game can no longer be
   won, a "YOU LOSE" overlay covers the board, even if moves remain. It never

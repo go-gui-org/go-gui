@@ -686,6 +686,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		resolvedCfg.HiddenColumnIDs)
 	presentation := dataGridCachedPresentation(&resolvedCfg, columns, bodyPageIndices, w)
 	geom := newDataGridRowGeom(&resolvedCfg, presentation, detailHeights, rowHeight)
+	dataGridRegisterHeights(w, scrollID, len(presentation.Rows), geom, staticTop)
 	// Source grids use the same slot: dataGridSourceApplyPendingJumpSelection
 	// sets it to the jump target's index within the fetched page.
 	dataGridApplyPendingLocalJumpScroll(&resolvedCfg, gridHeight, geom,

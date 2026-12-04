@@ -158,7 +158,7 @@ func dataGridFocusID(cfg *DataGridCfg) string {
 }
 
 func dataGridScrollID(cfg *DataGridCfg) string {
-	return gg.ScopeID(cfg.ID, "scroll")
+	return ScrollID(cfg.ID)
 }
 
 // dataGridVisibleRangeForScroll converts scroll position to

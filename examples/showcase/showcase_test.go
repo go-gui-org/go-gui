@@ -921,3 +921,20 @@ func TestThemeGenSelectedStrategyUsesAccent(t *testing.T) {
 		t.Fatalf("selected strategy fill = %v, want ColorAccent %v", found.Color, theme.ColorAccent)
 	}
 }
+
+// The jump button of the data grid demo scrolls the grid (#1404).
+func TestShowcaseDataGridJumpButton(t *testing.T) {
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp(), Width: 900, Height: 900})
+	w.TestRender(demoDataGrid)
+	if err := w.TestClick("catalog-data-grid-jump"); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	_, y, err := w.TestScrollOffset(datagrid.ScrollID("catalog-data-grid"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if y >= 0 {
+		t.Errorf("scroll offset = %v, want a scrolled grid", y)
+	}
+}

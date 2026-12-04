@@ -65,6 +65,19 @@ datagrid.New(w, datagrid.DataGridCfg{
 })
 ```
 
+## Scroll to a Row
+
+`datagrid.ScrollRowIntoView(w, gridID, rowIdx)` makes a row visible.
+`datagrid.ScrollToRowAt(w, gridID, rowIdx, frac)` puts a row at a position in
+the viewport: 0 is the top, 1 is the bottom. `rowIdx` is an index into `Rows`,
+and `gridID` is the effective ID of the grid. Both functions return `false` for
+a row on another page or a row that is frozen at the top.
+
+For the scroll APIs of `Window`, `datagrid.ScrollID(gridID)` gives the ID of the
+scroll body. For example, `w.ScrollToEnd(datagrid.ScrollID(gridID))` goes to the
+last row. The index in `w.ScrollToIndex` counts display rows, which include
+group headers and detail rows.
+
 ## Wide Grids
 
 A grid takes the width its `Sizing` gives it; the default is `FillFill`. When

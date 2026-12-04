@@ -22,6 +22,9 @@ type dataGridRowGeom struct {
 	// details holds the display indices of the detail rows, ascending.
 	// It is shared with the presentation cache: do not write it.
 	details []int
+	// extra[k] is the height of detail row k above rowHeight. It shares
+	// one allocation with cum.
+	extra []float32
 	// cum[k] is the extra height of the first k detail rows, so
 	// len(cum) is len(details)+1.
 	cum       []float32
@@ -37,7 +40,8 @@ func newDataGridRowGeom(cfg *DataGridCfg, pres dataGridPresentation,
 		return g
 	}
 	g.details = pres.Details
-	g.cum = make([]float32, len(g.details)+1)
+	buf := make([]float32, 2*len(g.details)+1)
+	g.cum, g.extra = buf[:len(g.details)+1], buf[len(g.details)+1:]
 	for k, displayIdx := range g.details {
 		dataIdx := pres.Rows[displayIdx].DataRowIdx
 		var extra float32
@@ -45,6 +49,7 @@ func newDataGridRowGeom(cfg *DataGridCfg, pres dataGridPresentation,
 			extra = dataGridDetailExtra(heights,
 				dataGridRowID(cfg.Rows[dataIdx], dataIdx), rowHeight)
 		}
+		g.extra[k] = extra
 		g.cum[k+1] = g.cum[k] + extra
 	}
 	return g

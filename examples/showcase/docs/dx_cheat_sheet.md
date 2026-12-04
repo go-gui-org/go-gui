@@ -357,6 +357,9 @@ w.ScrollIndexIntoView("feed", 4000)    // nearest edge; no-op when visible
 w.ScrollToEnd("feed")                  // pin to bottom, exactly
 ```
 
+For a `datagrid`, `datagrid.ScrollRowIntoView` and `datagrid.ScrollToRowAt` take
+a data row index.
+
 These work on the uniform widgets too, in each one's own index space (a frozen
 table header is data index 0 but sits outside the scrollable). Call
 `w.InvalidateListHeights(id)` when a row's content changed under a stable key —
