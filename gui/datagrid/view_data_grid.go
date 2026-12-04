@@ -668,8 +668,10 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	detailHeights := dataGridDetailHeights(&resolvedCfg, w)
 	frozenExtra := dataGridFrozenTopExtra(&resolvedCfg, frozenTopIndices,
 		detailHeights, rowHeight)
-	if gridHeight > 0 {
-		gridHeight = f32Max(0, gridHeight-frozenExtra)
+	// Keep one row at least: a viewport of 0 means "no fixed height"
+	// and would turn virtualization off.
+	if dataGridHeight(&resolvedCfg) > 0 {
+		gridHeight = f32Max(rowHeight, gridHeight-frozenExtra)
 	}
 	virtualize := gridHeight > 0 && len(resolvedCfg.Rows) > 0
 	scrollY := float32(0)

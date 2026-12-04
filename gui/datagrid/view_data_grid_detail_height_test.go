@@ -240,3 +240,53 @@ func TestDetailRowFillContentStretches(t *testing.T) {
 		}
 	}
 }
+
+// A frozen detail row taller than the viewport must not turn
+// virtualization off.
+func TestDetailRowFrozenTallStaysVirtualized(t *testing.T) {
+	_, layout := detailGrid(t, 500, 1000, []int{0}, func(c *DataGridCfg) {
+		c.FrozenTopRowIDs = []string{"0"}
+	})
+	if _, ok := layout.FindByID(gg.ScopeID("g", "row", "400")); ok {
+		t.Error("row 400 is built: the grid is not virtualized")
+	}
+}
+
+// PageUp and PageDown move by about one viewport, so a tall detail row
+// shortens the step.
+func TestDetailRowPageStep(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		from     string
+		key      gg.KeyCode
+		expanded []int
+		want     string
+	}{
+		{"down uniform", "0", gg.KeyPageDown, nil, "12"},
+		{"down over detail", "0", gg.KeyPageDown, []int{2}, "6"},
+		{"up over detail", "10", gg.KeyPageUp, []int{2}, "3"},
+		// A detail taller than the page still moves one row.
+		{"down past huge detail", "2", gg.KeyPageDown, []int{2}, "3"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var got string
+			h := detailTestTall
+			if c.name == "down past huge detail" {
+				h = 1000
+			}
+			w, _ := detailGrid(t, 100, h, c.expanded, func(cfg *DataGridCfg) {
+				cfg.Selection = GridSelection{ActiveRowID: c.from,
+					SelectedRowIDs: map[string]bool{c.from: true}}
+				cfg.OnSelectionChange = func(s GridSelection, _ gg.EventCtx) {
+					got = s.ActiveRowID
+				}
+			})
+			if err := w.TestKey("g", c.key, gg.ModNone); err != nil {
+				t.Fatal(err)
+			}
+			if got != c.want {
+				t.Errorf("active row = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
