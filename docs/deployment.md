@@ -230,7 +230,8 @@ for `linux`. `make release` runs this whole flow over `examples/showcase`.
 - On Linux the `.desktop` entry sets `Terminal=false`, so no terminal emulator
   opens beside the app. Install with `./install.sh` (copies into `~/.local`, no
   privileges needed) or `./install.sh /usr/local` with `sudo` for a system-wide
-  install.
+  install. The installed entry names the program by its full path, so the menu
+  finds it without `~/.local/bin` on PATH.
 
 ## macOS signing
 
