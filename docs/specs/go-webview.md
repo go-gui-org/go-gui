@@ -169,10 +169,12 @@ stdin and stdout. No port is opened. The helper quits when the pipe closes.
   callback gets `webview.ErrNoBridge`. Every script in an `app://` page is
   trusted, including scripts it loads from other sites, and all `app://` pages
   are one trust zone.
-- **Page changes.** Scripts sent after `Navigate` wait for the new page. An
-  `Eval` whose page changes before it answers ends with
-  `webview.ErrPageChanged`. One sent while no `app://` page is shown ends with
-  `webview.ErrNoBridge`.
+- **Page changes.** In a window opened on an `app://` page, scripts sent after
+  `Navigate` wait for the new page. An `Eval` whose page changes before it
+  answers ends with `webview.ErrPageChanged`. One sent while no `app://` page is
+  shown ends with `webview.ErrNoBridge`. A window opened on another URL does not
+  follow its pages: Go's scripts run at once, so one sent right after `Navigate`
+  can still reach the old page.
 - **Placement.** `Cfg.Position` (`gui.Opt[image.Point]`) opens the web window at
   a point in the desktop units `gui.Window.Position` reports, so an app can put
   it beside its own window. Windows and macOS only: GTK 4 has no call to place a
