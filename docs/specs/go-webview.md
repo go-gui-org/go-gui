@@ -144,10 +144,13 @@ serves one web window. Parent and helper exchange JSON lines over the helper's
 stdin and stdout. No port is opened. The helper quits when the pipe closes.
 
 - **Helper entry.** In the helper copy of the binary, the `window` package's
-  `init` shows the web window and exits. The app's `init` functions and `main`
-  never run there, so the app writes no setup code. `instance.Acquire` forwards
-  the arguments of a second launch to the primary
-  (`gui/instance/instance.go:98`), but it never sees the helper launch. An
+  `init` shows the web window and exits, so the app writes no setup code. The
+  `main` package's `init` functions and `main` never run there. Other packages'
+  `init` functions can run first: Go initializes packages in import-path order,
+  as dependencies allow. `instance.Acquire` forwards the arguments of a second
+  launch to the primary (`gui/instance/instance.go:98`). Called from `main`, it
+  never sees the helper launch. Called from another package's `init`, it can
+  forward the helper launch, and the helper exits before its window opens. An
   explicit `webview.RunHelperIfChild()` as the first line of `main` stays the
   fallback, and is not built.
 - **Build isolation.** `Window` and `View` are separate packages. A `View` build
@@ -160,9 +163,12 @@ stdin and stdout. No port is opened. The helper quits when the pipe closes.
   from `app://`; the go-webview README lists the ways around it.
 - **Bridge and trust.** Only `app://` pages get `gogui`. Each window has a
   bearer token that every message from the page carries, and the helper drops
-  messages without it. Go's replies, events and `Eval` scripts run only while an
-  `app://` page is shown. Every script in an `app://` page is trusted, including
-  scripts it loads from other sites, and all `app://` pages are one trust zone.
+  messages without it. In a window opened on an `app://` page, Go's replies,
+  events and `Eval` scripts run only while an `app://` page is shown. In a
+  window opened on another URL, `Eval` runs on whatever page is shown, and its
+  callback gets `webview.ErrNoBridge`. Every script in an `app://` page is
+  trusted, including scripts it loads from other sites, and all `app://` pages
+  are one trust zone.
 - **Page changes.** Scripts sent after `Navigate` wait for the new page. An
   `Eval` whose page changes before it answers ends with
   `webview.ErrPageChanged`. One sent while no `app://` page is shown ends with
