@@ -356,7 +356,13 @@ go-gui-showcase-1.2.3-linux-amd64/
 ```
 
 The user runs `./install.sh` to copy those into `~/.local` (no privileges
-needed), or `./install.sh /usr/local` with `sudo` for a system-wide install.
+needed), or `./install.sh /usr/local` with `sudo` for a system-wide install. The
+installed `.desktop` entry names the program by its full path, so the app shows
+in the menu even when `~/.local/bin` is not on the session's PATH. One
+exception: if that path contains `%` (for example in the home folder's name),
+the entry keeps the bare name and `install.sh` says so, because GLib cannot find
+a program whose path holds `%`. The entry inside the archive keeps the bare
+name, for packagers who install to `/usr/bin`.
 
 `-icon` must be a `.png` here. The `.desktop` entry sets `Terminal=false`, which
 is what stops a terminal emulator opening beside the app.

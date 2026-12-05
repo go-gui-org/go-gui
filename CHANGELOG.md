@@ -42,6 +42,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A Linux app installed with `buildapp`'s `install.sh` shows in the app menu
+  (#1412).** Before, the installed `.desktop` entry named the program without a
+  path. GNOME looks that name up in the session's PATH and hides the entry when
+  it is not there, which happens after a first install into `~/.local`: Debian
+  adds `~/.local/bin` to PATH only if it existed at login. Now `install.sh`
+  writes the full installed path into the entry, quoted for the menu, and
+  resolves a relative prefix first. A prefix with `%` keeps the bare name and
+  prints a note, because GLib cannot find a program whose path holds `%`. The
+  entry inside the archive is unchanged.
 - **A data grid builds the rows its arranged body shows (#1406).** Before, a
   grid with `Height` or `MaxHeight` and the default `FillFill` sizing filled its
   parent but built rows for `Height` only, so the lower part was blank. Now row

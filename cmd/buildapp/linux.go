@@ -36,15 +36,61 @@ Categories={{.Categories}}
 // prefix is ~/.local, which needs no privileges and which every current
 // desktop searches.  update-desktop-database is optional: menus pick
 // the entry up on next login without it.
+//
+// The installed .desktop entry names the program by its full path
+// (#1412).  The entry in the archive keeps the bare name, which a distro
+// package installing to /usr/bin can use as is, but a bare name is
+// looked up in the session's PATH, and that may lack $prefix/bin:
+// Debian adds ~/.local/bin only if it existed at login.  GNOME then
+// hides the entry.  The path is quoted and escaped as the Desktop Entry
+// spec asks for an Exec argument: \ " ` $ get a backslash, then every
+// backslash is doubled for the string value.  A path with % keeps the
+// bare name: the spec spells % as %%, but GLib looks for the program
+// before it turns %% back into %, does not find it, and hides the entry.
+//
+// Go raw strings cannot hold a backtick, hence the concatenation.
 const installShTmpl = `#!/bin/sh
 # Install {{.Name}}.  Usage: ./install.sh [prefix]   (default ~/.local)
 set -eu
 prefix="${1:-$HOME/.local}"
+case $prefix in
+/*) ;;
+*) prefix="$PWD/$prefix" ;;
+esac
+case $prefix in
+*'
+'*) echo "install.sh: the prefix must not contain a newline" >&2; exit 1 ;;
+esac
 here="$(cd "$(dirname "$0")" && pwd)"
 
 install -Dm755 "$here/bin/{{.Exec}}" "$prefix/bin/{{.Exec}}"
-install -Dm644 "$here/share/applications/{{.ID}}.desktop" \
-  "$prefix/share/applications/{{.ID}}.desktop"
+
+# The menu entry names the program by its full path, so the menu finds
+# it even when $prefix/bin is not on the session's PATH.
+exec_line="Exec={{.Exec}}"
+case "$prefix/bin/{{.Exec}}" in
+*%*)
+  echo "note: menus cannot read a program path with %, so the menu entry" >&2
+  echo "uses the name {{.Exec}}; it shows only with $prefix/bin on PATH" >&2
+  ;;
+*)
+  exec_line="Exec=\"$(printf '%s\n' "$prefix/bin/{{.Exec}}" |
+    sed -e 's/[\\"` + "`" + `$]/\\&/g' -e 's/\\/\\\\/g')\""
+  ;;
+esac
+desktop="$prefix/share/applications/{{.ID}}.desktop"
+# As install -D does: new folders are 755 whatever the umask, and the
+# entry replaces what is there (even a symlink) in one rename.
+(umask 022 && mkdir -p "$prefix/share/applications")
+tmp="$(mktemp "$desktop.tmp.XXXXXX")"
+while IFS= read -r line; do
+  case $line in
+  "Exec={{.Exec}}") printf '%s\n' "$exec_line" ;;
+  *) printf '%s\n' "$line" ;;
+  esac
+done <"$here/share/applications/{{.ID}}.desktop" >"$tmp"
+chmod 644 "$tmp"
+mv -f "$tmp" "$desktop"
 {{- if .HasIcon}}
 install -Dm644 "$here/share/icons/hicolor/{{.IconSize}}/apps/{{.ID}}.png" \
   "$prefix/share/icons/hicolor/{{.IconSize}}/apps/{{.ID}}.png"
