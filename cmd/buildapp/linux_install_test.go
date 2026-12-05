@@ -15,12 +15,7 @@ import (
 // path, so the menu finds it without $prefix/bin on PATH (#1412). The
 // prefixes include characters the Desktop Entry spec makes us escape.
 func TestLinuxInstallWritesFullExecPath(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("install.sh uses GNU install -D; it runs on Linux only")
-	}
-	if _, err := exec.LookPath("sh"); err != nil {
-		t.Skip("no sh")
-	}
+	needInstallSh(t)
 	pkg := unpackLinuxPackage(t)
 
 	// percent keeps the bare name: GLib cannot find a program whose path
@@ -99,9 +94,7 @@ func TestLinuxInstallWritesFullExecPath(t *testing.T) {
 // replaced, not written through. The symlink here points at the
 // package's own entry, which writing through it would empty.
 func TestLinuxInstallReplacesEntryLikeInstall(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("install.sh uses GNU install -D; it runs on Linux only")
-	}
+	needInstallSh(t)
 	pkg := unpackLinuxPackage(t)
 	src := filepath.Join(pkg, "share", "applications", "local.gogui.showcase.desktop")
 	before, err := os.ReadFile(src) // #nosec G304 -- test temp dir
@@ -159,6 +152,22 @@ func TestLinuxInstallReplacesEntryLikeInstall(t *testing.T) {
 		if dfi.Mode().Perm() != 0o755 {
 			t.Errorf("%s: mode %v, want 755", dir, dfi.Mode().Perm())
 		}
+	}
+}
+
+// needInstallSh skips where install.sh cannot run as these tests expect:
+// off Linux (it uses GNU install -D), without sh, or with % in the temp
+// root, where install.sh keeps the bare name by design.
+func needInstallSh(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		t.Skip("install.sh uses GNU install -D; it runs on Linux only")
+	}
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Skip("no sh")
+	}
+	if strings.Contains(os.TempDir(), "%") {
+		t.Skip("the temp folder's path holds %, so install.sh keeps the bare name")
 	}
 }
 

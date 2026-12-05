@@ -82,7 +82,7 @@ desktop="$prefix/share/applications/{{.ID}}.desktop"
 # As install -D does: new folders are 755 whatever the umask, and the
 # entry replaces what is there (even a symlink) in one rename.
 (umask 022 && mkdir -p "$prefix/share/applications")
-tmp="$desktop.tmp.$$"
+tmp="$(mktemp "$desktop.tmp.XXXXXX")"
 while IFS= read -r line; do
   case $line in
   "Exec={{.Exec}}") printf '%s\n' "$exec_line" ;;
