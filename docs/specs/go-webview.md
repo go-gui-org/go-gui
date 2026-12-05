@@ -1,6 +1,8 @@
 # go-webview: web content in a Go-Gui window
 
-Issue #1179. Status: **planned** (design for review, no code).
+Issue #1179. Status: **phase 0 landed**: `Window` mode shipped in go-webview
+[v0.1.0](https://github.com/go-gui-org/go-webview/releases/tag/v0.1.0). `View`
+mode is planned (design for review, no code).
 
 ## Problem
 
@@ -128,30 +130,63 @@ Decided 2026-12-04:
 
 ## Window mode (phase 0)
 
-The app starts its own binary a second time as a helper process. The helper runs
-[glaze](https://github.com/crgimenes/glaze) (MIT, purego). It owns its main
-thread, its event loop and its GTK version. One helper serves one web window.
-Parent and helper exchange JSON lines over stdin and stdout. No port is opened.
-The helper quits when the pipe closes.
+Shipped in go-webview v0.1.0 as the package
+[`github.com/go-gui-org/go-webview/window`](https://pkg.go.dev/github.com/go-gui-org/go-webview/window).
+The module's
+[design.md](https://github.com/go-gui-org/go-webview/blob/main/docs/specs/design.md)
+records its decisions and rejected options. This section keeps what touches
+Go-Gui.
 
-- **Helper entry.** The app calls `webview.RunHelperIfChild()` as the first line
-  of `main`. The call must come before `instance.Acquire`. `Acquire` forwards
-  the arguments of a second launch to the primary
-  (`gui/instance/instance.go:98`). Thus a late call sends the helper launch to
-  the parent as an open event, and no web window appears.
+`window.Open(w, cfg)` starts the app's own binary a second time as a helper
+process. The helper runs [glaze](https://github.com/crgimenes/glaze) (MIT,
+purego). It owns its main thread, its event loop and its GTK version. One helper
+serves one web window. Parent and helper exchange JSON lines over the helper's
+stdin and stdout. No port is opened. The helper quits when the pipe closes.
+
+- **Helper entry.** In the helper copy of the binary, the `window` package's
+  `init` shows the web window and exits, so the app writes no setup code. The
+  `main` package's `init` functions and `main` never run there. Other packages'
+  `init` functions can run first: Go initializes packages in import-path order,
+  as dependencies allow. `instance.Acquire` forwards the arguments of a second
+  launch to the primary (`gui/instance/instance.go:98`). Called from `main`, it
+  never sees the helper launch. Called from another package's `init`, it can
+  forward the helper launch, and the helper exits before its window opens. An
+  explicit `webview.RunHelperIfChild()` as the first line of `main` stays the
+  fallback, and is not built.
 - **Build isolation.** `Window` and `View` are separate packages. A `View` build
   does not link glaze.
-- **glaze gaps.** Its scheme API passes only the URL, and it always answers 200
-  with a `Content-Type`. `http.Handler` needs the method, headers and body of
-  the request, the status and headers of the response, and an asynchronous
-  reply. Offer these changes upstream first. If upstream does not take them, pin
-  a fork under `go-gui-org`.
+- **Page content.** `app://` requests are GET only. The handler gets the URL,
+  and the page gets either success with a `Content-Type` or "not found", because
+  glaze's scheme API passes no more. That is enough for the app's own pages.
+  Anything that changes state goes through the bridge. A glaze change for
+  request headers and response status is on hold. Video does not play reliably
+  from `app://`; the go-webview README lists the ways around it.
+- **Bridge and trust.** Only `app://` pages get `gogui`. Each window has a
+  bearer token that every message from the page carries, and the helper drops
+  messages without it. In a window opened on an `app://` page, Go's replies,
+  events and `Eval` scripts run only while an `app://` page is shown. In a
+  window opened on another URL, `Eval` runs on whatever page is shown, and its
+  callback gets `webview.ErrNoBridge`. Every script in an `app://` page is
+  trusted, including scripts it loads from other sites, and all `app://` pages
+  are one trust zone.
+- **Page changes.** In a window opened on an `app://` page, scripts sent after
+  `Navigate` wait for the new page. An `Eval` whose page changes before it
+  answers ends with `webview.ErrPageChanged`. One sent while no `app://` page is
+  shown ends with `webview.ErrNoBridge`. A window opened on another URL does not
+  follow its pages: Go's scripts run at once, so one sent right after `Navigate`
+  can still reach the old page.
+- **Placement.** `Cfg.Position` (`gui.Opt[image.Point]`) opens the web window at
+  a point in the desktop units `gui.Window.Position` reports, so an app can put
+  it beside its own window. Windows and macOS only: GTK 4 has no call to place a
+  window. Go-Gui exports no display scale, so on Windows an app that turns
+  `WindowSize` into desktop pixels reads the DPI itself.
 - **macOS Edit menu.** WKWebView gets Cmd+C and Cmd+V only through an Edit menu
   wired to `copy:`, `paste:` and the related actions. The helper installs one.
   The Go-Gui default menu bar has only the app menu and the Window menu
   (`gui/backend/metal/app_darwin.go`), so `View` mode has the same problem.
-- **macOS Dock.** The helper has its own Dock icon and menu bar. Accessory mode
-  is an option, not the default: such a window has no Dock or Cmd+Tab entry.
+- **macOS Dock.** The helper has its own Dock icon and menu bar.
+  `Cfg.MacAccessory` turns both off: such a window has no Dock or Cmd+Tab entry.
+  It is off by default.
 - **Wayland.** The app cannot position the helper window or read the position of
   the Go-Gui window.
 
@@ -255,6 +290,12 @@ name also rejects it.
 
 The bridge exists only on `app://` pages. An external page gets no bridge.
 
+`Window` mode in v0.1.0 has `window.Open(w, cfg)` with `Cfg.Handler` and
+`Cfg.Bridge`, a `webview.Bridge` with `Handle` and `HandleAsync`, and the
+methods `Navigate`, `Emit`, `Eval`, `Raise` and `Close`. `SetHTML` and the
+`OnNavigation*` events are not built. `Cfg.OnClose` reports that the window is
+gone, and why.
+
 `Handle` functions, `Eval` callbacks and `OnNavigation*` events run on the UI
 thread through `w.QueueCommand`, outside the frame lock, and the module then
 calls `InvalidateLayout`. The `http.Handler` runs on its own goroutine, as under
@@ -305,7 +346,7 @@ module. Thus:
 
 | Phase | Work                                                                                                                 | Repo       | Status   |
 | ----- | -------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
-| 0     | go-webview `Window` mode: helper process, `http.Handler`, `Handle`, `Emit`, `Eval`, glaze changes, README, example   | go-webview | pending  |
+| 0     | go-webview `Window` mode: helper process, GET-only `http.Handler`, `Handle`, `Emit`, `Eval`, README, example         | go-webview | done     |
 | 1     | Spike: WKWebView as a subview of `MetalContentView`, placed from `AmendLayout`. Proves attach, resize, focus, Retina | scratch    | pending  |
 | 2     | `NativeChildHost` and the placement callback (metal and Win32 backends), tests with a nil platform, CHANGELOG        | go-gui     | pending  |
 | 3     | go-webview on macOS: View, Navigate, the shared API, snapshot swap                                                   | go-webview | pending  |
@@ -361,5 +402,7 @@ module. Thus:
 4. Can the Go-Gui 1.0 surface carry `NativeChildHost`, or does it stay marked
    experimental until Windows ships?
 5. Do both modes take a `*gui.Window` at construction? `QueueCommand` needs one.
+   `Window` mode does: `window.Open(w, cfg)`.
 6. `Handle` functions run on the UI thread, so a slow one stops the frames. Does
-   the API need an asynchronous reply form?
+   the API need an asynchronous reply form? Answered: `Bridge.HandleAsync`
+   passes a `reply` function that is safe from any goroutine.

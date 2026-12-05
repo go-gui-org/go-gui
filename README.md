@@ -203,6 +203,8 @@ pipeline and event system.
 - **go-map** — SMIL map widgets. https://github.com/go-gui-org/go-map
 - **go-term** — Embeddable terminal emulator.
   https://github.com/go-gui-org/go-term
+- **go-webview** — Web pages in a native window beside a Go-Gui window.
+  https://github.com/go-gui-org/go-webview
 - **go-glyph** — Text rendering engine. https://github.com/go-gui-org/go-glyph
 
 ### Example applications
