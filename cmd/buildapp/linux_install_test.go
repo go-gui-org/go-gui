@@ -93,6 +93,75 @@ func TestLinuxInstallWritesFullExecPath(t *testing.T) {
 	}
 }
 
+// TestLinuxInstallReplacesEntryLikeInstall covers what install -D did
+// for the entry before install.sh wrote it itself: new folders are 755
+// under a strict umask, and an existing symlink at the destination is
+// replaced, not written through. The symlink here points at the
+// package's own entry, which writing through it would empty.
+func TestLinuxInstallReplacesEntryLikeInstall(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("install.sh uses GNU install -D; it runs on Linux only")
+	}
+	pkg := unpackLinuxPackage(t)
+	src := filepath.Join(pkg, "share", "applications", "local.gogui.showcase.desktop")
+	before, err := os.ReadFile(src) // #nosec G304 -- test temp dir
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := filepath.Join(t.TempDir(), "p")
+	apps := filepath.Join(prefix, "share", "applications")
+	entry := filepath.Join(apps, "local.gogui.showcase.desktop")
+	if err = os.MkdirAll(apps, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Symlink(src, entry); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("sh", "-c", `umask 077 && exec sh "$0" "$1"`, // #nosec G204 -- test script
+		filepath.Join(pkg, "install.sh"), prefix)
+	if out, rerr := cmd.CombinedOutput(); rerr != nil {
+		t.Fatalf("install.sh: %v\n%s", rerr, out)
+	}
+
+	if after, _ := os.ReadFile(src); string(after) != string(before) { // #nosec G304 -- test temp dir
+		t.Errorf("the package's entry changed:\n%s", after)
+	}
+	fi, err := os.Lstat(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fi.Mode().IsRegular() || fi.Mode().Perm() != 0o644 {
+		t.Errorf("installed entry mode = %v, want a regular 644 file", fi.Mode())
+	}
+	if raw, _ := os.ReadFile(entry); !strings.Contains(string(raw), `Exec="`) { // #nosec G304 -- test temp dir
+		t.Errorf("installed entry has no full path:\n%s", raw)
+	}
+	left, _ := filepath.Glob(filepath.Join(apps, "*.tmp.*"))
+	if len(left) > 0 {
+		t.Errorf("temp files left behind: %v", left)
+	}
+
+	// A fresh prefix: the applications folder is new.
+	fresh := filepath.Join(t.TempDir(), "q")
+	cmd = exec.Command("sh", "-c", `umask 077 && exec sh "$0" "$1"`, // #nosec G204 -- test script
+		filepath.Join(pkg, "install.sh"), fresh)
+	if out, rerr := cmd.CombinedOutput(); rerr != nil {
+		t.Fatalf("install.sh: %v\n%s", rerr, out)
+	}
+	for _, dir := range []string{
+		filepath.Join(fresh, "share"),
+		filepath.Join(fresh, "share", "applications"),
+	} {
+		dfi, serr := os.Stat(dir)
+		if serr != nil {
+			t.Fatal(serr)
+		}
+		if dfi.Mode().Perm() != 0o755 {
+			t.Errorf("%s: mode %v, want 755", dir, dfi.Mode().Perm())
+		}
+	}
+}
+
 // unpackLinuxPackage builds a Linux package and unpacks it, keeping file
 // modes, and returns its root directory.
 func unpackLinuxPackage(t *testing.T) string {

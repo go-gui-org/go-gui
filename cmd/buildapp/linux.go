@@ -55,7 +55,7 @@ set -eu
 prefix="${1:-$HOME/.local}"
 case $prefix in
 /*) ;;
-*) prefix="$(pwd)/$prefix" ;;
+*) prefix="$PWD/$prefix" ;;
 esac
 case $prefix in
 *'
@@ -79,14 +79,18 @@ case "$prefix/bin/{{.Exec}}" in
   ;;
 esac
 desktop="$prefix/share/applications/{{.ID}}.desktop"
-mkdir -p "$prefix/share/applications"
+# As install -D does: new folders are 755 whatever the umask, and the
+# entry replaces what is there (even a symlink) in one rename.
+(umask 022 && mkdir -p "$prefix/share/applications")
+tmp="$desktop.tmp.$$"
 while IFS= read -r line; do
   case $line in
   "Exec={{.Exec}}") printf '%s\n' "$exec_line" ;;
   *) printf '%s\n' "$line" ;;
   esac
-done <"$here/share/applications/{{.ID}}.desktop" >"$desktop"
-chmod 644 "$desktop"
+done <"$here/share/applications/{{.ID}}.desktop" >"$tmp"
+chmod 644 "$tmp"
+mv -f "$tmp" "$desktop"
 {{- if .HasIcon}}
 install -Dm644 "$here/share/icons/hicolor/{{.IconSize}}/apps/{{.ID}}.png" \
   "$prefix/share/icons/hicolor/{{.IconSize}}/apps/{{.ID}}.png"

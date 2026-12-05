@@ -231,7 +231,8 @@ for `linux`. `make release` runs this whole flow over `examples/showcase`.
   opens beside the app. Install with `./install.sh` (copies into `~/.local`, no
   privileges needed) or `./install.sh /usr/local` with `sudo` for a system-wide
   install. The installed entry names the program by its full path, so the menu
-  finds it without `~/.local/bin` on PATH.
+  finds it without `~/.local/bin` on PATH. A path with `%` is the exception: the
+  entry then keeps the bare name, and `install.sh` prints a note.
 
 ## macOS signing
 
