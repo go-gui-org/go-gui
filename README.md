@@ -205,6 +205,8 @@ pipeline and event system.
   https://github.com/go-gui-org/go-term
 - **go-webview** — Web pages in a native window beside a Go-Gui window.
   https://github.com/go-gui-org/go-webview
+- **go-video** — Video playback with the operating system's codecs.
+  https://github.com/go-gui-org/go-video
 - **go-glyph** — Text rendering engine. https://github.com/go-gui-org/go-glyph
 
 ### Example applications

@@ -97,5 +97,7 @@ one behavior is wrong:
 - [go-charts](https://github.com/go-gui-org/go-charts),
   [go-edit](https://github.com/go-gui-org/go-edit),
   [go-term](https://github.com/go-gui-org/go-term),
-  [go-map](https://github.com/go-gui-org/go-map): chart, code editor, terminal
-  and map widgets
+  [go-map](https://github.com/go-gui-org/go-map),
+  [go-webview](https://github.com/go-gui-org/go-webview),
+  [go-video](https://github.com/go-gui-org/go-video): chart, code editor,
+  terminal, map, web content and video widgets
