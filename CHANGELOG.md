@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Changed
 
+- **Web shadows blur at the same size as the desktop backends (#1421).** Canvas
+  `shadowBlur` is in bitmap pixels and ignores the canvas transform. The web
+  backend passed `BlurRadius` unscaled, so at dpi 2 the blur was half size, and
+  under a view zoom it did not scale with the shape. Now the blur is scaled by
+  `dpiScale` and the view zoom, as the soft and Metal backends do.
 - **A data grid detail row is as high as its content (#1403).** Before, an
   expanded detail row was always one `RowHeight` high, and a taller
   `DetailRowView` was cut. Now the row takes the height of the view, and

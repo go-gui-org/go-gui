@@ -25,6 +25,7 @@ type shadowFill struct {
 	clips   [][]rect2 // evenodd clips in force: path rects per clip
 	offsetX float64   // shadowOffsetX at fill time
 	offsetY float64
+	blur    float64      // shadowBlur at fill time
 	xf      [6]float64   // canvas transform at fill time
 	outer   rect2        // device bounds of the cut-out clip's outer rect
 	holeXf  [6]float64   // transform the caster hole was added under
@@ -124,6 +125,7 @@ func newShadowCtx(t *testing.T) *shadowCtx {
 			clips:   append([][]rect2(nil), c.clips...),
 			offsetX: numOr0(c.obj.Get("shadowOffsetX")),
 			offsetY: numOr0(c.obj.Get("shadowOffsetY")),
+			blur:    numOr0(c.obj.Get("shadowBlur")),
 			xf:      c.xf,
 			outer:   c.outer,
 			holeXf:  c.holeXf,
@@ -370,6 +372,59 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 			if !tc.noRR && (math.Abs(gx-wantX) > 1e-6 || math.Abs(gy-wantY) > 1e-6) {
 				t.Fatalf("shadow lands at (%g,%g), want (%g,%g)",
 					gx, gy, wantX, wantY)
+			}
+		})
+	}
+}
+
+// Canvas shadowBlur is in bitmap pixels and ignores the canvas transform,
+// like the shadow offsets (#1421). The backend must scale BlurRadius by
+// dpiScale and by the transform's area scale, so the glow matches the
+// soft and Metal backends (BlurRadius * dpiScale, sigma = blur / 2).
+func TestDrawShadowBlurInBitmapPixels(t *testing.T) {
+	nan := math.NaN()
+	cases := []struct {
+		name  string
+		blur  float32
+		scale float32
+		xf    affine
+		want  float64
+	}{
+		{"dpi1", 2, 1, affine{1, 0, 0, 1, 0, 0}, 2},
+		{"dpi2", 2, 2, affine{1, 0, 0, 1, 0, 0}, 4},
+		{"zoom2-dpi2", 2, 2, affine{2, 0, 0, 2, 5, 7}, 8},
+		{"quarter-turn", 2, 1, affine{0, 1, -1, 0, 0, 0}, 2},
+		// sqrt(|det|) = sqrt(4) = 2: the geometric mean of the axis scales.
+		{"non-uniform", 2, 1, affine{4, 0, 0, 1, 0, 0}, 4},
+		{"degenerate", 2, 1, affine{}, 0},
+		// A non-finite result is not assignable: canvas would keep the
+		// stale value, so the backend falls back to BlurRadius * dpiScale.
+		{"nan-matrix", 2, 2, affine{nan, 0, 0, nan, 0, 0}, 4},
+		// A NaN or Inf radius has no usable fallback: write 0.
+		{"nan-blur", float32(nan), 1, affine{1, 0, 0, 1, 0, 0}, 0},
+		{"inf-blur", float32(math.Inf(1)), 1, affine{1, 0, 0, 1, 0, 0}, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := newShadowCtx(t)
+			b := &Backend{ctx2d: ctx.obj, dpiScale: tc.scale, hasRoundRect: true}
+			b.resetTransforms()
+			b.xfCur = tc.xf
+			// A stale value: a row that expects 0 fails if the backend
+			// skips the assignment instead of writing 0.
+			ctx.obj.Set("shadowBlur", 99.0)
+			b.drawShadow(&gui.RenderCmd{
+				Kind: gui.RenderShadow,
+				X:    20, Y: 30, W: 100, H: 40,
+				Radius: 6, BlurRadius: tc.blur,
+				Color: gui.RGBA(47, 111, 224, 63),
+			})
+			if len(ctx.fills) != 1 {
+				t.Fatalf("fills = %d, want 1", len(ctx.fills))
+			}
+			// Written as !(<=) so a NaN result fails: NaN > x is false.
+			if got := ctx.fills[0].blur; !(math.Abs(got-tc.want) <= 1e-9) {
+				t.Fatalf("shadowBlur = %g, want %g", got, tc.want)
 			}
 		})
 	}
