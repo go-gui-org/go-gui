@@ -378,13 +378,15 @@ jobs:
       # be authoritative (an export used only there would misclassify as
       # internal-only). Shallow-clone them beside the checkout and run the
       # consumer scan; the in-repo run alone cannot fail anything.
+      # go-video is private for now, so an anonymous clone fails. Add it to
+      # both lists below when the repo goes public.
       - name: Run export-audit (authoritative)
         run: |
-          for repo in go-charts go-edit go-kite go-term go-map go-webview go-video; do
+          for repo in go-charts go-edit go-kite go-term go-map go-webview; do
             git clone --quiet --depth 1 https://github.com/go-gui-org/$repo.git ../$repo
           done
           go run ./tools/exportaudit/ -mode gate -gui . \
-            ../go-charts ../go-edit ../go-kite ../go-term ../go-map ../go-webview ../go-video
+            ../go-charts ../go-edit ../go-kite ../go-term ../go-map ../go-webview
 
   examples:
     name: Build examples
