@@ -224,7 +224,7 @@ vet:
 #
 # tools/lint is a SEPARATE module on purpose: a `tool` directive in the root
 # go.mod took it from 40 to 246 lines and go.sum from 119 to 997, and every
-# downstream sibling (go-charts, go-edit, go-kite, go-term, go-map) would
+# downstream sibling (go-charts, go-edit, go-kite, go-term, go-map, go-webview, go-video) would
 # inherit that module graph for a linter they do not run.
 #
 # GOWORK=off because tools/lint sits inside the repo but is deliberately not
@@ -535,9 +535,9 @@ ergonomics-audit-fix:
 # (offenders found with siblings present) must exit non-zero.
 export-audit:
 	go run ./tools/exportaudit/ -mode gate -gui . .
-	@if [ -d ../go-charts ] && [ -d ../go-edit ] && [ -d ../go-kite ] && [ -d ../go-term ] && [ -d ../go-map ]; then \
+	@if [ -d ../go-charts ] && [ -d ../go-edit ] && [ -d ../go-kite ] && [ -d ../go-term ] && [ -d ../go-map ] && [ -d ../go-webview ] && [ -d ../go-video ]; then \
 	  go run ./tools/exportaudit/ -mode gate -gui . \
-	    ../go-charts ../go-edit ../go-kite ../go-term ../go-map; \
+	    ../go-charts ../go-edit ../go-kite ../go-term ../go-map ../go-webview ../go-video; \
 	else \
 	  echo "exportaudit: sibling repos not found at ../go-*; run from a checkout with siblings present" >&2; \
 	fi

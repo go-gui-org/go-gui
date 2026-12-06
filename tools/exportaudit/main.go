@@ -10,7 +10,7 @@
 //
 // Usage:
 //
-//	go run ./tools/exportaudit/ -mode report .  ../go-charts ../go-edit ../go-kite ../go-term ../go-map
+//	go run ./tools/exportaudit/ -mode report .  ../go-charts ../go-edit ../go-kite ../go-term ../go-map ../go-webview ../go-video
 //	go run ./tools/exportaudit/ -mode gate .
 //
 // The -gui flag points at the go-gui repo root (default "."); remaining
