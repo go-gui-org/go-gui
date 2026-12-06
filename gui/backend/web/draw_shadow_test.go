@@ -29,6 +29,7 @@ type shadowFill struct {
 	outer   rect2        // device bounds of the cut-out clip's outer rect
 	holeXf  [6]float64   // transform the caster hole was added under
 	pts     [][2]float64 // device points of the fill's moveTo/arcTo
+	holePts [][2]float64 // device points of the clip hole (arcTo fallback)
 }
 
 // shadowSave is the state save/restore keeps.
@@ -40,18 +41,19 @@ type shadowSave struct {
 // shadowCtx is a fake 2D context that records path rects, clips and
 // the shadow offsets in force when a fill runs.
 type shadowCtx struct {
-	obj    js.Value
-	path   []rect2
-	pathXf [][6]float64 // canvas transform when each path rect was added
-	clips  [][]rect2
-	outer  rect2        // device bounds of the last clip's first path rect
-	raw    [][2]float64 // logical points of the current path's moveTo/arcTo
-	pts    [][2]float64 // device points of the current path's moveTo/arcTo
-	holeXf [6]float64   // transform of the last clip's last path rect (the caster)
-	stack  []shadowSave
-	xf     [6]float64
-	fills  []shadowFill
-	rules  []string
+	obj     js.Value
+	path    []rect2
+	pathXf  [][6]float64 // canvas transform when each path rect was added
+	clips   [][]rect2
+	outer   rect2        // device bounds of the last clip's first path rect
+	raw     [][2]float64 // logical points of the current path's moveTo/arcTo
+	pts     [][2]float64 // device points of the current path's moveTo/arcTo
+	holePts [][2]float64 // device points of the clip's hole path (arcTo fallback)
+	holeXf  [6]float64   // transform of the last clip's last path rect (the caster)
+	stack   []shadowSave
+	xf      [6]float64
+	fills   []shadowFill
+	rules   []string
 }
 
 func newShadowCtx(t *testing.T) *shadowCtx {
@@ -110,6 +112,9 @@ func newShadowCtx(t *testing.T) *shadowCtx {
 			c.outer = devBounds(c.path[0], c.pathXf[0])
 			c.holeXf = c.pathXf[len(c.pathXf)-1]
 		}
+		if len(c.pts) > 0 {
+			c.holePts = append([][2]float64(nil), c.pts...)
+		}
 	})
 	record := func(g rect2) {
 		c.fills = append(c.fills, shadowFill{
@@ -120,6 +125,7 @@ func newShadowCtx(t *testing.T) *shadowCtx {
 			xf:      c.xf,
 			outer:   c.outer,
 			holeXf:  c.holeXf,
+			holePts: c.holePts,
 			pts:     append([][2]float64(nil), c.pts...),
 		})
 	}
@@ -162,6 +168,9 @@ func devBounds(r rect2, xf [6]float64) rect2 {
 // effRadius is the source's corner radius after the backend limits it to
 // half the smaller side, as native roundRect does.
 func effRadius(radius, spread float32, c rect2) float64 {
+	if math.IsInf(float64(radius), 0) || math.IsNaN(float64(radius)) {
+		return 0 // roundedRectPath clamps it to 0
+	}
 	side := math.Min(c.w, c.h) + 2*float64(spread)
 	return math.Min(float64(radius+spread), side/2)
 }
@@ -218,6 +227,8 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 		{"blur-caster-far", 2, 0, 6, 1, 2, 1, &affine{1, 0, 0, 1, 1e5, 0}, false},
 		{"blur-huge-radius", 2, 0, 200, 0, 0, 1, nil, false},
 		{"blur-huge-finite-radius-arcto", 2, 0, 1e9, 0, 0, 1, nil, true},
+		{"blur-maxfloat-radius-arcto", 2, 0, math.MaxFloat32, 0, 0, 1, nil, true},
+		{"blur-inf-radius-arcto", 2, 0, float32(math.Inf(1)), 0, 0, 1, nil, true},
 		{"blur-huge-radius-arcto", 2, 0, 200, 0, 0, 1, nil, true},
 		{"blur-huge-radius-arcto-zoom", 2, 3, 200, 0, 0, 2, &affine{0.5, 0, 0, 0.5, 0, 0}, true},
 		{"blur-scale2-dpi2", 2, 0, 6, 1, 2, 2, &affine{2, 0, 0, 2, 5, 7}, false},
@@ -250,7 +261,31 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 			// The arcTo fallback adds the caster as moveTo/arcTo points,
 			// not a rect, so the rect-based hole checks skip it. The
 			// clip must still be even-odd.
-			if tc.noRR {
+			if tc.noRR && math.IsInf(float64(tc.radius), 0) {
+				// An infinite radius clamps to 0 in roundedRectPath: the
+				// hole is a plain rect that matches the caster's square
+				// fill, with no arc points.
+				if len(f.holePts) != 0 || !f.cutsCaster(caster, ctx.rules) {
+					t.Fatalf("inf radius: hole is not a plain caster rect: pts=%v rules=%v",
+						f.holePts, ctx.rules)
+				}
+			} else if tc.noRR {
+				// The hole's points must stay inside the caster's device
+				// bounds: an unclamped radius draws a self-intersecting
+				// even-odd hole that does not match the caster.
+				ds1 := float64(tc.scale)
+				mh := b.xfCur
+				hb := devBounds(caster, [6]float64{ds1 * mh[0], ds1 * mh[1],
+					ds1 * mh[2], ds1 * mh[3], ds1 * mh[4], ds1 * mh[5]})
+				if len(f.holePts) == 0 && !math.IsInf(float64(tc.radius), 0) {
+					t.Fatal("arcTo fallback recorded no hole points")
+				}
+				for _, p := range f.holePts {
+					if p[0] < hb.x-1e-6 || p[0] > hb.x+hb.w+1e-6 ||
+						p[1] < hb.y-1e-6 || p[1] > hb.y+hb.h+1e-6 {
+						t.Fatalf("hole point %v outside caster bounds %+v", p, hb)
+					}
+				}
 				if len(f.clips) == 0 || len(ctx.rules) == 0 || ctx.rules[0] != "evenodd" {
 					t.Fatalf("no evenodd clip: rules=%v", ctx.rules)
 				}
@@ -316,7 +351,7 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 					t.Fatalf("path point at device x=%g (+radius %g) is on the canvas", p[0], rr)
 				}
 			}
-			if tc.noRR && len(f.pts) == 0 {
+			if tc.noRR && len(f.pts) == 0 && !math.IsInf(float64(tc.radius), 0) {
 				t.Fatal("arcTo fallback recorded no path points")
 			}
 			// The shadow offset carries the source back to the

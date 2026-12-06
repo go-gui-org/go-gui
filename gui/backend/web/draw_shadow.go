@@ -60,9 +60,13 @@ const shadowClipExtent = 1e5
 // fitRadius limits a corner radius to half the smaller side, as native
 // roundRect does. The arcTo fallback in roundedRectPath does not, so an
 // oversized radius would draw far past the rect, and the shadow source
-// could land back on the canvas. NaN stays NaN; roundedRectPath clamps
-// it to 0 and sourceShiftPx treats it as no reach.
+// could land back on the canvas. A NaN or infinite radius is returned
+// unchanged: roundedRectPath clamps it to 0, as for the caster's own
+// fill, and sourceShiftPx treats it as no reach.
 func fitRadius(radius, w, h float32) float32 {
+	if f := float64(radius); math.IsNaN(f) || math.IsInf(f, 0) {
+		return radius
+	}
 	return min(radius, min(w, h)/2)
 }
 
