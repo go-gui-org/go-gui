@@ -64,6 +64,11 @@ func (b *Backend) roundedRectPath(
 		b.ctx2d.Call("rect", 0, 0, 0, 0)
 		return
 	}
+	// Limit to half the smaller side, as native roundRect does, so the
+	// arcTo fallback draws the same shape. An oversized radius would
+	// otherwise draw far past the rect, and a shape built from the same
+	// rect (a shadow's clip hole, the caster's fill) would not match.
+	radius = math.Min(radius, math.Min(w, h)/2)
 	if radius <= 0 || !b.hasRoundRect {
 		// Fallback via arcTo — works everywhere.
 		if radius <= 0 {

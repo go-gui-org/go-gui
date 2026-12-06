@@ -46,6 +46,7 @@ type shadowCtx struct {
 	pathXf  [][6]float64 // canvas transform when each path rect was added
 	clips   [][]rect2
 	outer   rect2        // device bounds of the last clip's first path rect
+	arcR    []float64    // radius argument of each arcTo
 	raw     [][2]float64 // logical points of the current path's moveTo/arcTo
 	pts     [][2]float64 // device points of the current path's moveTo/arcTo
 	holePts [][2]float64 // device points of the clip's hole path (arcTo fallback)
@@ -90,6 +91,7 @@ func newShadowCtx(t *testing.T) *shadowCtx {
 	}
 	on("moveTo", func(a []js.Value) { addPt(a[0].Float(), a[1].Float()) })
 	on("arcTo", func(a []js.Value) {
+		c.arcR = append(c.arcR, a[4].Float())
 		addPt(a[0].Float(), a[1].Float())
 		addPt(a[2].Float(), a[3].Float())
 	})
@@ -370,5 +372,29 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 					gx, gy, wantX, wantY)
 			}
 		})
+	}
+}
+
+// Without native roundRect the arcTo fallback must limit an oversized
+// radius to half the smaller side, as roundRect does. Every shape built
+// from one rect (a caster's fill, a shadow's clip hole) then matches
+// (#1419).
+func TestRoundedRectPathFallbackLimitsRadius(t *testing.T) {
+	for _, tc := range []struct{ radius, want float64 }{
+		{200, 20}, // 100x40 rect: half the smaller side
+		{6, 6},    // in range: unchanged
+		{math.MaxFloat32, 20},
+	} {
+		ctx := newShadowCtx(t)
+		b := &Backend{ctx2d: ctx.obj, dpiScale: 1}
+		b.roundedRectPath(0, 0, 100, 40, tc.radius)
+		if len(ctx.arcR) != 4 {
+			t.Fatalf("radius %g: arcTo calls = %d, want 4", tc.radius, len(ctx.arcR))
+		}
+		for _, r := range ctx.arcR {
+			if r != tc.want {
+				t.Fatalf("radius %g: arcTo radius = %g, want %g", tc.radius, r, tc.want)
+			}
+		}
 	}
 }

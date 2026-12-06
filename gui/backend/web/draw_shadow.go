@@ -25,11 +25,10 @@ const shadowOffscreenMargin = 1e4
 // the canvas transform in bitmap pixels; the source is the caster
 // inflated by spread, in logical units.
 //
-// The shift keeps shadowOffscreenMargin of slack, plus twice the radius
-// in bitmap pixels. The slack covers what the corner bounds miss: an
-// inherited canvas blur filter that spreads the opaque source, and the
-// arcTo fallback, which does not limit an oversized radius to half the
-// rect as native roundRect does.
+// The shift keeps shadowOffscreenMargin of slack. It covers an inherited
+// canvas blur filter that spreads the opaque source past its corner
+// bounds. The shift also adds twice the radius in bitmap pixels, a
+// conservative reach for the rounded corners.
 func sourceShiftPx(m affine, x, y, w, h, radius float64) float64 {
 	maxX := math.Inf(-1)
 	for _, c := range [4][2]float64{
@@ -57,12 +56,11 @@ func sourceShiftPx(m affine, x, y, w, h, radius float64) float64 {
 // whatever the view transform: a pan or a zoom out cannot move it.
 const shadowClipExtent = 1e5
 
-// fitRadius limits a corner radius to half the smaller side, as native
-// roundRect does. The arcTo fallback in roundedRectPath does not, so an
-// oversized radius would draw far past the rect, and the shadow source
-// could land back on the canvas. A NaN or infinite radius is returned
-// unchanged: roundedRectPath clamps it to 0, as for the caster's own
-// fill, and sourceShiftPx treats it as no reach.
+// fitRadius is the radius roundedRectPath draws for a rect of w by h: it
+// limits the radius to half the smaller side, as native roundRect does.
+// sourceShiftPx uses it to size the reach of the source's corners. A NaN
+// or infinite radius is returned unchanged: roundedRectPath clamps it to
+// 0, and sourceShiftPx treats it as no reach.
 func fitRadius(radius, w, h float32) float32 {
 	if f := float64(radius); math.IsNaN(f) || math.IsInf(f, 0) {
 		return radius
@@ -93,7 +91,7 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 		ds0*b.xfCur[2], ds0*b.xfCur[3], ds0*b.xfCur[4], ds0*b.xfCur[5])
 	b.roundedRectPath(float64(r.X), float64(r.Y),
 		float64(r.W), float64(r.H),
-		float64(fitRadius(r.Radius, r.W, r.H)))
+		float64(r.Radius))
 	b.ctx2d.Call("clip", "evenodd")
 
 	// Canvas has no native shadow spread; the source shape is
@@ -107,8 +105,7 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 		x := r.X + r.OffsetX - s
 		y := r.Y + r.OffsetY - s
 		if r.Radius > 0 {
-			b.fillRoundedRect(x, y, r.W+2*s, r.H+2*s,
-				fitRadius(r.Radius+s, r.W+2*s, r.H+2*s))
+			b.fillRoundedRect(x, y, r.W+2*s, r.H+2*s, r.Radius+s)
 		} else {
 			b.ctx2d.Call("fillRect",
 				float64(x), float64(y),
@@ -147,8 +144,7 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 	// not multiplied by fill alpha.
 	b.ctx2d.Set("fillStyle", "#000")
 	if r.Radius > 0 {
-		b.fillRoundedRect(r.X-s, r.Y-s, r.W+2*s, r.H+2*s,
-			fitRadius(r.Radius+s, r.W+2*s, r.H+2*s))
+		b.fillRoundedRect(r.X-s, r.Y-s, r.W+2*s, r.H+2*s, r.Radius+s)
 	} else {
 		b.ctx2d.Call("fillRect",
 			float64(r.X-s), float64(r.Y-s),
