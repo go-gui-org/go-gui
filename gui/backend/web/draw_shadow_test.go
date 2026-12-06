@@ -159,6 +159,13 @@ func devBounds(r rect2, xf [6]float64) rect2 {
 	return rect2{minX, minY, maxX - minX, maxY - minY}
 }
 
+// effRadius is the source's corner radius after the backend limits it to
+// half the smaller side, as native roundRect does.
+func effRadius(radius, spread float32, c rect2) float64 {
+	side := math.Min(c.w, c.h) + 2*float64(spread)
+	return math.Min(float64(radius+spread), side/2)
+}
+
 func numOr0(v js.Value) float64 {
 	if v.Type() == js.TypeNumber {
 		return v.Float()
@@ -210,6 +217,7 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 		{"hard-pan-far", 0, 0, 6, 0, 0, 1, &affine{1, 0, 0, 1, 2e5, 0}, false},
 		{"blur-caster-far", 2, 0, 6, 1, 2, 1, &affine{1, 0, 0, 1, 1e5, 0}, false},
 		{"blur-huge-radius", 2, 0, 200, 0, 0, 1, nil, false},
+		{"blur-huge-finite-radius-arcto", 2, 0, 1e9, 0, 0, 1, nil, true},
 		{"blur-huge-radius-arcto", 2, 0, 200, 0, 0, 1, nil, true},
 		{"blur-huge-radius-arcto-zoom", 2, 3, 200, 0, 0, 2, &affine{0.5, 0, 0, 0.5, 0, 0}, true},
 		{"blur-scale2-dpi2", 2, 0, 6, 1, 2, 2, &affine{2, 0, 0, 2, 5, 7}, false},
@@ -293,7 +301,7 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 				{f.geom.x + f.geom.w, f.geom.y + f.geom.h},
 			} {
 				// The fallback path can reach radius past the rect.
-				reach := float64(tc.radius+tc.spread) * ds *
+				reach := effRadius(tc.radius, tc.spread, caster) * ds *
 					(math.Abs(m[0]) + math.Abs(m[1]) + math.Abs(m[2]) + math.Abs(m[3]))
 				if x, _ := dev(c[0], c[1]); x+reach > -shadowOffscreenMargin {
 					t.Fatalf("source corner at device x=%g is within the %g px margin of the canvas", x, shadowOffscreenMargin)
@@ -301,7 +309,7 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 			}
 			// The arcTo fallback does not limit an oversized radius, so
 			// its control points plus the radius must stay off-canvas.
-			rr := float64(tc.radius+tc.spread) * ds *
+			rr := effRadius(tc.radius, tc.spread, caster) * ds *
 				(math.Abs(m[0]) + math.Abs(m[1]) + math.Abs(m[2]) + math.Abs(m[3]))
 			for _, p := range f.pts {
 				if p[0]+rr >= 0 {

@@ -57,6 +57,15 @@ func sourceShiftPx(m affine, x, y, w, h, radius float64) float64 {
 // whatever the view transform: a pan or a zoom out cannot move it.
 const shadowClipExtent = 1e5
 
+// fitRadius limits a corner radius to half the smaller side, as native
+// roundRect does. The arcTo fallback in roundedRectPath does not, so an
+// oversized radius would draw far past the rect, and the shadow source
+// could land back on the canvas. NaN stays NaN; roundedRectPath clamps
+// it to 0 and sourceShiftPx treats it as no reach.
+func fitRadius(radius, w, h float32) float32 {
+	return min(radius, min(w, h)/2)
+}
+
 func (b *Backend) drawShadow(r *gui.RenderCmd) {
 	// Match the GPU backends: draw the shadow only, never the
 	// source, and cut the caster's own area out of it (#1419).
@@ -79,7 +88,8 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 	b.ctx2d.Call("setTransform", ds0*b.xfCur[0], ds0*b.xfCur[1],
 		ds0*b.xfCur[2], ds0*b.xfCur[3], ds0*b.xfCur[4], ds0*b.xfCur[5])
 	b.roundedRectPath(float64(r.X), float64(r.Y),
-		float64(r.W), float64(r.H), float64(r.Radius))
+		float64(r.W), float64(r.H),
+		float64(fitRadius(r.Radius, r.W, r.H)))
 	b.ctx2d.Call("clip", "evenodd")
 
 	// Canvas has no native shadow spread; the source shape is
@@ -93,7 +103,8 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 		x := r.X + r.OffsetX - s
 		y := r.Y + r.OffsetY - s
 		if r.Radius > 0 {
-			b.fillRoundedRect(x, y, r.W+2*s, r.H+2*s, r.Radius+s)
+			b.fillRoundedRect(x, y, r.W+2*s, r.H+2*s,
+				fitRadius(r.Radius+s, r.W+2*s, r.H+2*s))
 		} else {
 			b.ctx2d.Call("fillRect",
 				float64(x), float64(y),
@@ -119,7 +130,8 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 	dm := affine{ds * m[0], ds * m[1], ds * m[2], ds * m[3],
 		ds * m[4], ds * m[5]}
 	shift := sourceShiftPx(dm, float64(r.X-s), float64(r.Y-s),
-		float64(r.W+2*s), float64(r.H+2*s), float64(r.Radius+s))
+		float64(r.W+2*s), float64(r.H+2*s),
+		float64(fitRadius(r.Radius+s, r.W+2*s, r.H+2*s)))
 	b.ctx2d.Call("setTransform", dm[0], dm[1], dm[2], dm[3],
 		dm[4]+shift, dm[5])
 	ox, oy := float64(r.OffsetX), float64(r.OffsetY)
@@ -131,7 +143,8 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 	// not multiplied by fill alpha.
 	b.ctx2d.Set("fillStyle", "#000")
 	if r.Radius > 0 {
-		b.fillRoundedRect(r.X-s, r.Y-s, r.W+2*s, r.H+2*s, r.Radius+s)
+		b.fillRoundedRect(r.X-s, r.Y-s, r.W+2*s, r.H+2*s,
+			fitRadius(r.Radius+s, r.W+2*s, r.H+2*s))
 	} else {
 		b.ctx2d.Call("fillRect",
 			float64(r.X-s), float64(r.Y-s),
