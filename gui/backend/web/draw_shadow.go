@@ -13,6 +13,10 @@ import (
 // computed from the source's own device bounds (see sourceShiftPx).
 const shadowOffscreenPx = -1e5
 
+// shadowOffscreenMargin is the slack, in bitmap pixels, kept between the
+// shadow source and the canvas edge by sourceShiftPx.
+const shadowOffscreenMargin = 1e4
+
 // sourceShiftPx returns the device-x shift, in bitmap pixels, that puts
 // all of a blurred shadow's source left of the canvas (right edge at
 // x = -1). The canvas shadow offset brings the shadow back, so only the
@@ -20,7 +24,13 @@ const shadowOffscreenPx = -1e5
 // origin (a panned Canvas child) would land back on the canvas. m is
 // the canvas transform in bitmap pixels; the source is the caster
 // inflated by spread, in logical units.
-func sourceShiftPx(m affine, x, y, w, h float64) float64 {
+//
+// The shift keeps shadowOffscreenMargin of slack, plus twice the radius
+// in bitmap pixels. The slack covers what the corner bounds miss: an
+// inherited canvas blur filter that spreads the opaque source, and the
+// arcTo fallback, which does not limit an oversized radius to half the
+// rect as native roundRect does.
+func sourceShiftPx(m affine, x, y, w, h, radius float64) float64 {
 	maxX := math.Inf(-1)
 	for _, c := range [4][2]float64{
 		{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h},
@@ -30,7 +40,16 @@ func sourceShiftPx(m affine, x, y, w, h float64) float64 {
 	if math.IsNaN(maxX) || math.IsInf(maxX, 0) {
 		return shadowOffscreenPx
 	}
-	return -(maxX + 1)
+	reach := 2 * math.Abs(radius) * (math.Abs(m[0]) + math.Abs(m[1]) +
+		math.Abs(m[2]) + math.Abs(m[3]))
+	// A NaN or Inf radius (roundedRectPath clamps it to 0) or a huge one
+	// must not make the shift non-finite: canvas ignores a non-finite
+	// transform, and the source would then paint under the caster.
+	if math.IsNaN(reach) || math.IsInf(reach, 0) {
+		reach = 0
+	}
+	reach = math.Min(reach, shadowOffscreenMargin*10)
+	return -(maxX + 1 + shadowOffscreenMargin + reach)
 }
 
 // shadowClipExtent bounds the "whole canvas" rect of the caster cut-out,
@@ -100,7 +119,7 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 	dm := affine{ds * m[0], ds * m[1], ds * m[2], ds * m[3],
 		ds * m[4], ds * m[5]}
 	shift := sourceShiftPx(dm, float64(r.X-s), float64(r.Y-s),
-		float64(r.W+2*s), float64(r.H+2*s))
+		float64(r.W+2*s), float64(r.H+2*s), float64(r.Radius+s))
 	b.ctx2d.Call("setTransform", dm[0], dm[1], dm[2], dm[3],
 		dm[4]+shift, dm[5])
 	ox, oy := float64(r.OffsetX), float64(r.OffsetY)
