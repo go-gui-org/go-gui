@@ -42,6 +42,16 @@ and this project adheres to
 
 ### Fixed
 
+- **Web: focus ring no longer paints a black box behind fill-less controls
+  (#1419).** Before, the web backend drew a shadow by filling its caster with
+  opaque black and relied on a background drawn next to cover it. Radio, Toggle,
+  Switch, Tree rows and Slider have no background, so the black fill showed
+  inside the focus ring on light themes. Now the backend clips the caster out of
+  the shadow and draws a blurred shadow's source off-screen. This matches the
+  Metal, GL, Android and software backends, which cut the caster out of the
+  shadow (`alpha_clip` / caster cut-out). Only the glow is visible. A caster
+  with a translucent fill also loses the shadow under it, as on those backends.
+
 - **A Linux app installed with `buildapp`'s `install.sh` shows in the app menu
   (#1412).** Before, the installed `.desktop` entry named the program without a
   path. GNOME looks that name up in the session's PATH and hides the entry when

@@ -408,47 +408,6 @@ func (b *Backend) drawLine(r *gui.RenderCmd) {
 	b.ctx2d.Call("stroke")
 }
 
-func (b *Backend) drawShadow(r *gui.RenderCmd) {
-	// Canvas has no native shadow spread; the source shape is
-	// inflated by Spread instead, so its shadow grows beyond the
-	// caster on every side. The container's background (drawn next)
-	// covers the caster area, leaving the ring visible.
-	s := r.Spread
-	if r.BlurRadius <= 0 {
-		// Hard shadow.
-		b.setFillColor(r.Color)
-		x := r.X + r.OffsetX - s
-		y := r.Y + r.OffsetY - s
-		if r.Radius > 0 {
-			b.fillRoundedRect(x, y, r.W+2*s, r.H+2*s, r.Radius+s)
-		} else {
-			b.ctx2d.Call("fillRect",
-				float64(x), float64(y),
-				float64(r.W+2*s), float64(r.H+2*s))
-		}
-		return
-	}
-
-	b.ctx2d.Call("save")
-	b.ctx2d.Set("shadowColor", b.cssColorCached(r.Color))
-	b.ctx2d.Set("shadowBlur", float64(r.BlurRadius))
-	b.ctx2d.Set("shadowOffsetX", float64(r.OffsetX))
-	b.ctx2d.Set("shadowOffsetY", float64(r.OffsetY))
-	// Opaque source so shadow opacity = shadowColor alpha
-	// alone, not multiplied by fill alpha. The container's
-	// background (drawn next) covers this opaque fill.
-	b.ctx2d.Set("fillStyle", "#000")
-	if r.Radius > 0 {
-		b.fillRoundedRect(r.X-s, r.Y-s, r.W+2*s, r.H+2*s,
-			r.Radius+s)
-	} else {
-		b.ctx2d.Call("fillRect",
-			float64(r.X-s), float64(r.Y-s),
-			float64(r.W+2*s), float64(r.H+2*s))
-	}
-	b.ctx2d.Call("restore")
-}
-
 func (b *Backend) drawBlur(r *gui.RenderCmd) {
 	b.ctx2d.Call("save")
 	b.ctx2d.Set("filter",

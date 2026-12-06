@@ -1,0 +1,259 @@
+//go:build js && wasm
+
+package web
+
+import (
+	"math"
+	"slices"
+	"syscall/js"
+	"testing"
+
+	"github.com/go-gui-org/go-gui/gui"
+)
+
+// rect2 is an axis-aligned rect recorded from a canvas path call.
+type rect2 struct{ x, y, w, h float64 }
+
+func (r rect2) intersects(o rect2) bool {
+	return r.x < o.x+o.w && o.x < r.x+r.w &&
+		r.y < o.y+o.h && o.y < r.y+r.h
+}
+
+// shadowFill is one fill with the state it ran under.
+type shadowFill struct {
+	geom    rect2     // filled geometry, in logical units
+	clips   [][]rect2 // evenodd clips in force: path rects per clip
+	offsetX float64   // shadowOffsetX at fill time
+	offsetY float64
+	xf      [6]float64 // canvas transform at fill time
+	outer   rect2      // device bounds of the cut-out clip's outer rect
+}
+
+// shadowSave is the state save/restore keeps.
+type shadowSave struct {
+	clips [][]rect2
+	xf    [6]float64
+}
+
+// shadowCtx is a fake 2D context that records path rects, clips and
+// the shadow offsets in force when a fill runs.
+type shadowCtx struct {
+	obj    js.Value
+	path   []rect2
+	pathXf [][6]float64 // canvas transform when each path rect was added
+	clips  [][]rect2
+	outer  rect2 // device bounds of the last clip's first path rect
+	stack  []shadowSave
+	xf     [6]float64
+	fills  []shadowFill
+	rules  []string
+}
+
+func newShadowCtx(t *testing.T) *shadowCtx {
+	t.Helper()
+	c := &shadowCtx{obj: js.Global().Get("Object").New()}
+	var funcs []js.Func
+	on := func(name string, fn func(a []js.Value)) {
+		f := js.FuncOf(func(_ js.Value, a []js.Value) any { fn(a); return nil })
+		funcs = append(funcs, f)
+		c.obj.Set(name, f)
+	}
+	t.Cleanup(func() {
+		for _, f := range funcs {
+			f.Release()
+		}
+	})
+	addRect := func(a []js.Value) {
+		c.path = append(c.path, rect2{
+			a[0].Float(), a[1].Float(), a[2].Float(), a[3].Float()})
+		c.pathXf = append(c.pathXf, c.xf)
+	}
+	on("save", func([]js.Value) {
+		c.stack = append(c.stack, shadowSave{append([][]rect2(nil), c.clips...), c.xf})
+	})
+	on("restore", func([]js.Value) {
+		c.clips, c.xf = c.stack[len(c.stack)-1].clips, c.stack[len(c.stack)-1].xf
+		c.stack = c.stack[:len(c.stack)-1]
+	})
+	on("beginPath", func([]js.Value) { c.path, c.pathXf = nil, nil })
+	on("setTransform", func(a []js.Value) {
+		for i := range c.xf {
+			c.xf[i] = a[i].Float()
+		}
+	})
+	on("rect", addRect)
+	on("roundRect", addRect)
+	on("clip", func(a []js.Value) {
+		rule := ""
+		if len(a) > 0 {
+			rule = a[0].String()
+		}
+		c.rules = append(c.rules, rule)
+		c.clips = append(c.clips, append([]rect2(nil), c.path...))
+		if len(c.path) > 0 {
+			c.outer = devBounds(c.path[0], c.pathXf[0])
+		}
+	})
+	record := func(g rect2) {
+		c.fills = append(c.fills, shadowFill{
+			geom:    g,
+			clips:   append([][]rect2(nil), c.clips...),
+			offsetX: numOr0(c.obj.Get("shadowOffsetX")),
+			offsetY: numOr0(c.obj.Get("shadowOffsetY")),
+			xf:      c.xf,
+			outer:   c.outer,
+		})
+	}
+	on("fill", func([]js.Value) { record(c.path[len(c.path)-1]) })
+	on("fillRect", func(a []js.Value) {
+		record(rect2{a[0].Float(), a[1].Float(), a[2].Float(), a[3].Float()})
+	})
+	return c
+}
+
+// devBounds maps r through the affine xf and returns the bounding box.
+func devBounds(r rect2, xf [6]float64) rect2 {
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, p := range [][2]float64{
+		{r.x, r.y}, {r.x + r.w, r.y}, {r.x, r.y + r.h}, {r.x + r.w, r.y + r.h},
+	} {
+		x := xf[0]*p[0] + xf[2]*p[1] + xf[4]
+		y := xf[1]*p[0] + xf[3]*p[1] + xf[5]
+		minX, maxX = math.Min(minX, x), math.Max(maxX, x)
+		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
+	}
+	return rect2{minX, minY, maxX - minX, maxY - minY}
+}
+
+func numOr0(v js.Value) float64 {
+	if v.Type() == js.TypeNumber {
+		return v.Float()
+	}
+	return 0
+}
+
+// cutsCaster reports whether the fill runs under an evenodd clip whose
+// path holds the caster rect, so the caster interior is excluded.
+func (f shadowFill) cutsCaster(caster rect2, rules []string) bool {
+	for i, clip := range f.clips {
+		if i >= len(rules) || rules[i] != "evenodd" {
+			continue
+		}
+		if slices.Contains(clip, caster) {
+			return true
+		}
+	}
+	return false
+}
+
+// A shadow must never paint its caster (#1419). Fill-less casters (the
+// focus ring on Radio, Toggle, Switch, Tree rows and Slider) have no
+// background to hide an opaque source fill, so it showed as a black box
+// on light themes. The canvas shadow cannot skip its source, so the
+// backend clips the caster out and, for a blurred shadow, draws the
+// source off-screen so only the shadow lands.
+func TestDrawShadowNeverPaintsCaster(t *testing.T) {
+	caster := rect2{20, 30, 100, 40}
+	cases := []struct {
+		name   string
+		blur   float32
+		spread float32
+		radius float32
+		offX   float32
+		offY   float32
+		scale  float32
+		xf     *affine // view transform pushed before drawing
+	}{
+		{"blur", 2, 0, 0, 0, 0, 1, nil},
+		{"blur-rounded", 2, 0, 6, 0, 0, 1, nil},
+		{"blur-spread", 4, 3, 6, 1, 2, 1, nil},
+		{"blur-dpi2", 2, 0, 6, 1, 2, 2, nil},
+		{"blur-quarter-turn", 2, 0, 6, 1, 2, 1, &affine{0, 1, -1, 0, 0, 0}},
+		{"blur-zoom-out", 2, 0, 6, 1, 2, 1, &affine{0.05, 0, 0, 0.05, 0, 0}},
+		{"blur-zoom-out-deep", 2, 0, 6, 1, 2, 1, &affine{0.001, 0, 0, 0.001, 0, 0}},
+		{"blur-pan-far", 2, 0, 6, 1, 2, 1, &affine{1, 0, 0, 1, -2e5, 0}},
+		{"hard-pan-far", 0, 0, 6, 0, 0, 1, &affine{1, 0, 0, 1, 2e5, 0}},
+		{"blur-scale2-dpi2", 2, 0, 6, 1, 2, 2, &affine{2, 0, 0, 2, 5, 7}},
+		{"hard", 0, 0, 0, 0, 0, 1, nil},
+		{"hard-spread", 0, 3, 6, 2, 2, 1, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := newShadowCtx(t)
+			b := &Backend{ctx2d: ctx.obj, dpiScale: tc.scale, hasRoundRect: true}
+			b.resetTransforms()
+			if tc.xf != nil {
+				b.pushTransform(*tc.xf)
+			}
+			b.drawShadow(&gui.RenderCmd{
+				Kind: gui.RenderShadow,
+				X:    float32(caster.x), Y: float32(caster.y),
+				W: float32(caster.w), H: float32(caster.h),
+				Radius: tc.radius, BlurRadius: tc.blur, Spread: tc.spread,
+				OffsetX: tc.offX, OffsetY: tc.offY,
+				Color: gui.RGBA(47, 111, 224, 63),
+			})
+			if len(ctx.fills) != 1 {
+				t.Fatalf("fills = %d, want 1", len(ctx.fills))
+			}
+			if len(ctx.stack) != 0 {
+				t.Fatalf("unbalanced save/restore: %d open", len(ctx.stack))
+			}
+			f := ctx.fills[0]
+			if !f.cutsCaster(caster, ctx.rules) {
+				t.Fatalf("fill is not under an evenodd clip excluding the caster: %+v rules=%v", f, ctx.rules)
+			}
+			// The outer clip rect is in device space: it covers a
+			// canvas at the origin whatever the view transform, and
+			// a transformed caster that is on the canvas.
+			if f.outer.x > 0 || f.outer.y > 0 ||
+				f.outer.x+f.outer.w < 8000 || f.outer.y+f.outer.h < 8000 {
+				t.Fatalf("outer clip rect %+v does not cover the canvas", f.outer)
+			}
+			ds0 := float64(tc.scale)
+			mm := b.xfCur
+			cdev := devBounds(caster, [6]float64{ds0 * mm[0], ds0 * mm[1],
+				ds0 * mm[2], ds0 * mm[3], ds0 * mm[4], ds0 * mm[5]})
+			onCanvas := cdev.intersects(rect2{0, 0, 8000, 8000})
+			if onCanvas && (cdev.x < f.outer.x || cdev.y < f.outer.y ||
+				cdev.x+cdev.w > f.outer.x+f.outer.w ||
+				cdev.y+cdev.h > f.outer.y+f.outer.h) {
+				t.Fatalf("outer clip rect %+v does not hold caster %+v", f.outer, cdev)
+			}
+			if tc.blur <= 0 {
+				return
+			}
+			// Blur path: the source is moved off-screen in device
+			// space, far past any canvas, whatever the transform.
+			dev := func(x, y float64) (float64, float64) {
+				return f.xf[0]*x + f.xf[2]*y + f.xf[4],
+					f.xf[1]*x + f.xf[3]*y + f.xf[5]
+			}
+			sx, sy := dev(f.geom.x, f.geom.y)
+			// The caster's own device position, under the transform
+			// the backend had before the shadow shifted it.
+			ds := float64(tc.scale)
+			m := b.xfCur
+			cx := ds * (m[0]*caster.x + m[2]*caster.y + m[4])
+			cy := ds * (m[1]*caster.x + m[3]*caster.y + m[5])
+			if math.Hypot(sx-cx, sy-cy) < 5e4 {
+				t.Fatalf("source at device (%g,%g) is near caster (%g,%g)",
+					sx, sy, cx, cy)
+			}
+			// The shadow offset carries the source back to the
+			// caster plus the requested offset, in bitmap pixels.
+			// The offset skips the canvas transform, the source
+			// does not.
+			wx, wy := caster.x-float64(tc.spread), caster.y-float64(tc.spread)
+			ox, oy := float64(tc.offX), float64(tc.offY)
+			wantX := ds * (m[0]*(wx+ox) + m[2]*(wy+oy) + m[4])
+			wantY := ds * (m[1]*(wx+ox) + m[3]*(wy+oy) + m[5])
+			gx, gy := sx+f.offsetX, sy+f.offsetY
+			if math.Abs(gx-wantX) > 1e-6 || math.Abs(gy-wantY) > 1e-6 {
+				t.Fatalf("shadow lands at (%g,%g), want (%g,%g)",
+					gx, gy, wantX, wantY)
+			}
+		})
+	}
+}
