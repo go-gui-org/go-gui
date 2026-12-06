@@ -422,7 +422,8 @@ func TestDrawShadowBlurInBitmapPixels(t *testing.T) {
 			if len(ctx.fills) != 1 {
 				t.Fatalf("fills = %d, want 1", len(ctx.fills))
 			}
-			if got := ctx.fills[0].blur; math.Abs(got-tc.want) > 1e-9 {
+			// Written as !(<=) so a NaN result fails: NaN > x is false.
+			if got := ctx.fills[0].blur; !(math.Abs(got-tc.want) <= 1e-9) {
 				t.Fatalf("shadowBlur = %g, want %g", got, tc.want)
 			}
 		})
