@@ -27,6 +27,7 @@ type shadowFill struct {
 	offsetY float64
 	xf      [6]float64 // canvas transform at fill time
 	outer   rect2      // device bounds of the cut-out clip's outer rect
+	holeXf  [6]float64 // transform the caster hole was added under
 }
 
 // shadowSave is the state save/restore keeps.
@@ -42,7 +43,8 @@ type shadowCtx struct {
 	path   []rect2
 	pathXf [][6]float64 // canvas transform when each path rect was added
 	clips  [][]rect2
-	outer  rect2 // device bounds of the last clip's first path rect
+	outer  rect2      // device bounds of the last clip's first path rect
+	holeXf [6]float64 // transform of the last clip's last path rect (the caster)
 	stack  []shadowSave
 	xf     [6]float64
 	fills  []shadowFill
@@ -92,6 +94,7 @@ func newShadowCtx(t *testing.T) *shadowCtx {
 		c.clips = append(c.clips, append([]rect2(nil), c.path...))
 		if len(c.path) > 0 {
 			c.outer = devBounds(c.path[0], c.pathXf[0])
+			c.holeXf = c.pathXf[len(c.pathXf)-1]
 		}
 	})
 	record := func(g rect2) {
@@ -102,6 +105,7 @@ func newShadowCtx(t *testing.T) *shadowCtx {
 			offsetY: numOr0(c.obj.Get("shadowOffsetY")),
 			xf:      c.xf,
 			outer:   c.outer,
+			holeXf:  c.holeXf,
 		})
 	}
 	on("fill", func([]js.Value) { record(c.path[len(c.path)-1]) })
@@ -174,6 +178,7 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 		{"blur-zoom-out-deep", 2, 0, 6, 1, 2, 1, &affine{0.001, 0, 0, 0.001, 0, 0}},
 		{"blur-pan-far", 2, 0, 6, 1, 2, 1, &affine{1, 0, 0, 1, -2e5, 0}},
 		{"hard-pan-far", 0, 0, 6, 0, 0, 1, &affine{1, 0, 0, 1, 2e5, 0}},
+		{"blur-caster-far", 2, 0, 6, 1, 2, 1, &affine{1, 0, 0, 1, 1e5, 0}},
 		{"blur-scale2-dpi2", 2, 0, 6, 1, 2, 2, &affine{2, 0, 0, 2, 5, 7}},
 		{"hard", 0, 0, 0, 0, 0, 1, nil},
 		{"hard-spread", 0, 3, 6, 2, 2, 1, nil},
@@ -213,6 +218,13 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 			}
 			ds0 := float64(tc.scale)
 			mm := b.xfCur
+			// The caster hole must be added under the real transform,
+			// in bitmap pixels, or it sits in the wrong place.
+			wantHole := [6]float64{ds0 * mm[0], ds0 * mm[1], ds0 * mm[2],
+				ds0 * mm[3], ds0 * mm[4], ds0 * mm[5]}
+			if f.holeXf != wantHole {
+				t.Fatalf("caster hole under transform %v, want %v", f.holeXf, wantHole)
+			}
 			cdev := devBounds(caster, [6]float64{ds0 * mm[0], ds0 * mm[1],
 				ds0 * mm[2], ds0 * mm[3], ds0 * mm[4], ds0 * mm[5]})
 			onCanvas := cdev.intersects(rect2{0, 0, 8000, 8000})
@@ -231,15 +243,18 @@ func TestDrawShadowNeverPaintsCaster(t *testing.T) {
 					f.xf[1]*x + f.xf[3]*y + f.xf[5]
 			}
 			sx, sy := dev(f.geom.x, f.geom.y)
-			// The caster's own device position, under the transform
-			// the backend had before the shadow shifted it.
 			ds := float64(tc.scale)
 			m := b.xfCur
-			cx := ds * (m[0]*caster.x + m[2]*caster.y + m[4])
-			cy := ds * (m[1]*caster.x + m[3]*caster.y + m[5])
-			if math.Hypot(sx-cx, sy-cy) < 5e4 {
-				t.Fatalf("source at device (%g,%g) is near caster (%g,%g)",
-					sx, sy, cx, cy)
+			// Every corner of the source must be left of the canvas
+			// (device x < 0), wherever the caster is.
+			for _, c := range [][2]float64{
+				{f.geom.x, f.geom.y}, {f.geom.x + f.geom.w, f.geom.y},
+				{f.geom.x, f.geom.y + f.geom.h},
+				{f.geom.x + f.geom.w, f.geom.y + f.geom.h},
+			} {
+				if x, _ := dev(c[0], c[1]); x >= 0 {
+					t.Fatalf("source corner at device x=%g is on the canvas", x)
+				}
 			}
 			// The shadow offset carries the source back to the
 			// caster plus the requested offset, in bitmap pixels.

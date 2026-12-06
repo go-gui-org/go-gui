@@ -2,14 +2,36 @@
 
 package web
 
-import "github.com/go-gui-org/go-gui/gui"
+import (
+	"math"
 
-// shadowOffscreenPx shifts a blurred shadow's source shape this far on
-// the device x axis, in bitmap pixels, so it lands off the canvas. The
-// canvas shadow offset brings the shadow back, so only the shadow
-// shows. The shift is in device space so no view transform (a zoom out,
-// say) can pull the source back onto the canvas.
+	"github.com/go-gui-org/go-gui/gui"
+)
+
+// shadowOffscreenPx is the shift used when the source's device bounds
+// are not finite (a degenerate transform). Normally the shift is
+// computed from the source's own device bounds (see sourceShiftPx).
 const shadowOffscreenPx = -1e5
+
+// sourceShiftPx returns the device-x shift, in bitmap pixels, that puts
+// all of a blurred shadow's source left of the canvas (right edge at
+// x = -1). The canvas shadow offset brings the shadow back, so only the
+// shadow shows. A fixed shift is not enough: a caster far from the
+// origin (a panned Canvas child) would land back on the canvas. m is
+// the canvas transform in bitmap pixels; the source is the caster
+// inflated by spread, in logical units.
+func sourceShiftPx(m affine, x, y, w, h float64) float64 {
+	maxX := math.Inf(-1)
+	for _, c := range [4][2]float64{
+		{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h},
+	} {
+		maxX = math.Max(maxX, m[0]*c[0]+m[2]*c[1]+m[4])
+	}
+	if math.IsNaN(maxX) || math.IsInf(maxX, 0) {
+		return shadowOffscreenPx
+	}
+	return -(maxX + 1)
+}
 
 // shadowClipExtent bounds the "whole canvas" rect of the caster cut-out,
 // in bitmap pixels. It is drawn in device space, so it covers the canvas
@@ -67,18 +89,24 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 	// requested offset is mapped through the linear part of xfCur and
 	// scaled to bitmap pixels here.
 	//
-	// The source is moved off-screen by adding shadowOffscreenPx to the
-	// device translation of the canvas transform, set after the clip so
-	// the clip stays in place. The offset cancels that move exactly,
-	// whatever xfCur is. The geometry below stays in logical units.
+	// The source is moved off-screen by adding a device shift to the
+	// translation of the canvas transform, set after the clip so the
+	// clip stays in place. The shift is sized from the source's own
+	// device bounds, so it lands fully off the canvas wherever the
+	// caster is. The offset cancels the shift exactly, whatever xfCur
+	// is. The geometry below stays in logical units.
 	ds := float64(b.snapScale())
 	m := b.xfCur
-	b.ctx2d.Call("setTransform", ds*m[0], ds*m[1], ds*m[2], ds*m[3],
-		ds*m[4]+shadowOffscreenPx, ds*m[5])
+	dm := affine{ds * m[0], ds * m[1], ds * m[2], ds * m[3],
+		ds * m[4], ds * m[5]}
+	shift := sourceShiftPx(dm, float64(r.X-s), float64(r.Y-s),
+		float64(r.W+2*s), float64(r.H+2*s))
+	b.ctx2d.Call("setTransform", dm[0], dm[1], dm[2], dm[3],
+		dm[4]+shift, dm[5])
 	ox, oy := float64(r.OffsetX), float64(r.OffsetY)
 	b.ctx2d.Set("shadowColor", b.cssColorCached(r.Color))
 	b.ctx2d.Set("shadowBlur", float64(r.BlurRadius))
-	b.ctx2d.Set("shadowOffsetX", ds*(m[0]*ox+m[2]*oy)-shadowOffscreenPx)
+	b.ctx2d.Set("shadowOffsetX", ds*(m[0]*ox+m[2]*oy)-shift)
 	b.ctx2d.Set("shadowOffsetY", ds*(m[1]*ox+m[3]*oy))
 	// Opaque source so shadow opacity = shadowColor alpha alone,
 	// not multiplied by fill alpha.
