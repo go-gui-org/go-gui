@@ -366,3 +366,60 @@ func TestThemeWithPaddingRoundTrip(t *testing.T) {
 		t.Error("WithPadding(false).WithPadding(true) must restore radii")
 	}
 }
+
+func TestFallbackColor(t *testing.T) {
+	fallback := Color{R: 255, G: 255, B: 255, A: 255, set: true}
+
+	tests := []struct {
+		name     string
+		first    Color
+		second   Color
+		fallback Color
+		want     Color
+	}{
+		{
+			name:     "first is set",
+			first:    Color{R: 255, G: 0, B: 0, A: 255, set: true},
+			second:   Color{R: 0, G: 255, B: 0, A: 255, set: true},
+			fallback: fallback,
+			want:     Color{R: 255, G: 0, B: 0, A: 255, set: true},
+		},
+		{
+			name:     "first unset, second is set",
+			first:    Color{R: 255, G: 0, B: 0, A: 255, set: false},
+			second:   Color{R: 0, G: 255, B: 0, A: 255, set: true},
+			fallback: fallback,
+			want:     Color{R: 0, G: 255, B: 0, A: 255, set: true},
+		},
+		{
+			name:     "both first and second unset, return fallback",
+			first:    Color{},
+			second:   Color{R: 0, G: 0, B: 255, A: 255, set: false},
+			fallback: fallback,
+			want:     fallback,
+		},
+		{
+			name:     "first is explicit transparent black (0,0,0,0) with set=true",
+			first:    Color{R: 0, G: 0, B: 0, A: 0, set: true},
+			second:   Color{R: 0, G: 255, B: 0, A: 255, set: true},
+			fallback: fallback,
+			want:     Color{R: 0, G: 0, B: 0, A: 0, set: true},
+		},
+		{
+			name:     "first unset, second is explicit transparent black (0,0,0,0) with set=true",
+			first:    Color{},
+			second:   Color{R: 0, G: 0, B: 0, A: 0, set: true},
+			fallback: fallback,
+			want:     Color{R: 0, G: 0, B: 0, A: 0, set: true},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := FallbackColor(tc.first, tc.second, tc.fallback)
+			if got != tc.want {
+				t.Fatalf("FallbackColor() = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
