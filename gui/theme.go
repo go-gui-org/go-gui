@@ -791,3 +791,15 @@ func applyTheme(t *Theme) {
 	// with the other's mirrors for a frame.
 	installedThemeID.Store(t.id)
 }
+
+// fallbackColor returns the first set color among first and second,
+// falling back to fallback when neither is set.
+func FallbackColor(first, second, fallback Color) Color {
+	if first.IsSet() {
+		return first
+	}
+	if second.IsSet() {
+		return second
+	}
+	return fallback
+}
