@@ -47,6 +47,11 @@ and this project adheres to
 
 ### Fixed
 
+- **Web filter and blur effects are the same size as on the soft backend
+  (#1422).** Canvas `filter: blur()` is in bitmap pixels and ignores the canvas
+  transform. The web backend passed `BlurRadius` unscaled. A filter was half
+  size at dpi 2, a `RenderBlur` was two times too wide at dpi 1, and neither
+  followed a view zoom. Now both are scaled by `dpiScale` and the view zoom.
 - **A frameless window on Windows opens at its requested size with no cropped
   content (#1424).** A resizable `DecorationNone` window (except a transparent
   one on the CPU renderer) started with a resize border around its client area,

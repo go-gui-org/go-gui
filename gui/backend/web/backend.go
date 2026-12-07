@@ -151,10 +151,13 @@ type clipRegion struct {
 
 // stateBracket is an open rotation or filter bracket.
 type stateBracket struct {
-	rotate     bool
-	angle      float32 // degrees
-	cx, cy     float32
-	blurRadius float32 // filter bracket
+	rotate bool
+	angle  float32 // degrees
+	cx, cy float32
+	// blurPx is a filter bracket's blur in bitmap pixels. It is set when
+	// the bracket opens, so that a replay (rebuildClipStack) under an
+	// inner transform does not change it.
+	blurPx float64
 }
 
 // Run initializes the web backend and runs the event/render

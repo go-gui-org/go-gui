@@ -17,18 +17,29 @@ const shadowOffscreenPx = -1e5
 // shadow source and the canvas edge by sourceShiftPx.
 const shadowOffscreenMargin = 1e4
 
-// shadowBlurPx maps a logical blur radius to canvas shadowBlur. Like the
-// shadow offsets (#1334), shadowBlur is in bitmap pixels and ignores the
-// canvas transform, so the radius is scaled by dpiScale and by the area
-// scale of the view transform m, sqrt(|det|). That is the geometric mean
-// of the axis scales, so it is exact for a uniform zoom or a rotation. Canvas
-// sigma is shadowBlur / 2, the same as the soft and Metal backends use for
-// BlurRadius * dpiScale, so at zoom 1 the glow matches them (#1421).
+// maxBlurPx caps a blur in bitmap pixels. It mirrors soft.maxBlur. gui
+// limits a filter's BlurRadius in logical pixels only, so dpiScale and a
+// view zoom could still ask the browser for a very large, slow blur.
+const maxBlurPx = 512
+
+// blurBitmapPx maps a logical blur length to bitmap pixels, for canvas
+// shadowBlur and filter blur(). Like the shadow offsets (#1334), both are
+// in bitmap pixels and ignore the canvas transform, so the length is
+// scaled by dpiScale and by the area scale of the view transform m,
+// sqrt(|det|). That is the geometric mean of the axis scales, so it is
+// exact for a uniform zoom or a rotation.
+//
+// The two properties read the number differently. Canvas shadow sigma is
+// shadowBlur / 2, the same as the soft and Metal backends use for
+// BlurRadius * dpiScale (#1421). The argument of filter blur() is sigma
+// itself (#1422).
 //
 // A non-finite result falls back to blur * ds, and to 0 when that is
 // non-finite too (a NaN or Inf blur): canvas ignores a non-finite
-// assignment and would keep the stale value from an earlier shadow.
-func shadowBlurPx(blur, ds float64, m affine) float64 {
+// assignment and would keep the stale value from an earlier draw. A
+// negative result is 0 for the same reason. The result is at most
+// maxBlurPx.
+func blurBitmapPx(blur, ds float64, m affine) float64 {
 	px := blur * ds * math.Sqrt(math.Abs(m[0]*m[3]-m[1]*m[2]))
 	if math.IsNaN(px) || math.IsInf(px, 0) {
 		px = blur * ds
@@ -36,7 +47,7 @@ func shadowBlurPx(blur, ds float64, m affine) float64 {
 			return 0
 		}
 	}
-	return px
+	return min(max(px, 0), maxBlurPx)
 }
 
 // sourceShiftPx returns the device-x shift, in bitmap pixels, that puts
@@ -159,7 +170,7 @@ func (b *Backend) drawShadow(r *gui.RenderCmd) {
 		dm[4]+shift, dm[5])
 	ox, oy := float64(r.OffsetX), float64(r.OffsetY)
 	b.ctx2d.Set("shadowColor", b.cssColorCached(r.Color))
-	b.ctx2d.Set("shadowBlur", shadowBlurPx(float64(r.BlurRadius), ds, m))
+	b.ctx2d.Set("shadowBlur", blurBitmapPx(float64(r.BlurRadius), ds, m))
 	b.ctx2d.Set("shadowOffsetX", ds*(m[0]*ox+m[2]*oy)-shift)
 	b.ctx2d.Set("shadowOffsetY", ds*(m[1]*ox+m[3]*oy))
 	// Opaque source so shadow opacity = shadowColor alpha alone,

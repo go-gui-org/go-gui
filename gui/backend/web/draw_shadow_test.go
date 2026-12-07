@@ -403,6 +403,8 @@ func TestDrawShadowBlurInBitmapPixels(t *testing.T) {
 		// A NaN or Inf radius has no usable fallback: write 0.
 		{"nan-blur", float32(nan), 1, affine{1, 0, 0, 1, 0, 0}, 0},
 		{"inf-blur", float32(math.Inf(1)), 1, affine{1, 0, 0, 1, 0, 0}, 0},
+		// The cap is in bitmap pixels, as soft.maxBlur is.
+		{"huge-blur", 1e6, 2, affine{1, 0, 0, 1, 0, 0}, maxBlurPx},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
