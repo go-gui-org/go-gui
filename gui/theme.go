@@ -792,7 +792,7 @@ func applyTheme(t *Theme) {
 	installedThemeID.Store(t.id)
 }
 
-// fallbackColor returns the first set color among first and second,
+// FallbackColor returns the first set color among first and second,
 // falling back to fallback when neither is set.
 func FallbackColor(first, second, fallback Color) Color {
 	if first.IsSet() {

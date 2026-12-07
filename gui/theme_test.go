@@ -368,7 +368,17 @@ func TestThemeWithPaddingRoundTrip(t *testing.T) {
 }
 
 func TestFallbackColor(t *testing.T) {
-	fallback := Color{R: 255, G: 255, B: 255, A: 255, set: true}
+	fallback := RGB(255, 255, 255)
+	red := RGB(255, 0, 0)
+	green := RGB(0, 255, 0)
+	transparent := RGBA(0, 0, 0, 0)
+
+	unsetRed := Color{}
+	unsetRed.R = 255
+	unsetRed.A = 255
+	unsetBlue := Color{}
+	unsetBlue.B = 255
+	unsetBlue.A = 255
 
 	tests := []struct {
 		name     string
@@ -379,38 +389,38 @@ func TestFallbackColor(t *testing.T) {
 	}{
 		{
 			name:     "first is set",
-			first:    Color{R: 255, G: 0, B: 0, A: 255, set: true},
-			second:   Color{R: 0, G: 255, B: 0, A: 255, set: true},
+			first:    red,
+			second:   green,
 			fallback: fallback,
-			want:     Color{R: 255, G: 0, B: 0, A: 255, set: true},
+			want:     red,
 		},
 		{
 			name:     "first unset, second is set",
-			first:    Color{R: 255, G: 0, B: 0, A: 255, set: false},
-			second:   Color{R: 0, G: 255, B: 0, A: 255, set: true},
+			first:    unsetRed,
+			second:   green,
 			fallback: fallback,
-			want:     Color{R: 0, G: 255, B: 0, A: 255, set: true},
+			want:     green,
 		},
 		{
 			name:     "both first and second unset, return fallback",
 			first:    Color{},
-			second:   Color{R: 0, G: 0, B: 255, A: 255, set: false},
+			second:   unsetBlue,
 			fallback: fallback,
 			want:     fallback,
 		},
 		{
 			name:     "first is explicit transparent black (0,0,0,0) with set=true",
-			first:    Color{R: 0, G: 0, B: 0, A: 0, set: true},
-			second:   Color{R: 0, G: 255, B: 0, A: 255, set: true},
+			first:    transparent,
+			second:   green,
 			fallback: fallback,
-			want:     Color{R: 0, G: 0, B: 0, A: 0, set: true},
+			want:     transparent,
 		},
 		{
 			name:     "first unset, second is explicit transparent black (0,0,0,0) with set=true",
 			first:    Color{},
-			second:   Color{R: 0, G: 0, B: 0, A: 0, set: true},
+			second:   transparent,
 			fallback: fallback,
-			want:     Color{R: 0, G: 0, B: 0, A: 0, set: true},
+			want:     transparent,
 		},
 	}
 
