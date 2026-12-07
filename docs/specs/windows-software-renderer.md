@@ -364,25 +364,26 @@ measurements below are from the workstation.
 - **Client area is the window.** A frameless window answers `WM_NCCALCSIZE` with
   no non-client area, but the first one comes inside `CreateWindowExW`, before
   the window is registered, and `DefWindowProc` gives a `WS_THICKFRAME` window
-  its resize border there: a 320×200 client in a 334×214 window at 100 %. For a
-  layered window, `fitLayeredFrame` sends a frame change and sets the window to
-  the client size it was created with, and `routeMessage` answers
-  `WM_NCCALCSIZE` for a layered window before `Run`. The client rect then equals
-  the window rect from the start, in the normal, resized and maximized states
-  (the frameless maximize clamp, `clampMaximizeToWorkArea`), for both frameless
-  styles; `FixedSize`'s plain `WS_POPUP` has no border to remove. The size
-  change is sent with `SWP_NOSENDCHANGING`: in `WM_WINDOWPOSCHANGING`,
-  `DefWindowProc` holds a `WS_THICKFRAME` window to its minimum track size,
-  14×14 at 100 %, which made an 8×80 window 14×80 and a 1×1 window 14×14
-  (measured). Creating a layered window at the client size and sending only the
-  frame change does not avoid it: `CreateWindowExW` applies the same minimum,
-  and the 8×80 window is created 14×80 (measured). The size limits
-  (`trackSizeFor`) are answered only once `Run` has started, as before. For a
-  frameless window they are now client sizes with nothing added: the function
-  added the border `AdjustWindowRectExForDpi` counts for `WS_THICKFRAME`, which
-  a frameless window does not have as non-client area, so a `MinWidth` of 200
-  held the client at 214 and a `MaxWidth` of 400 let it reach 414, on GL and on
-  soft (measured; found in the review of #1344).
+  its resize border there: a 320×200 client in a 334×214 window at 100 %. For
+  every frameless window (since #1424; at first only for a layered one),
+  `fitFramelessFrame` sends a frame change and sets the window to the client
+  size it was created with, and `routeMessage` answers `WM_NCCALCSIZE` for a
+  frameless window before `Run`. The client rect then equals the window rect
+  from the start, in the normal, resized and maximized states (the frameless
+  maximize clamp, `clampMaximizeToWorkArea`), for both frameless styles;
+  `FixedSize`'s plain `WS_POPUP` has no border to remove. The size change is
+  sent with `SWP_NOSENDCHANGING`: in `WM_WINDOWPOSCHANGING`, `DefWindowProc`
+  holds a `WS_THICKFRAME` window to its minimum track size, 14×14 at 100 %,
+  which made an 8×80 window 14×80 and a 1×1 window 14×14 (measured). Creating a
+  layered window at the client size and sending only the frame change does not
+  avoid it: `CreateWindowExW` applies the same minimum, and the 8×80 window is
+  created 14×80 (measured). The size limits (`trackSizeFor`) are answered only
+  once `Run` has started, as before. For a frameless window they are now client
+  sizes with nothing added: the function added the border
+  `AdjustWindowRectExForDpi` counts for `WS_THICKFRAME`, which a frameless
+  window does not have as non-client area, so a `MinWidth` of 200 held the
+  client at 214 and a `MaxWidth` of 400 let it reach 414, on GL and on soft
+  (measured; found in the review of #1344).
 - **Resize before the loop.** A `WM_SIZE` that comes between `New` and `Run` (a
   `SetWindowPos` on the window, as the review did) reaches `DefWindowProc`,
   because `wndProc` routes nothing else to the backend until a run loop sets
@@ -979,11 +980,11 @@ What the numbers show:
   is `ColorTransparent`, premultiplied (0, 0, 0, 0), which an opaque window
   shows as black.
 - The alpha floor darkens what is behind a fully transparent pixel by 1/255.
-- Pre-existing, not changed: a resizable frameless window that is not layered
-  (on GL, or opaque on soft) starts with its resize border as non-client area,
-  because the first `WM_NCCALCSIZE` reaches `DefWindowProc`, and its first
-  resize after `Run` makes the client area the whole window: 14 px wider and
-  higher at 100 % (measured on soft; GL routes the message the same way).
+- Fixed later (#1424): a resizable frameless window that was not layered (on GL,
+  or opaque on soft) started with its resize border as non-client area, because
+  the first `WM_NCCALCSIZE` reached `DefWindowProc`, and its first frame change
+  after `Run` made the client area the whole window: 14 px wider and higher at
+  100 % (measured on soft).
 - The GL window class has `CS_OWNDC`, and `applyWindowOpacity` sets
   `WS_EX_LAYERED` on it, which the style documentation excludes. Pre-existing,
   not changed here: #1316.

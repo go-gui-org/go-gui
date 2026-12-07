@@ -136,6 +136,8 @@ var win32Tests = []string{
 	// The fade on the GL window class, which has CS_OWNDC (#1316): a soft
 	// backdrop and a faded GL window, read back from the screen.
 	"TestGLWin32FadeOnOwnDCClass",
+	// The size a frameless GL window starts with (#1424).
+	"TestGLWin32FramelessStartSize",
 }
 
 // win32SoftTests are the GOGUI_RENDERER=soft present tests (#1310). They
@@ -149,6 +151,7 @@ var win32SoftTests = []string{
 	"TestSoftWin32LayeredWindow",
 	"TestSoftWin32TransparentFramedIsOpaque",
 	"TestSoftWin32LayeredShowsDesktop",
+	"TestSoftWin32FramelessStartSize",
 }
 
 // win32SystemGLTests run on the system's own OpenGL (#1310): the GDI Generic

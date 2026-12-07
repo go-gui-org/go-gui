@@ -151,15 +151,15 @@ func dpiChangedBounds(lparam uintptr) (x, y, cx, cy int32, ok bool) {
 
 // routeMessage is wndProc's way into the backend. Once a run loop has set
 // plat.w (attachWin32), every message goes to handleMessage. Before that,
-// only a layered window's WM_NCCALCSIZE is answered, with no non-client
-// area as handleMessage answers it for every frameless window, so the
-// client area is the whole window from the start (fitLayeredFrame). Every
-// other early message goes to DefWindowProc.
+// only a frameless window's WM_NCCALCSIZE is answered, with no non-client
+// area as handleMessage answers it, so the client area is the whole window
+// from the start (fitFramelessFrame). Every other early message goes to
+// DefWindowProc.
 func (b *Backend) routeMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 	if b.plat.w != nil {
 		return b.handleMessage(msg, wparam, lparam)
 	}
-	if b.plat.layered && msg == wmNcCalcSize && wparam != 0 {
+	if b.plat.frameless && msg == wmNcCalcSize && wparam != 0 {
 		return 0, true
 	}
 	return 0, false
