@@ -82,6 +82,9 @@ func Radio(cfg RadioCfg) View {
 		Click: cfg.Colors.Click,
 		Focus: cfg.Colors.BorderFocus,
 	}
+	// The outset ring goes around the circle, in the focus border color.
+	// Captured here, where the theme read honours a Themed scope.
+	outline := radioFocusOutline(cfg.Colors.BorderFocus)
 	circleColor := cfg.ColorUnselect
 	if cfg.Selected {
 		circleColor = cfg.ColorSelect
@@ -173,17 +176,23 @@ func Radio(cfg RadioCfg) View {
 				}
 				// hovered stays false: this pass has no Event and so no
 				// pointer. The hover pass runs later and re-picks.
+				focused := ctx.Window.IsFocus(ctx.Layout.Shape.idKey())
 				ring, _ := ringColors.pick(stateFlags{
 					disabled: ctx.Layout.Shape.Disabled,
 					pressed: ctx.Window.isKeyPressed(
 						ctx.Layout.Shape.idKey()),
-					focused: ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+					focused: focused,
 				})
 				ctx.Layout.Children[0].Shape.ColorBorder = ring
+				// The selected disc is accent too, so the recolored
+				// border alone does not show focus on it (#1430).
+				if focused {
+					applyFocusOutline(ctx.Layout.Children[0].Shape,
+						ctx.Window, outline)
+				}
 			},
-			// Ring shadow on the focusable row, but no colour change:
-			// the ring is the row's focus indication while the pill
-			// keeps its own accent border (visual-refresh § 5.4).
+			// Glow on the focusable row, with no colour change there
+			// (visual-refresh § 5.4).
 			focusRingAmend(Color{}, Color{})),
 		OnHover: func(ctx EventCtx) {
 			if ctx.Layout.Shape.Disabled ||

@@ -5,6 +5,7 @@ Shadow xy=16.00,16.00 wh=56.00,33.60 color=#4d82f03f radius=4.00 blur=2.00 offse
 Rect xy=16.00,16.00 wh=56.00,33.60 color=#4d82f0ff radius=4.00 fill
 StrokeRect xy=16.00,16.00 wh=56.00,33.60 color=#4d82f0ff radius=4.00 thickness=1.00
 Text xy=23.00,23.62 wh=0.00,0.00 color=#ffffffff text="First" size=14.00
+StrokeRect xy=18.00,18.00 wh=52.00,29.60 color=#ffffffff radius=2.00 thickness=1.00
 Rect xy=74.00,16.00 wh=64.40,33.60 color=#333335ff radius=4.00 fill
 StrokeRect xy=74.00,16.00 wh=64.40,33.60 color=#ffffff2c radius=4.00 thickness=1.00
 Text xy=81.00,23.62 wh=0.00,0.00 color=#e6e8ebff text="Second" size=14.00

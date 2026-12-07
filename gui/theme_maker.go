@@ -780,6 +780,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 		ScrollDeltaLine:  cfg.ScrollDeltaLine,
 		ScrollDeltaPage:  cfg.ScrollDeltaPage,
 	}
+	theme.resolveFocusOutline(cfg)
 
 	// Text rungs, heading roles and the styles that pair with a fill.
 	// Own file so theme_maker.go stays under the large-files gate.

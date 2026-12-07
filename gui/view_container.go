@@ -424,38 +424,7 @@ func (cv *containerView) GenerateLayout(w *Window) Layout {
 		Shape: w.allocShape(buildContainerShape(&cfg, w)),
 	}
 	if cv.isButton && layout.Shape.events != nil {
-		ring := guiTheme.focusRing
-		if cv.noFocusRing {
-			ring = nil
-		}
-		bc := shapeButtonColors{
-			colors:        cv.colors,
-			OnHover:       cv.userOnHover,
-			OnAmend:       cv.userAmendLayout,
-			opticalDigits: cv.opticalDigits,
-			selected:      cv.selected,
-			focusRing:     ring,
-			labelColor:    cv.labelColor,
-			loading:       cv.loading,
-			holdDuration:  cv.holdDuration,
-			holdAction:    cv.holdAction,
-			holdSound:     cv.holdSound,
-		}
-		if w != nil {
-			layout.Shape.bc = w.scratch.buttonColors.alloc(bc)
-		} else {
-			// A separate copy for the nil-window (test) path. Taking
-			// &bc itself moved bc to the heap on every call, so the
-			// pooled path above paid one allocation per button per
-			// frame as well.
-			heapBC := bc
-			layout.Shape.bc = &heapBC
-		}
-		layout.Shape.events.AmendLayout = buttonAmendLayout
-		layout.Shape.events.OnHover = buttonOnHover
-		// buttonOnHover reads no pointer position. An app OnHover may,
-		// so only a button without one skips moves inside it (#973).
-		layout.Shape.events.hoverStatic = cv.userOnHover == nil
+		cv.attachButton(w, layout.Shape)
 	}
 	addGroupBoxTitle(cfg.Title, cfg.TitleCorner, cfg.TitleBG, cfg.ColorBorder,
 		w, layout.Shape)

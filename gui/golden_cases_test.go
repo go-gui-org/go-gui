@@ -1734,6 +1734,34 @@ func goldenCases() []goldenCase {
 			build:   buildButtonVariants,
 		},
 		{
+			// The inset focus ring of a button (#1430).
+			name:    "button_primary_focus",
+			focusID: "btn",
+			build: func(_ *Window) View {
+				return Button(ButtonCfg{
+					ID: "btn", Label: "Save", Variant: ButtonPrimary,
+					OnClick: func(EventCtx) {},
+				})
+			},
+		},
+		{
+			name:    "button_default_focus",
+			focusID: "btn",
+			build: func(_ *Window) View {
+				return Button(ButtonCfg{
+					ID: "btn", Label: "Save",
+					OnClick: func(EventCtx) {},
+				})
+			},
+		},
+		{
+			// Selected disc and focus border are both accent; the ring
+			// outside the circle is what shows focus (#1430).
+			name:    "radio_selected_focus",
+			focusID: "rd",
+			build:   buildStateRadioSelected,
+		},
+		{
 			// Canvas gradient fills (issue #398). Records both the
 			// linear and the radial path, because the two tessellate
 			// differently: the linear splits at stop isolines and the

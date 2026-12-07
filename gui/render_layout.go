@@ -85,6 +85,11 @@ func renderLayoutDepth(layout *Layout, bgColor Color, clip drawClip, w *Window, 
 	if groupTitleOf(layout.Shape) != nil {
 		renderGroupBoxTitle(layout, clip, w)
 	}
+	// An inset focus ring draws here, over the children. An outset one is
+	// drawn by the parent (#1430).
+	if hasInsetOutline(layout.Shape) {
+		renderFocusOutline(layout.Shape, clip, w)
+	}
 }
 
 // renderLayoutChildren draws layout's children inside the brackets the
@@ -225,6 +230,8 @@ func renderLayoutChildren(layout *Layout, bgColor Color, clip drawClip, w *Windo
 		layout.Shape.QuarterTurns == 0 && len(w.xfStack) == 0 &&
 		!w.renderOnlyPass &&
 		shapeClip.Width > 0 && shapeClip.Height > 0
+	// At most one control holds focus, so one slot is enough.
+	var ringed *Shape
 	for i := range layout.Children {
 		child := &layout.Children[i]
 		if cull && childClippedOut(child.Shape, shapeClip) &&
@@ -232,6 +239,13 @@ func renderLayoutChildren(layout *Layout, bgColor Color, clip drawClip, w *Windo
 			continue
 		}
 		renderLayoutDepth(child, color, shapeClip, w, depth+1)
+		if hasFocusOutline(child.Shape) && !hasInsetOutline(child.Shape) {
+			ringed = child.Shape
+		}
+	}
+	// After every sibling, so a close neighbour cannot paint over it.
+	if ringed != nil {
+		renderFocusOutline(ringed, shapeClip, w)
 	}
 }
 
@@ -317,6 +331,13 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 		}
 		mx += halo
 		my += halo
+	}
+	// A focus ring sits gap+width outside the bounds, and a theme sets
+	// both with no upper limit (#1430).
+	if s.fx != nil {
+		reach := s.fx.focusOutline.reach()
+		mx += reach
+		my += reach
 	}
 	grown := drawClip{
 		X: b.X - mx, Y: b.Y - my,

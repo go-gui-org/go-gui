@@ -9,6 +9,11 @@ type shapeEffects struct {
 	ColorFilter    *ColorFilter
 	BlurRadius     float32
 
+	// focusOutline is the extra focus ring of a control (#1430). The
+	// zero value draws nothing. Held by value: it adds no allocation
+	// to the one the focused shape's effects already cost.
+	focusOutline focusOutline
+
 	// shaderBuiltins backs RenderCmd.shaderBuiltins for this shape's
 	// shader. It is rewritten on every render pass, so a render-only
 	// animation reuses it instead of allocating per pass.

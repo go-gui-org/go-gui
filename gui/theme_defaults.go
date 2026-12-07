@@ -37,6 +37,13 @@ const (
 	// states, zero included.
 	scrollbarGapEdge float32 = 3
 	scrollbarGapEnd  float32 = 2
+
+	// Extra focus ring of Radio and Button (#1430): Radio's width, then
+	// Button's, then the gap both use.
+	sizeFocusRingDef float32 = 2
+	// A button's ring is inside its edge, where a thinner line reads well.
+	sizeFocusRingButtonDef float32 = 1
+	sizeFocusRingGapDef    float32 = 2
 )
 
 // Dark elevation tiers (visual-refresh §5.3). Floating surfaces only:
