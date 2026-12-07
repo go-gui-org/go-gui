@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/homography"
 )
 
 // ctxState is the part of a canvas 2D state the WebGL path relies on:
@@ -278,4 +279,122 @@ func TestNestedBracketsClose(t *testing.T) {
 		t.Errorf("fill after both = %s, want %s", ctx.fills[2], xfIdentity)
 	}
 	checkNoErrs(t, ctx)
+}
+
+// blurCases is shared by the filter bracket and RenderBlur tests. want
+// is the filter bracket's blur in bitmap pixels for BlurRadius 2;
+// RenderBlur's sigma is half of it, as in the soft backend.
+var blurCases = []struct {
+	name  string
+	scale float32
+	xf    affine
+	want  float64
+}{
+	{"dpi1", 1, affineIdentity, 2},
+	{"dpi2", 2, affineIdentity, 4},
+	{"dpi-unset", 0, affineIdentity, 2},
+	{"zoom2-dpi2", 2, affine{2, 0, 0, 2, 5, 7}, 8},
+	{"quarter-turn", 1, affine{0, 1, -1, 0, 0, 0}, 2},
+	{"nan-matrix", 2, affine{math.NaN(), 0, 0, math.NaN(), 0, 0}, 4},
+	// Capped at maxBlurPx, as in the soft backend: a zoom cannot ask the
+	// browser for an unbounded blur.
+	{"huge-zoom", 2, affine{1e6, 0, 0, 1e6, 0, 0}, maxBlurPx},
+}
+
+// Canvas filter blur(Npx) is in bitmap pixels and ignores the canvas
+// transform (#1422), so the backend scales it, as the soft backend does.
+func TestFilterBlurInBitmapPixels(t *testing.T) {
+	for _, tc := range blurCases {
+		t.Run(tc.name, func(t *testing.T) {
+			b, ctx := newStateBackend(t)
+			b.dpiScale, b.xfCur = tc.scale, tc.xf
+			b.beginFilter(&gui.RenderCmd{Kind: gui.RenderFilterBegin, BlurRadius: 2})
+			want := fmt.Sprintf("blur(%gpx)", tc.want)
+			if got := ctx.filterNow(); got != want {
+				t.Errorf("filter = %q, want %q", got, want)
+			}
+			b.endFilter()
+			checkNoErrs(t, ctx)
+		})
+	}
+}
+
+// A clip replays the open brackets. The filter must keep the size it had
+// when it opened, not take the scale of a transform opened inside it.
+func TestFilterBlurKeptAcrossReplay(t *testing.T) {
+	b, ctx := newStateBackend(t)
+	zoom2 := &homography.Mat{2, 0, 0, 0, 2, 0, 0, 0, 1}
+	zoom3 := &homography.Mat{3, 0, 0, 0, 3, 0, 0, 0, 1}
+	b.drawCmds([]gui.RenderCmd{
+		{Kind: gui.RenderTransformBegin, Homography: zoom2, W: 200, H: 200},
+		{Kind: gui.RenderFilterBegin, BlurRadius: 4},
+		{Kind: gui.RenderTransformBegin, Homography: zoom3, W: 200, H: 200},
+		clipCmd(0, 0, 500, 500), svgCmd(10, 10),
+		{Kind: gui.RenderTransformEnd},
+		{Kind: gui.RenderFilterEnd},
+		{Kind: gui.RenderTransformEnd},
+	})
+	if len(ctx.fills) != 1 {
+		t.Fatalf("fills = %v, want 1", ctx.fills)
+	}
+	if f := ctx.fills[0]; !strings.Contains(f, `filter="blur(8px)"`) {
+		t.Errorf("fill = %s, want blur(8px)", f)
+	}
+	checkNoErrs(t, ctx)
+}
+
+// noBlurRadii are radii that give no usable blur.
+var noBlurRadii = []float32{0, -1, float32(math.NaN()), float32(math.Inf(1))}
+
+// A filter bracket with no usable blur sets no filter, and still closes
+// in balance.
+func TestFilterBlurUnusableRadius(t *testing.T) {
+	for _, radius := range noBlurRadii {
+		b, ctx := newStateBackend(t)
+		b.beginFilter(&gui.RenderCmd{Kind: gui.RenderFilterBegin, BlurRadius: radius})
+		if got := ctx.filterNow(); got != "" {
+			t.Errorf("radius %g: filter = %q, want none", radius, got)
+		}
+		b.endFilter()
+		if len(b.brackets) != 0 || len(ctx.stack) != 0 {
+			t.Errorf("radius %g: brackets=%d saves=%d, want 0",
+				radius, len(b.brackets), len(ctx.stack))
+		}
+		checkNoErrs(t, ctx)
+	}
+}
+
+// RenderBlur's sigma is half of BlurRadius, in bitmap pixels (#1422).
+func TestDrawBlurInBitmapPixels(t *testing.T) {
+	run := func(t *testing.T, radius, scale float32, xf affine) string {
+		b, ctx := newStateBackend(t)
+		b.dpiScale, b.xfCur = scale, xf
+		var got string
+		f := js.FuncOf(func(js.Value, []js.Value) any {
+			got = ctx.filterNow()
+			return nil
+		})
+		t.Cleanup(f.Release)
+		ctx.obj.Set("fillRect", f)
+		b.drawBlur(&gui.RenderCmd{
+			Kind: gui.RenderBlur, W: 10, H: 10,
+			BlurRadius: radius, Color: gui.RGB(255, 0, 0),
+		})
+		checkNoErrs(t, ctx)
+		return got
+	}
+	for _, tc := range blurCases {
+		t.Run(tc.name, func(t *testing.T) {
+			want := fmt.Sprintf("blur(%gpx)", tc.want/2)
+			if got := run(t, 2, tc.scale, tc.xf); got != want {
+				t.Errorf("filter = %q, want %q", got, want)
+			}
+		})
+	}
+	// No usable blur: the filter is left unset.
+	for _, radius := range noBlurRadii {
+		if got := run(t, radius, 2, affineIdentity); got != "" {
+			t.Errorf("radius %g: filter = %q, want none", radius, got)
+		}
+	}
 }

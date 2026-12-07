@@ -274,9 +274,8 @@ func (b *Backend) pushBracket(br stateBracket) {
 		b.ctx2d.Call("translate", -cx, -cy)
 		return
 	}
-	if br.blurRadius > 0 {
-		b.ctx2d.Set("filter",
-			"blur("+ftoaGeneral(float64(br.blurRadius))+"px)")
+	if br.blurPx > 0 {
+		b.ctx2d.Set("filter", "blur("+ftoaGeneral(br.blurPx)+"px)")
 	}
 }
 
@@ -408,10 +407,20 @@ func (b *Backend) drawLine(r *gui.RenderCmd) {
 	b.ctx2d.Call("stroke")
 }
 
+// blurSigmaPerRadius is the Gaussian sigma of a RenderBlur per unit of
+// BlurRadius. It matches soft.sigmaPerBlur and the SDF smoothstep of the
+// GPU backends. A filter bracket does not use it: there BlurRadius is
+// the sigma.
+const blurSigmaPerRadius = 0.5
+
 func (b *Backend) drawBlur(r *gui.RenderCmd) {
 	b.ctx2d.Call("save")
-	b.ctx2d.Set("filter",
-		"blur("+ftoaGeneral(float64(r.BlurRadius))+"px)")
+	// The radius is capped first and then halved, as in the soft backend.
+	px := blurBitmapPx(float64(r.BlurRadius),
+		float64(b.snapScale()), b.xfCur) * blurSigmaPerRadius
+	if px > 0 {
+		b.ctx2d.Set("filter", "blur("+ftoaGeneral(px)+"px)")
+	}
 	b.setFillColor(r.Color)
 	b.ctx2d.Call("fillRect",
 		float64(r.X), float64(r.Y),
@@ -742,7 +751,10 @@ func (b *Backend) drawRtf(r *gui.RenderCmd) {
 }
 
 func (b *Backend) beginFilter(r *gui.RenderCmd) {
-	b.beginBracket(stateBracket{blurRadius: r.BlurRadius})
+	// Canvas filter blur() is in bitmap pixels and ignores the canvas
+	// transform (#1422).
+	b.beginBracket(stateBracket{blurPx: blurBitmapPx(
+		float64(r.BlurRadius), float64(b.snapScale()), b.xfCur)})
 }
 
 func (b *Backend) endFilter() {
