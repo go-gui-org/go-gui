@@ -156,8 +156,8 @@ type ButtonCfg struct {
 	// of the widget that owns the button (a tab control's current tab),
 	// not something an app's own button states.
 	selected bool
-	// noFocusRing drops the theme's focus glow from the button. Set
-	// only by InputGroup, which draws focus on its own frame (#820).
+	// noFocusRing drops the theme's focus glow and focus ring from the
+	// button. Set only by InputGroup, which draws focus on its own frame (#820).
 	noFocusRing bool
 
 	// Accessibility
@@ -231,6 +231,20 @@ func buttonAmendLayout(ctx EventCtx) {
 	if ctx.Layout.Shape.bc.OnAmend != nil {
 		ctx.Layout.Shape.bc.OnAmend(EventCtx{ctx.Layout, nil, ctx.Window})
 	}
+	// After the caller's hook, which may recolor the label.
+	if focused {
+		applyButtonOutline(ctx.Layout, ctx.Window)
+	}
+}
+
+// applyButtonOutline hangs a focused button's ring on its shape, in the
+// color of the label as it is now.
+func applyButtonOutline(l *Layout, w *Window) {
+	outline := l.Shape.bc.outline
+	if c, ok := buttonDrawnLabelColor(l); ok {
+		outline.color = c
+	}
+	applyFocusOutline(l.Shape, w, outline)
 }
 
 // stampButtonLabelColor recolors a button subtree's label shapes to c.
@@ -252,6 +266,24 @@ func stampButtonLabelColor(l *Layout, c Color) {
 		}
 		stampButtonLabelColor(child, c)
 	}
+}
+
+// buttonDrawnLabelColor is the color of the first text in a button's
+// subtree that shows: its label or icon. Empty text and hidden text, such
+// as a loading button's content, do not count.
+func buttonDrawnLabelColor(l *Layout) (Color, bool) {
+	for i := range l.Children {
+		child := &l.Children[i]
+		if s := child.Shape; s != nil && s.shapeType == shapeText &&
+			s.Opacity > 0 && s.TC != nil && s.TC.TextStyle != nil &&
+			s.TC.TextStyle.Color.A > 0 && s.TC.Text != "" {
+			return s.TC.TextStyle.Color, true
+		}
+		if c, ok := buttonDrawnLabelColor(child); ok {
+			return c, true
+		}
+	}
+	return Color{}, false
 }
 
 func buttonOnHover(ctx EventCtx) {
@@ -282,6 +314,11 @@ func buttonOnHover(ctx EventCtx) {
 		})
 	if ctx.Layout.Shape.bc.OnHover != nil {
 		ctx.Layout.Shape.bc.OnHover(EventCtx{ctx.Layout, ctx.Event, ctx.Window})
+		// The hook may recolor the label, after the amend pass chose
+		// the ring's color.
+		if ctx.Window.IsFocus(ctx.Layout.Shape.idKey()) {
+			applyButtonOutline(ctx.Layout, ctx.Window)
+		}
 	}
 }
 

@@ -47,6 +47,16 @@ and this project adheres to
 
 ### Fixed
 
+- **Focus shows on a colored button and a selected radio (#1430).** The focus
+  border has the same color as an accent fill, so it did not show on it. Now
+  each focused button has a 1 px ring inside its edge, in its label color. This
+  includes widgets that are made of buttons, such as tabs and date picker cells.
+  The ring stays inside the button, so a parent that only touches the button
+  does not cut it. The circle of a focused radio has a 2 px ring outside it,
+  with a gap. A parent clip can cut that one. The new fields
+  `ThemeCfg.SizeFocusRing` and `ThemeCfg.SizeFocusRingGap` set the width and the
+  gap. A set width applies to both controls, and 0 turns the ring off. The gap
+  is 2 when unset.
 - **Web filter and blur effects are the same size as on the soft backend
   (#1422).** Canvas `filter: blur()` is in bitmap pixels and ignores the canvas
   transform. The web backend passed `BlurRadius` unscaled. A filter was half

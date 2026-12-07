@@ -46,28 +46,6 @@ func nextThemeID() uint64 {
 	return themeIDCounter.Add(1)
 }
 
-// cloneBoxShadow returns a copy of s, or nil when s is nil. ThemeMaker
-// isolates every built theme this way: the package-level shadow and
-// focus-ring values are shared presets, and a caller that mutates
-// its cfg after the build — or one theme's style through a shared
-// pointer — must not move every other theme.
-func cloneBoxShadow(s *BoxShadow) *BoxShadow {
-	if s == nil {
-		return nil
-	}
-	dup := *s
-	return &dup
-}
-
-// isolateThemeShadows rebinds cfg's elevation pointers to isolated
-// copies. The styles ThemeMaker builds below and the stored theme.Cfg
-// then share one copy per theme that nothing else can write through.
-func isolateThemeShadows(cfg *ThemeCfg) {
-	cfg.ShadowPopover = cloneBoxShadow(cfg.ShadowPopover)
-	cfg.ShadowDialog = cloneBoxShadow(cfg.ShadowDialog)
-	cfg.FocusRing = cloneBoxShadow(cfg.FocusRing)
-}
-
 // Theme describes a complete GUI theme. Only styles for existing
 // Go views are populated (Button, Container, Rectangle, Text,
 // Input, Scrollbar, Radio, Switch, Toggle, Select, ListBox, Tree).
@@ -349,6 +327,14 @@ type Theme struct {
 	// factory-time theme read.
 	focusRing *BoxShadow
 
+	// focusOutlineWidth (Radio), focusOutlineWidthButton and
+	// focusOutlineGap are ThemeCfg.SizeFocusRing and SizeFocusRingGap,
+	// resolved (#1430). The two widths differ only when the Cfg field is
+	// unset.
+	focusOutlineWidth       float32
+	focusOutlineWidthButton float32
+	focusOutlineGap         float32
+
 	TitlebarDark bool
 }
 
@@ -600,6 +586,23 @@ type ThemeCfg struct {
 	// border ring in charge.
 	// exportaudit:keep — caller-facing config (issue #372)
 	FocusRing *BoxShadow
+
+	// SizeFocusRing is the stroke width of the extra focus ring of two
+	// controls (#1430). A focused Radio draws it outside its circle, in
+	// its focus border color. A focused Button draws it inside its edge,
+	// in its label color. Unset takes 2 for a Radio and 1 for a Button; a
+	// set value applies to both. Zero turns the ring off, which is why
+	// this is an Opt. A negative or non-finite value reads as zero.
+	// FocusRing above is a separate glow.
+	//
+	// exportaudit:keep — themable focus geometry.
+	SizeFocusRing Opt[float32]
+	// SizeFocusRingGap is the space between the control's edge and that
+	// ring: outward for a Radio, inward for a Button. Unset takes 2; zero
+	// is a ring that touches the edge.
+	//
+	// exportaudit:keep — themable focus geometry.
+	SizeFocusRingGap Opt[float32]
 
 	// --- Placement: overlays ---
 	// ToastAnchor sets the window corner where toasts stack. Unset or

@@ -137,6 +137,8 @@ ThemeCfg.ShadowDialog *gui.BoxShadow
 ThemeCfg.ShadowPopover *gui.BoxShadow
 ThemeCfg.SizeBorder float32
 ThemeCfg.SizeFieldMinWidth float32
+ThemeCfg.SizeFocusRing gui.Opt[float32]
+ThemeCfg.SizeFocusRingGap gui.Opt[float32]
 ThemeCfg.SizeProgressBar float32
 ThemeCfg.SizeRadio float32
 ThemeCfg.SizeScrollbar float32

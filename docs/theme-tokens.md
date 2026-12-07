@@ -5,9 +5,9 @@ field to its group. The struct stays flat. The groups below are the map.
 
 `ThemeCfg` is the input to `ThemeMaker`. Zero means default, except where the
 field doc names zero as a valid choice (`SizeBorder`, `SizeFieldMinWidth`,
-`SizeScrollbarGap`, `SizeScrollbarGapEnd`, `ToastAnchor`). `Color`, `Padding`,
-`Sizing`, `Spacing`, `Radius` and `Border` flag themselves. Use the constructors
-or roles for them.
+`SizeScrollbarGap`, `SizeScrollbarGapEnd`, `SizeFocusRing`, `SizeFocusRingGap`,
+`ToastAnchor`). `Color`, `Padding`, `Sizing`, `Spacing`, `Radius` and `Border`
+flag themselves. Use the constructors or roles for them.
 
 ## Type
 
@@ -95,6 +95,13 @@ Unset derives. A theme states only the override.
 
 - `FocusRing` — focus glow drawn outside the control bounds. Nil leaves the
   border ring in charge.
+- `SizeFocusRing`, `SizeFocusRingGap` — width of the extra focus ring, and its
+  space from the control's edge. A focused radio draws it outside its circle, in
+  its focus border color. A focused button draws it inside its edge, in its
+  label color. An unset width is 2 for a radio and 1 for a button. A set width
+  applies to both. An unset gap is 2. These are `Opt` because zero is a valid
+  choice: a zero width turns the ring off, and a zero gap makes the ring touch
+  the control.
 
 ## Window chrome and flags
 

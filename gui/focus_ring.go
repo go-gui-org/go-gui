@@ -14,6 +14,91 @@ package gui
 // convention reachable, so a new focusable container gets a ring by
 // asking for one rather than by remembering the mechanism.
 
+// focusOutline is the extra focus ring of Radio and Button (#1430).
+// Radio takes it outside its circle, so the gap shows the real
+// background. A Button takes it inside its edge: it paints nothing past
+// the button's bounds, so a parent or neighbour that only touches the
+// button leaves it whole, and the gap shows the button's own fill.
+type focusOutline struct {
+	width, gap float32
+	color      Color
+	inset      bool
+}
+
+// radioFocusOutline is a Radio's ring, outside its circle, in its focus
+// border color. Call it during generation only, so a surrounding Themed
+// scope applies.
+func radioFocusOutline(color Color) focusOutline {
+	return focusOutline{
+		width: guiTheme.focusOutlineWidth,
+		gap:   guiTheme.focusOutlineGap,
+		color: color,
+	}
+}
+
+// buttonFocusOutline is a Button's ring, inside its edge. labelColor is a
+// filled variant's ColorTextOnAccent, or unset for the theme's text color.
+// buttonAmendLayout replaces it with the color of the text it finds, so
+// it shows on a button with no text. Call it during generation only.
+func buttonFocusOutline(labelColor Color) focusOutline {
+	if !labelColor.IsSet() {
+		labelColor = DefaultTextStyle.Color
+	}
+	return focusOutline{
+		width: guiTheme.focusOutlineWidthButton,
+		gap:   guiTheme.focusOutlineGap,
+		color: labelColor,
+		inset: true,
+	}
+}
+
+// focusOutlineSize maps a theme's ring width or gap to a usable one. A
+// negative or non-finite value reads as zero, so it cannot reach the
+// render rect.
+func focusOutlineSize(v float32) float32 {
+	if !f32IsFinite(v) || v < 0 {
+		return 0
+	}
+	return v
+}
+
+// resolveFocusOutline fills the theme's ring geometry from cfg.
+func (t *Theme) resolveFocusOutline(cfg ThemeCfg) {
+	t.focusOutlineWidth = focusOutlineSize(
+		cfg.SizeFocusRing.Get(sizeFocusRingDef))
+	t.focusOutlineWidthButton = focusOutlineSize(
+		cfg.SizeFocusRing.Get(sizeFocusRingButtonDef))
+	t.focusOutlineGap = focusOutlineSize(
+		cfg.SizeFocusRingGap.Get(sizeFocusRingGapDef))
+}
+
+// visible reports whether the ring would draw anything.
+func (o focusOutline) visible() bool {
+	return o.width > 0 && o.color.A > 0
+}
+
+// reach is how far past the control's bounds the ring paints.
+func (o focusOutline) reach() float32 {
+	if o.inset || !o.visible() {
+		return 0
+	}
+	return o.gap + o.width
+}
+
+// applyFocusOutline hangs the ring on a shape that currently holds, or
+// stands for, focus. Like applyFocusRingShadow it allocates the effects
+// record only here, so only the focused control pays.
+func applyFocusOutline(shape *Shape, w *Window, o focusOutline) {
+	if !o.visible() {
+		return
+	}
+	if shape.fx == nil {
+		shape.fx = w.allocEffects(shapeEffects{focusOutline: o})
+		return
+	}
+	shape.fx.focusOutline = o
+}
+
 // focusRingBorderWidth is the stroke width of the keyboard-focus ring
 // a container paints on its border.
 //

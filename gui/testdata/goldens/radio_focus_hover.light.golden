@@ -3,3 +3,4 @@ Shadow xy=15.00,15.00 wh=101.80,29.60 color=#2f6fe03f radius=6.00 blur=2.00 offs
 Circle xy=27.50,29.80 wh=0.00,0.00 color=#ffffffff radius=7.50 fill
 StrokeRect xy=20.00,22.30 wh=15.00,15.00 color=#6d7077ff radius=7.50 thickness=1.00
 Text xy=49.00,20.00 wh=0.00,0.00 color=#1a1d21ff text="Enabled" size=14.00
+StrokeRect xy=16.00,18.30 wh=23.00,23.00 color=#2f6fe0ff radius=11.50 thickness=2.00
