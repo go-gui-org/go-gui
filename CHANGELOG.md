@@ -47,6 +47,13 @@ and this project adheres to
 
 ### Fixed
 
+- **A frameless window on Windows opens at its requested size with no cropped
+  content (#1424).** A resizable `DecorationNone` window (except a transparent
+  one on the CPU renderer) started with a resize border around its client area,
+  and kept it until the first maximize or minimize. A report on Windows 11 26H2
+  showed its content cropped at the top and right until then. Now the client
+  area is the whole window from the start, at `Width` × `Height`, on GL and on
+  the CPU renderer.
 - **Web: focus ring no longer paints a black box behind fill-less controls
   (#1419).** Before, the web backend drew a shadow by filling its caster with
   opaque black and relied on a background drawn next to cover it. Radio, Toggle,

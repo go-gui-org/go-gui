@@ -298,30 +298,6 @@ func reportSoftTransparency(report func(string)) {
 		"opaque; a frameless one (DecorationNone) is transparent")
 }
 
-// fitLayeredFrame makes a layered window's client area the whole window,
-// at the client size it was created with. UpdateLayeredWindow's bitmap
-// covers the whole window and the frame is drawn at the client size, so
-// the two must be equal, or the frame would be offset from the mouse
-// coordinates and could not be sent without resizing the window. A
-// frameless window answers WM_NCCALCSIZE with no non-client area, but the
-// first one comes inside CreateWindowExW, before the window is registered,
-// and DefWindowProc gives a WS_THICKFRAME window its resize border there
-// (a 320x200 client in a 334x214 window at 100 %, measured). The frame
-// change sends it again, and routeMessage answers it for a layered window
-// before Run.
-//
-// The size change skips WM_WINDOWPOSCHANGING: through it, DefWindowProc
-// holds a WS_THICKFRAME window to its minimum track size, 14x14 at 100 %,
-// so an 8x80 client would become 14x80 (measured). Creating the window at
-// the client size does not avoid that: CreateWindowExW applies the same
-// minimum (measured). The size limits (trackSizeFor) are only answered
-// once Run has started, so they did not apply here before either.
-func fitLayeredFrame(hwnd uintptr) {
-	cw, ch := clientSize(hwnd)
-	pSetWindowPos.Call(hwnd, 0, 0, 0, uintptr(cw), uintptr(ch),
-		swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged|swpNoSendChanging)
-}
-
 // --- present ---
 
 // softPresentWin32 is one window's CPU render-and-present state. Non-nil
@@ -584,7 +560,7 @@ func (sp *softPresentWin32) blitTo(hdc uintptr) bool {
 // nothing new, and a psize unlike the window's resizes the window, a
 // minimized one too (both measured). So the window rect is read first, and
 // the frame is sent only when its size is the window's, which
-// fitLayeredFrame, WM_NCCALCSIZE and the frameless maximize clamp keep
+// fitFramelessFrame, WM_NCCALCSIZE and the frameless maximize clamp keep
 // true: a frame never resizes the window. When the sizes differ, a
 // minimized window is skipped quietly (errLayeredMinimized) and any other
 // difference is errLayeredSize, which present logs from the second frame
@@ -710,9 +686,6 @@ func newSoftWin32(w *gui.Window, rep *windowReports, commit func()) (*Backend, e
 // attaches, the first point where application code can run.
 func (b *Backend) initSoftWin32(w *gui.Window, commit func()) error {
 	hwnd := b.plat.hwnd
-	if b.plat.layered {
-		fitLayeredFrame(hwnd)
-	}
 	b.dpiScale = windowScale(hwnd)
 	b.physW, b.physH = clientSize(hwnd)
 	sp, err := newSoftPresentWin32Func(hwnd, w, b.dpiScale)

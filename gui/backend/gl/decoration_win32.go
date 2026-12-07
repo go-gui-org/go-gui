@@ -233,6 +233,49 @@ func (b *Backend) applySizeLimits(lparam uintptr) bool {
 	return true
 }
 
+// registerAndFit registers a new window and fits a frameless one's frame.
+// The order matters: the fit's frame change must reach routeMessage, so the
+// window is registered first. It must also run before either renderer reads
+// the client size.
+func registerAndFit(hwnd uintptr, b *Backend) {
+	registerWindow(hwnd, b)
+	if b.plat.frameless {
+		fitFramelessFrame(hwnd)
+	}
+}
+
+// fitFramelessFrame makes a frameless window's client area the whole
+// window, at the client size it was created with. A frameless window answers
+// WM_NCCALCSIZE with no non-client area, but the first one comes inside
+// CreateWindowExW, before the window is registered, and DefWindowProc gives a
+// WS_THICKFRAME window its resize border there (a 320x200 client in a 334x214
+// window at 100 %, measured). Left like that, the window starts in a state
+// that the next frame change (a maximize, a minimize) replaces. A report on
+// Windows 11 26H2 showed the content cropped until then (#1424). On a layered
+// window, UpdateLayeredWindow's bitmap also covers the whole window, so the
+// two sizes must be equal. The frame change sends WM_NCCALCSIZE again, and
+// routeMessage answers it before Run.
+//
+// The size change skips WM_WINDOWPOSCHANGING: through it, DefWindowProc
+// holds a WS_THICKFRAME window to its minimum track size, 14x14 at 100 %,
+// so an 8x80 client would become 14x80 (measured). Creating the window at
+// the client size does not avoid that: CreateWindowExW applies the same
+// minimum (measured). The size limits (trackSizeFor) are only answered
+// once Run has started, so they did not apply here before either.
+//
+// The fit is best-effort and its result is not checked: if SetWindowPos
+// fails, the window keeps the size it was created with and still works.
+func fitFramelessFrame(hwnd uintptr) {
+	cw, ch := clientSize(hwnd)
+	if cw <= 0 || ch <= 0 {
+		// GetClientRect failed, or there is no client area. Setting the
+		// window to that size would collapse it.
+		return
+	}
+	pSetWindowPos.Call(hwnd, 0, 0, 0, uintptr(cw), uintptr(ch),
+		swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged|swpNoSendChanging)
+}
+
 // clampMaximizeToWorkArea answers WM_GETMINMAXINFO for a frameless
 // window. Zeroing the non-client area in WM_NCCALCSIZE also removes the
 // inset Windows normally applies when maximizing, so without this the

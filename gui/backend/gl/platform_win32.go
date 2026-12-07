@@ -529,7 +529,7 @@ func openWin32Window(w *gui.Window, soft bool, rep *windowReports) (*Backend, er
 	b.plat.transparent = cfg.Transparent
 	b.plat.minTrack = minTrack
 	b.plat.maxTrack = maxTrack
-	registerWindow(hwnd, b)
+	registerAndFit(hwnd, b)
 	switch {
 	case !cfg.Transparent || b.plat.layered:
 		// A layered window's alpha reaches DWM through UpdateLayeredWindow.
