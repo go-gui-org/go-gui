@@ -16,9 +16,9 @@ package gui
 
 // focusOutline is the extra focus ring of Radio and Button (#1430).
 // Radio takes it outside its circle, so the gap shows the real
-// background. A Button takes it inside its edge, where no ancestor clip
-// can cut it and no neighbour can cover it, and the gap shows the
-// button's own fill.
+// background. A Button takes it inside its edge: it paints nothing past
+// the button's bounds, so a parent or neighbour that only touches the
+// button leaves it whole, and the gap shows the button's own fill.
 type focusOutline struct {
 	width, gap float32
 	color      Color

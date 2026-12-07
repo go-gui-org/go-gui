@@ -305,8 +305,9 @@ the same affordance — the divergence the audit's §6 measured.
 Two controls draw one more ring, because a focus border on an accent fill does
 not show. `ThemeCfg.SizeFocusRing` and `SizeFocusRingGap` set its size.
 
-- A `Button` draws it inside its edge, in its label color. Nothing can cut it or
-  cover it. Keep a padding larger than the width plus the gap.
+- A `Button` draws it inside its edge, in its label color. It stays inside the
+  button, so a parent that only touches the button does not cut it. Keep a
+  padding larger than the width plus the gap.
 - A `Radio` draws it outside its circle. A parent clip can cut it.
 
 ## Button variants — one primary per surface

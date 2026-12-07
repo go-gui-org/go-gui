@@ -233,12 +233,18 @@ func buttonAmendLayout(ctx EventCtx) {
 	}
 	// After the caller's hook, which may recolor the label.
 	if focused {
-		outline := ctx.Layout.Shape.bc.outline
-		if c, ok := buttonDrawnLabelColor(ctx.Layout); ok {
-			outline.color = c
-		}
-		applyFocusOutline(ctx.Layout.Shape, ctx.Window, outline)
+		applyButtonOutline(ctx.Layout, ctx.Window)
 	}
+}
+
+// applyButtonOutline hangs a focused button's ring on its shape, in the
+// color of the label as it is now.
+func applyButtonOutline(l *Layout, w *Window) {
+	outline := l.Shape.bc.outline
+	if c, ok := buttonDrawnLabelColor(l); ok {
+		outline.color = c
+	}
+	applyFocusOutline(l.Shape, w, outline)
 }
 
 // stampButtonLabelColor recolors a button subtree's label shapes to c.
@@ -263,14 +269,14 @@ func stampButtonLabelColor(l *Layout, c Color) {
 }
 
 // buttonDrawnLabelColor is the color of the first text in a button's
-// subtree that shows: its label or icon. Hidden text, such as a loading
-// button's content, does not count.
+// subtree that shows: its label or icon. Empty text and hidden text, such
+// as a loading button's content, do not count.
 func buttonDrawnLabelColor(l *Layout) (Color, bool) {
 	for i := range l.Children {
 		child := &l.Children[i]
 		if s := child.Shape; s != nil && s.shapeType == shapeText &&
 			s.Opacity > 0 && s.TC != nil && s.TC.TextStyle != nil &&
-			s.TC.TextStyle.Color.A > 0 {
+			s.TC.TextStyle.Color.A > 0 && s.TC.Text != "" {
 			return s.TC.TextStyle.Color, true
 		}
 		if c, ok := buttonDrawnLabelColor(child); ok {
@@ -308,6 +314,11 @@ func buttonOnHover(ctx EventCtx) {
 		})
 	if ctx.Layout.Shape.bc.OnHover != nil {
 		ctx.Layout.Shape.bc.OnHover(EventCtx{ctx.Layout, ctx.Event, ctx.Window})
+		// The hook may recolor the label, after the amend pass chose
+		// the ring's color.
+		if ctx.Window.IsFocus(ctx.Layout.Shape.idKey()) {
+			applyButtonOutline(ctx.Layout, ctx.Window)
+		}
 	}
 }
 

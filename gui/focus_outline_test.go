@@ -434,3 +434,54 @@ func TestFocusOutlineInsetReachIsZero(t *testing.T) {
 		t.Errorf("inset reach: got %v, want 0", got)
 	}
 }
+
+// Empty text draws nothing, so it does not choose the ring's color.
+func TestFocusOutlineSkipsEmptyText(t *testing.T) {
+	cfg := insetCfg()
+	empty, shown := RGB(22, 23, 24), RGB(25, 26, 27)
+	_, got := outlineFrame(t, cfg, "b", func() View {
+		first, second := DefaultTextStyle, DefaultTextStyle
+		first.Color, second.Color = empty, shown
+		return Button(ButtonCfg{
+			ID: "b", OnClick: func(EventCtx) {},
+			Content: []View{
+				Text(TextCfg{TextStyle: first}),
+				Text(TextCfg{Text: "Save", TextStyle: second}),
+			},
+		})
+	}, shown, focusStrokeWidth)
+	if len(got) != 1 {
+		t.Fatalf("ring in the shown label's color: got %d, want 1", len(got))
+	}
+}
+
+// A caller's OnHover runs after the amend pass and may recolor the label.
+// The ring follows it.
+func TestFocusOutlineFollowsHoverLabelColor(t *testing.T) {
+	cfg := insetCfg()
+	hovered := RGB(28, 29, 30)
+	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 320, Height: 240})
+	w.SetTheme(ThemeMaker(cfg))
+	w.SetView(wrapGoldenRoot(func(*Window) View {
+		return Button(ButtonCfg{
+			ID: "b", Label: "Hover", Width: 100, Height: 30,
+			Sizing: FixedFixed, OnClick: func(EventCtx) {},
+			OnHover: func(ctx EventCtx) {
+				ctx.Layout.Children[0].Shape.TC.TextStyle.Color = hovered
+			},
+		})
+	}))
+	w.SetFocus("b")
+	w.viewState.mousePosX, w.viewState.mousePosY = 40, 30
+	w.pointerAt(40, 30)
+	w.FrameFn()
+	for _, r := range w.renderers {
+		if r.Kind == RenderStrokeRect && r.Thickness == focusStrokeWidth {
+			if r.Color != hovered {
+				t.Errorf("ring color: got %v, want %v", r.Color, hovered)
+			}
+			return
+		}
+	}
+	t.Fatal("no ring drawn")
+}
