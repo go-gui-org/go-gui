@@ -47,7 +47,8 @@ func snapLineWidth(v, scale float32) float32 {
 // generation, before any size pass, so the neighbors are placed from the
 // snapped width. With a border, the rule is about the border lines. Without
 // one, it is about the short side of the fill. A side with no size takes its
-// minimum; a side with neither is a Fill or Fit side, which is the long one.
+// minimum, but not on a Fill side, which the fill pass stretches. A side with
+// neither is the long one.
 func snapRuleShape(shape *Shape, scale float32) {
 	if shape.snapAsRule == SnapRuleNone {
 		return
@@ -57,10 +58,10 @@ func snapRuleShape(shape *Shape, scale float32) {
 		return
 	}
 	w, h := shape.Width, shape.Height
-	if !(w > 0) {
+	if !(w > 0) && shape.Sizing.Width != SizingFill {
 		w = shape.MinWidth
 	}
-	if !(h > 0) {
+	if !(h > 0) && shape.Sizing.Height != SizingFill {
 		h = shape.MinHeight
 	}
 	if w > 0 && (!(h > 0) || w <= h) {

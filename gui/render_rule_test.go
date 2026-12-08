@@ -139,3 +139,17 @@ func TestSnapRuleShapeThicknessFromMinimum(t *testing.T) {
 		t.Errorf("minimums %v x %v, want 0.8 x 20", upright.MinWidth, upright.MinHeight)
 	}
 }
+
+// The minimum of a Fill side is not its thickness: the fill pass stretches it.
+func TestSnapRuleShapeFillMinimumIsNotThickness(t *testing.T) {
+	flat := Shape{snapAsRule: SnapRuleBoth, Sizing: FillFixed, Height: 1, MinWidth: 0.5}
+	snapRuleShape(&flat, 1.25)
+	if flat.Height != 0.8 || flat.MinWidth != 0.5 {
+		t.Errorf("height %v, min width %v, want 0.8 and 0.5", flat.Height, flat.MinWidth)
+	}
+	upright := Shape{snapAsRule: SnapRuleBoth, Sizing: FixedFill, Width: 1, MinHeight: 0.5}
+	snapRuleShape(&upright, 1.25)
+	if upright.Width != 0.8 || upright.MinHeight != 0.5 {
+		t.Errorf("width %v, min height %v, want 0.8 and 0.5", upright.Width, upright.MinHeight)
+	}
+}
