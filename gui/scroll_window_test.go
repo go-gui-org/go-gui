@@ -170,8 +170,9 @@ func TestSnapClipX(t *testing.T) {
 			const width = 187.3
 			got := snapClipX(drawClip{X: x, Width: width, Y: 5, Height: 7}, scale)
 			s := float64(scale)
-			left := math.Round(float64(float32(x * scale)))
-			right := math.Round(float64(float32(float32(x+float32(width)) * scale)))
+			// As gpu.SnapRect rounds, with its half-pixel bias.
+			left := math.Round(float64(float32(x*scale) + 1.0/256))
+			right := math.Round(float64(float32(float32(x+float32(width))*scale) + 1.0/256))
 			gotLeft := math.Floor(float64(got.X) * s)
 			gotRight := math.Ceil((float64(got.X) + float64(got.Width)) * s)
 			if gotLeft != left || gotRight != right {
@@ -194,6 +195,16 @@ func TestSnapClipX(t *testing.T) {
 	}
 	if got := snapClipX(drawClip{X: 3.1, Width: 0.1, Height: 9}, 1); got != (drawClip{}) {
 		t.Errorf("a clip thinner than a pixel = %+v, want empty", got)
+	}
+}
+
+// A side just under half a device pixel goes up, as the divider beside the
+// window does in gpu.SnapRect, or the window would paint over it (#1436).
+func TestSnapClipXTieBias(t *testing.T) {
+	// 110.798 * 1.25 is device pixel 138.4975.
+	got := snapClipX(drawClip{X: 110.798, Width: 40, Height: 9}, 1.25)
+	if left := math.Floor(float64(got.X) * 1.25); left != 139 {
+		t.Errorf("clip starts at device pixel %v, want 139", left)
 	}
 }
 

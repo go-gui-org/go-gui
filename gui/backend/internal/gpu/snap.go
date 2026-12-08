@@ -16,7 +16,8 @@ func SnapRect(x, y, w, h, s float32) (dx, dy, dw, dh float32) {
 // snapTieBias moves an exact half pixel up. A line is a whole number of
 // device pixels (gui.SnapRule), but its two edges reach the screen by
 // different float32 sums, which can differ in the last bit and would then
-// round to different pixels at a tie (#1436).
+// round to different pixels at a tie (#1436). gui.snapClipX repeats this
+// value as clipTieBias: change both.
 const snapTieBias = 1.0 / 256
 
 func snapSpan(p, size, s float32) (dp, dsize float32) {

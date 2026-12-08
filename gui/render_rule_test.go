@@ -124,3 +124,18 @@ func TestSnapRuleShapeAxes(t *testing.T) {
 			upright.Width, upright.MinWidth, upright.MaxWidth)
 	}
 }
+
+// A line whose thickness comes from a minimum, with the size left to Fit, is a
+// line too (#1436).
+func TestSnapRuleShapeThicknessFromMinimum(t *testing.T) {
+	flat := Shape{snapAsRule: SnapRuleBoth, MinHeight: 1}
+	snapRuleShape(&flat, 1.25)
+	if flat.MinHeight != 0.8 || flat.Height != 0 {
+		t.Errorf("height %v, min %v, want 0 and 0.8", flat.Height, flat.MinHeight)
+	}
+	upright := Shape{snapAsRule: SnapRuleBoth, MinWidth: 1, MinHeight: 20}
+	snapRuleShape(&upright, 1.25)
+	if upright.MinWidth != 0.8 || upright.MinHeight != 20 {
+		t.Errorf("minimums %v x %v, want 0.8 x 20", upright.MinWidth, upright.MinHeight)
+	}
+}

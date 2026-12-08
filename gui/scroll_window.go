@@ -87,6 +87,11 @@ func scrollWindowClip(s *Shape, box, inherited drawClip, w *Window) drawClip {
 	return box
 }
 
+// clipTieBias is snapTieBias of gui/backend/internal/gpu, which gui cannot
+// import. The two must stay equal, or a window's clip and the line beside it
+// round to different pixels near a half (#1436).
+const clipTieBias = 1.0 / 256
+
 // snapClipX moves the sides of a clip to the device pixels that the
 // backends draw a box's sides at under that scale: each rounds
 // (gpu.SnapRect). A backend rounds a clip outward (gpu.ClipRect). Under a
@@ -99,8 +104,8 @@ func snapClipX(c drawClip, scale float32) drawClip {
 	s := float64(scale)
 	// In float32, as SnapRect does. The conversions keep arm64 from
 	// fusing the product into something wider.
-	left := math.Round(float64(float32(c.X * scale)))
-	right := math.Round(float64(float32(float32(c.X+c.Width) * scale)))
+	left := math.Round(float64(float32(c.X*scale) + clipTieBias))
+	right := math.Round(float64(float32(float32(c.X+c.Width)*scale) + clipTieBias))
 	if right <= left {
 		return drawClip{}
 	}
