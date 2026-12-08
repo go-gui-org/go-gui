@@ -165,8 +165,8 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	oldBorder := t.ColorBorder
 	oldTextOnAccent := t.ColorTextOnAccent
 	oldTextOnSelect := t.ColorTextOnSelect
-	oldBorderFocus := t.buttonStyle.Colors.BorderFocus
-	oldSeparator := t.separatorStyle.Colors.Base
+	oldBorderFocus := t.ColorBorderFocus
+	oldSeparator := t.ColorSeparator
 
 	// Select and accent are one decision while they agree: a lone
 	// override moves both, stating both sets them apart.
@@ -198,11 +198,11 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	controlEdge := controlEdgeFor(border, bg, panel)
 	edgeActive := controlEdgeActiveFor(controlEdge, bg, panel)
 
-	// Semantic colors live on the toast and badge styles; the danger
-	// button derives its ramp from the error color.
-	oldSuccess := t.toastStyle.ColorSuccess
-	oldWarning := t.toastStyle.ColorWarning
-	oldError := t.toastStyle.ColorError
+	// The toast and badge styles paint the semantic colors, and the
+	// danger button derives its ramp from the error color.
+	oldSuccess := t.ColorSuccess
+	oldWarning := t.ColorWarning
+	oldError := t.ColorError
 	colorSuccess := colorOr(o.ColorSuccess, oldSuccess)
 	colorWarning := colorOr(o.ColorWarning, oldWarning)
 	colorError := colorOr(o.ColorError, oldError)
@@ -290,6 +290,11 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	t.ColorActive = active
 	t.ColorBorder = border
 	t.ColorSelect = sel
+	t.ColorBorderFocus = borderFocus
+	t.ColorSeparator = separator
+	t.ColorSuccess = colorSuccess
+	t.ColorWarning = colorWarning
+	t.ColorError = colorError
 	t.ColorTextOnSelect = selText
 	t.ColorAccent = accent
 	t.ColorAccentHover = accentHover

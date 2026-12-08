@@ -40,17 +40,16 @@ func (theme *Theme) fillTextRungs(
 	theme.TextStyleCaption = makeStyle(normal, theme.SizeTextXSmall)
 	theme.TextStyleCaptionSmall = makeStyle(normal, theme.SizeTextTiny)
 	// Status text is Body with only the color changed (issue #861).
-	// The status colors are read off the toast style, the single place
-	// ThemeMaker resolves them (Cfg.ColorError and friends may be
-	// unset), and the same source WithColors tracks them from. Link
-	// text is the same rule on ColorSelect, plus the underline that
-	// marks it as a link (issue #863).
+	// The status colors are the resolved theme slots; Cfg.ColorError
+	// and friends may be unset. Link text is the same rule on
+	// ColorSelect, plus the underline that marks it as a link
+	// (issue #863).
 	theme.TextStyleError = textStyleOnPage(theme.TextStyleBody,
-		theme.toastStyle.ColorError, theme.ColorBackground, theme.ColorPanel)
+		theme.ColorError, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleSuccess = textStyleOnPage(theme.TextStyleBody,
-		theme.toastStyle.ColorSuccess, theme.ColorBackground, theme.ColorPanel)
+		theme.ColorSuccess, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleWarning = textStyleOnPage(theme.TextStyleBody,
-		theme.toastStyle.ColorWarning, theme.ColorBackground, theme.ColorPanel)
+		theme.ColorWarning, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleLink = textStyleOnPage(theme.TextStyleBody,
 		theme.ColorSelect, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleLink.Underline = true
