@@ -13,9 +13,9 @@ func demoMathSpinner(w *gui.Window) gui.View {
 	}
 
 	active := t.ColorActive
-	success := t.Cfg.ColorSuccess
-	warning := t.Cfg.ColorWarning
-	errClr := t.Cfg.ColorError
+	success := t.ColorSuccess
+	warning := t.ColorWarning
+	errClr := t.ColorError
 	sel := t.ColorSelect
 
 	entries := []entry{

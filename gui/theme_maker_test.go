@@ -666,10 +666,11 @@ func TestThemeMakerZeroCfg(t *testing.T) {
 		t.Errorf("placeholder alpha = %d, want 100",
 			theme.inputStyle.PlaceholderStyle.Color.A)
 	}
-	// Separator falls back to the border color and 1px thickness.
-	if theme.separatorStyle.Colors.Base != theme.ColorBorder {
-		t.Errorf("separatorStyle.Color = %v, want ColorBorder %v",
-			theme.separatorStyle.Colors.Base, theme.ColorBorder)
+	// Separator falls back to the border color and 1px thickness. This Cfg
+	// states no border, so the separator is transparent, not unset.
+	if theme.separatorStyle.Colors.Base != ColorTransparent {
+		t.Errorf("separatorStyle.Color = %v, want ColorTransparent",
+			theme.separatorStyle.Colors.Base)
 	}
 	if theme.separatorStyle.Size != 1 {
 		t.Errorf("separatorStyle.Size = %f, want 1", theme.separatorStyle.Size)

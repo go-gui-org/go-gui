@@ -186,3 +186,115 @@ func popTheme(prev Theme) {
 	}
 	applyTheme(&prev)
 }
+
+// CurrentTheme returns the active theme.
+func CurrentTheme() Theme {
+	guiThemeMu.RLock()
+	defer guiThemeMu.RUnlock()
+	return guiTheme
+}
+
+// SetTheme sets the app-default theme: the theme every window follows
+// until it pins its own with (*Window).SetTheme. Windows that never pin
+// one pick this up on their next frame, so calling SetTheme from main or
+// from an event handler rethemes the app as it always has.
+func SetTheme(t Theme) {
+	published := t
+	defaultThemeMu.Lock()
+	defaultTheme = &published
+	defaultThemeMu.Unlock()
+	// Install eagerly as well, so callers outside a frame pass — main
+	// before Run, tests building views directly — see the change at
+	// once. Each window's frame start re-installs its own theme, so
+	// this cannot outlive the next frame of a window that pinned one.
+	//
+	// Frame-thread only: main before Run, or an event handler. See
+	// applyTheme. From another goroutine, queue it instead —
+	// w.QueueCommand(func(*Window) { gui.SetTheme(t) }).
+	applyTheme(&published)
+	appUpdateWindows()
+}
+
+// currentDefaultTheme returns the app-default theme.
+func currentDefaultTheme() Theme {
+	return *currentDefaultThemeRef()
+}
+
+// currentDefaultThemeRef is currentDefaultTheme without the copy. The
+// value it points at is never written through, so the pointer stays
+// valid after the lock is dropped. Callers must not mutate it.
+func currentDefaultThemeRef() *Theme {
+	defaultThemeMu.RLock()
+	t := defaultTheme
+	defaultThemeMu.RUnlock()
+	if t == nil {
+		// Before init's SetTheme-equivalent runs (a test constructing
+		// a Window in an init of its own). A copy, for the same reason
+		// init publishes one: the caller must not end up holding a
+		// pointer into the exported ThemeDark var.
+		fallback := ThemeDark
+		return &fallback
+	}
+	return t
+}
+
+// applyTheme installs t as the active theme: guiTheme plus every
+// default*Style mirror that widget factories read.
+//
+// Called at frame start ((*Window).installTheme), around a scoped
+// subtree (Themed's push/pop), at package init, and eagerly from
+// SetTheme so callers outside a frame pass see the change at once.
+//
+// Frame-thread only. The write side takes guiThemeMu, but the ~166
+// factory-time reads of guiTheme and the default*Style mirrors take
+// no lock at all — they rely on the single-frame-thread invariant at
+// the top of this file. So a SetTheme from a timer or a network
+// goroutine races every widget the current frame is building. Both
+// exported entry points say so; nothing enforces it.
+//
+// Takes a pointer: Theme is ~12 KB and this is on the frame path.
+// The value is read, never retained.
+func applyTheme(t *Theme) {
+	guiThemeMu.Lock()
+	defer guiThemeMu.Unlock()
+	guiTheme = *t
+	DefaultTextStyle = t.TextStyleDef
+	defaultButtonStyle = t.buttonStyle
+	defaultContainerStyle = t.containerStyle
+	defaultInputStyle = t.inputStyle
+	DefaultScrollbarStyle = t.ScrollbarStyle
+	defaultRadioStyle = t.radioStyle
+	defaultSwitchStyle = t.switchStyle
+	defaultToggleStyle = t.toggleStyle
+	defaultSelectStyle = t.selectStyle
+	defaultListBoxStyle = t.listBoxStyle
+	defaultTreeStyle = t.treeStyle
+	DefaultDialogStyle = t.dialogStyle
+	defaultToastStyle = t.toastStyle
+	defaultTooltipStyle = t.tooltipStyle
+	defaultBadgeStyle = t.badgeStyle
+	defaultExpandPanelStyle = t.expandPanelStyle
+	defaultProgressBarStyle = t.progressBarStyle
+	defaultSliderStyle = t.sliderStyle
+	defaultTabControlStyle = t.tabControlStyle
+	defaultSegmentedControlStyle = t.segmentedStyle
+	defaultBreadcrumbStyle = t.breadcrumbStyle
+	defaultSplitterStyle = t.splitterStyle
+	defaultTableStyle = t.tableStyle
+	defaultComboboxStyle = t.comboboxStyle
+	defaultCommandPaletteStyle = t.commandPaletteStyle
+	defaultMenubarStyle = t.menubarStyle
+	defaultDatePickerStyle = t.datePickerStyle
+	defaultColorPickerStyle = t.colorPickerStyle
+	DefaultDataGridStyle = t.dataGridStyle
+	defaultSkeletonStyle = t.skeletonStyle
+	defaultSeparatorStyle = t.separatorStyle
+	defaultInspectorStyle = t.inspectorStyle
+	// Publish the id last, under the same lock as the mirrors: the
+	// Store synchronizes with the Load in needsInstall, so a frame
+	// that sees the new id also sees the new mirrors. Storing
+	// before the lock let two concurrent applyTheme calls publish
+	// id and mirrors in opposite orders, mixing one theme's id
+	// with the other's mirrors for a frame.
+	installedThemeID.Store(t.id)
+}

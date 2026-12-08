@@ -73,17 +73,9 @@ func scrollColumn(scrollID string, textID string, text string, w *gui.Window) gu
 	// scroll-panel:scroll-text while the check compared the bare leaf.
 	focused := w.IsFocus(gui.ScopeID(scrollID, textID))
 
-	var colorBorder gui.Color
+	colorBorder := gui.ColorTransparent
 	if focused {
-		// BorderFocus falls back to the select color when the cfg
-		// leaves it unset; read the same fallback ThemeMaker uses
-		// now that the button style is private (#735).
-		colorBorder = theme.Cfg.ColorBorderFocus
-		if !colorBorder.IsSet() {
-			colorBorder = theme.ColorSelect
-		}
-	} else {
-		colorBorder = gui.ColorTransparent
+		colorBorder = theme.ColorBorderFocus
 	}
 
 	pad := gui.PaddingSmall

@@ -50,6 +50,13 @@ func colorOr(override, fallback Color) Color {
 	return fallback
 }
 
+// separatorFor is the separator color a theme gets when it states none: the
+// border color. A theme with no border either gets transparent, which paints
+// the same as no color and keeps Theme.ColorSeparator set (issue #1432).
+func separatorFor(border Color) Color {
+	return colorOr(border, ColorTransparent)
+}
+
 // track resolves a derived slot: the explicit override wins; otherwise
 // the slot tracks its parent while the two still agree, and stays put
 // once forked. oldWant is the parent's old derivation, newWant the new
@@ -165,8 +172,8 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	oldBorder := t.ColorBorder
 	oldTextOnAccent := t.ColorTextOnAccent
 	oldTextOnSelect := t.ColorTextOnSelect
-	oldBorderFocus := t.buttonStyle.Colors.BorderFocus
-	oldSeparator := t.separatorStyle.Colors.Base
+	oldBorderFocus := t.ColorBorderFocus
+	oldSeparator := t.ColorSeparator
 
 	// Select and accent are one decision while they agree: a lone
 	// override moves both, stating both sets them apart.
@@ -194,15 +201,23 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	selText := track(t.ColorTextOnSelect, o.ColorTextOnSelect,
 		oldTextOnAccent, textOnAccent)
 	borderFocus := track(oldBorderFocus, o.ColorBorderFocus, oldSel, sel)
-	separator := track(oldSeparator, o.ColorSeparator, oldBorder, border)
+	// With no border, a derived separator is transparent, and so is one the
+	// theme stated as transparent. Only the derived one may follow: an unset
+	// oldWant matches no resolved separator.
+	oldSeparatorWant := separatorFor(oldBorder)
+	if !oldBorder.IsSet() && t.Cfg.ColorSeparator.IsSet() {
+		oldSeparatorWant = Color{}
+	}
+	separator := track(oldSeparator, o.ColorSeparator,
+		oldSeparatorWant, separatorFor(border))
 	controlEdge := controlEdgeFor(border, bg, panel)
 	edgeActive := controlEdgeActiveFor(controlEdge, bg, panel)
 
-	// Semantic colors live on the toast and badge styles; the danger
-	// button derives its ramp from the error color.
-	oldSuccess := t.toastStyle.ColorSuccess
-	oldWarning := t.toastStyle.ColorWarning
-	oldError := t.toastStyle.ColorError
+	// The toast and badge styles paint the semantic colors, and the
+	// danger button derives its ramp from the error color.
+	oldSuccess := t.ColorSuccess
+	oldWarning := t.ColorWarning
+	oldError := t.ColorError
 	colorSuccess := colorOr(o.ColorSuccess, oldSuccess)
 	colorWarning := colorOr(o.ColorWarning, oldWarning)
 	colorError := colorOr(o.ColorError, oldError)
@@ -290,6 +305,11 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	t.ColorActive = active
 	t.ColorBorder = border
 	t.ColorSelect = sel
+	t.ColorBorderFocus = borderFocus
+	t.ColorSeparator = separator
+	t.ColorSuccess = colorSuccess
+	t.ColorWarning = colorWarning
+	t.ColorError = colorError
 	t.ColorTextOnSelect = selText
 	t.ColorAccent = accent
 	t.ColorAccentHover = accentHover
