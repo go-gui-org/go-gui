@@ -89,7 +89,7 @@ func tableBuildRow(
 			Color:       ColorTransparent,
 			ColorBorder: cfg.Colors.Border,
 			SizeBorder:  BorderPx(cellBorder),
-			SnapAsRule:  true, // neighbours share the line
+			SnapAsRule:  tableCellSnap(cellBorder),
 			Padding:     cfg.CellPadding,
 			Radius:      NoRadius,
 			HAlign:      hAlign,
@@ -270,7 +270,7 @@ func tableSeparator(cfg *TableCfg, height, rowWidth float32) View {
 		Width:      rowWidth,
 		Height:     height,
 		Sizing:     FillFixed,
-		SnapAsRule: true,
+		SnapAsRule: SnapRuleBoth,
 	})
 }
 
@@ -376,4 +376,13 @@ func tableFreezeLayout(
 	}
 	tableWireFocus(&outerCfg, fw)
 	return Column(outerCfg)
+}
+
+// tableCellSnap is the rule of a table cell: neighbours share the border line
+// on both axes. A cell with no border is a plain box, not a line.
+func tableCellSnap(cellBorder float32) SnapRule {
+	if cellBorder > 0 {
+		return SnapRuleBoth
+	}
+	return SnapRuleNone
 }

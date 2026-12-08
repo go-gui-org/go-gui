@@ -109,7 +109,7 @@ func newDataGridPins(cfg *DataGridCfg, columns []GridColumnCfg, columnWidths map
 			Width:  dataGridPinEdgeWidth,
 			Sizing: gg.FixedFill,
 
-			SnapAsRule: true,
+			SnapAsRule: gg.SnapRuleBoth,
 		})
 		if p.left > 0 {
 			rowWidth += dataGridPinEdgeWidth

@@ -356,3 +356,14 @@ func dataGridEditingEnabled(cfg *DataGridCfg) bool {
 func dataGridCrudEnabled(cfg *DataGridCfg) bool {
 	return cfg.ShowCRUDToolbar
 }
+
+// dataGridCellSnap is the rule of a header, filter or data cell. Cells of a
+// row overlap by their border, so they share the line between them. Rows only
+// touch, so the y axis keeps edge rounding. A cell with no border is a plain
+// box, not a line.
+func dataGridCellSnap(cfg *DataGridCfg) gg.SnapRule {
+	if cfg.SizeBorder.Or(0) > 0 {
+		return gg.SnapRuleX
+	}
+	return gg.SnapRuleNone
+}

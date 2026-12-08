@@ -246,7 +246,7 @@ type Shape struct {
 	Overflow bool
 
 	// snapAsRule is ContainerCfg.SnapAsRule.
-	snapAsRule bool
+	snapAsRule SnapRule
 
 	// QuarterTurns rotates the element in 90° clockwise
 	// increments (0–3). Rotation is applied around the element

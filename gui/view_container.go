@@ -64,16 +64,10 @@ type ContainerCfg struct {
 	// shape then rebuilds, so the hook sees it.
 	pointerAmend bool
 
-	// SnapAsRule marks a shape as a line for device-pixel snapping, so
-	// that equal lines look equal at a fractional scale such as 1.25. With
-	// no border, a thin fill keeps one thickness at every position. With a
-	// border and no radius, the border lines up with the border of a
-	// neighbor that overlaps it by the border width.
-	//
-	// Do not set it on thin fills that must tile, or on bordered boxes that
-	// touch a neighbor without that overlap, on either axis: both can show
-	// 1 px gaps. [Separator] sets it.
-	SnapAsRule bool
+	// SnapAsRule marks the shape as a line for device-pixel snapping, so
+	// that equal lines look equal at a fractional scale; see [SnapRule].
+	// [Separator] sets it.
+	SnapAsRule SnapRule
 	// inkScrollX marks a scroll container whose sideways overflow is
 	// only ink that an unbreakable text run paints past the right edge
 	// of its box (Shape.inkOverflowW). That ink is on the right in

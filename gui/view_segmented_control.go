@@ -195,7 +195,7 @@ func (sv *segmentedControlView) GenerateLayout(w *Window) Layout {
 				Width:      s.sizeDivider,
 				Color:      divColor,
 				Sizing:     FixedFill,
-				SnapAsRule: true,
+				SnapAsRule: SnapRuleBoth,
 			}))
 		}
 		content = append(content, segmentButton(segmentButtonArgs{

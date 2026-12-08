@@ -556,18 +556,22 @@ func renderRectangleFill(shape *Shape, clip drawClip, w *Window) {
 		c = dimAlpha(c)
 	}
 	if c.A > 0 && rectsOverlap(dr, clip) {
+		// With a border, the rule is about the border lines, and the fill
+		// is a normal box.
+		fillRule := shape.snapAsRule
+		if shape.SizeBorder > 0 {
+			fillRule = SnapRuleNone
+		}
 		emitRenderer(RenderCmd{
-			Kind:   RenderRect,
-			X:      dr.X,
-			Y:      dr.Y,
-			W:      dr.Width,
-			H:      dr.Height,
-			Color:  c,
-			Fill:   true,
-			Radius: shape.Radius,
-			// With a border, the flag is about the border lines, and
-			// the fill is a normal box.
-			SnapAsRule: shape.snapAsRule && !(shape.SizeBorder > 0),
+			Kind:       RenderRect,
+			X:          dr.X,
+			Y:          dr.Y,
+			W:          dr.Width,
+			H:          dr.Height,
+			Color:      c,
+			Fill:       true,
+			Radius:     shape.Radius,
+			SnapAsRule: fillRule,
 		}, w)
 	}
 }

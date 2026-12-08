@@ -23,7 +23,7 @@ type RectangleCfg struct {
 	Invisible      bool
 	// SnapAsRule is [ContainerCfg.SnapAsRule]: set it on a thin rectangle
 	// that is used as a line.
-	SnapAsRule bool
+	SnapAsRule SnapRule
 }
 
 // Rectangle draws a rectangle. Technically a container with no

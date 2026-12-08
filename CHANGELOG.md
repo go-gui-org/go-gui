@@ -65,10 +65,11 @@ and this project adheres to
   edge, and the input group, segmented control and dock tab dividers now have
   the thickness of a border of the same size. Table cells overlap by their
   border, so two cells drew one grid line on different pixels; they now draw it
-  on the same pixels. Data grid cell borders do not change. The new
-  `ContainerCfg.SnapAsRule` and `RectangleCfg.SnapAsRule` fields do the same for
-  your own lines and shared borders: set it on a thin `Rectangle` that you use
-  as a line. A custom backend that snaps to device pixels can read
+  on the same pixels. Data grid cells do the same for their column lines; its
+  row lines do not change. The new `ContainerCfg.SnapAsRule` and
+  `RectangleCfg.SnapAsRule` fields, of the new type `SnapRule`, do the same for
+  your own lines and shared borders: set `SnapRuleBoth` on a thin `Rectangle`
+  that you use as a line. A custom backend that snaps to device pixels can read
   `RenderCmd.SnapAsRule`. Other shapes snap as before, so thin fills still tile.
 - **Focus shows on a colored button and a selected radio (#1430).** The focus
   border has the same color as an accent fill, so it did not show on it. Now

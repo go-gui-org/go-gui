@@ -178,7 +178,7 @@ func TestThinFillKeepsThickness(t *testing.T) {
 		for _, y := range []float32{10, 11, 12, 13, 14.25, 15.5} {
 			r := newRenderer(140, 100, s)
 			r.drawAll([]gui.RenderCmd{{Kind: gui.RenderRect, Fill: true,
-				X: 10, Y: y, W: 30, H: 1, SnapAsRule: true, Color: gui.RGB(255, 255, 255)}})
+				X: 10, Y: y, W: 30, H: 1, SnapAsRule: gui.SnapRuleBoth, Color: gui.RGB(255, 255, 255)}})
 			full, partial := 0, 0
 			for py := range 100 {
 				switch _, g, _, _ := at(r.buf.img, int(20*s), py); {

@@ -24,12 +24,12 @@ func TestRenderRuleMarksLines(t *testing.T) {
 		switch {
 		case c.Kind != RenderRect:
 		case c.Color == line:
-			if !c.SnapAsRule {
+			if c.SnapAsRule != SnapRuleBoth {
 				t.Errorf("line at y=%v is not marked as a rule", c.Y)
 			}
 			rules++
 		case c.Color == plain:
-			if c.SnapAsRule {
+			if c.SnapAsRule != SnapRuleNone {
 				t.Errorf("plain rectangle at y=%v is marked as a rule", c.Y)
 			}
 			plains++
@@ -48,7 +48,7 @@ func TestRenderSnapAsRuleBorder(t *testing.T) {
 	w.TestRender(func(*Window) View {
 		return Rectangle(RectangleCfg{
 			Width: 80, Height: 20, Color: fill, ColorBorder: border,
-			SizeBorder: 1, Sizing: FixedFixed, SnapAsRule: true,
+			SizeBorder: 1, Sizing: FixedFixed, SnapAsRule: SnapRuleBoth,
 		})
 	})
 	var fills, strokes int
@@ -56,12 +56,12 @@ func TestRenderSnapAsRuleBorder(t *testing.T) {
 		switch {
 		case c.Kind == RenderRect && c.Color == fill:
 			fills++
-			if c.SnapAsRule {
+			if c.SnapAsRule != SnapRuleNone {
 				t.Error("fill of a bordered shape is marked")
 			}
 		case c.Kind == RenderStrokeRect && c.Color == border:
 			strokes++
-			if !c.SnapAsRule {
+			if c.SnapAsRule != SnapRuleBoth {
 				t.Error("border is not marked")
 			}
 		}
@@ -86,7 +86,7 @@ func TestTableCellBordersSnapAsRule(t *testing.T) {
 	for _, c := range w.renderers {
 		if c.Kind == RenderStrokeRect && c.Color == line {
 			strokes++
-			if !c.SnapAsRule {
+			if c.SnapAsRule != SnapRuleBoth {
 				t.Errorf("cell border at %v,%v is not marked", c.X, c.Y)
 			}
 		}

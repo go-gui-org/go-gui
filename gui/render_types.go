@@ -157,12 +157,12 @@ type RenderCmd struct {
 
 	HasVertexAlpha bool
 	// SnapAsRule marks a line, so that equal lines look equal at a
-	// fractional scale (#1434). On a filled RenderRect, the short side of
-	// the rect takes one whole device thickness at every position. On a
-	// RenderStrokeRect with no radius, the left and top bands snap from
-	// their far side, so boxes that overlap by the border width draw one
-	// shared line. Without it, edges round, so fills tile.
-	SnapAsRule bool
+	// fractional scale (#1434); see [SnapRule]. On a filled RenderRect, the
+	// short side takes one whole device thickness at every position. On a
+	// RenderStrokeRect with no radius, the left band, and with SnapRuleBoth
+	// the top band, snap from their far side, so boxes that overlap by the
+	// border width draw one shared line.
+	SnapAsRule SnapRule
 	// VertexColorsFlat says the VertexColors are not a gradient mesh:
 	// every triangle has one color, and the triangles must blend over
 	// each other in order, as separate flat commands would (#945). A

@@ -1,6 +1,10 @@
 package gpu
 
-import "math"
+import (
+	"math"
+
+	"github.com/go-gui-org/go-gui/gui"
+)
 
 // SnapRect scales a logical rect by s and rounds each device edge to a
 // whole pixel (#1334). Edges round, not the size, so boxes that share
@@ -22,7 +26,7 @@ func snapSpan(p, size, s float32) (dp, dsize float32) {
 	return dp, dsize
 }
 
-// SnapFill snaps a filled rect. Without rule it is SnapRect, so fills that
+// SnapFill snaps a filled rect. With SnapRuleNone it is SnapRect, so fills that
 // share a logical edge share a device edge, however thin they are.
 //
 // rule marks a line (gui.RenderCmd.SnapAsRule: separator, table rule,
@@ -30,6 +34,7 @@ func snapSpan(p, size, s float32) (dp, dsize float32) {
 // Edge rounding would give a 1 px line 1 or 2 device pixels (2 or 3 at scale
 // 2.6) by position (#1434). The short axis of a rule takes the thickness of
 // SnapThickness, as a border does. A square rule is fixed on both axes.
+// SnapRuleX does this for a vertical line only.
 //
 // The far edge of a rule stays where SnapRect puts it, and the near edge
 // moves, by one pixel at most. The next box is drawn later and starts at the
@@ -37,9 +42,9 @@ func snapSpan(p, size, s float32) (dp, dsize float32) {
 // that is already drawn: the line covers one pixel of it, or leaves one pixel
 // of the parent visible. This is why only marked lines use it: boxes that
 // must tile would show those pixels.
-func SnapFill(x, y, w, h, s float32, rule bool) (dx, dy, dw, dh float32) {
-	dx, dw = fillSpan(x, w, s, rule && w <= h)
-	dy, dh = fillSpan(y, h, s, rule && h <= w)
+func SnapFill(x, y, w, h, s float32, rule gui.SnapRule) (dx, dy, dw, dh float32) {
+	dx, dw = fillSpan(x, w, s, rule != gui.SnapRuleNone && w <= h)
+	dy, dh = fillSpan(y, h, s, rule == gui.SnapRuleBoth && h <= w)
 	return dx, dy, dw, dh
 }
 
@@ -57,25 +62,30 @@ func fillSpan(p, size, s float32, across bool) (dp, dsize float32) {
 // last bit and would then round to different pixels at a tie.
 const strokeTieBias = 1.0 / 256
 
-// SnapStroke snaps the box of a border. Without rule, or with a radius or no
+// SnapStroke snaps the box of a border. With SnapRuleNone, a radius or no
 // thickness, it is SnapRect.
 //
 // rule (gui.RenderCmd.SnapAsRule) is for boxes that overlap by their border
-// width on both axes, so that two boxes draw one line: table cells. Data grid
-// cells do not set it: they overlap side by side, but their rows only touch,
-// and the moved top edge would open a gap between the two row borders. SnapRect
-// places that line from the right (bottom) edge of one box and from the left
-// (top) edge of the next, which can be different pixels: the line then looks
-// 2 px wide (#1434). Here the left and top bands snap as rules, from their far
-// side, so both boxes name the same pixels. The right and bottom edges stay.
-// The left and top edges move by one pixel at most.
-func SnapStroke(x, y, w, h, th, radius, s float32, rule bool) (dx, dy, dw, dh float32) {
-	if !rule || radius > 0 || !(th > 0) {
+// width, so that two boxes draw one line. SnapRect places that line from the
+// right (bottom) edge of one box and from the left (top) edge of the next,
+// which can be different pixels: the line then looks 2 px wide (#1434). Here
+// the left band, and with SnapRuleBoth the top band, snaps as a rule, from its
+// far side, so both boxes name the same pixels. The right and bottom edges
+// stay. A moved edge moves by one pixel at most.
+//
+// SnapRuleX leaves the y axis to SnapRect. Boxes that only touch there keep
+// their two borders together.
+func SnapStroke(x, y, w, h, th, radius, s float32, rule gui.SnapRule) (dx, dy, dw, dh float32) {
+	if rule == gui.SnapRuleNone || radius > 0 || !(th > 0) {
 		return SnapRect(x, y, w, h, s)
 	}
 	t := SnapThickness(th, s)
 	dx, dw = strokeSpan(x, w, th, t, s)
-	dy, dh = strokeSpan(y, h, th, t, s)
+	if rule == gui.SnapRuleBoth {
+		dy, dh = strokeSpan(y, h, th, t, s)
+	} else {
+		dy, dh = snapSpan(y, h, s)
+	}
 	return dx, dy, dw, dh
 }
 
