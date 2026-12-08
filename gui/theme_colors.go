@@ -50,6 +50,13 @@ func colorOr(override, fallback Color) Color {
 	return fallback
 }
 
+// separatorFor is the separator color a theme gets when it states none: the
+// border color. A theme with no border either gets transparent, which paints
+// the same as no color and keeps Theme.ColorSeparator set (issue #1432).
+func separatorFor(border Color) Color {
+	return colorOr(border, ColorTransparent)
+}
+
 // track resolves a derived slot: the explicit override wins; otherwise
 // the slot tracks its parent while the two still agree, and stays put
 // once forked. oldWant is the parent's old derivation, newWant the new
@@ -194,7 +201,15 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	selText := track(t.ColorTextOnSelect, o.ColorTextOnSelect,
 		oldTextOnAccent, textOnAccent)
 	borderFocus := track(oldBorderFocus, o.ColorBorderFocus, oldSel, sel)
-	separator := track(oldSeparator, o.ColorSeparator, oldBorder, border)
+	// With no border, a derived separator is transparent, and so is one the
+	// theme stated as transparent. Only the derived one may follow: an unset
+	// oldWant matches no resolved separator.
+	oldSeparatorWant := separatorFor(oldBorder)
+	if !oldBorder.IsSet() && t.Cfg.ColorSeparator.IsSet() {
+		oldSeparatorWant = Color{}
+	}
+	separator := track(oldSeparator, o.ColorSeparator,
+		oldSeparatorWant, separatorFor(border))
 	controlEdge := controlEdgeFor(border, bg, panel)
 	edgeActive := controlEdgeActiveFor(controlEdge, bg, panel)
 

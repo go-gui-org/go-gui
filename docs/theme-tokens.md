@@ -72,7 +72,9 @@ Unset derives. A theme states only the override.
 In app code, read a color from `Theme` (`theme.ColorSeparator`), not from
 `Theme.Cfg`. `Theme.Cfg` holds only what the theme stated. Where a slot has a
 fallback, `ThemeMaker` puts the result in the `Theme` field. For de-emphasized
-text, read the `Theme` text styles (`theme.TextStyleSecondary`).
+text, read the `Theme` text styles (`theme.TextStyleSecondary`). The surface and
+border fields (`ColorBackground` to `ColorBorder`) have no fallback: they are
+unset if the theme does not state them.
 
 - `ColorBackground`, `ColorPanel`, `ColorInterior` — surfaces.
 - `ColorHover`, `ColorFocus`, `ColorActive` — interaction states.

@@ -306,7 +306,7 @@ type Theme struct {
 	// exportaudit:keep — resolved color slot (issue #1432).
 	ColorBorderFocus Color
 	// ColorSeparator is the color of a divider. Unset in the Cfg, it is
-	// ColorBorder.
+	// ColorBorder, or transparent when the Cfg states no border either.
 	// exportaudit:keep — resolved color slot (issue #1432).
 	ColorSeparator Color
 	// ColorSuccess, ColorWarning and ColorError are the status colors.

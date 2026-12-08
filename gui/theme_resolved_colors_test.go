@@ -31,6 +31,7 @@ func TestThemeResolvedColorsMatchWidgets(t *testing.T) {
 	bare := themes["bare"]
 	for slot, c := range map[string]Color{
 		"BorderFocus": bare.ColorBorderFocus,
+		"Separator":   bare.ColorSeparator,
 		"Success":     bare.ColorSuccess,
 		"Warning":     bare.ColorWarning,
 		"Error":       bare.ColorError,
@@ -111,6 +112,36 @@ func TestResolvedColorsSurviveRebuild(t *testing.T) {
 			t.Errorf("%s: %v %v %v %v %v", name, got.ColorBorderFocus,
 				got.ColorSeparator, got.ColorSuccess, got.ColorWarning,
 				got.ColorError)
+		}
+	}
+}
+
+// A theme that states no border has a transparent separator, not an unset
+// one, and that separator still follows a later border override.
+func TestSeparatorWithoutBorder(t *testing.T) {
+	bare := ThemeMaker(ThemeCfg{})
+	if bare.ColorSeparator != ColorTransparent {
+		t.Errorf("ColorSeparator = %v, want transparent", bare.ColorSeparator)
+	}
+	got := bare.WithColors(ColorOverrides{ColorBorder: Green})
+	if got.ColorSeparator != Green || got.separatorStyle.Colors.Base != Green {
+		t.Errorf("separator = %v, style = %v, want both to follow border",
+			got.ColorSeparator, got.separatorStyle.Colors.Base)
+	}
+}
+
+// A theme that states a transparent separator means it. It must not follow a
+// border override, or the recolor disagrees with the next rebuild from Cfg.
+func TestStatedTransparentSeparatorStays(t *testing.T) {
+	got := ThemeMaker(ThemeCfg{ColorSeparator: ColorTransparent}).
+		WithColors(ColorOverrides{ColorBorder: Green})
+	for name, th := range map[string]Theme{
+		"recolor": got,
+		"rebuild": got.WithBorders(false),
+	} {
+		if th.ColorSeparator != ColorTransparent {
+			t.Errorf("%s: ColorSeparator = %v, want transparent",
+				name, th.ColorSeparator)
 		}
 	}
 }

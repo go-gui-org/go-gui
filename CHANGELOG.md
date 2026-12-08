@@ -30,7 +30,9 @@ and this project adheres to
   `ColorSuccess`, `ColorWarning` and `ColorError`. Before, an app had to read
   them from `Theme.Cfg`, where a slot that the theme does not state is unset,
   and write its own fallback. Now each field holds the theme-wide color that
-  `ThemeMaker` gives the widgets, and `WithColors` updates it.
+  `ThemeMaker` gives the widgets, and `WithColors` updates it. A theme that
+  states no separator and no border now has a transparent separator color
+  instead of an unset one.
 
 - **A group-box title can sit in any corner (#1409).** Before,
   `ContainerCfg.Title` was always on the top border at the leading edge. The new

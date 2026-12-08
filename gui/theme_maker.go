@@ -169,10 +169,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 	// Separator role: a divider is an edge, and reusing ColorBorder
 	// would couple the two forever. Unset falls back to the border
 	// color so existing themes keep their look without restating it.
-	colorSeparator := cfg.ColorSeparator
-	if !colorSeparator.IsSet() {
-		colorSeparator = cfg.ColorBorder
-	}
+	colorSeparator := colorOr(cfg.ColorSeparator, separatorFor(cfg.ColorBorder))
 	sizeSeparator := cfg.SizeSeparator
 	if sizeSeparator == 0 {
 		sizeSeparator = 1
