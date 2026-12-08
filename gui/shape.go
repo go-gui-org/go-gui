@@ -245,6 +245,9 @@ type Shape struct {
 	// true, scrollbars may appear if Scrollable is set.
 	Overflow bool
 
+	// snapAsRule is ContainerCfg.SnapAsRule.
+	snapAsRule SnapRule
+
 	// QuarterTurns rotates the element in 90° clockwise
 	// increments (0–3). Rotation is applied around the element
 	// center.

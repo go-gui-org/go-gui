@@ -256,6 +256,12 @@ func (*Window) Table(cfg TableCfg) View {
 	return deferCfg(cfg, tableBuild)
 }
 
+// tableHeaderFrozen reports whether row 0 is built in a zone of its own above
+// the body. A header needs a body row to freeze above.
+func tableHeaderFrozen(cfg *TableCfg) bool {
+	return cfg.FreezeHeader && len(cfg.Data) > 1
+}
+
 // tableScrollID returns the scroll key for a table. The freeze path
 // scrolls an inner body container that needs its own identity; the
 // non-freeze path scrolls the outer Column, which carries cfg.ID.
@@ -332,7 +338,7 @@ func tableView(cfg TableCfg, w *Window) View {
 	// FreezeHeader no longer depends on a Scrollable opt-in (#504): the
 	// table always scrolls, so the caller's intent is the whole
 	// condition. A header still needs a body row to freeze above.
-	freeze := cfg.FreezeHeader && len(cfg.Data) > 1
+	freeze := tableHeaderFrozen(&cfg)
 	// Derived once per view: the freeze path's concatenation must not
 	// be repeated at each use (virtualization read + bodyCfg literal).
 	scrollID := tableScrollID(&cfg, freeze)

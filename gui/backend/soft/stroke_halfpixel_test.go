@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/gpu"
 )
 
 // A stroke must land on whole device pixels: each edge one or more
@@ -164,6 +165,52 @@ func TestGradientBorderSnapsToDevicePixels(t *testing.T) {
 			if top != want || bottom != want || partial != 0 {
 				t.Errorf("scale %v y=%v: top %d, bottom %d, partial %d rows; want %d, %d, 0",
 					s, y, top, bottom, partial, want, want)
+			}
+		}
+	}
+}
+
+// A 1 px rule has the same device thickness at every position, as a
+// 1 px border has (#1434).
+func TestThinFillKeepsThickness(t *testing.T) {
+	for _, s := range []float32{1.25, 1.3, 1.5, 2.6} {
+		want := int(gpu.SnapThickness(1, s))
+		for _, y := range []float32{10, 11, 12, 13, 14.25, 15.5} {
+			r := newRenderer(140, 100, s)
+			r.drawAll([]gui.RenderCmd{{Kind: gui.RenderRect, Fill: true,
+				X: 10, Y: y, W: 30, H: 1, SnapAsRule: gui.SnapRuleBoth, Color: gui.RGB(255, 255, 255)}})
+			full, partial := 0, 0
+			for py := range 100 {
+				switch _, g, _, _ := at(r.buf.img, int(20*s), py); {
+				case g >= 250:
+					full++
+				case g > 5:
+					partial++
+				}
+			}
+			if full != want || partial != 0 {
+				t.Errorf("scale %v y=%v: %d full, %d partial rows; want %d, 0",
+					s, y, full, partial, want)
+			}
+		}
+	}
+}
+
+// Thin fills that are not rules must tile: no row of background may show
+// between 1 px stripes at a fractional scale.
+func TestThinStripesTile(t *testing.T) {
+	for _, s := range []float32{1.25, 1.3, 1.5, 2.6} {
+		r := newRenderer(140, 100, s)
+		var cmds []gui.RenderCmd
+		for i := range 20 {
+			cmds = append(cmds, gui.RenderCmd{Kind: gui.RenderRect, Fill: true,
+				X: 10, Y: float32(i), W: 30, H: 1,
+				Color: gui.RGB(255, 255, 255)})
+		}
+		r.drawAll(cmds)
+		for py := range int(20 * s) {
+			if _, g, _, _ := at(r.buf.img, int(20*s), py); g < 250 {
+				t.Errorf("scale %v: gap at device row %d (%d)", s, py, g)
 			}
 		}
 	}

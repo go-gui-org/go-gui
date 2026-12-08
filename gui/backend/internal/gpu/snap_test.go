@@ -3,6 +3,8 @@ package gpu
 import (
 	"math"
 	"testing"
+
+	"github.com/go-gui-org/go-gui/gui"
 )
 
 func TestSnapRect(t *testing.T) {
@@ -118,5 +120,146 @@ func TestSnapAllocs(t *testing.T) {
 		SnapBorderStrips(10.5, 3.25, 40, 20, 1, 1.25)
 	}); n != 0 {
 		t.Errorf("allocs = %v, want 0", n)
+	}
+}
+
+// A rule has one device thickness at every position, the same as a border
+// of that width (#1434). Its far edge stays where SnapRect puts it, so the
+// next box never paints over the line. Both directions are checked.
+func TestSnapFillRuleKeepsThickness(t *testing.T) {
+	const long = 100
+	for _, s := range []float32{1, 1.25, 1.3, 1.5, 1.75, 2, 2.6} {
+		for _, size := range []float32{0.25, 1, 2, 3} {
+			want := SnapThickness(size, s)
+			for i := range 400 {
+				p := float32(i-100) * 0.25
+				next, _, _, _ := SnapRect(p+size, 0, 10, 10, s)
+				// Horizontal rule: short on y, long side as SnapRect.
+				x, y, w, h := SnapFill(p, p, long, size, s, gui.SnapRuleBoth)
+				wx, _, ww, _ := SnapRect(p, p, long, size, s)
+				if h != want || y+h != next || x != wx || w != ww {
+					t.Fatalf("horizontal s=%v size=%v p=%v: (%v, %v, %v, %v)",
+						s, size, p, x, y, w, h)
+				}
+				// Vertical rule: short on x.
+				x, _, w, _ = SnapFill(p, p, size, long, s, gui.SnapRuleBoth)
+				if w != want || x+w != next {
+					t.Fatalf("vertical s=%v size=%v p=%v: x=%v w=%v",
+						s, size, p, x, w)
+				}
+			}
+		}
+	}
+}
+
+// Thin fills that are not rules (stripes, heatmap cells, selection rects)
+// must tile with no gap and no overlap.
+func TestSnapFillThinFillsTile(t *testing.T) {
+	for _, s := range []float32{1, 1.25, 1.3, 1.5, 2.6} {
+		prevEnd := float32(0)
+		for i := range 50 {
+			x, _, w, _ := SnapFill(float32(i), 0, 1, 10, s, gui.SnapRuleNone)
+			if x != prevEnd {
+				t.Fatalf("s=%v cell %d: starts at %v, previous ends at %v",
+					s, i, x, prevEnd)
+			}
+			prevEnd = x + w
+		}
+	}
+}
+
+// An empty box and non-finite values behave as in SnapRect.
+func TestSnapFillRulePassesDegenerate(t *testing.T) {
+	for _, c := range [][4]float32{{10.3, 7.7, 0, 0}, {10.3, 7.7, -1, -1}} {
+		ax, ay, aw, ah := SnapFill(c[0], c[1], c[2], c[3], 1.25, gui.SnapRuleBoth)
+		bx, by, bw, bh := SnapRect(c[0], c[1], c[2], c[3], 1.25)
+		if ax != bx || ay != by || aw != bw || ah != bh {
+			t.Errorf("%v: SnapFill (%v, %v, %v, %v), SnapRect (%v, %v, %v, %v)",
+				c, ax, ay, aw, ah, bx, by, bw, bh)
+		}
+	}
+	nan := float32(math.NaN())
+	if x, _, w, _ := SnapFill(nan, 0, 1, 1, 1, gui.SnapRuleBoth); x == x {
+		t.Errorf("NaN x snapped to %v, %v", x, w)
+	}
+	if _, _, w, _ := SnapFill(0, 0, nan, 1, 1, gui.SnapRuleBoth); w == w {
+		t.Errorf("NaN w snapped to %v", w)
+	}
+}
+
+func TestSnapFillAllocs(t *testing.T) {
+	if n := testing.AllocsPerRun(100, func() {
+		SnapFill(10.5, 3.25, 40, 1, 1.25, gui.SnapRuleBoth)
+	}); n != 0 {
+		t.Errorf("allocs = %v, want 0", n)
+	}
+}
+
+// Table cells overlap by one border width, so two cells draw
+// the same logical line. With rule set, both must draw it on the same
+// device pixels (#1434). Positions accumulate in float32, as in layout.
+func TestSnapStrokeRuleSharedBorder(t *testing.T) {
+	widths := []float32{40, 33.3, 57.6, 41.2, 80, 23.7, 100.1, 19, 62.5, 44}
+	for _, s := range []float32{1, 1.1, 1.25, 1.3, 1.4, 1.5, 1.75, 2, 2.6, 3} {
+		for _, th := range []float32{1, 0.5, 2} {
+			for _, origin := range []float32{0, 1, 2, 7.5, 10, 313.3} {
+				x := origin
+				prevFar := float32(0)
+				for i := range 60 {
+					w := widths[i%len(widths)]
+					// X axis; the same box also checks the Y axis.
+					dx, dy, dw, dh := SnapStroke(x, x, w, w, th, 0, s, gui.SnapRuleBoth)
+					tk := SnapThickness(th, s)
+					if dx != dy || dw != dh {
+						t.Fatalf("s=%v: axes differ", s)
+					}
+					if i > 0 && dx != prevFar-tk {
+						t.Fatalf("s=%v th=%v origin=%v cell %d: near band at %v, "+
+							"neighbour's far band at %v", s, th, origin, i, dx, prevFar-tk)
+					}
+					if d := dx - round32(x*s); d < -1 || d > 1 {
+						t.Fatalf("s=%v th=%v x=%v: near edge moved %v px", s, th, x, d)
+					}
+					prevFar = dx + dw
+					x = x + w - th
+				}
+			}
+		}
+	}
+}
+
+// Without the flag, and for a rounded border, SnapStroke is SnapRect.
+func TestSnapStrokeWithoutRule(t *testing.T) {
+	for _, c := range []struct {
+		th, radius float32
+		rule       gui.SnapRule
+	}{{1, 0, gui.SnapRuleNone}, {1, 4, gui.SnapRuleBoth}, {0, 0, gui.SnapRuleBoth}} {
+		x, y, w, h := SnapStroke(3.3, 7.7, 40.4, 20.2, c.th, c.radius, 1.3, c.rule)
+		wx, wy, ww, wh := SnapRect(3.3, 7.7, 40.4, 20.2, 1.3)
+		if x != wx || y != wy || w != ww || h != wh {
+			t.Errorf("%+v: got %v %v %v %v", c, x, y, w, h)
+		}
+	}
+}
+
+// SnapRuleX moves the left band only: y stays as SnapRect, and a fill keeps
+// its edge-rounded height.
+func TestSnapRuleXLeavesY(t *testing.T) {
+	for i := range 200 {
+		p := float32(i) * 0.7
+		x, y, w, h := SnapStroke(p, p, 40, 20, 1, 0, 1.3, gui.SnapRuleX)
+		bx, _, bw, _ := SnapStroke(p, p, 40, 20, 1, 0, 1.3, gui.SnapRuleBoth)
+		_, ry, _, rh := SnapRect(p, p, 40, 20, 1.3)
+		if x != bx || w != bw || y != ry || h != rh {
+			t.Fatalf("stroke p=%v: %v %v %v %v", p, x, y, w, h)
+		}
+		x, y, w, h = SnapFill(p, p, 40, 1, 1.3, gui.SnapRuleX)
+		rx, ry2, rw, rh2 := SnapRect(p, p, 40, 1, 1.3)
+		if x != rx || y != ry2 || w != rw || h != rh2 {
+			t.Fatalf("horizontal fill p=%v: %v %v %v %v", p, x, y, w, h)
+		}
+		if _, _, w, _ = SnapFill(p, p, 1, 40, 1.3, gui.SnapRuleX); w != 1 {
+			t.Fatalf("vertical fill p=%v: width %v", p, w)
+		}
 	}
 }

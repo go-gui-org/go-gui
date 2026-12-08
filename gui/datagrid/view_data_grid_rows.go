@@ -256,6 +256,7 @@ func dataGridBuildRowCells(dctx dataGridCtx, rowData GridRow, rowIdx int, isEdit
 			ColorBorder: cfg.ColorsRow.Border,
 			SizeBorder:  cfg.SizeBorder,
 			Radius:      gg.NoRadius, // square: borders collapse into grid lines; a round corner notches them
+			SnapAsRule:  dataGridCellSnap(cfg),
 			HAlign:      cellHAlign,
 			VAlign:      gg.VAlignMiddle,
 			Spacing:     gg.SpacingPx(cellSpacing),

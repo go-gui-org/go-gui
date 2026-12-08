@@ -56,6 +56,23 @@ and this project adheres to
 
 ### Fixed
 
+- **Separators and rules keep one thickness at fractional scales (#1434).** Two
+  faults made 1 px lines uneven at scales such as 1.25, 1.3 or 1.5. On the web,
+  the canvas backing store was a truncated number of device pixels, but its CSS
+  box was the full viewport, so the browser stretched the frame. The CSS box is
+  now sized from the backing store. On all backends, a line was 1 or 2 device
+  pixels thick by position. `Separator`, the table row rules and frozen-column
+  edge, and the input group, segmented control and dock tab dividers now have
+  the thickness of a border of the same size. Table cells overlap by their
+  border, so two cells drew one grid line on different pixels; they now draw it
+  on the same pixels. Data grid cells do the same for their column lines; its
+  row lines do not change. The new `ContainerCfg.SnapAsRule` and
+  `RectangleCfg.SnapAsRule` fields, of the new type `SnapRule`, do the same for
+  your own lines and shared borders: set `SnapRuleBoth` on a thin `Rectangle`
+  that you use as a line. A custom backend that snaps to device pixels can read
+  `RenderCmd.SnapAsRule`. Other shapes snap as before, so thin fills still tile.
+  A line that moved by 1 px can leave a 1 px seam beside a colored fill; see
+  #1436.
 - **Focus shows on a colored button and a selected radio (#1430).** The focus
   border has the same color as an accent fill, so it did not show on it. Now
   each focused button has a 1 px ring inside its edge, in its label color. This

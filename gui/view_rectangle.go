@@ -21,6 +21,9 @@ type RectangleCfg struct {
 	Sizing         Sizing
 	Disabled       bool
 	Invisible      bool
+	// SnapAsRule is [ContainerCfg.SnapAsRule]: set it on a thin rectangle
+	// that is used as a line.
+	SnapAsRule SnapRule
 }
 
 // Rectangle draws a rectangle. Technically a container with no
@@ -45,5 +48,6 @@ func Rectangle(cfg RectangleCfg) View {
 		Padding:        NoPadding,
 		Radius:         RadiusPx(cfg.Radius),
 		SizeBorder:     BorderPx(cfg.SizeBorder),
+		SnapAsRule:     cfg.SnapAsRule,
 	})
 }

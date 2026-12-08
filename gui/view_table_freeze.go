@@ -72,9 +72,10 @@ func tableFreezeOf(
 		// them a cut cell would sit right next to the frozen one.
 		fz.rowWidth += tableFreezeEdgeWidth
 		fz.edge = Rectangle(RectangleCfg{
-			Color:  cfg.Colors.Border,
-			Width:  tableFreezeEdgeWidth,
-			Sizing: FixedFill,
+			Color:      cfg.Colors.Border,
+			Width:      tableFreezeEdgeWidth,
+			Sizing:     FixedFill,
+			SnapAsRule: SnapRuleBoth,
 		})
 	}
 	fz.windowMin = f32Min(fz.windowWidth, tableFreezeMinWindow)

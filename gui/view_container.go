@@ -63,6 +63,11 @@ type ContainerCfg struct {
 	// (WithTooltip's enter and leave test). A move into or out of the
 	// shape then rebuilds, so the hook sees it.
 	pointerAmend bool
+
+	// SnapAsRule marks the shape as a line for device-pixel snapping, so
+	// that equal lines look equal at a fractional scale; see [SnapRule].
+	// [Separator] sets it.
+	SnapAsRule SnapRule
 	// inkScrollX marks a scroll container whose sideways overflow is
 	// only ink that an unbreakable text run paints past the right edge
 	// of its box (Shape.inkOverflowW). That ink is on the right in
@@ -613,6 +618,7 @@ func buildContainerShape(cfg *ContainerCfg, w *Window) Shape {
 		ScrollMode:           cfg.ScrollMode,
 		Hero:                 cfg.Hero,
 		AnimSnap:             cfg.AnimSnap,
+		snapAsRule:           cfg.SnapAsRule,
 		Wrap:                 cfg.Wrap,
 		Overflow:             cfg.Overflow,
 		Opacity:              cfg.Opacity.Get(1.0),

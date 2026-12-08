@@ -144,7 +144,7 @@ func (b *Backend) drawRect(r *gui.RenderCmd) {
 		return
 	}
 	s := b.dpiScale
-	x, y, w, h := gpu.SnapRect(r.X, r.Y, r.W, r.H, s)
+	x, y, w, h := gpu.SnapFill(r.X, r.Y, r.W, r.H, s, r.SnapAsRule)
 	b.usePipeline(&b.pipelines.solid)
 	b.drawQuad(x, y, w, h,
 		r.Color, r.Radius*s, 0)
@@ -152,7 +152,8 @@ func (b *Backend) drawRect(r *gui.RenderCmd) {
 
 func (b *Backend) drawStrokeRect(r *gui.RenderCmd) {
 	s := b.dpiScale
-	x, y, w, h := gpu.SnapRect(r.X, r.Y, r.W, r.H, s)
+	x, y, w, h := gpu.SnapStroke(r.X, r.Y, r.W, r.H, r.Thickness,
+		r.Radius, s, r.SnapAsRule)
 	b.usePipeline(&b.pipelines.solid)
 	b.drawQuad(x, y, w, h,
 		r.Color, r.Radius*s, gpu.SnapThickness(r.Thickness, s))

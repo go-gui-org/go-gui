@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log"
+	"math"
 	"sync"
 	"syscall/js"
 
@@ -198,9 +199,10 @@ func newBackend(w *gui.Window) (*Backend, error) {
 	if !dpr.IsUndefined() && !dpr.IsNull() {
 		dpiScale = float32(dpr.Float())
 	}
-	// GOGUI_DEVICE_SCALE replaces devicePixelRatio (#971). The canvas
-	// keeps its CSS size, so the browser resamples it like a display of
-	// that density.
+	// GOGUI_DEVICE_SCALE replaces devicePixelRatio (#971). sizeCanvas
+	// derives the CSS box from the backing store at this scale, so the box
+	// stays within one pixel of the viewport and the browser resamples the
+	// canvas like a display of that density.
 	dpiScale = devscale.Apply(dpiScale)
 
 	// Size canvas to fill the browser viewport. Config Width/Height
@@ -216,10 +218,7 @@ func newBackend(w *gui.Window) (*Backend, error) {
 		cssH = 600
 	}
 
-	canvas.Get("style").Set("width", itoa(cssW)+"px")
-	canvas.Get("style").Set("height", itoa(cssH)+"px")
-	canvas.Set("width", int(float32(cssW)*dpiScale))
-	canvas.Set("height", int(float32(cssH)*dpiScale))
+	sizeCanvas(canvas, cssW, cssH, dpiScale)
 
 	ctx2d := canvas.Call("getContext", "2d")
 
@@ -508,6 +507,26 @@ func (b *Backend) updateCanvasRect() {
 	b.canvasTop = rect.Get("top").Float()
 }
 
+// sizeCanvas sets the backing store and the CSS box of the canvas for a
+// viewport of cssW x cssH at scale dpr. The backing store holds a whole number
+// of device pixels. The CSS box is derived from that number, not from the
+// viewport, so it is usually a fractional px value. The browser then draws the
+// backing store 1:1. When the two differ, even by a fraction of a pixel, the
+// browser resamples the frame and 1 px borders change thickness (#1434).
+//
+// The box differs from the viewport by half a device pixel at most, so layout
+// and mouse mapping keep the integer viewport size.
+func sizeCanvas(canvas js.Value, cssW, cssH int, dpr float32) {
+	scale := float64(dpr)
+	physW := math.Round(float64(cssW) * scale)
+	physH := math.Round(float64(cssH) * scale)
+	canvas.Set("width", int(physW))
+	canvas.Set("height", int(physH))
+	style := canvas.Get("style")
+	style.Set("width", ftoaGeneral(physW/scale)+"px")
+	style.Set("height", ftoaGeneral(physH/scale)+"px")
+}
+
 func (b *Backend) resizeCanvas(cssW, cssH int) {
 	// Guard against transient 0-dimension reports on iPadOS
 	// Safari (split-screen transitions, keyboard appearance).
@@ -523,12 +542,7 @@ func (b *Backend) resizeCanvas(cssW, cssH int) {
 	b.dpiScale = devscale.Apply(b.dpiScale)
 	b.width = cssW
 	b.height = cssH
-	b.canvas.Get("style").Set("width", itoa(cssW)+"px")
-	b.canvas.Get("style").Set("height", itoa(cssH)+"px")
-	physW := int(float32(cssW) * b.dpiScale)
-	physH := int(float32(cssH) * b.dpiScale)
-	b.canvas.Set("width", physW)
-	b.canvas.Set("height", physH)
+	sizeCanvas(b.canvas, cssW, cssH, b.dpiScale)
 	// Setting the size clears the canvas. The resize event that
 	// follows can be dropped (unfocused or frozen window), so ask
 	// for the repaint here.

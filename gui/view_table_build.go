@@ -89,6 +89,7 @@ func tableBuildRow(
 			Color:       ColorTransparent,
 			ColorBorder: cfg.Colors.Border,
 			SizeBorder:  BorderPx(cellBorder),
+			SnapAsRule:  tableCellSnap(cfg, rowIdx, cellBorder),
 			Padding:     cfg.CellPadding,
 			Radius:      NoRadius,
 			HAlign:      hAlign,
@@ -265,10 +266,11 @@ func tableSeparatorWidth(
 // (#1293).
 func tableSeparator(cfg *TableCfg, height, rowWidth float32) View {
 	return Rectangle(RectangleCfg{
-		Color:  cfg.Colors.Border,
-		Width:  rowWidth,
-		Height: height,
-		Sizing: FillFixed,
+		Color:      cfg.Colors.Border,
+		Width:      rowWidth,
+		Height:     height,
+		Sizing:     FillFixed,
+		SnapAsRule: SnapRuleBoth,
 	})
 }
 
@@ -374,4 +376,20 @@ func tableFreezeLayout(
 	}
 	tableWireFocus(&outerCfg, fw)
 	return Column(outerCfg)
+}
+
+// tableCellSnap is the rule of a table cell: neighbours share the border line
+// on both axes. A cell with no border is a plain box, not a line.
+//
+// With a frozen header, row 0 and row 1 are in two zones that only touch, so
+// the first body row takes no rule on the y axis: it would open a gap between
+// the two borders.
+func tableCellSnap(cfg *TableCfg, rowIdx int, cellBorder float32) SnapRule {
+	switch {
+	case !(cellBorder > 0):
+		return SnapRuleNone
+	case rowIdx == 1 && tableHeaderFrozen(cfg):
+		return SnapRuleX
+	}
+	return SnapRuleBoth
 }
