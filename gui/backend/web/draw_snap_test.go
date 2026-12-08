@@ -4,6 +4,7 @@ package web
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"syscall/js"
@@ -110,5 +111,37 @@ func TestDrawGradientBorderSnapsOnce(t *testing.T) {
 	}
 	if !slices.Equal(*calls, want) {
 		t.Errorf("calls %q, want %q", *calls, want)
+	}
+}
+
+// Cells that overlap by a border under 1 px still draw one shared line. Web
+// strokes at least 1 logical px, and the snapping must use that width too.
+func TestStrokeRuleThinSharedBorder(t *testing.T) {
+	const s, th = 1.5, 0.75
+	// band returns the device start and width of one side of the stroke.
+	draw := func(x, w float32) (left, right, width float64) {
+		b, calls := rectRecorder(t)
+		b.dpiScale = s
+		b.drawStrokeRect(&gui.RenderCmd{Kind: gui.RenderStrokeRect,
+			X: x, Y: 10, W: w, H: 20, Thickness: th,
+			SnapAsRule: gui.SnapRuleX, Color: gui.RGB(1, 2, 3)})
+		var ix, iy, iw, ih, lw float64
+		if len(*calls) != 1 {
+			t.Fatalf("calls %q", *calls)
+		}
+		if _, err := fmt.Sscanf(strings.NewReplacer("strokeRect(", "", ",", " ",
+			") lw=", " ").Replace((*calls)[0]),
+			"%g %g %g %g %g", &ix, &iy, &iw, &ih, &lw); err != nil {
+			t.Fatalf("%q: %v", (*calls)[0], err)
+		}
+		return (ix - lw/2) * s, (ix + iw - lw/2) * s, lw * s
+	}
+	for _, edge := range []float32{80.4, 80.7, 81, 81.3, 82.2} {
+		_, aRight, aw := draw(edge-40, 40)
+		bLeft, _, bw := draw(edge-th, 40)
+		if math.Abs(aRight-bLeft) > 1e-3 || math.Abs(aw-bw) > 1e-3 {
+			t.Errorf("edge %v: bands at %v (%v px) and %v (%v px)",
+				edge, aRight, aw, bLeft, bw)
+		}
 	}
 }

@@ -315,7 +315,10 @@ func (b *Backend) drawRect(r *gui.RenderCmd) {
 
 func (b *Backend) drawStrokeRect(r *gui.RenderCmd) {
 	s := b.snapScale()
-	x, y, w, h := gpu.SnapStroke(r.X, r.Y, r.W, r.H, r.Thickness,
+	// A stroke is at least 1 logical px here, and the snapping must use the
+	// width that is drawn.
+	t := gpu.SnapThickness(max(r.Thickness, 1), s)
+	x, y, w, h := gpu.SnapStrokeWidth(r.X, r.Y, r.W, r.H, r.Thickness, t,
 		r.Radius, s, r.SnapAsRule)
 	x, y, w, h = x/s, y/s, w/s, h/s
 	// An empty or NaN box has no stroke; a zero lineWidth would be
@@ -327,7 +330,7 @@ func (b *Backend) drawStrokeRect(r *gui.RenderCmd) {
 	// Canvas centres a stroke on its path; inset the path by half the
 	// line so the stroke lies inside the box, on whole device pixels,
 	// as the SDF backends draw it (#1334).
-	lw := min(gpu.SnapThickness(max(r.Thickness, 1), s)/s, min(w, h)/2)
+	lw := min(t/s, min(w, h)/2)
 	b.ctx2d.Set("lineWidth", float64(lw))
 	ix, iy := float64(x+lw/2), float64(y+lw/2)
 	iw, ih := float64(w-lw), float64(h-lw)

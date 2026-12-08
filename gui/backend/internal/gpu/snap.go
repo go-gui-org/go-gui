@@ -76,10 +76,19 @@ const strokeTieBias = 1.0 / 256
 // SnapRuleX leaves the y axis to SnapRect. Boxes that only touch there keep
 // their two borders together.
 func SnapStroke(x, y, w, h, th, radius, s float32, rule gui.SnapRule) (dx, dy, dw, dh float32) {
+	return SnapStrokeWidth(x, y, w, h, th, SnapThickness(th, s), radius, s, rule)
+}
+
+// SnapStrokeWidth is SnapStroke for a backend that draws the line wider than
+// SnapThickness(th, s): the web backend strokes at least 1 logical px. th is
+// the logical width by which neighbours overlap, and t the device width drawn.
+// Both places must use t, or the two copies of a line do not meet.
+func SnapStrokeWidth(
+	x, y, w, h, th, t, radius, s float32, rule gui.SnapRule,
+) (dx, dy, dw, dh float32) {
 	if rule == gui.SnapRuleNone || radius > 0 || !(th > 0) {
 		return SnapRect(x, y, w, h, s)
 	}
-	t := SnapThickness(th, s)
 	dx, dw = strokeSpan(x, w, th, t, s)
 	if rule == gui.SnapRuleBoth {
 		dy, dh = strokeSpan(y, h, th, t, s)

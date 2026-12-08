@@ -48,6 +48,8 @@ func TestResizeCanvasBackingMatchesCSSBox(t *testing.T) {
 
 		b := Backend{canvas: canvas, ctx2d: ctx, dpiScale: 1}
 		b.resizeCanvas(c.cssW, c.cssH)
+		// GOGUI_DEVICE_SCALE can replace the fixture's ratio.
+		dpr := float64(b.dpiScale)
 
 		for _, d := range []struct {
 			name string
@@ -59,12 +61,12 @@ func TestResizeCanvasBackingMatchesCSSBox(t *testing.T) {
 				t.Fatalf("dpr %v: style %s = %q: %v", c.dpr, d.name, s, err)
 			}
 			phys := canvas.Get(d.name).Int()
-			if got := box * c.dpr; math.Abs(got-float64(phys)) > 1e-3 {
+			if got := box * dpr; math.Abs(got-float64(phys)) > 1e-3 {
 				t.Errorf("dpr %v css %d: %s box = %v device px, backing = %d",
 					c.dpr, d.css, d.name, got, phys)
 			}
 			// The box stays within half a device pixel of the viewport.
-			if diff := math.Abs(float64(phys) - float64(d.css)*c.dpr); diff > 0.5+1e-3 {
+			if diff := math.Abs(float64(phys) - float64(d.css)*dpr); diff > 0.5+1e-3 {
 				t.Errorf("dpr %v css %d: %s backing = %d, off by %v",
 					c.dpr, d.css, d.name, phys, diff)
 			}

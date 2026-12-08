@@ -71,6 +71,8 @@ and this project adheres to
   your own lines and shared borders: set `SnapRuleBoth` on a thin `Rectangle`
   that you use as a line. A custom backend that snaps to device pixels can read
   `RenderCmd.SnapAsRule`. Other shapes snap as before, so thin fills still tile.
+  A line that moved by 1 px can leave a 1 px seam beside a colored fill; see
+  #1436.
 - **Focus shows on a colored button and a selected radio (#1430).** The focus
   border has the same color as an accent fill, so it did not show on it. Now
   each focused button has a 1 px ring inside its edge, in its label color. This

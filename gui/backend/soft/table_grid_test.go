@@ -67,3 +67,44 @@ func TestTableGridLinesOneThickness(t *testing.T) {
 		}
 	}
 }
+
+// A frozen header and the body only touch, so their two borders must stay
+// together: the rule must not open a gap between them (#1434).
+func TestTableFrozenHeaderNoGap(t *testing.T) {
+	line := gui.RGB(255, 0, 0)
+	// The header height decides where the boundary rounds, so try several
+	// paddings and scales.
+	for _, pad := range []float32{2, 2.3, 2.6, 3.1, 3.5} {
+		for _, s := range []float32{1.25, 1.3, 1.5, 1.75, 2.6} {
+			w := gui.NewWindow(gui.WindowCfg{Width: 400, Height: 300, State: new(int)})
+			w.SetView(func(w *gui.Window) gui.View {
+				data := [][]string{{"a", "b"}, {"c", "d"}, {"e", "f"}}
+				cfg := gui.TableCfgFromData(data)
+				cfg.ID = "t"
+				cfg.BorderStyle = gui.TableBorderAll
+				cfg.SizeBorder = 1
+				cfg.CellPadding = gui.NewPadding(pad, 5, pad, 5)
+				cfg.Colors.Border = line
+				cfg.FreezeHeader = true
+				return w.Table(cfg)
+			})
+			img, err := RenderToImage(w, s)
+			Release(w)
+			if err != nil {
+				t.Fatal(err)
+			}
+			x, last := int(2*s)+3, -100
+			for y := range img.Bounds().Dy() {
+				if c := img.RGBAAt(x, y); c.R > 200 && c.G < 60 && c.B < 60 {
+					if gap := y - last - 1; gap > 0 && gap < 8 {
+						t.Errorf("pad %v scale %v: %d px gap above y=%d", pad, s, gap, y)
+					}
+					last = y
+				}
+			}
+			if last < 0 {
+				t.Fatalf("pad %v scale %v: no line at x=%d", pad, s, x)
+			}
+		}
+	}
+}
