@@ -243,7 +243,7 @@ func tableRowHeaderCell(
 		Color:       ColorTransparent,
 		ColorBorder: cfg.Colors.Border,
 		SizeBorder:  BorderPx(cellBorder),
-		SnapAsRule:  tableCellSnap(cfg, rowIdx, cellBorder),
+		SnapAsRule:  tableCellSnap(cellBorder),
 		// No side padding: the cell is narrow and the glyph is
 		// centered. Top and bottom match the data cells.
 		Padding: NewPadding(cfg.CellPadding.Top, 0, cfg.CellPadding.Bottom, 0),

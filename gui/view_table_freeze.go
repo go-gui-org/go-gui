@@ -70,10 +70,11 @@ func tableFreezeOf(
 	if cellBorder <= 0 {
 		// Cell borders already mark the edge of a full grid. Without
 		// them a cut cell would sit right next to the frozen one.
-		fz.rowWidth += tableFreezeEdgeWidth
+		edgeWidth := snapLineWidth(tableFreezeEdgeWidth, w.BackingScale)
+		fz.rowWidth += edgeWidth
 		fz.edge = Rectangle(RectangleCfg{
 			Color:      cfg.Colors.Border,
-			Width:      tableFreezeEdgeWidth,
+			Width:      edgeWidth,
 			Sizing:     FixedFill,
 			SnapAsRule: SnapRuleBoth,
 		})

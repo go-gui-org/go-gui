@@ -195,7 +195,12 @@ func (r *Renderer) RenderFrame(w *gui.Window) {
 	r.ctx.setMVP(&r.mvp)
 
 	w.Lock()
-	w.BackingScale = r.dpiScale
+	// Layout snaps line widths to this scale, so a new one
+	// makes the layout stale (#1436).
+	if w.BackingScale != r.dpiScale {
+		w.BackingScale = r.dpiScale
+		w.InvalidateLayout()
+	}
 	r.renderersDraw(w)
 	w.Unlock()
 

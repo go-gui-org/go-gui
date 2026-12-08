@@ -129,9 +129,6 @@ bands above it.
 
 ## Known Limits
 
-- iOS and Android do not set `Window.BackingScale`, so the clip is not snapped
-  there. Where the frozen edge falls between two device pixels, a filled cell
-  still draws over one of them.
 - `FreezeHeader` freezes one row. A table cannot freeze more rows at the top.
 - A popup or other float an app anchors to a scrolling cell is not cut at the
   frozen edge, as a float is not cut by any scroll container.

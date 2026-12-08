@@ -414,7 +414,12 @@ func (b *Backend) renderFrame(w *gui.Window) {
 	}
 
 	withWindowRenderLock(w, func() {
-		w.BackingScale = b.dpiScale
+		// Layout snaps line widths to this scale, so a new one
+		// makes the layout stale (#1436).
+		if w.BackingScale != b.dpiScale {
+			w.BackingScale = b.dpiScale
+			w.InvalidateLayout()
+		}
 		b.renderersDraw(w)
 	})
 

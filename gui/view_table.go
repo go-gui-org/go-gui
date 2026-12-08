@@ -326,6 +326,11 @@ func tableView(cfg TableCfg, w *Window) View {
 
 	lastRowIdx := len(cfg.Data) - 1
 
+	// The cells, their negative spacing and the column math must use the
+	// same width as the lines that layout snaps (#1436).
+	cfg.SizeBorder = snapLineWidth(cfg.SizeBorder, w.BackingScale)
+	cfg.SizeBorderHeader = snapLineWidth(cfg.SizeBorderHeader, w.BackingScale)
+
 	// Cell-level borders for BorderAll; negative spacing
 	// collapses doubled borders between cells and rows.
 	var cellBorder, rowSpacing float32

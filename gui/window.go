@@ -312,6 +312,8 @@ type Window struct {
 
 	// BackingScale is the device pixel ratio set by the backend each frame
 	// (e.g. 2.0 on Retina/HiDPI). Zero until the first frame is rendered.
+	// Layout reads it to snap line widths ([SnapRule]), so a backend that
+	// changes it also calls InvalidateLayout.
 	BackingScale float32
 
 	frozen atomic.Bool

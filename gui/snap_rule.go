@@ -1,28 +1,70 @@
 package gui
 
+import "math"
+
 // SnapRule says on which axes a shape is a line for device-pixel snapping
-// (#1434). The zero value changes nothing: edges round, so fills tile.
+// (#1434, #1436). The zero value changes nothing.
 //
-// A rule makes equal lines look equal at a fractional scale such as 1.25.
-// On a shape with no border, the short side of a thin fill takes one whole
-// thickness at every position. On a shape with a border and no radius, the
-// border lines up with the border of a neighbor that overlaps it by the
-// border width.
+// A rule makes equal lines look equal at a fractional scale such as 1.25. The
+// layout gives a marked line a width that is a whole number of device pixels:
+// the short side of a thin fill with no border, or the width of a border. At
+// 1.25, a 1 px line is 0.8 logical px wide. Backends round the edges of all
+// boxes in the same way, so a line then has one thickness at every position
+// and its neighbors meet it with no gap and no overlap.
 //
-// Set a rule only on the axes where that overlap exists. On a bordered box
-// that touches a neighbor without overlap, and on thin fills that must
-// tile, a rule can open 1 px gaps.
+// If boxes overlap by a marked border (negative Spacing), the overlap must be
+// the same snapped width: round(width*scale)/scale, at least one device pixel,
+// where scale is [Window.BackingScale]. Table and data grid do this.
 type SnapRule uint8
 
-// SnapRule values.
+// SnapRule values. On a shape with a border, SnapRuleBoth and SnapRuleX do the
+// same: a border has one width on all sides. They differ on a fill.
 const (
 	// SnapRuleNone is the zero value: no rule.
 	SnapRuleNone SnapRule = iota
 	// SnapRuleBoth is for a line in either direction, and for cells that
-	// overlap their neighbors on both axes, as table cells do.
+	// share their border with a neighbor.
 	SnapRuleBoth
-	// SnapRuleX is for the x axis only: a vertical line, or cells that
-	// overlap side by side while their rows only touch, as data grid
-	// cells do.
+	// SnapRuleX is for the x axis only: on a fill, it snaps the width of
+	// a vertical line and never a height.
 	SnapRuleX
 )
+
+// snapLineWidth gives a line width that is a whole number of device pixels at
+// scale, at least one. Edge rounding then gives the line this many pixels at
+// every position: round(p*s+n)-round(p*s) is n. The width passes through when
+// there is no line, or when the scale is not known yet (before the first
+// frame) or broken.
+func snapLineWidth(v, scale float32) float32 {
+	if !(v > 0) || !(scale > 0) || !f32IsFinite(v) || !f32IsFinite(scale) {
+		return v
+	}
+	n := max(1, float32(math.Floor(float64(v*scale)+0.5)))
+	return n / scale
+}
+
+// snapRuleShape applies shape.snapAsRule to its geometry. It runs at layout
+// generation, before any size pass, so the neighbors are placed from the
+// snapped width. With a border, the rule is about the border lines. Without
+// one, it is about the short side of the fill; a side of 0 is a Fill or Fit
+// side, which is the long one.
+func snapRuleShape(shape *Shape, scale float32) {
+	if shape.snapAsRule == SnapRuleNone {
+		return
+	}
+	if shape.SizeBorder > 0 {
+		shape.SizeBorder = snapLineWidth(shape.SizeBorder, scale)
+		return
+	}
+	w, h := shape.Width, shape.Height
+	if w > 0 && (!(h > 0) || w <= h) {
+		shape.Width = snapLineWidth(w, scale)
+		shape.MinWidth = snapLineWidth(shape.MinWidth, scale)
+		shape.MaxWidth = snapLineWidth(shape.MaxWidth, scale)
+	}
+	if shape.snapAsRule == SnapRuleBoth && h > 0 && (!(w > 0) || h <= w) {
+		shape.Height = snapLineWidth(h, scale)
+		shape.MinHeight = snapLineWidth(shape.MinHeight, scale)
+		shape.MaxHeight = snapLineWidth(shape.MaxHeight, scale)
+	}
+}

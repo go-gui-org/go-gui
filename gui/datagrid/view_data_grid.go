@@ -587,6 +587,7 @@ func New(w *gg.Window, cfg DataGridCfg) gg.View {
 // same name.
 func dataGridResolveInputCfg(w *gg.Window, cfg DataGridCfg) DataGridCfg {
 	applyDataGridDefaults(&cfg)
+	dataGridSnapBorder(&cfg, w.BackingScale)
 	cfg.ID = w.EffID(cfg.ID)
 	if len(cfg.RowsData) > 0 && cfg.DataSource == nil {
 		n := min(len(cfg.RowsData), maxDataConvLen)
