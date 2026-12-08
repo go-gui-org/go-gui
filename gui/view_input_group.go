@@ -170,6 +170,7 @@ func InputGroup(cfg InputGroupCfg) View {
 				Width:  sizeDivider,
 				Color:  colors.Border,
 				Sizing: FixedFill,
+				rule:   true,
 			}))
 		}
 		content = append(content, seg.view)

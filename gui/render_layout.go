@@ -565,6 +565,7 @@ func renderRectangleFill(shape *Shape, clip drawClip, w *Window) {
 			Color:  c,
 			Fill:   true,
 			Radius: shape.Radius,
+			Rule:   shape.rule,
 		}, w)
 	}
 }

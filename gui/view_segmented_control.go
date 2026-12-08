@@ -195,6 +195,7 @@ func (sv *segmentedControlView) GenerateLayout(w *Window) Layout {
 				Width:  s.sizeDivider,
 				Color:  divColor,
 				Sizing: FixedFill,
+				rule:   true,
 			}))
 		}
 		content = append(content, segmentButton(segmentButtonArgs{

@@ -120,3 +120,75 @@ func TestSnapAllocs(t *testing.T) {
 		t.Errorf("allocs = %v, want 0", n)
 	}
 }
+
+// A rule has one device thickness at every position, the same as a border
+// of that width (#1434). Its far edge stays where SnapRect puts it, so the
+// next box never paints over the line. Both directions are checked.
+func TestSnapFillRuleKeepsThickness(t *testing.T) {
+	const long = 100
+	for _, s := range []float32{1, 1.25, 1.3, 1.5, 1.75, 2, 2.6} {
+		for _, size := range []float32{0.25, 1, 2, 3} {
+			want := SnapThickness(size, s)
+			for i := range 400 {
+				p := float32(i-100) * 0.25
+				next, _, _, _ := SnapRect(p+size, 0, 10, 10, s)
+				// Horizontal rule: short on y, long side as SnapRect.
+				x, y, w, h := SnapFill(p, p, long, size, s, true)
+				wx, _, ww, _ := SnapRect(p, p, long, size, s)
+				if h != want || y+h != next || x != wx || w != ww {
+					t.Fatalf("horizontal s=%v size=%v p=%v: (%v, %v, %v, %v)",
+						s, size, p, x, y, w, h)
+				}
+				// Vertical rule: short on x.
+				x, _, w, _ = SnapFill(p, p, size, long, s, true)
+				if w != want || x+w != next {
+					t.Fatalf("vertical s=%v size=%v p=%v: x=%v w=%v",
+						s, size, p, x, w)
+				}
+			}
+		}
+	}
+}
+
+// Thin fills that are not rules (stripes, heatmap cells, selection rects)
+// must tile with no gap and no overlap.
+func TestSnapFillThinFillsTile(t *testing.T) {
+	for _, s := range []float32{1, 1.25, 1.3, 1.5, 2.6} {
+		prevEnd := float32(0)
+		for i := range 50 {
+			x, _, w, _ := SnapFill(float32(i), 0, 1, 10, s, false)
+			if x != prevEnd {
+				t.Fatalf("s=%v cell %d: starts at %v, previous ends at %v",
+					s, i, x, prevEnd)
+			}
+			prevEnd = x + w
+		}
+	}
+}
+
+// An empty box and non-finite values behave as in SnapRect.
+func TestSnapFillRulePassesDegenerate(t *testing.T) {
+	for _, c := range [][4]float32{{10.3, 7.7, 0, 0}, {10.3, 7.7, -1, -1}} {
+		ax, ay, aw, ah := SnapFill(c[0], c[1], c[2], c[3], 1.25, true)
+		bx, by, bw, bh := SnapRect(c[0], c[1], c[2], c[3], 1.25)
+		if ax != bx || ay != by || aw != bw || ah != bh {
+			t.Errorf("%v: SnapFill (%v, %v, %v, %v), SnapRect (%v, %v, %v, %v)",
+				c, ax, ay, aw, ah, bx, by, bw, bh)
+		}
+	}
+	nan := float32(math.NaN())
+	if x, _, w, _ := SnapFill(nan, 0, 1, 1, 1, true); x == x {
+		t.Errorf("NaN x snapped to %v, %v", x, w)
+	}
+	if _, _, w, _ := SnapFill(0, 0, nan, 1, 1, true); w == w {
+		t.Errorf("NaN w snapped to %v", w)
+	}
+}
+
+func TestSnapFillAllocs(t *testing.T) {
+	if n := testing.AllocsPerRun(100, func() {
+		SnapFill(10.5, 3.25, 40, 1, 1.25, true)
+	}); n != 0 {
+		t.Errorf("allocs = %v, want 0", n)
+	}
+}

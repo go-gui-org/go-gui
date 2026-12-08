@@ -50,6 +50,12 @@ func TestDrawRectSnapsToDevicePixels(t *testing.T) {
 		{1, gui.RenderCmd{Kind: gui.RenderRect, Fill: true,
 			X: 10.5, Y: 10.25, W: 40, H: 20, Color: gui.RGB(1, 2, 3)},
 			"fillRect(11,10,40,20)"},
+		// A rule keeps the thickness of a border at every position:
+		// device far edge round(14*1.25)=18, 1 px thick (#1434). Edge
+		// rounding gave 2 px here.
+		{1.25, gui.RenderCmd{Kind: gui.RenderRect, Fill: true, Rule: true,
+			X: 8, Y: 13, W: 40, H: 1, Color: gui.RGB(1, 2, 3)},
+			"fillRect(8,13.6,40,0.8)"},
 		{1, gui.RenderCmd{Kind: gui.RenderStrokeRect, Thickness: 1,
 			X: 10, Y: 10.5, W: 40, H: 20, Color: gui.RGB(1, 2, 3)},
 			"strokeRect(10.5,11.5,39,19) lw=1"},

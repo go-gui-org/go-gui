@@ -144,7 +144,7 @@ func (b *Backend) drawRect(r *gui.RenderCmd) {
 		return
 	}
 	s := b.dpiScale
-	x, y, w, h := gpu.SnapRect(r.X, r.Y, r.W, r.H, s)
+	x, y, w, h := gpu.SnapFill(r.X, r.Y, r.W, r.H, s, r.Rule)
 	b.usePipeline(&b.pipelines.solid)
 	b.drawQuad(x, y, w, h,
 		r.Color, r.Radius*s, 0)

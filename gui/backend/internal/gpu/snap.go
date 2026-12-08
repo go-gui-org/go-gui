@@ -22,6 +22,35 @@ func snapSpan(p, size, s float32) (dp, dsize float32) {
 	return dp, dsize
 }
 
+// SnapFill snaps a filled rect. Without rule it is SnapRect, so fills that
+// share a logical edge share a device edge, however thin they are.
+//
+// rule marks a line (gui.RenderCmd.Rule: separator, table rule, divider).
+// Edge rounding would give a 1 px line 1 or 2 device pixels (2 or 3 at scale
+// 2.6) by position (#1434). The short axis of a rule takes the thickness of
+// SnapThickness, as a border does. A square rule is fixed on both axes.
+//
+// The far edge of a rule stays where SnapRect puts it, and the near edge
+// moves, by one pixel at most. The next box is drawn later and starts at the
+// far edge, so it cannot paint over the line. The near side belongs to a box
+// that is already drawn: the line covers one pixel of it, or leaves one pixel
+// of the parent visible. This is why only marked lines use it: boxes that
+// must tile would show those pixels.
+func SnapFill(x, y, w, h, s float32, rule bool) (dx, dy, dw, dh float32) {
+	dx, dw = fillSpan(x, w, s, rule && w <= h)
+	dy, dh = fillSpan(y, h, s, rule && h <= w)
+	return dx, dy, dw, dh
+}
+
+// fillSpan snaps one axis; across says it is the short axis of a rule.
+func fillSpan(p, size, s float32, across bool) (dp, dsize float32) {
+	if across && size > 0 {
+		dsize = SnapThickness(size, s)
+		return round32((p+size)*s) - dsize, dsize
+	}
+	return snapSpan(p, size, s)
+}
+
 // SnapThickness scales a stroke thickness by s and rounds it to whole
 // device pixels, at least one. Zero (a fill) and NaN pass through.
 func SnapThickness(th, s float32) float32 {

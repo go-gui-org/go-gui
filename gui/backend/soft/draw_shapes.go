@@ -37,7 +37,7 @@ func (r *renderer) drawRect(cmd *gui.RenderCmd) {
 		return
 	}
 	s := r.scale
-	x, y, w, h := gpu.SnapRect(cmd.X, cmd.Y, cmd.W, cmd.H, s)
+	x, y, w, h := gpu.SnapFill(cmd.X, cmd.Y, cmd.W, cmd.H, s, cmd.Rule)
 	// Reject before region(): a negative box would canonicalize to a
 	// non-empty rect, and NaN, Inf or a huge value relies on an
 	// arch-specific int conversion.

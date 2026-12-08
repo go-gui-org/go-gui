@@ -21,6 +21,7 @@ type RectangleCfg struct {
 	Sizing         Sizing
 	Disabled       bool
 	Invisible      bool
+	rule           bool // the fill is a line (RenderCmd.Rule)
 }
 
 // Rectangle draws a rectangle. Technically a container with no
@@ -45,5 +46,6 @@ func Rectangle(cfg RectangleCfg) View {
 		Padding:        NoPadding,
 		Radius:         RadiusPx(cfg.Radius),
 		SizeBorder:     BorderPx(cfg.SizeBorder),
+		rule:           cfg.rule,
 	})
 }

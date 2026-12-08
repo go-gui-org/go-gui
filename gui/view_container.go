@@ -63,6 +63,9 @@ type ContainerCfg struct {
 	// (WithTooltip's enter and leave test). A move into or out of the
 	// shape then rebuilds, so the hook sees it.
 	pointerAmend bool
+
+	// rule marks the fill as a line (RenderCmd.Rule).
+	rule bool
 	// inkScrollX marks a scroll container whose sideways overflow is
 	// only ink that an unbreakable text run paints past the right edge
 	// of its box (Shape.inkOverflowW). That ink is on the right in
@@ -613,6 +616,7 @@ func buildContainerShape(cfg *ContainerCfg, w *Window) Shape {
 		ScrollMode:           cfg.ScrollMode,
 		Hero:                 cfg.Hero,
 		AnimSnap:             cfg.AnimSnap,
+		rule:                 cfg.rule,
 		Wrap:                 cfg.Wrap,
 		Overflow:             cfg.Overflow,
 		Opacity:              cfg.Opacity.Get(1.0),

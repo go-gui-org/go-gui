@@ -75,6 +75,7 @@ func tableFreezeOf(
 			Color:  cfg.Colors.Border,
 			Width:  tableFreezeEdgeWidth,
 			Sizing: FixedFill,
+			rule:   true,
 		})
 	}
 	fz.windowMin = f32Min(fz.windowWidth, tableFreezeMinWindow)

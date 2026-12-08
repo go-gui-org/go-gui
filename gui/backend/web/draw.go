@@ -300,7 +300,11 @@ func (b *Backend) drawRect(r *gui.RenderCmd) {
 		return
 	}
 	b.setFillColor(r.Color)
-	x, y, w, h := b.snapLogical(r.X, r.Y, r.W, r.H)
+	s := b.snapScale()
+	// SnapFill, not snapLogical: a rule keeps one device thickness
+	// (#1434).
+	x, y, w, h := gpu.SnapFill(r.X, r.Y, r.W, r.H, s, r.Rule)
+	x, y, w, h = x/s, y/s, w/s, h/s
 	if r.Radius > 0 {
 		b.fillRoundedRect(x, y, w, h, r.Radius)
 	} else {

@@ -269,6 +269,7 @@ func tableSeparator(cfg *TableCfg, height, rowWidth float32) View {
 		Width:  rowWidth,
 		Height: height,
 		Sizing: FillFixed,
+		rule:   true,
 	})
 }
 
