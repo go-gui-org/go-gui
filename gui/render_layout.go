@@ -565,7 +565,9 @@ func renderRectangleFill(shape *Shape, clip drawClip, w *Window) {
 			Color:  c,
 			Fill:   true,
 			Radius: shape.Radius,
-			Rule:   shape.rule,
+			// With a border, the flag is about the border lines, and
+			// the fill is a normal box.
+			SnapAsRule: shape.snapAsRule && !(shape.SizeBorder > 0),
 		}, w)
 	}
 }
@@ -611,6 +613,8 @@ func renderShapeBorder(shape *Shape, dr drawClip, radius float32, w *Window) {
 			Color:     cb,
 			Radius:    radius,
 			Thickness: shape.SizeBorder,
+
+			SnapAsRule: shape.snapAsRule,
 		}, w)
 	}
 }

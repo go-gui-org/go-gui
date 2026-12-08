@@ -245,8 +245,8 @@ type Shape struct {
 	// true, scrollbars may appear if Scrollable is set.
 	Overflow bool
 
-	// rule marks the fill as a line; see RenderCmd.Rule.
-	rule bool
+	// snapAsRule is ContainerCfg.SnapAsRule.
+	snapAsRule bool
 
 	// QuarterTurns rotates the element in 90° clockwise
 	// increments (0–3). Rotation is applied around the element

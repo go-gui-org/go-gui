@@ -167,10 +167,10 @@ func InputGroup(cfg InputGroupCfg) View {
 		}
 		if len(content) > 0 {
 			content = append(content, Rectangle(RectangleCfg{
-				Width:  sizeDivider,
-				Color:  colors.Border,
-				Sizing: FixedFill,
-				rule:   true,
+				Width:      sizeDivider,
+				Color:      colors.Border,
+				Sizing:     FixedFill,
+				SnapAsRule: true,
 			}))
 		}
 		content = append(content, seg.view)

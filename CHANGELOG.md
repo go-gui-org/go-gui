@@ -63,10 +63,13 @@ and this project adheres to
   now sized from the backing store. On all backends, a line was 1 or 2 device
   pixels thick by position. `Separator`, the table row rules and frozen-column
   edge, and the input group, segmented control and dock tab dividers now have
-  the thickness of a border of the same size. They set the new `RenderCmd.Rule`
-  flag; a custom backend that snaps to device pixels can read it. Other fills
-  snap as before, so thin fills still tile. A thin `Rectangle` that you use as a
-  line is not marked: use `Separator`.
+  the thickness of a border of the same size. Table cells overlap by their
+  border, so two cells drew one grid line on different pixels; they now draw it
+  on the same pixels. Data grid cell borders do not change. The new
+  `ContainerCfg.SnapAsRule` and `RectangleCfg.SnapAsRule` fields do the same for
+  your own lines and shared borders: set it on a thin `Rectangle` that you use
+  as a line. A custom backend that snaps to device pixels can read
+  `RenderCmd.SnapAsRule`. Other shapes snap as before, so thin fills still tile.
 - **Focus shows on a colored button and a selected radio (#1430).** The focus
   border has the same color as an accent fill, so it did not show on it. Now
   each focused button has a 1 px ring inside its edge, in its label color. This

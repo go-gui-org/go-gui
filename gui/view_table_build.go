@@ -89,6 +89,7 @@ func tableBuildRow(
 			Color:       ColorTransparent,
 			ColorBorder: cfg.Colors.Border,
 			SizeBorder:  BorderPx(cellBorder),
+			SnapAsRule:  true, // neighbours share the line
 			Padding:     cfg.CellPadding,
 			Radius:      NoRadius,
 			HAlign:      hAlign,
@@ -265,11 +266,11 @@ func tableSeparatorWidth(
 // (#1293).
 func tableSeparator(cfg *TableCfg, height, rowWidth float32) View {
 	return Rectangle(RectangleCfg{
-		Color:  cfg.Colors.Border,
-		Width:  rowWidth,
-		Height: height,
-		Sizing: FillFixed,
-		rule:   true,
+		Color:      cfg.Colors.Border,
+		Width:      rowWidth,
+		Height:     height,
+		Sizing:     FillFixed,
+		SnapAsRule: true,
 	})
 }
 

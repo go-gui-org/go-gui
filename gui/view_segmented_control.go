@@ -192,10 +192,10 @@ func (sv *segmentedControlView) GenerateLayout(w *Window) Layout {
 				divColor = ColorTransparent
 			}
 			content = append(content, Rectangle(RectangleCfg{
-				Width:  s.sizeDivider,
-				Color:  divColor,
-				Sizing: FixedFill,
-				rule:   true,
+				Width:      s.sizeDivider,
+				Color:      divColor,
+				Sizing:     FixedFill,
+				SnapAsRule: true,
 			}))
 		}
 		content = append(content, segmentButton(segmentButtonArgs{

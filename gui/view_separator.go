@@ -43,7 +43,7 @@ func Separator(cfg SeparatorCfg) View {
 		SizeBorder: NoBorder,
 		Radius:     NoRadius,
 		Sizing:     FixedFixed,
-		rule:       true,
+		SnapAsRule: true,
 	}
 	if cfg.Vertical {
 		rule.Width = size

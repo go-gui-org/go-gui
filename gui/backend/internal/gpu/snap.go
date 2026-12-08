@@ -25,7 +25,8 @@ func snapSpan(p, size, s float32) (dp, dsize float32) {
 // SnapFill snaps a filled rect. Without rule it is SnapRect, so fills that
 // share a logical edge share a device edge, however thin they are.
 //
-// rule marks a line (gui.RenderCmd.Rule: separator, table rule, divider).
+// rule marks a line (gui.RenderCmd.SnapAsRule: separator, table rule,
+// divider).
 // Edge rounding would give a 1 px line 1 or 2 device pixels (2 or 3 at scale
 // 2.6) by position (#1434). The short axis of a rule takes the thickness of
 // SnapThickness, as a border does. A square rule is fixed on both axes.
@@ -49,6 +50,44 @@ func fillSpan(p, size, s float32, across bool) (dp, dsize float32) {
 		return round32((p+size)*s) - dsize, dsize
 	}
 	return snapSpan(p, size, s)
+}
+
+// strokeTieBias moves an exact half pixel up in SnapStroke. Two neighbours
+// reach their shared line by different float32 sums, which can differ in the
+// last bit and would then round to different pixels at a tie.
+const strokeTieBias = 1.0 / 256
+
+// SnapStroke snaps the box of a border. Without rule, or with a radius or no
+// thickness, it is SnapRect.
+//
+// rule (gui.RenderCmd.SnapAsRule) is for boxes that overlap by their border
+// width on both axes, so that two boxes draw one line: table cells. Data grid
+// cells do not set it: they overlap side by side, but their rows only touch,
+// and the moved top edge would open a gap between the two row borders. SnapRect
+// places that line from the right (bottom) edge of one box and from the left
+// (top) edge of the next, which can be different pixels: the line then looks
+// 2 px wide (#1434). Here the left and top bands snap as rules, from their far
+// side, so both boxes name the same pixels. The right and bottom edges stay.
+// The left and top edges move by one pixel at most.
+func SnapStroke(x, y, w, h, th, radius, s float32, rule bool) (dx, dy, dw, dh float32) {
+	if !rule || radius > 0 || !(th > 0) {
+		return SnapRect(x, y, w, h, s)
+	}
+	t := SnapThickness(th, s)
+	dx, dw = strokeSpan(x, w, th, t, s)
+	dy, dh = strokeSpan(y, h, th, t, s)
+	return dx, dy, dw, dh
+}
+
+// strokeSpan snaps one axis of a shared border; th is its logical width and t
+// its device width.
+func strokeSpan(p, size, th, t, s float32) (dp, dsize float32) {
+	if !(size > 0) {
+		return snapSpan(p, size, s)
+	}
+	dp = round32((p+th)*s+strokeTieBias) - t
+	dsize = max(1, round32((p+size)*s+strokeTieBias)-dp)
+	return dp, dsize
 }
 
 // SnapThickness scales a stroke thickness by s and rounds it to whole

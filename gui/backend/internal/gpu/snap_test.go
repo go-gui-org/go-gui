@@ -192,3 +192,50 @@ func TestSnapFillAllocs(t *testing.T) {
 		t.Errorf("allocs = %v, want 0", n)
 	}
 }
+
+// Table cells overlap by one border width, so two cells draw
+// the same logical line. With rule set, both must draw it on the same
+// device pixels (#1434). Positions accumulate in float32, as in layout.
+func TestSnapStrokeRuleSharedBorder(t *testing.T) {
+	widths := []float32{40, 33.3, 57.6, 41.2, 80, 23.7, 100.1, 19, 62.5, 44}
+	for _, s := range []float32{1, 1.1, 1.25, 1.3, 1.4, 1.5, 1.75, 2, 2.6, 3} {
+		for _, th := range []float32{1, 0.5, 2} {
+			for _, origin := range []float32{0, 1, 2, 7.5, 10, 313.3} {
+				x := origin
+				prevFar := float32(0)
+				for i := range 60 {
+					w := widths[i%len(widths)]
+					// X axis; the same box also checks the Y axis.
+					dx, dy, dw, dh := SnapStroke(x, x, w, w, th, 0, s, true)
+					tk := SnapThickness(th, s)
+					if dx != dy || dw != dh {
+						t.Fatalf("s=%v: axes differ", s)
+					}
+					if i > 0 && dx != prevFar-tk {
+						t.Fatalf("s=%v th=%v origin=%v cell %d: near band at %v, "+
+							"neighbour's far band at %v", s, th, origin, i, dx, prevFar-tk)
+					}
+					if d := dx - round32(x*s); d < -1 || d > 1 {
+						t.Fatalf("s=%v th=%v x=%v: near edge moved %v px", s, th, x, d)
+					}
+					prevFar = dx + dw
+					x = x + w - th
+				}
+			}
+		}
+	}
+}
+
+// Without the flag, and for a rounded border, SnapStroke is SnapRect.
+func TestSnapStrokeWithoutRule(t *testing.T) {
+	for _, c := range []struct {
+		th, radius float32
+		rule       bool
+	}{{1, 0, false}, {1, 4, true}, {0, 0, true}} {
+		x, y, w, h := SnapStroke(3.3, 7.7, 40.4, 20.2, c.th, c.radius, 1.3, c.rule)
+		wx, wy, ww, wh := SnapRect(3.3, 7.7, 40.4, 20.2, 1.3)
+		if x != wx || y != wy || w != ww || h != wh {
+			t.Errorf("%+v: got %v %v %v %v", c, x, y, w, h)
+		}
+	}
+}

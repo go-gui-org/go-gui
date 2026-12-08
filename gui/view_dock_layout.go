@@ -293,7 +293,7 @@ func dockGroupView(
 					Padding:    NoPadding,
 					SizeBorder: NoBorder,
 					Color:      colorSep,
-					rule:       true,
+					SnapAsRule: true,
 				}))
 		}
 		tabButtons = append(tabButtons,

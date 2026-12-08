@@ -294,7 +294,7 @@ func xpField(app *App, id string, multiline bool) gui.View {
 			Clip:        true,
 			OnMouseDown: focusField,
 			Content: []gui.View{
-				gui.Rectangle(gui.RectangleCfg{Height: 1, Sizing: gui.FillFixed, Color: xpInset}),
+				gui.Rectangle(gui.RectangleCfg{Height: 1, Sizing: gui.FillFixed, Color: xpInset, SnapAsRule: true}),
 				gui.Column(gui.ContainerCfg{
 					Sizing:     gui.FillFit,
 					Padding:    gui.NewPadding(5, 7, 6, 7), // ergonomics-audit:spacing — skin metrics: imitates a platform text field

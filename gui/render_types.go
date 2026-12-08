@@ -156,12 +156,13 @@ type RenderCmd struct {
 	HasXform   bool
 
 	HasVertexAlpha bool
-	// Rule marks a filled RenderRect that is a line: a separator, a table
-	// rule or a divider. A backend gives its short side one whole device
-	// thickness at every position, so equal lines look equal at a
-	// fractional scale (#1434). Other fills keep edge rounding, so they
-	// tile.
-	Rule bool
+	// SnapAsRule marks a line, so that equal lines look equal at a
+	// fractional scale (#1434). On a filled RenderRect, the short side of
+	// the rect takes one whole device thickness at every position. On a
+	// RenderStrokeRect with no radius, the left and top bands snap from
+	// their far side, so boxes that overlap by the border width draw one
+	// shared line. Without it, edges round, so fills tile.
+	SnapAsRule bool
 	// VertexColorsFlat says the VertexColors are not a gradient mesh:
 	// every triangle has one color, and the triangles must blend over
 	// each other in order, as separate flat commands would (#945). A
