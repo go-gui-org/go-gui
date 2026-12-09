@@ -53,6 +53,33 @@ func goldenDropdownCases() []goldenCase {
 				})
 			},
 		},
+		{
+			// The open command palette: a window-sized dim backdrop and
+			// the card at the top-left of the palette's own spot, beside
+			// a fixed-width sibling (#1440). The state is seeded rather
+			// than driven by CommandPaletteShow, which also moves focus.
+			name:   "command_palette_open",
+			width:  640,
+			height: 240,
+			build: func(w *Window) View {
+				StateMap[string, bool](w, nsCmdPalette, capModerate).
+					Set("pal", true)
+				return Row(ContainerCfg{
+					Sizing:  FillFill,
+					Padding: PadAll(8),
+					Content: []View{
+						Column(ContainerCfg{Width: 40, Sizing: FixedFill}),
+						CommandPalette(CommandPaletteCfg{
+							ID: "pal",
+							Items: []CommandPaletteItem{
+								{ID: "a", Label: "Alpha"},
+								{ID: "b", Label: "Beta"},
+							},
+						}),
+					},
+				})
+			},
+		},
 	}
 }
 

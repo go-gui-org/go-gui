@@ -59,11 +59,20 @@ and this project adheres to
 - **A click outside the command palette closes it (#1440).** The backdrop was
   `FillFill`, but a float sizes to its content, so it was only as big as the
   card and a click elsewhere hit the window beneath. Now the backdrop is a
-  window-sized float, a sibling of the card rather than its parent. A click
+  window-sized float, a sibling of the card rather than its parent. A left click
   outside the card dismisses the palette and does not reach the widgets under
-  it, and they show no hover while it is open. The card still opens where the
-  palette sits in the layout, and shares `FloatZIndex` with the backdrop. The
-  palette's outer container is now a zero-size wrapper, not the backdrop.
+  it, and they show no hover while it is open. A right or middle click still
+  reaches the widget under the backdrop and leaves the palette open, because the
+  backdrop reacts to `OnClick`, which is left button only. The palette's outer
+  container is now a zero-size wrapper, not the backdrop. The card and backdrop
+  share `FloatZIndex`.
+- **The command palette card opens at the palette's own place in the layout
+  (#1440).** The card is anchored to a zero-size wrapper at the palette's slot,
+  not to the top-left of the container that holds it. A palette that follows a
+  fixed-width sibling in a row now opens beside that sibling, and one placed
+  after a button opens under that button. A palette that was the first child of
+  its container opens where it did before. Place the palette in the layout where
+  the card should open.
 
 - **Separators and rules keep one thickness at fractional scales (#1434,
   #1436).** Two faults made 1 px lines uneven at scales such as 1.25, 1.3 or
