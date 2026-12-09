@@ -365,6 +365,34 @@ func TestGatesPassOnCleanTree(t *testing.T) {
 	}
 }
 
+// A skipped review must reach the user. stderr on exit 0 goes only to the debug
+// log, so the skip is reported as a systemMessage on stdout.
+func TestReviewGateReportsSkippedLargeDiff(t *testing.T) {
+	t.Setenv("GOGUI_REVIEW_GATE", "")
+	repo := gitRepo(t)
+	writeFile(t, filepath.Join(repo, "a.go"), "package a\n")
+	git(t, repo, "add", ".")
+	git(t, repo, "commit", "-q", "-m", "init")
+	writeFile(t, filepath.Join(repo, "b.go"),
+		"package a\n"+strings.Repeat("// x\n", maxDiffLines))
+
+	var msg, stdout, stderr strings.Builder
+	code := reviewGate(hookInput{}, repo, &msg)
+	if exit := report("review", code, msg.String(), &stdout, &stderr); exit != 0 {
+		t.Fatalf("exit = %d, want 0", exit)
+	}
+	var out map[string]string
+	if err := json.Unmarshal([]byte(stdout.String()), &out); err != nil {
+		t.Fatalf("stdout is not JSON: %v: %q", err, stdout.String())
+	}
+	if !strings.Contains(out["systemMessage"], "skipped") {
+		t.Errorf("systemMessage = %q, want the skip note", out["systemMessage"])
+	}
+	if _, blocked := out["decision"]; blocked {
+		t.Error("a skipped review must not block")
+	}
+}
+
 func writeFile(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

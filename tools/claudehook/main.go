@@ -25,7 +25,8 @@
 // printed as the JSON decision Claude Code reads from stdout on exit 0
 // (permissionDecision "deny" for PreToolUse, decision "block" otherwise),
 // which has the same effect. A passing mode's messages go to stderr, which
-// Claude Code writes to its debug log, as before.
+// Claude Code writes to its debug log, as before. A passing mode whose message
+// the user must see returns codeNotice, printed as a JSON systemMessage.
 package main
 
 import (
@@ -51,6 +52,10 @@ type hookInput struct {
 		FilePath string `json:"file_path"`
 	} `json:"tool_input"`
 }
+
+// codeNotice is a mode result that passes but must be seen by the user. It is
+// not a process exit code: report turns it into a systemMessage and exit 0.
+const codeNotice = 3
 
 // main runs the mode named by the first argument using hook input from stdin.
 // Input read and JSON decoding errors are ignored; an unknown or missing mode
@@ -87,22 +92,25 @@ func main() {
 
 // report turns a mode's exit code and message into the hook output and
 // returns the process exit code: a block becomes a JSON decision on stdout
-// with exit 0 (see the package comment), anything else leaves the message
-// on stderr.
+// with exit 0, a notice becomes a JSON systemMessage with exit 0 (see the
+// package comment), anything else leaves the message on stderr.
 func report(mode string, code int, msg string, stdout, stderr io.Writer) int {
-	if code != 2 {
+	if code != 2 && code != codeNotice {
 		_, _ = io.WriteString(stderr, msg)
 		return code
 	}
 	reason := strings.TrimRight(msg, "\n")
 	var out any
-	if mode == "pre" {
+	switch {
+	case code == codeNotice:
+		out = map[string]string{"systemMessage": reason}
+	case mode == "pre":
 		out = map[string]any{"hookSpecificOutput": map[string]string{
 			"hookEventName":            "PreToolUse",
 			"permissionDecision":       "deny",
 			"permissionDecisionReason": reason,
 		}}
-	} else {
+	default:
 		out = map[string]string{"decision": "block", "reason": reason}
 	}
 	b, err := json.Marshal(out)

@@ -36,7 +36,18 @@ preferences. Check:
   cfg.ID; IDs composed with ScopeID/ScopeIDN.
 - Events: a callback that acts on an event calls ctx.Consume().
 - Theme: code outside generation with a *Window reads w.Theme().
-- Tests: a bug fix without a regression test that would fail before the fix.
+- Tests: a bug fix without a regression test that would fail before the fix. A
+  new or changed test that a broken implementation still passes: a skip where
+  the environment requires the feature, a comparison that NaN satisfies, an
+  assertion on setup and not on behavior.
+- Sibling sites: when the diff fixes or changes one backend, widget or call
+  site, Grep for the others of the same shape (gui/backend/*, datagrid) and
+  report each one that still has the defect.
+- Interrupted state: for state stored across frames or events, check focus loss,
+  disable or loading, Escape, a change to the data or sort order, and a changed
+  ID.
+- Failure paths: after a failed call or early return, the paired end, release or
+  restore step still behaves, and the caller does not act on missing results.
 
 Do NOT report: formatting, naming, comment wording, or anything golangci-lint,
 go vet or ergonomics-audit already checks. Do not suggest refactors.
@@ -74,8 +85,8 @@ var (
 //
 // It returns 2 to block the stop and feed findings back, otherwise 0.
 // Reviewer failures and output without a recognized verdict do not block.
-// Diffs over maxDiffLines are stamped as reviewed and skipped; stamp errors
-// are ignored.
+// Diffs over maxDiffLines are stamped as reviewed and skipped, and it returns
+// codeNotice so the user is told; stamp errors are ignored.
 func reviewGate(in hookInput, project string, stderr io.Writer) int {
 	// The child `claude -p` loads project settings, so it would run this
 	// hook again.
@@ -114,7 +125,7 @@ func reviewGate(in hookInput, project string, stderr io.Writer) int {
 		// not repeated.
 		writeStamp(stamp, fingerprint)
 		_, _ = fmt.Fprintf(stderr, "review-gate: Go diff is %d lines (limit %d); skipped. Run /quality.\n", n, maxDiffLines)
-		return 0
+		return codeNotice
 	}
 
 	// The diff goes on stdin, not on the command line: Windows caps a
