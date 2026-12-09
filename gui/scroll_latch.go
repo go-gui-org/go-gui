@@ -47,6 +47,7 @@ func (w *Window) wheelLatchSet(sc, hit *Layout) {
 // wheelLatchClear drops the latch. A new gesture then walks the tree.
 func (w *Window) wheelLatchClear() {
 	w.viewState.wheelLatch = wheelLatch{}
+	w.viewState.wheelLatchGen++
 }
 
 // wheelLatchTarget returns the latched container when the stream is still
@@ -95,11 +96,40 @@ func (w *Window) wheelLatchHandle(root *Layout, e *Event) bool {
 		w.wheelLatchClear()
 		return false
 	}
+	if !w.wheelLatchLinkHolds(sc) {
+		w.wheelLatchClear()
+		return false
+	}
 	scrollWheelApply(w, sc, e)
 	e.IsHandled = true
 	// Each event of the stream renews the latch.
 	w.viewState.wheelLatch.at = w.clockNow().UnixNano()
 	return true
+}
+
+// wheelLatchLinkHolds reports whether the shape the latch was taken over
+// still passes the wheel to sc. A scroll-linked header that now follows
+// another container (ScrollLinkX changed in a rebuild) must not keep scrolling
+// the old one.
+func (w *Window) wheelLatchLinkHolds(sc *Layout) bool {
+	l := w.viewState.wheelLatch
+	if l.hitID == l.id {
+		return true
+	}
+	hit, ok := w.layout.findByID(l.hitID)
+	return ok && hit.Shape != nil && scrollWheelTarget(hit, w) == sc
+}
+
+// wheelLatchMoved ends the latch when a pointer move takes the pointer out
+// of the latched container, so a pointer that leaves and returns inside the
+// gap starts a new gesture. root is the layout the move is dispatched from.
+func (w *Window) wheelLatchMoved(root *Layout, e *Event) {
+	if w.viewState.wheelLatch.id == "" || w.wheelLatchTarget() == nil {
+		return
+	}
+	if over, _ := latchPointerOver(root, e, w.viewState.wheelLatch.hitID, 0); !over {
+		w.wheelLatchClear()
+	}
 }
 
 // latchPointerOver reports whether the pointer is over the shape with

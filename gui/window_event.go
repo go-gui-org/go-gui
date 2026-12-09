@@ -325,6 +325,9 @@ func (w *Window) blurUnlessPressInFocused(layout *Layout, e *Event) {
 }
 
 func (w *Window) handleMouseMoveEvent(layout *Layout, e *Event) {
+	// Before the idle-move return: a move over nothing that reacts still
+	// takes the pointer out of a latched scroll container.
+	w.wheelLatchMoved(layout, e)
 	if w.idleMoveAt(e.MouseX, e.MouseY, e.MouseX, e.MouseY, true) {
 		w.skipIdleMove(e.MouseX, e.MouseY, true)
 		return

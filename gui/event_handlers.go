@@ -582,6 +582,11 @@ func mouseScrollHandler(layout *Layout, e *Event, w *Window) {
 	if layout == nil {
 		return
 	}
+	// A Ctrl, Alt or Cmd wheel is not a scroll. It ends a latched stream
+	// here, before a focused handler can consume it and skip the latch.
+	if !wheelScrolls(e) {
+		w.wheelLatchClear()
+	}
 	var skip *Layout
 	if ly := focusedScrollTarget(layout, w); ly != nil {
 		// Cascade-on-unhandled is the designed contract, so there
@@ -680,12 +685,17 @@ func mouseScrollFallbackHandlerDepth(layout *Layout, e *Event, w *Window, depth 
 	if sc := scrollWheelTarget(layout, w); sc != nil {
 		if layout.Shape.PointInShape(e.MouseX, e.MouseY) {
 			under = true
+			// The scroll callback may clear the latch (SetView): then it
+			// must stay clear.
+			gen := w.viewState.wheelLatchGen
 			moved := scrollWheelApply(w, sc, e)
 			e.IsHandled = moved
 			if moved {
 				// Latch the container that moved, so the rest of this
 				// stream stays with it at its end (scroll_latch.go).
-				w.wheelLatchSet(sc, layout)
+				if gen == w.viewState.wheelLatchGen {
+					w.wheelLatchSet(sc, layout)
+				}
 			} else if sc.Shape.Float && wheelScrolls(e) {
 				// A floating scroll list contains the wheel: it never moves
 				// the page below it, even for a new gesture at its end. A

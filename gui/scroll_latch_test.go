@@ -505,3 +505,141 @@ func TestWheelLatchNoLatchForIDLessLinkedShape(t *testing.T) {
 		t.Fatal("latch taken for a hit shape with no ID")
 	}
 }
+
+// A focused OnMouseScroll that consumes a Ctrl wheel must not leave a latch
+// behind: the next plain wheel would be swallowed at the list's end.
+func TestWheelLatchEndedByCtrlWheelAFocusedHandlerConsumes(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(_ *Window) View {
+		rows := make([]View, 0, 20)
+		for range 20 {
+			rows = append(rows, Column(ContainerCfg{Sizing: FillFixed, Height: 20}))
+		}
+		return Column(ContainerCfg{
+			ID: "page", Sizing: FixedFixed, Width: 300, Height: 300,
+			Content: []View{
+				Column(ContainerCfg{
+					ID: "zoom", Focusable: true, Sizing: FixedFixed,
+					Width: 50, Height: 20,
+					OnMouseScroll: func(ctx EventCtx) { ctx.Consume() },
+				}),
+				Column(ContainerCfg{
+					ID: "list", Scrollable: true, Sizing: FixedFixed,
+					Width: 200, Height: 100, Content: rows,
+				}),
+			},
+		})
+	})
+	w.SetFocus("page:zoom")
+	w.TestRender(nil)
+	list, ok := findScrollLayout(w, "page:list")
+	if !ok {
+		t.Fatal("list missing")
+	}
+	w.wheelLatchSet(list, list)
+	e := &Event{
+		Type: EventMouseScroll, ScrollY: -20, ScrollPrecise: true,
+		Modifiers: ModCtrl,
+		MouseX:    list.Shape.X + 5, MouseY: list.Shape.Y + 5,
+	}
+	w.EventFn(e)
+	if w.viewState.wheelLatch.id != "" {
+		t.Fatal("latch survived a Ctrl wheel taken by the focused handler")
+	}
+}
+
+// A pointer that leaves the latched container and comes back inside the gap
+// starts a new gesture, even with no wheel event in between.
+func TestWheelLatchEndedByPointerMoveOutAndBack(t *testing.T) {
+	w := newNestedScrollWindow(t)
+	scrollInnerToEnd(t, w)
+	inner, _ := findScrollLayout(w, innerID)
+	move := func(x, y float32) {
+		w.TestStep(5 * time.Millisecond)
+		w.EventFn(&Event{Type: EventMouseMove, MouseX: x, MouseY: y})
+	}
+	inX, inY := inner.Shape.X+5, inner.Shape.Y+5
+	move(inX+1, inY+1)
+	if w.viewState.wheelLatch.id != innerID {
+		t.Fatal("a move inside the container ended the latch")
+	}
+	move(inner.Shape.X+5, inner.Shape.Y+inner.Shape.Height+5)
+	if w.viewState.wheelLatch.id != "" {
+		t.Fatal("latch survived the pointer leaving the container")
+	}
+}
+
+// A linked header that now follows another container ends the latch taken on
+// the old one.
+func TestWheelLatchEndedWhenScrollLinkRetargets(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	target := "page:a"
+	body := func(id string) View {
+		return Column(ContainerCfg{
+			ID: id, Scrollable: true, ScrollMode: ScrollHorizontalOnly,
+			Sizing: FixedFixed, Width: 200, Height: 40,
+			Padding: PaddingNone, SizeBorder: NoBorder,
+			Content: []View{
+				Rectangle(RectangleCfg{Width: 900, Height: 20, Sizing: FixedFixed}),
+			},
+		})
+	}
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			ID: "page", Sizing: FillFill, Padding: PaddingNone,
+			Content: []View{
+				Column(ContainerCfg{
+					ID: "band", Sizing: FillFixed, Height: 30, Clip: true,
+					ScrollLinkX: target, Padding: PaddingNone,
+					SizeBorder: NoBorder,
+				}),
+				body("a"), body("b"),
+			},
+		})
+	})
+	for range 5 {
+		w.TestStep(10 * time.Millisecond)
+		wheelOver(t, w, "page:band", -20, 0)
+	}
+	if w.viewState.wheelLatch.id != "page:a" {
+		t.Fatalf("latch = %+v, want page:a", w.viewState.wheelLatch)
+	}
+	target = "page:b"
+	w.TestRender(nil)
+	// TestRender(nil) keeps the view function, which reads the new target.
+	if w.viewState.wheelLatch.id != "page:a" {
+		t.Fatal("rebuild cleared the latch; test does not exercise the link check")
+	}
+	e := wheelOver(t, w, "page:band", -20, 0)
+	_ = e
+	if w.viewState.wheelLatch.id == "page:a" {
+		t.Fatal("latch kept scrolling the old link target")
+	}
+}
+
+// An OnScroll callback that calls SetView clears the latch; the wheel event
+// that fired it must not take the latch back.
+func TestWheelLatchStaysClearWhenOnScrollCallsSetView(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	var view func(*Window) View
+	view = func(_ *Window) View {
+		rows := make([]View, 0, 20)
+		for range 20 {
+			rows = append(rows, Column(ContainerCfg{Sizing: FillFixed, Height: 20}))
+		}
+		return Column(ContainerCfg{
+			ID: "page", Sizing: FixedFixed, Width: 300, Height: 300,
+			Content: []View{Column(ContainerCfg{
+				ID: "list", Scrollable: true, Sizing: FixedFixed,
+				Width: 200, Height: 100, Content: rows,
+				OnScroll: func(ctx EventCtx) { ctx.Window.SetView(view) },
+			})},
+		})
+	}
+	w.TestRender(view)
+	wheelOver(t, w, "page:list", 0, -20)
+	if w.viewState.wheelLatch.id != "" {
+		t.Fatalf("latch %+v restored after SetView in OnScroll",
+			w.viewState.wheelLatch)
+	}
+}
