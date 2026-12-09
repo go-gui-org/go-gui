@@ -22,7 +22,7 @@ LINT_BIN = $(LINT_DIR)/golangci-lint
 LINT_ARGS ?=
 
 .PHONY: build-linux build-windows build-macos build-wasm build-ios build-android build-examples \
-	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate test-race-cover prepush check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
+	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate test-race-cover prepush review check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
 
 # Desktop builds are cgo-free: backend/gl uses X11/xgb + purego EGL on Linux
 # and Win32 syscalls on Windows (#155), and the Metal backend calls AppKit and
@@ -375,6 +375,25 @@ wayland-selftest:
 prepush: check
 	@MAKE="$(MAKE)" go run ./tools/runparallel \
 	  test-race-cover lint lint-windows lint-js cross-compile export-audit
+
+# Run the CodeRabbit review on the local branch, before the push.
+#
+# CodeRabbit on a PR often asks for changes. Each fix push then restarts
+# the whole CI matrix (~7 min) and a new review (~10 min). Find those
+# issues here first, and the PR needs fewer rounds.
+#
+# This is NOT part of `prepush`: it needs the network and a CodeRabbit
+# login, it is slow, and its output changes from run to run. A gate that
+# is flaky gets bypassed. Run it by hand, or from /shipit, before the
+# first push. Install: https://docs.coderabbit.ai/cli (then `coderabbit auth login`).
+# --plain prints text with no TUI. --base is the branch the PR targets: it
+# defaults to main, and a stacked PR sets it with `make review REVIEW_BASE=<branch>`.
+REVIEW_BASE ?= main
+review:
+	@command -v coderabbit >/dev/null 2>&1 || { \
+	  echo "review: coderabbit CLI not found. See https://docs.coderabbit.ai/cli" >&2; \
+	  exit 1; }
+	coderabbit review --plain --base $(REVIEW_BASE)
 
 # Format every tracked Markdown file with Prettier.
 #
