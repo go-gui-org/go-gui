@@ -499,10 +499,13 @@ jobs:
         with:
           node-version: 22
 
+      # wasm_exec.js rejects a command line plus environment over a fixed
+      # size, and the runner's environment exceeds it, so the test binary
+      # gets only the variables it needs.
       - name: Test
         run: |
           NODE_JS="$(find "$(go env GOROOT)" -name wasm_exec_node.js -print -quit)"
-          printf '#!/bin/bash\nexec node "%s" "$@"\n' "$NODE_JS" > /tmp/go_js_wasm_exec
+          printf '#!/bin/bash\nexec env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" node "%s" "$@"\n' "$NODE_JS" > /tmp/go_js_wasm_exec
           chmod +x /tmp/go_js_wasm_exec
           GOOS=js GOARCH=wasm go test -exec=/tmp/go_js_wasm_exec ./gui/...
 
