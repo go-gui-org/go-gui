@@ -279,3 +279,268 @@ func TestGoldenWidgetPatch(t *testing.T) {
 		})
 	}
 }
+
+// MenuPatch (issue #1445). One patch restyles every menu surface, so
+// the test reads the shared menubarStyle the surfaces fill from.
+
+func TestThemeWithMenuPatchMovesMenubarStyle(t *testing.T) {
+	base := ThemeMaker(themeDarkCfg)
+	patched := base.With(MenuPatch{
+		Padding:         PadAll(7),
+		PaddingMenuItem: NewPadding(1, 2, 3, 4),
+		SizeBorder:      BorderPx(3),
+		Radius:          RadiusPx(9),
+		RadiusMenuItem:  RadiusPx(5),
+		SpacingItems:    SpacingPx(6),
+	})
+
+	s := patched.menubarStyle
+	if s.paddingSubmenu != PadAll(7) {
+		t.Errorf("paddingSubmenu = %v, want 7 all round", s.paddingSubmenu)
+	}
+	if s.paddingMenuItem != NewPadding(1, 2, 3, 4) {
+		t.Errorf("paddingMenuItem = %v", s.paddingMenuItem)
+	}
+	if s.SizeBorder != 3 {
+		t.Errorf("SizeBorder = %v, want 3", s.SizeBorder)
+	}
+	if s.radiusSubmenu != 9 {
+		t.Errorf("radiusSubmenu = %v, want 9", s.radiusSubmenu)
+	}
+	if s.radiusMenuItem != 5 {
+		t.Errorf("radiusMenuItem = %v, want 5", s.radiusMenuItem)
+	}
+	if s.spacingSubmenu != 6 {
+		t.Errorf("spacingSubmenu = %v, want 6", s.spacingSubmenu)
+	}
+	if s.radiusBorder != base.menubarStyle.radiusBorder ||
+		s.Padding != base.menubarStyle.Padding {
+		t.Error("MenuPatch moved the menubar strip's own radius or padding")
+	}
+	if patched.containerStyle != base.containerStyle {
+		t.Error("MenuPatch moved containerStyle")
+	}
+	if patched.id == base.id {
+		t.Error("With reused the parent theme id")
+	}
+	if base.menubarStyle.radiusSubmenu == 9 {
+		t.Error("patch leaked into the parent theme")
+	}
+}
+
+func TestThemeWithMenuPatchSurvivesRebuilds(t *testing.T) {
+	base := ThemeMaker(themeDarkCfg).With(MenuPatch{
+		Padding:         PadAll(7),
+		PaddingMenuItem: NewPadding(1, 2, 3, 4),
+		SizeBorder:      BorderPx(3),
+		Radius:          RadiusPx(9),
+		RadiusMenuItem:  RadiusPx(5),
+		SpacingItems:    SpacingPx(6),
+	})
+	sized, err := base.AdjustFontSize(1, 1, 100)
+	if err != nil {
+		t.Fatalf("AdjustFontSize = %v", err)
+	}
+	for name, th := range map[string]Theme{
+		"WithColors":     base.WithColors(ColorOverrides{}),
+		"WithPadding":    base.WithPadding(false),
+		"WithBorders":    base.WithBorders(false),
+		"AdjustFontSize": sized,
+	} {
+		m := th.menubarStyle
+		if m.radiusMenuItem != 5 || m.radiusSubmenu != 9 ||
+			m.SizeBorder != 3 || m.spacingSubmenu != 6 ||
+			m.paddingSubmenu != PadAll(7) ||
+			m.paddingMenuItem != NewPadding(1, 2, 3, 4) {
+			t.Errorf("%s lost the menu patch: %+v", name, m)
+		}
+	}
+}
+
+func TestThemeWithMenuPatchSanitizes(t *testing.T) {
+	nan := float32(math.NaN())
+	p := ThemeMaker(themeDarkCfg).With(MenuPatch{
+		Padding:         NewPadding(nan, -1, 2, 2),
+		PaddingMenuItem: NewPadding(-4, 0, 0, 0),
+		SizeBorder:      BorderPx(-1),
+		Radius:          RadiusPx(nan),
+		RadiusMenuItem:  RadiusPx(-3),
+		SpacingItems:    SpacingPx(nan),
+	})
+	s := p.menubarStyle
+	if s.paddingSubmenu != NewPadding(0, 0, 2, 2) {
+		t.Errorf("paddingSubmenu = %v", s.paddingSubmenu)
+	}
+	if s.paddingMenuItem.Top != 0 {
+		t.Errorf("paddingMenuItem.Top = %v, want 0", s.paddingMenuItem.Top)
+	}
+	if s.SizeBorder != 0 || s.radiusSubmenu != 0 || s.radiusMenuItem != 0 ||
+		s.spacingSubmenu != 0 {
+		t.Errorf("bad lengths not zeroed: %+v", s)
+	}
+}
+
+func TestThemeWithMenuPatchZeroKeepsStyle(t *testing.T) {
+	base := ThemeMaker(themeDarkCfg)
+	if base.With(MenuPatch{}).menubarStyle != base.menubarStyle {
+		t.Error("zero MenuPatch moved menubarStyle")
+	}
+}
+
+// installMenuPatch installs a theme carrying p as the app default and
+// restores the prior one when the test ends.
+func installMenuPatch(t *testing.T, p MenuPatch) {
+	t.Helper()
+	prior := currentDefaultTheme()
+	t.Cleanup(func() { SetTheme(prior) })
+	SetTheme(prior.With(p))
+}
+
+// Menubar fills its frame, border and pane radius from the patched
+// style; a Cfg field still wins for that one bar.
+func TestMenuPatchReachesMenubarDefaults(t *testing.T) {
+	installMenuPatch(t, MenuPatch{
+		SizeBorder: BorderPx(3), Radius: RadiusPx(11),
+		PaddingMenuItem: NewPadding(1, 2, 3, 4),
+	})
+
+	var cfg MenubarCfg
+	applyMenubarDefaults(&cfg)
+	if cfg.SizeBorder.Or(-1) != 3 {
+		t.Errorf("bar SizeBorder = %v, want 3", cfg.SizeBorder.Or(-1))
+	}
+	if cfg.RadiusSubmenu.Or(-1) != 11 {
+		t.Errorf("RadiusSubmenu = %v, want 11", cfg.RadiusSubmenu.Or(-1))
+	}
+	if cfg.PaddingMenuItem != NewPadding(1, 2, 3, 4) {
+		t.Errorf("PaddingMenuItem = %v", cfg.PaddingMenuItem)
+	}
+
+	over := MenubarCfg{SizeBorder: BorderPx(1), RadiusSubmenu: RadiusPx(2)}
+	applyMenubarDefaults(&over)
+	if over.SizeBorder.Or(-1) != 1 || over.RadiusSubmenu.Or(-1) != 2 {
+		t.Errorf("Cfg did not beat the patch: border=%v radius=%v",
+			over.SizeBorder.Or(-1), over.RadiusSubmenu.Or(-1))
+	}
+}
+
+// ContextMenu fills pane radius, item radius and spacing from the
+// patched style; a Cfg field still wins.
+func TestMenuPatchReachesContextMenuDefaults(t *testing.T) {
+	installMenuPatch(t, MenuPatch{
+		Radius: RadiusPx(11), RadiusMenuItem: RadiusPx(6),
+		SpacingItems: SpacingPx(5),
+	})
+
+	var cfg ContextMenuCfg
+	applyContextMenuDefaults(&cfg)
+	if cfg.Radius.Or(-1) != 11 || cfg.RadiusMenuItem.Or(-1) != 6 ||
+		cfg.SpacingSubmenu.Or(-1) != 5 {
+		t.Errorf("radius=%v item=%v spacing=%v, want 11 6 5",
+			cfg.Radius.Or(-1), cfg.RadiusMenuItem.Or(-1),
+			cfg.SpacingSubmenu.Or(-1))
+	}
+
+	over := ContextMenuCfg{Radius: RadiusPx(2), RadiusMenuItem: RadiusPx(1)}
+	applyContextMenuDefaults(&over)
+	if over.Radius.Or(-1) != 2 || over.RadiusMenuItem.Or(-1) != 1 {
+		t.Errorf("Cfg did not beat the patch: radius=%v item=%v",
+			over.Radius.Or(-1), over.RadiusMenuItem.Or(-1))
+	}
+}
+
+// A standalone menu pane takes the patched pane radius, and a Cfg
+// RadiusBorder beats it.
+func TestMenuPatchPaneRadiusAndOverride(t *testing.T) {
+	installMenuPatch(t, MenuPatch{Radius: RadiusPx(11)})
+	w := NewTestWindow(t, WindowCfg{})
+	items := []MenuItemCfg{{ID: "a", Text: "A"}}
+
+	for name, tc := range map[string]struct {
+		cfg  MenubarCfg
+		want float32
+	}{
+		"patch":    {MenubarCfg{ID: "m", Items: items}, 11},
+		"override": {MenubarCfg{ID: "m", Items: items, RadiusBorder: RadiusPx(2)}, 2},
+	} {
+		got := menu(w, tc.cfg).GenerateLayout(w).Shape.Radius
+		if got != tc.want {
+			t.Errorf("%s: pane radius = %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
+// A second MenuPatch replaces the first and a patch of another type
+// coexists with it, like every other patch type.
+func TestThemeWithMenuPatchReplaceAndCoexist(t *testing.T) {
+	th := ThemeMaker(themeDarkCfg).
+		With(MenuPatch{RadiusMenuItem: RadiusPx(5)}).
+		With(ButtonPatch{Radius: RadiusPx(2)}).
+		With(MenuPatch{RadiusMenuItem: RadiusPx(8)})
+
+	if th.menubarStyle.radiusMenuItem != 8 {
+		t.Errorf("radiusMenuItem = %v, want 8", th.menubarStyle.radiusMenuItem)
+	}
+	if th.buttonStyle.Radius != 2 {
+		t.Errorf("button radius = %v, want 2", th.buttonStyle.Radius)
+	}
+}
+
+// ContextMenuCfg.Radius rounds the top pane and every nested pane, so
+// one Cfg value beats the patched theme for the whole menu.
+func TestContextMenuRadiusReachesSubmenuPane(t *testing.T) {
+	installMenuPatch(t, MenuPatch{Radius: RadiusPx(11)})
+	w := NewTestWindow(t, WindowCfg{})
+	cfg := ContextMenuCfg{
+		ID:     "cm",
+		Radius: RadiusPx(2),
+		Items: []MenuItemCfg{
+			{ID: "parent", Text: "Parent", Submenu: []MenuItemCfg{
+				{ID: "child", Text: "Child"},
+			}},
+		},
+	}
+	applyContextMenuDefaults(&cfg)
+
+	root := w.TestRender(func(w *Window) View {
+		// Open the submenu: the menu's selection names its parent item.
+		// Set inside the frame, which is where view state is live.
+		popupID := w.EffID(ScopeID(cfg.ID, "popup"))
+		StateMap[string, string](w, nsMenu, capModerate).Set(popupID, "parent")
+		return contextMenuPopup(w, cfg, 0, 0)
+	})
+	var radii []float32
+	var walk func(l *Layout)
+	walk = func(l *Layout) {
+		if l.Shape.Float && l.Shape.Radius > 0 && l.Shape.Color.IsSet() {
+			radii = append(radii, l.Shape.Radius)
+		}
+		for i := range l.Children {
+			walk(&l.Children[i])
+		}
+	}
+	walk(root)
+	if len(radii) < 2 {
+		t.Fatalf("found %d floating panes, want the pane and its submenu: %v",
+			len(radii), radii)
+	}
+	for _, r := range radii {
+		if r != 2 {
+			t.Errorf("pane radius = %v, want 2 (all panes: %v)", r, radii)
+		}
+	}
+}
+
+// A role in the patch resolves against the theme's own ladder, not a
+// px frozen when the patch was made.
+func TestThemeWithMenuPatchRolesFollowLadder(t *testing.T) {
+	th := ThemeMaker(themeDarkCfg).With(MenuPatch{
+		Radius: RadiusLarge, RadiusMenuItem: RadiusMedium,
+		SpacingItems: SpacingMedium,
+	})
+	m := th.menubarStyle
+	if m.radiusSubmenu != th.RadiusLarge || m.radiusMenuItem != th.RadiusMedium ||
+		m.spacingSubmenu != th.SpacingMedium {
+		t.Errorf("roles not resolved: %+v", m)
+	}
+}

@@ -7,6 +7,11 @@ import "fmt"
 // navigation: Up/Down to move, Enter/Space to select,
 // Escape to close, Right/Left for submenus.
 func menu(w *Window, cfg MenubarCfg) View {
+	// A standalone menu is a popup pane, so its frame takes the pane
+	// radius, not the bar radius applyMenubarDefaults would fill.
+	if !cfg.RadiusBorder.IsSet() {
+		cfg.RadiusBorder = RadiusPx(defaultMenubarStyle.radiusSubmenu)
+	}
 	applyMenubarDefaults(&cfg)
 	RequireID("Menu", cfg.ID)
 	checkForDuplicateMenuIDs(cfg.Items)

@@ -25,6 +25,14 @@ and this project adheres to
 
 ### Added
 
+- **`MenuPatch` restyles every menu from the theme (#1445).** Before, the
+  built-in Input Cut/Copy/Paste menu could not be restyled at all, and every
+  other menu needed style fields at each call site. Now
+  `theme.With(gui.MenuPatch{...})` sets pane padding, item padding, border
+  width, pane radius, item radius and item spacing for the menubar dropdowns,
+  `ContextMenu`, the Input menu and the overflow panel. A `MenubarCfg` or
+  `ContextMenuCfg` field still wins for one instance. Colors stay with
+  `WithColors`.
 - **`Theme` has resolved fields for focus border, separator and status colors
   (#1432).** The new fields are `ColorBorderFocus`, `ColorSeparator`,
   `ColorSuccess`, `ColorWarning` and `ColorError`. Before, an app had to read
@@ -56,6 +64,14 @@ and this project adheres to
 
 ### Fixed
 
+- **Menu radius and border come from the menu theme style (#1445).** The theme's
+  menu radius fields were never read, so a menu took the container's radius and
+  border. Now a popup or submenu pane takes the theme's small radius (4 px by
+  default, was 6 px), and the menubar strip takes the medium radius. A
+  `ContainerPatch` no longer reaches menus: use `MenuPatch`. A custom
+  `ThemeCfg.Radius` that differs from `RadiusMedium` no longer rounds the
+  menubar strip. `ContextMenuCfg.Radius` now rounds submenu panes too, not only
+  the top pane.
 - **Submenu arrows sit at the right edge and no longer wrap (#1443).** The `›`
   was part of the label text, so it followed the label and wrapped onto its own
   line when the label neared the submenu width. Now it is its own single-line

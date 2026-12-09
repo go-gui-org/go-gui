@@ -178,6 +178,18 @@ func applyMenubarDefaults(cfg *MenubarCfg) {
 		cfg.TextStyleSubtitle = d.textStyleSubtitle
 	}
 	cfg.Sizing = cfg.Sizing.Or(FillFit)
+	// The bar frame, submenu panes and border width read the theme too.
+	// Before #1445 these fields were never filled, so a themed radius
+	// did nothing and a pane took the container's radius.
+	if !cfg.SizeBorder.IsSet() {
+		cfg.SizeBorder = BorderPx(d.SizeBorder)
+	}
+	if !cfg.RadiusBorder.IsSet() {
+		cfg.RadiusBorder = RadiusPx(d.radiusBorder)
+	}
+	if !cfg.RadiusSubmenu.IsSet() {
+		cfg.RadiusSubmenu = RadiusPx(d.radiusSubmenu)
+	}
 	if !cfg.Padding.IsSet() {
 		cfg.Padding = d.Padding
 	}
