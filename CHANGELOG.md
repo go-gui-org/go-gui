@@ -56,6 +56,11 @@ and this project adheres to
 
 ### Fixed
 
+- **Submenu arrows sit at the right edge and no longer wrap (#1443).** The `›`
+  was part of the label text, so it followed the label and wrapped onto its own
+  line when the label neared the submenu width. Now it is its own single-line
+  text after a Fill spacer, in the same row as the label and shortcut hint.
+
 - **A click outside the command palette closes it (#1440).** The backdrop was
   `FillFill`, but a float sizes to its content, so it was only as big as the
   card and a click elsewhere hit the window beneath. Now the backdrop is a

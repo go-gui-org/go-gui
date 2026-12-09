@@ -65,23 +65,89 @@ func TestMenuItemSubmenuIndicator(t *testing.T) {
 	m := MenuSubmenu("sub2", "More", []MenuItemCfg{
 		MenuItemText("a", "A"),
 	})
-	// Submenu indicator is added by menuItem when level > 0.
+	// The indicator is its own text shape, added when level > 0.
 	m.level = 1
 	m.textStyle = DefaultTextStyle
 	m.sizing = FillFit
 	w := &Window{}
 	v := menuItem(MenubarCfg{}, m)
 	layout := generateViewLayout(v, w)
-	// The text child should have the submenu indicator appended.
 	if len(layout.Children) == 0 {
 		t.Fatal("expected children")
 	}
-	tc := layout.Children[0].Shape.TC
-	if tc == nil {
-		t.Fatal("expected text config")
+	row := layout.Children[0]
+	if len(row.Children) < 2 {
+		t.Fatalf("want a row of label, spacer, arrow; got %d children",
+			len(row.Children))
 	}
-	if len(tc.Text) == 0 {
-		t.Error("expected text with submenu indicator")
+	label := row.Children[0].Shape.TC
+	if label == nil || label.Text != "More" {
+		t.Errorf("label must not carry the indicator, got %+v", label)
+	}
+	last := row.Children[len(row.Children)-1].Shape.TC
+	if last == nil || last.Text != submenuIndicator {
+		t.Errorf("last child must be the indicator, got %+v", last)
+	}
+}
+
+// menuTextShapes returns every text shape under l, in order.
+func menuTextShapes(l *Layout, out []*Shape) []*Shape {
+	if l.Shape != nil && l.Shape.shapeType == shapeText {
+		out = append(out, l.Shape)
+	}
+	for i := range l.Children {
+		out = menuTextShapes(&l.Children[i], out)
+	}
+	return out
+}
+
+// The arrow sits at the item's right edge on the label's row, and a long
+// label wraps without dragging it onto a line of its own (issue #1443).
+func TestMenuItemSubmenuArrowRightAlignedSingleLine(t *testing.T) {
+	item := MenuSubmenu("sub", "A long label that must wrap in a narrow menu",
+		[]MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	item.textStyle = DefaultTextStyle
+	item.sizing = FillFit
+	item.Padding = NewPadding(4, 6, 4, 6)
+
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing:     FixedFit,
+			Width:      120,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Content:    []View{menuItem(MenubarCfg{}, item)},
+		})
+	})
+	el, ok := w.layout.FindByID("sub")
+	if !ok {
+		t.Fatal("no menu item in the rendered window")
+	}
+	var arrow, label *Shape
+	for _, s := range menuTextShapes(el, nil) {
+		if s.TC.Text == submenuIndicator {
+			arrow = s
+		} else if label == nil {
+			label = s
+		}
+	}
+	if arrow == nil {
+		t.Fatal("indicator is not a separate text shape")
+	}
+	if label == nil {
+		t.Fatal("label shape missing")
+	}
+	wantRight := el.Shape.X + el.Shape.Width - item.Padding.Right
+	// The item keeps the theme's 1px container border inside its width, so
+	// allow that pixel; an arrow glued to the label would miss by far more.
+	if got := arrow.X + arrow.Width; got < wantRight-1.5 || got > wantRight+0.5 {
+		t.Errorf("arrow right edge %v, want %v", got, wantRight)
+	}
+	if arrow.Y != label.Y {
+		t.Errorf("arrow y %v, label y %v: must share the first line",
+			arrow.Y, label.Y)
 	}
 }
 
@@ -206,6 +272,27 @@ func TestMenuItemShortcutHintMovesWithLabel(t *testing.T) {
 		t.Errorf("label y %v, hint y %v: must match", ys[0], ys[1])
 	}
 	plain := menuItemTextYs(t, MenuItemText("m", "Copy"))
+	if ys[0] <= plain[0]-1 || ys[0] >= plain[0]+1 {
+		t.Errorf("row-corrected y %v differs from item-corrected %v",
+			ys[0], plain[0])
+	}
+}
+
+// The arrow is a child of the same row as the label, so optical centring
+// moves them together (issue #1443).
+func TestMenuItemSubmenuArrowMovesWithLabel(t *testing.T) {
+	item := MenuSubmenu("m", "More", []MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	ys := menuItemTextYs(t, item)
+	if len(ys) != 2 {
+		t.Fatalf("want label and arrow, got %d text shapes", len(ys))
+	}
+	if ys[0] != ys[1] {
+		t.Errorf("label y %v, arrow y %v: must match", ys[0], ys[1])
+	}
+	// Equal Ys alone would also hold with no correction at all, so pin the
+	// row's correction to the item-corrected reference, as the hint test does.
+	plain := menuItemTextYs(t, MenuItemText("m", "More"))
 	if ys[0] <= plain[0]-1 || ys[0] >= plain[0]+1 {
 		t.Errorf("row-corrected y %v differs from item-corrected %v",
 			ys[0], plain[0])

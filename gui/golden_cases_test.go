@@ -1071,6 +1071,28 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// A nested submenu item shows its arrow flush right on the
+			// item's own row, after the Fill spacer, and never wraps
+			// onto a second line (issue #1443).
+			name:    "menu_nested_arrow",
+			focusID: "mb",
+			build: func(w *Window) View {
+				StateMap[string, string](w, nsMenu, capModerate).
+					Set("mb", "more")
+				return Menubar(w, MenubarCfg{
+					ID: "mb",
+					Items: []MenuItemCfg{
+						MenuSubmenu("edit", "Edit", []MenuItemCfg{
+							MenuItemText("copy", "Copy"),
+							MenuSubmenu("more", "More actions", []MenuItemCfg{
+								MenuItemText("a", "Alpha"),
+							}),
+						}),
+					},
+				})
+			},
+		},
+		{
 			// A titled container with no explicit colors resolves the
 			// group-box ink and the hairline border, so the box reads
 			// on both polarities where the hairline wash alone does

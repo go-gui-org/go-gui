@@ -64,7 +64,8 @@ func MenuSubtitle(text string) MenuItemCfg {
 }
 
 // MenuSubmenu creates an item with a submenu. A "›" indicator
-// is appended for nested submenus (not top-level menubar items).
+// sits at the right edge of nested submenu items (not top-level
+// menubar items).
 func MenuSubmenu(id, text string, submenu []MenuItemCfg) MenuItemCfg {
 	return MenuItemCfg{
 		ID:      id,
@@ -107,10 +108,6 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 	if itemCfg.CustomView != nil {
 		content = itemCfg.CustomView
 	} else {
-		textContent := itemCfg.Text
-		if len(itemCfg.Submenu) > 0 && itemCfg.level > 0 {
-			textContent += submenuIndicator
-		}
 		mode := TextModeSingleLine
 		if itemCfg.sizing == FillFit {
 			mode = TextModeWrap
@@ -123,39 +120,61 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 		// one.
 		opticalAmend = opticalCenterLabelText
 		label := Text(TextCfg{
-			Text:      textContent,
+			Text:      itemCfg.Text,
 			TextStyle: textStyle,
 			Mode:      mode,
 		})
-		if itemCfg.shortcutText != "" && itemCfg.level > 0 {
-			// A shortcut hint is supporting text on a live item.
-			// It used to borrow dimAlpha, the disabled dim, which
-			// made an enabled item read as a dead one (issue #335).
-			hintStyle := withRoleAlpha(
-				textStyle, guiTheme.TextStyleSecondary)
-			// The label and its shortcut hint are direct children of
-			// this row, so the correction goes here and reaches both —
-			// they must move together or the pair reads skewed. The
-			// outer column then has no text child of its own left to
-			// correct.
+		hasHint := itemCfg.shortcutText != ""
+		hasArrow := len(itemCfg.Submenu) > 0
+		if (hasHint || hasArrow) && itemCfg.level > 0 {
+			// The label and its trailing parts (shortcut hint, submenu
+			// arrow) are direct children of this row, so the optical
+			// correction goes here and reaches all of them — they must
+			// move together or the row reads skewed. The outer column
+			// then has no text child of its own left to correct.
 			rowAmend := opticalAmend
 			opticalAmend = nil
+			// Exact capacity: label + spacer + at most two trailers.
+			n := 2
+			if hasHint {
+				n++
+			}
+			if hasArrow {
+				n++
+			}
+			parts := make([]View, 0, n)
+			parts = append(parts, label, Rectangle(RectangleCfg{
+				Sizing: FillFit,
+			}))
+			if hasHint {
+				// A shortcut hint is supporting text on a live item.
+				// It used to borrow dimAlpha, the disabled dim, which
+				// made an enabled item read as a dead one (issue #335).
+				hintStyle := withRoleAlpha(
+					textStyle, guiTheme.TextStyleSecondary)
+				parts = append(parts, Text(TextCfg{
+					Text:      itemCfg.shortcutText,
+					TextStyle: hintStyle,
+					Mode:      TextModeSingleLine,
+				}))
+			}
+			if hasArrow {
+				// Its own single-line text after the Fill spacer: it
+				// sits at the right edge and cannot wrap onto a line of
+				// its own when the label is long (issue #1443). The
+				// leading spaces in the constant are the minimum gap.
+				parts = append(parts, Text(TextCfg{
+					Text:      submenuIndicator,
+					TextStyle: textStyle,
+					Mode:      TextModeSingleLine,
+				}))
+			}
 			content = Row(ContainerCfg{
 				Sizing:      FillFit,
 				Padding:     NoPadding,
 				SizeBorder:  NoBorder,
 				AmendLayout: rowAmend,
-				Content: []View{
-					label,
-					Rectangle(RectangleCfg{
-						Sizing: FillFit,
-					}),
-					Text(TextCfg{
-						Text:      itemCfg.shortcutText,
-						TextStyle: hintStyle,
-						Mode:      TextModeSingleLine,
-					}),
-				},
+				Content:     parts,
 			})
 		} else {
 			content = label
