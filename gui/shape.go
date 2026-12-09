@@ -183,6 +183,12 @@ type Shape struct {
 	// width pass, so a dropdown list matches its field (#1155).
 	floatMinAnchorWidth bool
 
+	// floatWindowFixed marks a float that covers the window and is moved
+	// to the window origin by its own AmendLayout (the command palette
+	// backdrop). A render-only frame must not re-place it against its
+	// parent: layoutReattachFloats skips it (#1440).
+	floatWindowFixed bool
+
 	// Focusable opts the widget into the keyboard-focus system.
 	// It receives focus via click or Tab, and its per-widget input
 	// state (cursor, selection, undo/redo) is keyed by ID. Requires

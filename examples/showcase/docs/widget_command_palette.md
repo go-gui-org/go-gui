@@ -1,6 +1,7 @@
 Quick command search overlay with fuzzy filtering, keyboard navigation, and
-grouped items. Shows a centered floating card with a search input and scrollable
-results list.
+grouped items. Shows a floating card with a search input and scrollable results
+list. The card opens where the palette sits in the layout, over a backdrop that
+covers the whole window. A click on the backdrop closes it.
 
 ## Usage
 
