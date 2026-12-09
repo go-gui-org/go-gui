@@ -143,7 +143,26 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 				n++
 			}
 			parts := make([]View, 0, n)
-			parts = append(parts, label, Rectangle(RectangleCfg{
+			first := label
+			if hasArrow {
+				// A word with no break opportunity paints wider than the
+				// box the row leaves the label, and the arrow is its own
+				// shape on the same line, so unclipped ink would run
+				// through it. A leaf text's Clip does not clip its own
+				// ink, so the label sits in a clipping wrapper instead.
+				// The wrapper takes the label's optical correction: the
+				// label is no longer a direct child of the row. The row
+				// keeps the correction for the hint and the arrow.
+				first = Row(ContainerCfg{
+					Sizing:      FillFit,
+					Padding:     NoPadding,
+					SizeBorder:  NoBorder,
+					Clip:        true,
+					AmendLayout: rowAmend,
+					Content:     []View{label},
+				})
+			}
+			parts = append(parts, first, Rectangle(RectangleCfg{
 				Sizing: FillFit,
 			}))
 			if hasHint {

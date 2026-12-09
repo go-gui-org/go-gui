@@ -80,7 +80,13 @@ func TestMenuItemSubmenuIndicator(t *testing.T) {
 		t.Fatalf("want a row of label, spacer, arrow; got %d children",
 			len(row.Children))
 	}
-	label := row.Children[0].Shape.TC
+	// The label sits in a clipping wrapper so overflowing ink stops at the
+	// arrow; look through it.
+	first := row.Children[0]
+	if len(first.Children) == 0 {
+		t.Fatal("expected the clip wrapper to hold the label")
+	}
+	label := first.Children[0].Shape.TC
 	if label == nil || label.Text != "More" {
 		t.Errorf("label must not carry the indicator, got %+v", label)
 	}
@@ -296,5 +302,70 @@ func TestMenuItemSubmenuArrowMovesWithLabel(t *testing.T) {
 	if ys[0] <= plain[0]-1 || ys[0] >= plain[0]+1 {
 		t.Errorf("row-corrected y %v differs from item-corrected %v",
 			ys[0], plain[0])
+	}
+}
+
+// A label with no break opportunity paints wider than the box the row left
+// it. The arrow is a separate shape on the same line, so unclipped ink would
+// run through it. The label must be drawn inside a clip that ends where the
+// arrow begins (issue #1443, review of #1444).
+func TestMenuItemSubmenuLabelInkStopsBeforeArrow(t *testing.T) {
+	const label = "Supercalifragilisticexpialidocious_unbroken_identifier"
+	item := MenuSubmenu("sub", label,
+		[]MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	item.textStyle = DefaultTextStyle
+	item.sizing = FillFit
+	item.Padding = NewPadding(4, 6, 4, 6)
+
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing:     FixedFit,
+			Width:      120,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Content:    []View{menuItem(MenubarCfg{}, item)},
+		})
+	})
+	el, ok := w.layout.FindByID("sub")
+	if !ok {
+		t.Fatal("no menu item in the rendered window")
+	}
+	var arrow *Shape
+	for _, s := range menuTextShapes(el, nil) {
+		if s.TC.Text == submenuIndicator {
+			arrow = s
+		}
+	}
+	if arrow == nil {
+		t.Fatal("arrow shape missing")
+	}
+
+	// Walk the frame's commands, tracking the active clip, and find the
+	// clip in force when the label is drawn.
+	var clip *RenderCmd
+	var drawn *RenderCmd
+	for i := range w.renderers {
+		c := &w.renderers[i]
+		switch {
+		case c.Kind == RenderClip:
+			clip = c
+		case c.Kind == RenderText && c.Text == label:
+			drawn = clip
+			if drawn == nil {
+				drawn = &RenderCmd{}
+			}
+		}
+	}
+	if drawn == nil {
+		t.Fatal("label was not drawn")
+	}
+	if drawn.W <= 0 {
+		t.Fatalf("label is drawn with no clip (%+v): its ink can reach the arrow",
+			*drawn)
+	}
+	if right := drawn.X + drawn.W; right > arrow.X+0.5 {
+		t.Errorf("label clip ends at %v, past the arrow at %v", right, arrow.X)
 	}
 }
