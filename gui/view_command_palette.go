@@ -206,30 +206,69 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		cache.viewKey = viewKey
 	}
 
-	// Build layout: backdrop column with centered card.
+	// Build layout: a zero-size in-flow wrapper holding two sibling
+	// floats, a window-sized backdrop and the card (#1440). The card keeps
+	// the place it always had, at the top-left of the spot the palette
+	// sits in, so a palette beside a button opens by that button. The
+	// backdrop cannot also be the card's parent: a float sizes to its
+	// content, so a wrapping backdrop was only as big as the card and a
+	// click "outside" hit nothing.
+	// Both floats share FloatZIndex: layers sort stably by Z, so the card,
+	// declared second, draws over the backdrop without taking a Z above
+	// other app floats at FloatZIndex+1.
+	ww, wh := w.WindowSize()
 	return generateViewLayout(Column(ContainerCfg{
-		Color:       cfg.BackdropColor,
-		Sizing:      FillFill,
-		Float:       true,
-		FloatZIndex: cfg.FloatZIndex,
-		VAlign:      VAlignTop,
-		HAlign:      HAlignCenter,
-		Padding:     NoPadding,
-		Sound: resolveSoundCue(
-			guiTheme.Sounds.Click, cfg.Sound, cfg.SoundDisabled),
-		OnClick: func(ctx EventCtx) {
-			CommandPaletteDismiss(paletteID, ctx.Window)
-			if onDismiss != nil {
-				onDismiss(ctx.Window)
-			}
-			// A click on the backdrop is the dismissal, not something
-			// for whatever the palette is floating over.
-			ctx.Consume()
-		},
+		Padding:    NoPadding,
+		SizeBorder: NoBorder,
+		Spacing:    NoSpacing,
 		Content: []View{
+			Column(ContainerCfg{
+				Float:            true,
+				Color:            cfg.BackdropColor,
+				floatWindowFixed: true,
+				Sizing:           FixedFixed,
+				Width:            float32(ww),
+				Height:           float32(wh),
+				Padding:          NoPadding,
+				SizeBorder:       NoBorder,
+				FloatZIndex:      cfg.FloatZIndex,
+				Sound: resolveSoundCue(
+					guiTheme.Sounds.Click, cfg.Sound, cfg.SoundDisabled),
+				// A float anchors to its parent's top-left. Move the
+				// backdrop (no children) to the window origin and take
+				// the window's current size, so it covers the whole
+				// window wherever the palette sits, even if the window
+				// was resized since the view was built.
+				AmendLayout: func(ctx EventCtx) {
+					if ctx.Window == nil {
+						return
+					}
+					bw, bh := ctx.Window.WindowSize()
+					sh := ctx.Layout.Shape
+					sh.X, sh.Y = 0, 0
+					sh.Width, sh.Height = float32(bw), float32(bh)
+				},
+				// Hover stops here too, so the widgets under the backdrop
+				// show no hover fill while the palette is open. It reads
+				// no pointer position and calls no app code.
+				OnHover:     func(ctx EventCtx) { ctx.Consume() },
+				hoverStatic: true,
+				OnClick: func(ctx EventCtx) {
+					CommandPaletteDismiss(paletteID, ctx.Window)
+					if onDismiss != nil {
+						onDismiss(ctx.Window)
+					}
+					// A click on the backdrop is the dismissal, not
+					// something for whatever the palette is floating
+					// over.
+					ctx.Consume()
+				},
+			}),
 			Column(ContainerCfg{
 				ID:          cfg.ID,
 				A11YRole:    AccessRoleDialog,
+				Float:       true,
+				FloatZIndex: cfg.FloatZIndex,
 				Shadow:      dn.Shadow,
 				Color:       cfg.Color,
 				ColorBorder: cfg.ColorBorder,
@@ -242,10 +281,8 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 				OnClick: func(ctx EventCtx) {
 					// Absorb the click so it never reaches the
 					// backdrop, which would dismiss the palette the
-					// user is clicking into. An empty body used to be
-					// enough, back when dispatch marked consume-class
-					// events handled on the callback's behalf; now the
-					// consume has to be said.
+					// user is clicking into. Nothing is consumed for
+					// you, so the consume has to be said.
 					ctx.Consume()
 				},
 				Content: []View{

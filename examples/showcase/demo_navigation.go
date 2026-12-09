@@ -224,32 +224,43 @@ func (v commandPaletteDemoView) GenerateLayout(w *gui.Window) gui.Layout {
 		Spacing: gui.SpacingMedium,
 		Padding: gui.NoPadding,
 		Content: []gui.View{
-			gui.Button(gui.ButtonCfg{
-				ID: "btn-palette",
+			// The button and the palette share a no-spacing column: the card
+			// opens at the palette's spot, so any gap between the two is the
+			// column's spacing. With none, the card touches the button.
+			gui.Column(gui.ContainerCfg{
+				Sizing:     gui.FillFit,
+				Spacing:    gui.NoSpacing,
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
 				Content: []gui.View{
-					gui.Text(gui.TextCfg{Text: "Open Command Palette", TextStyle: t.TextStyleBody}),
-				},
-				OnClick: func(ctx gui.EventCtx) {
-					gui.CommandPaletteToggle(id, ctx.Window)
+					gui.Button(gui.ButtonCfg{
+						ID: "btn-palette",
+						Content: []gui.View{
+							gui.Text(gui.TextCfg{Text: "Open Command Palette", TextStyle: t.TextStyleBody}),
+						},
+						OnClick: func(ctx gui.EventCtx) {
+							gui.CommandPaletteToggle(id, ctx.Window)
+						},
+					}),
+					gui.CommandPalette(gui.CommandPaletteCfg{
+						ID:          id,
+						Placeholder: "Type a command...",
+						Items: []gui.CommandPaletteItem{
+							{ID: "new-file", Label: "New File", Icon: gui.IconPlus, Group: "File"},
+							{ID: "open-file", Label: "Open File", Icon: gui.IconBook, Group: "File"},
+							{ID: "save", Label: "Save", Icon: gui.IconDownload, Group: "File"},
+							{ID: "toggle-theme", Label: "Toggle Theme", Icon: gui.IconMoon, Group: "View"},
+							{ID: "search", Label: "Search", Icon: gui.IconSearch, Group: "Edit"},
+						},
+						OnAction: func(id string, ctx gui.EventCtx) {
+							appState(ctx.Window).PaletteAction = id
+						},
+					}),
 				},
 			}),
 			gui.Text(gui.TextCfg{
 				Text:      "Last action: " + app.PaletteAction,
 				TextStyle: t.TextStyleBody,
-			}),
-			gui.CommandPalette(gui.CommandPaletteCfg{
-				ID:          id,
-				Placeholder: "Type a command...",
-				Items: []gui.CommandPaletteItem{
-					{ID: "new-file", Label: "New File", Icon: gui.IconPlus, Group: "File"},
-					{ID: "open-file", Label: "Open File", Icon: gui.IconBook, Group: "File"},
-					{ID: "save", Label: "Save", Icon: gui.IconDownload, Group: "File"},
-					{ID: "toggle-theme", Label: "Toggle Theme", Icon: gui.IconMoon, Group: "View"},
-					{ID: "search", Label: "Search", Icon: gui.IconSearch, Group: "Edit"},
-				},
-				OnAction: func(id string, ctx gui.EventCtx) {
-					appState(ctx.Window).PaletteAction = id
-				},
 			}),
 		},
 	}), w)

@@ -276,7 +276,8 @@ func reattachFloatSubtree(ly *Layout, win drawClip, depth int) bool {
 		return false
 	}
 	moved := false
-	if s := ly.Shape; s != nil && s.Float && ly.Parent != nil {
+	if s := ly.Shape; s != nil && s.Float && ly.Parent != nil &&
+		!s.floatWindowFixed {
 		if nx, ny := floatAttachLayout(ly, win); nx != s.X || ny != s.Y {
 			shiftLayoutXY(ly, nx-s.X, ny-s.Y, 0)
 			moved = true

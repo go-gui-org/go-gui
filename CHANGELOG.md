@@ -56,6 +56,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A click outside the command palette closes it (#1440).** The backdrop was
+  `FillFill`, but a float sizes to its content, so it was only as big as the
+  card and a click elsewhere hit the window beneath. Now the backdrop is a
+  window-sized float, a sibling of the card rather than its parent. A click
+  outside the card dismisses the palette and does not reach the widgets under
+  it, and they show no hover while it is open. The card still opens where the
+  palette sits in the layout, and shares `FloatZIndex` with the backdrop. The
+  palette's outer container is now a zero-size wrapper, not the backdrop.
+
 - **Separators and rules keep one thickness at fractional scales (#1434,
   #1436).** Two faults made 1 px lines uneven at scales such as 1.25, 1.3 or
   1.5. On the web, the canvas backing store was a truncated number of device

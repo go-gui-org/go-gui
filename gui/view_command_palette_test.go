@@ -319,15 +319,15 @@ func TestPaletteBackdropDismiss(t *testing.T) {
 	})
 	layout := generateViewLayout(v, w)
 
-	// The outermost child is the backdrop column with OnClick.
-	if layout.Shape.events == nil || layout.Shape.events.OnClick == nil {
+	// The wrapper's first child is the backdrop float with OnClick.
+	backdrop := &layout.Children[0]
+	if backdrop.Shape.events == nil || backdrop.Shape.events.OnClick == nil {
 		t.Fatal("backdrop should have OnClick")
 	}
 	// Go through callRelative rather than calling OnClick directly:
-	// OnClick is consume-class, so the handled flag is set by dispatch,
-	// not by the callback body.
+	// the real dispatch path; the callback itself must consume the click.
 	e := &Event{}
-	callRelative(&layout, e, w, layout.Shape.events.OnClick, evClick)
+	callRelative(backdrop, e, w, backdrop.Shape.events.OnClick, evClick)
 	if !dismissed {
 		t.Error("backdrop click should trigger OnDismiss")
 	}
