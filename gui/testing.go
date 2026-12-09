@@ -557,6 +557,9 @@ func (w *Window) TestScroll(effectiveID string, dx, dy float32) error {
 	if err != nil {
 		return err
 	}
+	// Each call is its own gesture. Two calls inside the latch gap, on wall
+	// time, must not share a stream (scroll_latch.go).
+	w.wheelLatchClear()
 	e := Event{
 		Type:          EventMouseScroll,
 		ScrollPrecise: true, // instant path; see the doc comment

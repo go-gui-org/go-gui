@@ -244,6 +244,7 @@ func (w *Window) pointerLifted() {
 // is left to the button release, which still arrives.
 func (w *Window) pointerLeftWindow() {
 	w.pointerLifted()
+	w.wheelLatchClear()
 	w.viewState.mousePosX = pointerOffWindow
 	w.viewState.mousePosY = pointerOffWindow
 }

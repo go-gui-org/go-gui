@@ -179,6 +179,14 @@ type windowInspector struct {
 type viewState struct {
 	gesture gestureState
 
+	// wheelLatch is the container the current wheel stream is latched to
+	// (scroll_latch.go).
+	wheelLatch wheelLatch
+	// wheelLatchGen counts latch clears. A scroll callback that runs while
+	// a wheel event is applied may clear the latch (SetView); the caller
+	// compares the count to see that, and does not take the latch back.
+	wheelLatchGen uint32
+
 	// hold is the hold-to-action button press in progress, at most one
 	// per window (view_button_hold.go).
 	hold holdState

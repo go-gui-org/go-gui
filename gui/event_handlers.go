@@ -582,6 +582,11 @@ func mouseScrollHandler(layout *Layout, e *Event, w *Window) {
 	if layout == nil {
 		return
 	}
+	// A Ctrl, Alt or Cmd wheel is not a scroll. It ends a latched stream
+	// here, before a focused handler can consume it and skip the latch.
+	if !wheelScrolls(e) {
+		w.wheelLatchClear()
+	}
 	var skip *Layout
 	if ly := focusedScrollTarget(layout, w); ly != nil {
 		// Cascade-on-unhandled is the designed contract, so there
@@ -607,6 +612,11 @@ func mouseScrollHandler(layout *Layout, e *Event, w *Window) {
 		// the skip to an unrelated shape.
 		skip = ly
 	}
+	// A wheel stream keeps the container that took its first event, even
+	// at that container's end (scroll_latch.go).
+	if w.wheelLatchHandle(layout, e) {
+		return
+	}
 	mouseScrollFallbackHandlerDepth(layout, e, w, 0, skip)
 }
 
@@ -614,7 +624,12 @@ func mouseScrollFallbackHandler(layout *Layout, e *Event, w *Window) {
 	mouseScrollFallbackHandlerDepth(layout, e, w, 0, nil)
 }
 
-func mouseScrollFallbackHandlerDepth(layout *Layout, e *Event, w *Window, depth int, skip *Layout) {
+// mouseScrollFallbackHandlerDepth walks the tree topmost first. It reports
+// whether the pointer is over a scroll container in this subtree, whether or
+// not that container moved. An enclosing Float shape uses it to contain the
+// wheel at the end of a nested list. A disabled shape, and one whose own
+// OnMouseScroll handled the event, report false.
+func mouseScrollFallbackHandlerDepth(layout *Layout, e *Event, w *Window, depth int, skip *Layout) (under bool) {
 	if overMaxDepth(depth) {
 		return
 	}
@@ -631,7 +646,9 @@ func mouseScrollFallbackHandlerDepth(layout *Layout, e *Event, w *Window, depth 
 		if !isChildEnabled(&layout.Children[i]) {
 			continue
 		}
-		mouseScrollFallbackHandlerDepth(&layout.Children[i], e, w, depth+1, skip)
+		if mouseScrollFallbackHandlerDepth(&layout.Children[i], e, w, depth+1, skip) {
+			under = true
+		}
 		if e.IsHandled {
 			e.MouseX, e.MouseY = ox, oy
 			return
@@ -667,46 +684,33 @@ func mouseScrollFallbackHandlerDepth(layout *Layout, e *Event, w *Window, depth 
 	// the wheel to the container it follows (scroll_link.go).
 	if sc := scrollWheelTarget(layout, w); sc != nil {
 		if layout.Shape.PointInShape(e.MouseX, e.MouseY) {
-			switch e.Modifiers & modKeyboard {
-			case ModShift:
-				// macOS and browsers turn Shift+wheel into ScrollX; Win32,
-				// X11 and Wayland (wl_pointer v5+) leave a wheel's delta in
-				// ScrollY. Take ScrollY only for a discrete wheel: a precise
-				// (trackpad) swipe carries its own axis, and taking its
-				// ScrollY would turn Shift plus a vertical swipe into a
-				// sideways scroll. A compositor older than wl_pointer v5
-				// sends no wheel clicks, so its wheel arrives precise and
-				// Shift+wheel stays vertical-only there.
-				axis, dx := scrollAxisX, e.ScrollX
-				if dx == 0 && !e.ScrollPrecise {
-					dx = e.ScrollY
+			under = true
+			// The scroll callback may clear the latch (SetView): then it
+			// must stay clear.
+			gen := w.viewState.wheelLatchGen
+			moved := scrollWheelApply(w, sc, e)
+			e.IsHandled = moved
+			if moved {
+				// Latch the container that moved, so the rest of this
+				// stream stays with it at its end (scroll_latch.go).
+				if gen == w.viewState.wheelLatchGen {
+					w.wheelLatchSet(sc, layout)
 				}
-				// A vertical-only container has no sideways axis, so a
-				// discrete wheel keeps its vertical meaning there, whichever
-				// field the platform put the delta in. Without this, holding
-				// Shift to extend a list selection would stop the wheel from
-				// scrolling the list. AppKit moves the wheel's ScrollY into
-				// ScrollX unchanged, so the sign still means up or down.
-				if !e.ScrollPrecise && sc.Shape.ScrollMode == ScrollVerticalOnly {
-					axis = scrollAxisY
-				}
-				e.IsHandled = scrollAxisBy(w, sc, axis, dx, e.ScrollPrecise)
-			case ModNone:
-				// Move every axis the delta names. A trackpad reports a
-				// sideways or diagonal swipe as ScrollX with no modifier
-				// (issue #585). Win32 WM_MOUSEHWHEEL (a touchpad's sideways
-				// swipe or a tilt wheel) and X11 buttons 6/7 arrive as
-				// discrete ScrollX with no modifier (#990). Each helper
-				// refuses an axis its ScrollMode excludes and returns false
-				// at a boundary, so a vertical-only list ignores the X
-				// part. Both calls run even when the first moves: neither
-				// short-circuits.
-				movedX := scrollAxisBy(w, sc, scrollAxisX, e.ScrollX, e.ScrollPrecise)
-				movedY := scrollAxisBy(w, sc, scrollAxisY, e.ScrollY, e.ScrollPrecise)
-				e.IsHandled = movedX || movedY
+			} else if sc.Shape.Float && wheelScrolls(e) {
+				// A floating scroll list contains the wheel: it never moves
+				// the page below it, even for a new gesture at its end. A
+				// Float shape around the list is handled below.
+				e.IsHandled = true
 			}
 		}
 	}
+	// A Float card holding a scroll list at its end contains the wheel too,
+	// though the card itself does not scroll (a date picker's year list).
+	if under && !e.IsHandled && layout.Shape.Float && wheelScrolls(e) &&
+		layout.Shape.PointInShape(e.MouseX, e.MouseY) {
+		e.IsHandled = true
+	}
+	return under
 }
 
 // scrollAxisBy moves a scroll container along one axis by a wheel or
