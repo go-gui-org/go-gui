@@ -244,7 +244,8 @@ func virtualScrollTarget(
 	}
 	i := clampInt(r.index-m.indexBase, 0, m.Count()-1)
 	top := m.Prefix(i)
-	h := m.Height(i)
+	// An overlapping row draws past its step, over the next row's top.
+	h := m.Height(i) + m.overlap
 	if r.mode == virtualScrollIntoView {
 		visTop := -cur
 		visBot := visTop + viewH

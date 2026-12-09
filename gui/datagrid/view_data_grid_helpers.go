@@ -92,7 +92,7 @@ func dataGridScrollViewportHeight(cfg *DataGridCfg, pagerShown, crudEnabled bool
 		h -= dataGridHeaderHeight(cfg)
 	}
 	if frozenTopRows > 0 && rowHeight > 0 {
-		h -= float32(frozenTopRows) * rowHeight
+		h -= dataGridFrozenRowsHeight(cfg, frozenTopRows, rowHeight, 0)
 	}
 	if pagerShown {
 		h -= dataGridPagerHeight(cfg)
@@ -142,18 +142,79 @@ func dataGridRowHeight(cfg *DataGridCfg, _ *gg.Window) float32 {
 	return cfg.TextStyle.Size + cfg.PaddingCell.Or(gg.PaddingNone).Height() + cfg.SizeBorder.Or(0)
 }
 
-func dataGridStaticTopHeight(cfg *DataGridCfg, _ float32, chooserOpen bool, includeHeader bool) float32 {
+// dataGridStaticTopHeight is where the first display row starts in the
+// scroll body: below the column chooser, the header and the filter row,
+// each overlapped by the next one (dataGridRowOverlap).
+func dataGridStaticTopHeight(cfg *DataGridCfg, rowHeight float32, chooserOpen bool, includeHeader bool) float32 {
+	overlap := dataGridRowOverlap(cfg, rowHeight)
 	top := float32(0)
 	if cfg.ShowColumnChooser {
-		top += dataGridColumnChooserHeight(cfg, chooserOpen)
+		top += dataGridColumnChooserHeight(cfg, chooserOpen) - overlap
 	}
 	if includeHeader {
-		top += dataGridHeaderHeight(cfg)
+		top += dataGridHeaderHeight(cfg) - overlap
 	}
 	if cfg.ShowFilterRow {
-		top += dataGridFilterHeight(cfg)
+		top += dataGridFilterHeight(cfg) - overlap
 	}
 	return top
+}
+
+// dataGridRowOverlap is how far each row of the scroll body, and of the
+// frozen top rows, reaches over the one above it: one border width. The
+// bottom line of a row and the top line of the next then land on the
+// same pixels and draw as one line, as the cells of a row already do
+// sideways (#1450). Rows do not overlap when the step from one row to
+// the next would be below dataGridMinRowStep.
+func dataGridRowOverlap(cfg *DataGridCfg, rowHeight float32) float32 {
+	b := cfg.SizeBorder.Or(0)
+	if b <= 0 || rowHeight-b < dataGridMinRowStep {
+		return 0
+	}
+	return b
+}
+
+// dataGridMinRowStep is the smallest row step that gg.ListHeights takes
+// as it is: it counts a RowHeight below 1 as 1. A shorter step would put
+// the rows of the index scroll APIs below the rows on screen.
+const dataGridMinRowStep = float32(1)
+
+// dataGridBandRow builds a row that spans the grid: a group header or a
+// status row. inner holds its fill, padding and content. The band draws
+// no lines: the lines above and below it are those of the rows around
+// it, which end at the last column. It overlaps the bottom line of the
+// row above, as every row does (#1450), so its fill starts one border
+// lower and that line stays in view. afterRow is false for the first
+// band of the scroll body: no line is drawn above it there, so its fill
+// starts at its top.
+func dataGridBandRow(cfg *DataGridCfg, rowHeight float32, afterRow bool, inner gg.ContainerCfg) gg.View {
+	inner.Sizing = gg.FillFill
+	inner.SizeBorder = gg.NoBorder
+	var inset float32
+	if afterRow {
+		inset = dataGridRowOverlap(cfg, rowHeight)
+	}
+	return gg.Row(gg.ContainerCfg{
+		Height:      rowHeight,
+		MinWidth:    cfg.pins.rowMin,
+		Sizing:      gg.FillFixed,
+		Color:       gg.ColorTransparent,
+		ColorBorder: gg.ColorTransparent,
+		SizeBorder:  gg.NoBorder,
+		Padding:     gg.NewPadding(inset, 0, 0, 0),
+		Content:     []gg.View{gg.Row(inner)},
+	})
+}
+
+// dataGridFrozenRowsHeight is the height of n frozen top rows that
+// overlap like the rows of the body, plus the extra height of their
+// expanded detail rows.
+func dataGridFrozenRowsHeight(cfg *DataGridCfg, n int, rowHeight, extra float32) float32 {
+	if n <= 0 {
+		return 0
+	}
+	overlap := dataGridRowOverlap(cfg, rowHeight)
+	return float32(n)*(rowHeight-overlap) + overlap + extra
 }
 
 func dataGridFocusID(cfg *DataGridCfg) string {

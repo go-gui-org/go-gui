@@ -336,13 +336,17 @@ func dataGridFilterRow(cfg *DataGridCfg, columns []GridColumnCfg, columnWidths m
 		cells.add(dataGridFilterCell(cfg, col, dataGridColumnWidthFor(col, columnWidths)))
 	}
 	cells.addTail()
+	// The cells pad their inputs with PaddingFilter. Padding the row at
+	// the top or bottom too would move the cells' lines off the lines of
+	// the rows above and below, which overlap them (#1450).
+	pf := cfg.PaddingFilter.Or(gg.PaddingNone)
 	return gg.Row(gg.ContainerCfg{
 		Height:      dataGridFilterHeight(cfg),
 		Sizing:      gg.FillFixed,
 		Color:       cfg.ColorFilter,
 		ColorBorder: cfg.ColorsRow.Border,
 		SizeBorder:  gg.NoBorder,
-		Padding:     cfg.PaddingFilter,
+		Padding:     gg.NewPadding(0, pf.Right, 0, pf.Left),
 		Spacing:     gg.SpacingPx(-cfg.SizeBorder.Or(0)),
 		Content:     cells.views(),
 	})

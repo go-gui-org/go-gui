@@ -8,7 +8,7 @@ import (
 	gg "github.com/go-gui-org/go-gui/gui"
 )
 
-func dataGridGroupHeaderRowView(cfg *DataGridCfg, entry dataGridDisplayRow, rowHeight float32) gg.View {
+func dataGridGroupHeaderRowView(cfg *DataGridCfg, entry dataGridDisplayRow, rowHeight float32, afterRow bool) gg.View {
 	depthPad := float32(entry.GroupDepth) * dataGridGroupIndentStep
 	label := entry.GroupColTitle + ": " + entry.GroupValue
 	if boolDefault(cfg.ShowGroupCounts, true) {
@@ -18,13 +18,9 @@ func dataGridGroupHeaderRowView(cfg *DataGridCfg, entry dataGridDisplayRow, rowH
 		label += "  " + entry.AggregateText
 	}
 	pc := cfg.PaddingCell.Or(gg.PaddingNone)
-	return gg.Row(gg.ContainerCfg{
-		Height:      rowHeight,
-		MinWidth:    cfg.pins.rowMin,
-		Sizing:      gg.FillFixed,
+	return dataGridBandRow(cfg, rowHeight, afterRow, gg.ContainerCfg{
 		Color:       cfg.ColorFilter,
 		ColorBorder: cfg.ColorsRow.Border,
-		SizeBorder:  gg.NoBorder,
 		Padding:     gg.NewPadding(pc.Top, pc.Right, pc.Bottom, pc.Left+depthPad),
 		Spacing:     gg.SpacingPx(-cfg.SizeBorder.Or(0)),
 		Content: []gg.View{
@@ -50,6 +46,12 @@ func dataGridDetailRowView(dctx dataGridCtx, rowData GridRow, rowIdx int) gg.Vie
 	detailView := cfg.DetailRowView(rowData, dctx.w)
 	focusID := dctx.focusID
 	padding := dataGridDetailPadding(cfg)
+	// The rows above and below overlap this row's edges by one border
+	// (#1450). Padding that much more keeps the content as far from the
+	// lines as before.
+	overlap := dataGridRowOverlap(cfg, dctx.RowHeight)
+	padding.Top += overlap
+	padding.Bottom += overlap
 	contentWidth := cfg.pins.detailWidth(
 		dataGridColumnsTotalWidth(dctx.columns, dctx.columnWidths), padding)
 	// The row is as high as its content, and RowHeight at least. The
@@ -64,7 +66,10 @@ func dataGridDetailRowView(dctx dataGridCtx, rowData GridRow, rowIdx int) gg.Vie
 		MinWidth:    cfg.pins.rowMin,
 		Sizing:      gg.FillFit,
 		AmendLayout: amend,
-		Color:       cfg.ColorBackground,
+		// Transparent over the body, which paints ColorBackground: the
+		// row overlaps the bottom line of the row above (#1450), and a
+		// fill would hide that line.
+		Color:       gg.ColorTransparent,
 		ColorBorder: cfg.ColorsRow.Border,
 		SizeBorder:  gg.NoBorder,
 		Padding:     padding,
@@ -640,7 +645,7 @@ func dataGridFrozenTopZone(cfg *DataGridCfg, rowViews []gg.View, zoneHeight, tot
 		ColorBorder: gg.ColorTransparent,
 		SizeBorder:  gg.NoBorder,
 		Padding:     gg.NoPadding,
-		Spacing:     gg.NoSpacing,
+		Spacing:     gg.SpacingPx(-dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil))), // rows overlap as in the body
 		Content:     rowViews,
 	}))
 }

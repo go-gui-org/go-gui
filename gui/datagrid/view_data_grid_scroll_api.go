@@ -60,7 +60,8 @@ func ScrollRowIntoView(w *gg.Window, gridID string, rowIdx int) bool {
 
 // dataGridRegisterHeights gives the index scroll APIs the heights of
 // the scroll body. The rows are display rows, the same rows that the
-// spacers count.
+// spacers count. RowHeight is the step from one row to the next, and
+// Overlap the border the rows overlap by (#1450).
 func dataGridRegisterHeights(w *gg.Window, scrollID string, rowCount int,
 	geom dataGridRowGeom, staticTop float32) {
 	gg.RegisterListHeights(w, scrollID, gg.ListHeights{
@@ -69,6 +70,7 @@ func dataGridRegisterHeights(w *gg.Window, scrollID string, rowCount int,
 		StaticTop: staticTop,
 		TallAt:    geom.details,
 		TallExtra: geom.extra,
+		Overlap:   geom.overlap,
 	})
 }
 

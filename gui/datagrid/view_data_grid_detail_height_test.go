@@ -65,19 +65,56 @@ func detailTestFind(t *testing.T, layout *gg.Layout, parts ...string) *gg.Layout
 	return ly
 }
 
-// detailTestContentHeight sums the arranged heights of the scroll body's
-// rows and spacers, which is the scroll extent.
+// detailTestContentHeight is the scroll extent: from the top of the
+// scroll body's first row or spacer to the bottom of its last. Rows
+// overlap by one border (#1450), so their heights do not add up to it.
 func detailTestContentHeight(t *testing.T, layout *gg.Layout) float32 {
 	t.Helper()
-	var sum float32
+	var top, bottom float32
+	seen := false
 	for _, c := range detailTestFind(t, layout, "scroll").Children {
 		// Scrollbars float over the body and take no room in it.
 		if c.Shape.OverDraw {
 			continue
 		}
-		sum += c.Shape.Height
+		if !seen {
+			top, seen = c.Shape.Y, true
+		}
+		bottom = c.Shape.Y + c.Shape.Height
 	}
-	return sum
+	return bottom - top
+}
+
+// detailTestOverlap returns the border width the rows overlap by
+// (#1450): the theme's grid border, which these grids do not override.
+// It fails unless row 1 reaches that far over row 0, so a grid that
+// drops the overlap cannot pass by expecting none.
+func detailTestOverlap(t *testing.T, layout *gg.Layout) float32 {
+	t.Helper()
+	want := gg.DefaultDataGridStyle.SizeBorder
+	if want <= 0 {
+		t.Fatalf("theme grid border = %v, the test needs one", want)
+	}
+	if got := detailTestMeasuredOverlap(t, layout); !f32AlmostEqual(got, want) {
+		t.Fatalf("row 1 overlaps row 0 by %v, want the border %v", got, want)
+	}
+	return want
+}
+
+// detailTestMeasuredOverlap is how far row 1, or detail row 0, reaches
+// over row 0.
+func detailTestMeasuredOverlap(t *testing.T, layout *gg.Layout) float32 {
+	t.Helper()
+	r0 := detailTestFind(t, layout, "row", "0").Shape
+	next := gg.ScopeID("g", "row", "1")
+	if _, ok := layout.FindByID(gg.ScopeID("g", "detail", "0")); ok {
+		next = gg.ScopeID("g", "detail", "0")
+	}
+	r1, ok := layout.FindByID(next)
+	if !ok {
+		t.Fatalf("no layout %q", next)
+	}
+	return r0.Y + r0.Height - r1.Shape.Y
 }
 
 func TestDetailRowFitsContent(t *testing.T) {
@@ -88,7 +125,8 @@ func TestDetailRowFitsContent(t *testing.T) {
 			detail.Shape.Height, detailTestTall)
 	}
 	next := detailTestFind(t, layout, "row", "2")
-	if want := detail.Shape.Y + detail.Shape.Height; next.Shape.Y != want {
+	overlap := detailTestOverlap(t, layout)
+	if want := detail.Shape.Y + detail.Shape.Height - overlap; next.Shape.Y != want {
 		t.Errorf("row 2 Y = %v, want %v", next.Shape.Y, want)
 	}
 }
@@ -105,7 +143,9 @@ func TestDetailRowSpacersCoverContent(t *testing.T) {
 	const n = 200
 	w, layout := detailGrid(t, n, detailTestTall, []int{1}, nil)
 	h := detailTestFind(t, layout, "detail", "1").Shape.Height
-	want := float32(n)*detailTestRowH + h
+	overlap := detailTestOverlap(t, layout)
+	// n rows and the detail row, each one overlap above the next.
+	want := float32(n)*(detailTestRowH-overlap) + h
 	if got := detailTestContentHeight(t, layout); got != want {
 		t.Errorf("at top: content height = %v, want %v", got, want)
 	}
@@ -136,6 +176,7 @@ func TestDetailRowScrollIntoView(t *testing.T) {
 		c.OnSelectionChange = func(GridSelection, gg.EventCtx) {}
 	})
 	h := detailTestFind(t, layout, "detail", "1").Shape.Height
+	overlap := detailTestOverlap(t, layout)
 	viewport := detailTestFind(t, layout, "scroll").Shape
 	if err := w.TestKey("g", gg.KeyEnd, gg.ModNone); err != nil {
 		t.Fatal(err)
@@ -146,7 +187,7 @@ func TestDetailRowScrollIntoView(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The last row's bottom edge sits at the bottom of the viewport.
-	want := float32(n)*detailTestRowH + h -
+	want := float32(n)*(detailTestRowH-overlap) + h -
 		(viewport.Height - viewport.Padding.Height())
 	if got := -y; got < want-1 || got > want+viewport.Padding.Height()+1 {
 		t.Errorf("scroll offset = %v, want about %v", got, want)
@@ -264,7 +305,8 @@ func TestDetailRowPageStep(t *testing.T) {
 		expanded []int
 		want     string
 	}{
-		{"down uniform", "0", gg.KeyPageDown, nil, "12"},
+		// Rows are RowHeight less one border apart (#1450).
+		{"down uniform", "0", gg.KeyPageDown, nil, "13"},
 		{"down over detail", "0", gg.KeyPageDown, []int{2}, "6"},
 		{"up over detail", "10", gg.KeyPageUp, []int{2}, "3"},
 		// A detail taller than the page still moves one row.

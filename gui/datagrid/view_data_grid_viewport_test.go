@@ -385,6 +385,7 @@ func TestViewportEndKey(t *testing.T) {
 	})
 	body := detailTestFind(t, layout, "scroll").Shape
 	viewport := body.Height - body.Padding.Height()
+	overlap := detailTestOverlap(t, layout)
 	if err := w.TestKey("g", gg.KeyEnd, gg.ModNone); err != nil {
 		t.Fatal(err)
 	}
@@ -393,7 +394,8 @@ func TestViewportEndKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := float32(viewportTestRows)*viewportTestRowH - viewport
+	// The rows overlap by one border (#1450); the last keeps its own.
+	want := float32(viewportTestRows)*(viewportTestRowH-overlap) + overlap - viewport
 	if got := -y; got < want-1 || got > want+1 {
 		t.Errorf("scroll offset = %v, want %v", got, want)
 	}

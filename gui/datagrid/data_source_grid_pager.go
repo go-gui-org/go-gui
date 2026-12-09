@@ -361,14 +361,10 @@ func dataGridSourcePagerJump(cfg *DataGridCfg, focusID string, state dataGridSou
 	}
 }
 
-func dataGridSourceStatusRow(cfg *DataGridCfg, message string) gg.View {
-	return gg.Row(gg.ContainerCfg{
-		Height:      cfg.RowHeight,
-		MinWidth:    cfg.pins.rowMin,
-		Sizing:      gg.FillFixed,
+func dataGridSourceStatusRow(cfg *DataGridCfg, message string, afterRow bool) gg.View {
+	return dataGridBandRow(cfg, dataGridRowHeight(cfg, nil), afterRow, gg.ContainerCfg{
 		Color:       cfg.ColorFilter,
 		ColorBorder: cfg.ColorsRow.Border,
-		SizeBorder:  gg.NoBorder,
 		Padding:     cfg.PaddingFilter,
 		VAlign:      gg.VAlignMiddle,
 		Content: []gg.View{

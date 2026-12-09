@@ -465,17 +465,17 @@ func dataGridScrollBodyRows(
 	}
 	if hasSource && cfg.Loading && len(presentation.Rows) == 0 {
 		rows = append(rows,
-			dataGridSourceStatusRow(cfg, gg.CurrentLocale().StrLoading))
+			dataGridSourceStatusRow(cfg, gg.CurrentLocale().StrLoading, len(rows) > 0))
 	}
 	if hasSource && cfg.LoadError != "" && len(presentation.Rows) == 0 {
 		rows = append(rows,
-			dataGridSourceStatusRow(cfg, dataGridLoadErrorText()))
+			dataGridSourceStatusRow(cfg, dataGridLoadErrorText(), len(rows) > 0))
 	}
 	lastRowIdx := len(presentation.Rows) - 1
 	if virtualize && firstVisible > 0 {
 		rows = append(rows, gg.Rectangle(gg.RectangleCfg{
 			Color:  gg.ColorTransparent,
-			Height: dctx.geom.span(0, firstVisible, dctx.RowHeight),
+			Height: dctx.geom.spacer(0, firstVisible),
 			Sizing: gg.FillFixed,
 		}))
 	}
@@ -487,7 +487,7 @@ func dataGridScrollBodyRows(
 		entry := presentation.Rows[rowIdx]
 		if entry.Kind == dataGridDisplayRowGroupHeader {
 			rows = append(rows,
-				dataGridGroupHeaderRowView(cfg, entry, dctx.RowHeight))
+				dataGridGroupHeaderRowView(cfg, entry, dctx.RowHeight, len(rows) > 0))
 			continue
 		}
 		if entry.Kind == dataGridDisplayRowDetail {
@@ -511,7 +511,7 @@ func dataGridScrollBodyRows(
 	if virtualize && lastVisible < lastRowIdx {
 		rows = append(rows, gg.Rectangle(gg.RectangleCfg{
 			Color:  gg.ColorTransparent,
-			Height: dctx.geom.span(lastVisible+1, lastRowIdx+1, dctx.RowHeight),
+			Height: dctx.geom.spacer(lastVisible+1, lastRowIdx+1),
 			Sizing: gg.FillFixed,
 		}))
 	}
@@ -548,10 +548,16 @@ func dataGridFinalContent(
 			[]gg.View{headerView}, headerHeight, totalWidth, dctx.scrollID))
 	}
 	if frozenTopDisplayRows > 0 {
-		frozenHeight := float32(frozenTopDisplayRows)*dctx.RowHeight + dctx.frozenExtra
+		frozenHeight := dataGridFrozenRowsHeight(cfg, frozenTopDisplayRows, dctx.RowHeight, dctx.frozenExtra)
 		content = append(content, dataGridFrozenTopZone(cfg,
 			frozenTopViews, frozenHeight, totalWidth, dctx.scrollID))
 	}
+	// The frozen bands and the body do not overlap, unlike the rows in
+	// each of them (#1450). Rows scroll under the line at the bottom of a
+	// frozen band, so that line must stay in view: a body pulled up over
+	// it would paint over it while scrolled. The line between a frozen
+	// band and the first body row is therefore two borders thick while
+	// the body is scrolled to its top.
 	content = append(content, scrollBody)
 	if pagerEnabled {
 		totalRows := len(cfg.Rows)
