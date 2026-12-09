@@ -64,6 +64,22 @@ and this project adheres to
 
 ### Fixed
 
+- **Wheel scrolling no longer spills into the outer container at the end of a
+  list (#1447).** A trackpad flick, its momentum tail or a fast wheel spin that
+  reached the end of an inner list carried on into the enclosing scroll
+  container, so the page moved under the pointer. Now the container that scrolls
+  on the first event of a wheel stream keeps the whole stream, even at its end
+  (the scroll latching of browsers and AppKit). A stream that starts on a list
+  already at its end, a new gesture after a 150 ms pause, and a container with
+  its own `OnMouseScroll` still chain to the parent. Touch panning is unchanged.
+  A floating scrollable, such as the Combobox dropdown, or a `Float` card that
+  holds a scroll list, also keeps a plain or Shift wheel at its end, so a popup
+  never moves the page under it. The latch drops on `SetView`, when the pointer
+  leaves the window or the latched container, when a popup or an `OnMouseScroll`
+  handler comes under the pointer, on a Ctrl, Alt or Cmd wheel, when a touch pan
+  starts, and when its container leaves the tree. `TestScroll` starts a new
+  gesture on each call.
+
 - **Menu radius and border come from the menu theme style (#1445).** The theme's
   menu radius fields were never read, so a menu took the container's radius and
   border. Now a popup or submenu pane takes the theme's small radius (4 px by

@@ -126,6 +126,7 @@ func TestNestedScrollCascadesToParentAtLimit(t *testing.T) {
 		// Errors are not assertable here: once the inner declines, the
 		// outer accepts, so the event is still handled and the return is
 		// still nil. The offsets are the signal.
+		// TestScroll starts a new gesture on each call (scroll_latch.go).
 		if err = w.TestScroll(innerID, 0, -20); err != nil {
 			t.Fatalf("TestScroll(inner) = %v, want nil", err)
 		}

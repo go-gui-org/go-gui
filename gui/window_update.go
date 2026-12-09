@@ -200,6 +200,7 @@ func (w *Window) SetView(gen func(*Window) View) {
 	// A new view has no shape the held press could still belong to.
 	w.viewState.pressTargetID = ""
 	w.viewState.keyPressTargetID = ""
+	w.wheelLatchClear()
 	w.viewGenerator = gen
 	w.markLayoutRefresh(refreshView)
 	// Under w.mu, which is deliberate: a wake only posts to the platform's

@@ -276,6 +276,7 @@ func handleTouchMoved(
 					gs.prevY = gs.startY
 				}
 				gs.panAxis = panAxisLock(dx, dy)
+				w.wheelLatchClear()
 				touchPressOnPan(gs, layout, w, dx, dy)
 				emitGesture(gs, GesturePan, gesturePhaseBegan,
 					t.x, t.y, layout, w)
