@@ -369,3 +369,58 @@ func TestMenuItemSubmenuLabelInkStopsBeforeArrow(t *testing.T) {
 		t.Errorf("label clip ends at %v, past the arrow at %v", right, arrow.X)
 	}
 }
+
+// The clip around the label is cut after the optical shift moves the label
+// down, so it must grow by that shift or the descender of a "g" is cut
+// (review of #1444).
+func TestMenuItemSubmenuLabelClipKeepsDescender(t *testing.T) {
+	const label = "Cogs"
+	item := MenuSubmenu("sub", label,
+		[]MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	item.textStyle = DefaultTextStyle
+	item.sizing = FillFit
+	// A real menu item carries padding (menuBuild); the shift lands there.
+	item.Padding = NewPadding(4, 6, 4, 6)
+
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing:     FixedFit,
+			Width:      200,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Content:    []View{menuItem(MenubarCfg{}, item)},
+		})
+	})
+	el, ok := w.layout.FindByID("sub")
+	if !ok {
+		t.Fatal("no menu item in the rendered window")
+	}
+	var txt *Shape
+	for _, s := range menuTextShapes(el, nil) {
+		if s.TC.Text == label {
+			txt = s
+		}
+	}
+	if txt == nil {
+		t.Fatal("label shape missing")
+	}
+	var clip, drawn *RenderCmd
+	for i := range w.renderers {
+		c := &w.renderers[i]
+		switch {
+		case c.Kind == RenderClip:
+			clip = c
+		case c.Kind == RenderText && c.Text == label:
+			drawn = clip
+		}
+	}
+	if drawn == nil || drawn.H <= 0 {
+		t.Fatalf("label is not drawn inside a clip: %+v", drawn)
+	}
+	if bottom := drawn.Y + drawn.H; bottom < txt.Y+txt.Height-0.01 {
+		t.Errorf("clip bottom %v is above the label's box bottom %v: "+
+			"the descender is cut", bottom, txt.Y+txt.Height)
+	}
+}

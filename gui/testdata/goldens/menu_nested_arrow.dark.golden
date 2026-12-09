@@ -7,7 +7,7 @@ Rect xy=22.00,47.60 wh=180.00,67.20 color=#333335ff radius=6.00 fill
 StrokeRect xy=22.00,47.60 wh=180.00,67.20 color=#ffffff2c radius=6.00 thickness=1.00
 Text xy=35.00,58.22 wh=154.00,0.00 color=#e6e8ebff text="Copy" size=14.00
 Rect xy=29.00,82.20 wh=166.00,25.60 color=#4d82f0ff radius=4.00 fill
-Clip xy=35.00,85.20 wh=100.80,19.60
+Clip xy=35.00,85.20 wh=100.80,20.22
 Text xy=35.00,85.82 wh=100.80,0.00 color=#ffffffff text="More actions" size=14.00
 Clip xy=0.00,0.00 wh=320.00,240.00
 Text xy=163.80,85.82 wh=0.00,0.00 color=#ffffffff text="  ›" size=14.00

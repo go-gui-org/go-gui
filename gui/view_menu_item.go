@@ -144,6 +144,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 			}
 			parts := make([]View, 0, n)
 			first := label
+			trailAmend := rowAmend
 			if hasArrow {
 				// A word with no break opportunity paints wider than the
 				// box the row leaves the label, and the arrow is its own
@@ -152,13 +153,19 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 				// ink, so the label sits in a clipping wrapper instead.
 				// The wrapper takes the label's optical correction: the
 				// label is no longer a direct child of the row. The row
-				// keeps the correction for the hint and the arrow.
+				// keeps the correction for the hint and the arrow. The
+				// correction moves the label down past the wrapper's
+				// bottom, which would cut a descender, so the wrapper
+				// grows by the shift (selectLabelAmend). The row grows too:
+				// the wrapper's clip is cut against its ancestors' boxes,
+				// and the row's is the first of them (menuRowAmend).
+				trailAmend = menuRowAmend
 				first = Row(ContainerCfg{
 					Sizing:      FillFit,
 					Padding:     NoPadding,
 					SizeBorder:  NoBorder,
 					Clip:        true,
-					AmendLayout: rowAmend,
+					AmendLayout: selectLabelAmend,
 					Content:     []View{label},
 				})
 			}
@@ -192,7 +199,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 				Sizing:      FillFit,
 				Padding:     NoPadding,
 				SizeBorder:  NoBorder,
-				AmendLayout: rowAmend,
+				AmendLayout: trailAmend,
 				Content:     parts,
 			})
 		} else {
@@ -266,6 +273,35 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 		AmendLayout: opticalAmend,
 		Content:     itemContent,
 	})
+}
+
+// menuRowAmend is the trailing row's optical correction when the label sits
+// in a clipping wrapper. It centres the row's own text (the hint and the
+// arrow), then grows the row by the shift. The wrapper's clip is cut against
+// the row's box, so a row that stayed put would cut the wrapper at its old
+// bottom and clip a descender again. The growth lands in the item's padding.
+func menuRowAmend(ctx EventCtx) {
+	l := ctx.Layout
+	if l == nil || l.Shape == nil {
+		return
+	}
+	// The arrow is always a direct text child here; read its shift.
+	var txt *Shape
+	for i := range l.Children {
+		if s := l.Children[i].Shape; s != nil && s.shapeType == shapeText {
+			txt = s
+			break
+		}
+	}
+	if txt == nil {
+		opticalCenterLabelText(ctx)
+		return
+	}
+	before := txt.Y
+	opticalCenterLabelText(ctx)
+	if shift := txt.Y - before; shift > 0 {
+		l.Shape.Height += shift
+	}
 }
 
 // menuItemClick returns the OnClick handler for a menu item. It takes
