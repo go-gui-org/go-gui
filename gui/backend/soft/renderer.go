@@ -96,7 +96,12 @@ func (lr *Renderer) Draw(w *gui.Window, width, height int) (*image.RGBA, error) 
 	}
 	// The GPU backends set this under the same lock before replaying the
 	// stream; render kinds that size by device pixels read it.
-	w.BackingScale = lr.scale
+	// Layout snaps line widths to this scale, so a new one
+	// makes the layout stale (#1436).
+	if w.BackingScale != lr.scale {
+		w.BackingScale = lr.scale
+		w.InvalidateLayout()
+	}
 	lr.r.bind(lr.root)
 	lr.r.drawPass(w.Renderers(), w.FrameBackground())
 	return lr.root.img, nil

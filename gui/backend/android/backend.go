@@ -403,6 +403,13 @@ func (b *Backend) renderFrame(w *gui.Window) {
 	b.SetPipeline(b.SolidPipe)
 
 	w.Lock()
+	// Layout snaps line widths to this scale, so a new one makes the
+	// layout stale (#1436). The surface callback gives the scale with no
+	// check, and a NaN never equals itself: it would redraw forever.
+	if b.DPIScale > 0 && w.BackingScale != b.DPIScale {
+		w.BackingScale = b.DPIScale
+		w.InvalidateLayout()
+	}
 	b.renderersDraw(w)
 	w.Unlock()
 

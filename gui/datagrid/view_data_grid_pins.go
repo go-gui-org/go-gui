@@ -104,18 +104,19 @@ func newDataGridPins(cfg *DataGridCfg, columns []GridColumnCfg, columnWidths map
 	if p.border == 0 {
 		// Cell borders already mark the edge of a full grid. Without
 		// them a cut cell would sit right next to the pinned one.
+		edgeWidth := dataGridLineWidth(dataGridPinEdgeWidth, w.BackingScale)
 		p.edge = gg.Rectangle(gg.RectangleCfg{
 			Color:  cfg.ColorsRow.Border,
-			Width:  dataGridPinEdgeWidth,
+			Width:  edgeWidth,
 			Sizing: gg.FixedFill,
 
 			SnapAsRule: gg.SnapRuleBoth,
 		})
 		if p.left > 0 {
-			rowWidth += dataGridPinEdgeWidth
+			rowWidth += edgeWidth
 		}
 		if p.right > 0 {
-			rowWidth += dataGridPinEdgeWidth
+			rowWidth += edgeWidth
 		}
 	}
 	p.windowMin = min(p.windowWidth, dataGridPinMinWindow)

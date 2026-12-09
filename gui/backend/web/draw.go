@@ -300,11 +300,7 @@ func (b *Backend) drawRect(r *gui.RenderCmd) {
 		return
 	}
 	b.setFillColor(r.Color)
-	s := b.snapScale()
-	// SnapFill, not snapLogical: a rule keeps one device thickness
-	// (#1434).
-	x, y, w, h := gpu.SnapFill(r.X, r.Y, r.W, r.H, s, r.SnapAsRule)
-	x, y, w, h = x/s, y/s, w/s, h/s
+	x, y, w, h := b.snapLogical(r.X, r.Y, r.W, r.H)
 	if r.Radius > 0 {
 		b.fillRoundedRect(x, y, w, h, r.Radius)
 	} else {
@@ -314,13 +310,7 @@ func (b *Backend) drawRect(r *gui.RenderCmd) {
 }
 
 func (b *Backend) drawStrokeRect(r *gui.RenderCmd) {
-	s := b.snapScale()
-	// A stroke is at least 1 logical px here, and the snapping must use the
-	// width that is drawn.
-	t := gpu.SnapThickness(max(r.Thickness, 1), s)
-	x, y, w, h := gpu.SnapStrokeWidth(r.X, r.Y, r.W, r.H, r.Thickness, t,
-		r.Radius, s, r.SnapAsRule)
-	x, y, w, h = x/s, y/s, w/s, h/s
+	x, y, w, h := b.snapLogical(r.X, r.Y, r.W, r.H)
 	// An empty or NaN box has no stroke; a zero lineWidth would be
 	// ignored and leave the previous width in force.
 	if !(w > 0 && h > 0) {
@@ -330,7 +320,10 @@ func (b *Backend) drawStrokeRect(r *gui.RenderCmd) {
 	// Canvas centres a stroke on its path; inset the path by half the
 	// line so the stroke lies inside the box, on whole device pixels,
 	// as the SDF backends draw it (#1334).
-	lw := min(t/s, min(w, h)/2)
+	// No floor of 1 logical px: SnapThickness keeps one device pixel, and
+	// neighbors overlap a shared border by exactly its width (#1436).
+	s := b.snapScale()
+	lw := min(gpu.SnapThickness(r.Thickness, s)/s, min(w, h)/2)
 	b.ctx2d.Set("lineWidth", float64(lw))
 	ix, iy := float64(x+lw/2), float64(y+lw/2)
 	iw, ih := float64(w-lw), float64(h-lw)

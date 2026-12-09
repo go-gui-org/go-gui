@@ -699,3 +699,20 @@ func TestTableFreezeReleasesViews(t *testing.T) {
 		}
 	}
 }
+
+// The scroll range counts the snapped frozen edge, so the last column ends at
+// the viewport's edge when scrolled to the end (#1436).
+func TestTableFreezeEdgeSnappedScrollRange(t *testing.T) {
+	w := freezeWindow(t, 600, TableCfg{
+		FreezeColumns: 2, BorderStyle: TableBorderNone,
+	})
+	w.BackingScale = 1.25
+	w.TestRender(nil)
+	body, _, row := freezeParts(t, w, freezeScroll(t, w, -100000))
+	_, right := freezeView(body)
+	cells := freezeCells(row)
+	last := cells[len(cells)-1].Shape
+	if end := last.X + last.Width; f32Abs(end-right) > 0.05 {
+		t.Fatalf("last column ends at %.2f, viewport at %.2f", end, right)
+	}
+}

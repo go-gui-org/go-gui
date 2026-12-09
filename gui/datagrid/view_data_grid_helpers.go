@@ -1,6 +1,7 @@
 package datagrid
 
 import (
+	"math"
 	"slices"
 	"strconv"
 
@@ -357,10 +358,27 @@ func dataGridCrudEnabled(cfg *DataGridCfg) bool {
 	return cfg.ShowCRUDToolbar
 }
 
+// dataGridLineWidth gives a line width that is a whole number of device
+// pixels, at least one, as layout does for a shape with gg.SnapRule. The width
+// passes through when the scale is not known or broken.
+func dataGridLineWidth(v, scale float32) float32 {
+	if !(v > 0) || !(scale > 0) || math.IsInf(float64(scale), 1) {
+		return v
+	}
+	return float32(max(1, math.Floor(float64(v*scale)+0.5))) / scale
+}
+
+// dataGridSnapBorder gives the grid's border the width that layout will draw.
+// Cells, their negative spacing and the column math must all use it (#1436).
+func dataGridSnapBorder(cfg *DataGridCfg, scale float32) {
+	if b := cfg.SizeBorder.Or(0); b > 0 {
+		cfg.SizeBorder = gg.BorderPx(dataGridLineWidth(b, scale))
+	}
+}
+
 // dataGridCellSnap is the rule of a header, filter or data cell. Cells of a
-// row overlap by their border, so they share the line between them. Rows only
-// touch, so the y axis keeps edge rounding. A cell with no border is a plain
-// box, not a line.
+// row overlap by their border, so they share the line between them. A cell with
+// no border is a plain box, not a line.
 func dataGridCellSnap(cfg *DataGridCfg) gg.SnapRule {
 	if cfg.SizeBorder.Or(0) > 0 {
 		return gg.SnapRuleX

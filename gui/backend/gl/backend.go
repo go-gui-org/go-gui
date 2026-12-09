@@ -311,7 +311,12 @@ func (b *Backend) drawFrame(w *gui.Window) {
 	gogl.Clear(gogl.COLOR_BUFFER_BIT | gogl.STENCIL_BUFFER_BIT)
 
 	w.Lock()
-	w.BackingScale = b.dpiScale
+	// Layout snaps line widths to this scale, so a new one
+	// makes the layout stale (#1436).
+	if w.BackingScale != b.dpiScale {
+		w.BackingScale = b.dpiScale
+		w.InvalidateLayout()
+	}
 	b.renderersDraw(w)
 	w.Unlock()
 	// A retired frame goes back once its fence signals, which a later

@@ -65,8 +65,9 @@ type ContainerCfg struct {
 	pointerAmend bool
 
 	// SnapAsRule marks the shape as a line for device-pixel snapping, so
-	// that equal lines look equal at a fractional scale; see [SnapRule].
-	// [Separator] sets it.
+	// that equal lines look equal at a fractional scale: layout gives the
+	// line a width of whole device pixels; see [SnapRule]. [Separator]
+	// sets it.
 	SnapAsRule SnapRule
 	// inkScrollX marks a scroll container whose sideways overflow is
 	// only ink that an unbreakable text run paints past the right edge
@@ -626,6 +627,7 @@ func buildContainerShape(cfg *ContainerCfg, w *Window) Shape {
 		A11YState:            cfg.A11YState,
 		a11Y:                 makeContainerA11Y(cfg, w),
 	}
+	snapRuleShape(&shape, w.BackingScale)
 	if fx, ok := makeContainerEffects(cfg); ok {
 		shape.fx = w.allocEffects(fx)
 	}
