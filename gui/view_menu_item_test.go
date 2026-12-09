@@ -65,23 +65,95 @@ func TestMenuItemSubmenuIndicator(t *testing.T) {
 	m := MenuSubmenu("sub2", "More", []MenuItemCfg{
 		MenuItemText("a", "A"),
 	})
-	// Submenu indicator is added by menuItem when level > 0.
+	// The indicator is its own text shape, added when level > 0.
 	m.level = 1
 	m.textStyle = DefaultTextStyle
 	m.sizing = FillFit
 	w := &Window{}
 	v := menuItem(MenubarCfg{}, m)
 	layout := generateViewLayout(v, w)
-	// The text child should have the submenu indicator appended.
 	if len(layout.Children) == 0 {
 		t.Fatal("expected children")
 	}
-	tc := layout.Children[0].Shape.TC
-	if tc == nil {
-		t.Fatal("expected text config")
+	row := layout.Children[0]
+	if len(row.Children) < 2 {
+		t.Fatalf("want a row of label, spacer, arrow; got %d children",
+			len(row.Children))
 	}
-	if len(tc.Text) == 0 {
-		t.Error("expected text with submenu indicator")
+	// The label sits in a clipping wrapper so overflowing ink stops at the
+	// arrow; look through it.
+	first := row.Children[0]
+	if len(first.Children) == 0 {
+		t.Fatal("expected the clip wrapper to hold the label")
+	}
+	label := first.Children[0].Shape.TC
+	if label == nil || label.Text != "More" {
+		t.Errorf("label must not carry the indicator, got %+v", label)
+	}
+	last := row.Children[len(row.Children)-1].Shape.TC
+	if last == nil || last.Text != submenuIndicator {
+		t.Errorf("last child must be the indicator, got %+v", last)
+	}
+}
+
+// menuTextShapes returns every text shape under l, in order.
+func menuTextShapes(l *Layout, out []*Shape) []*Shape {
+	if l.Shape != nil && l.Shape.shapeType == shapeText {
+		out = append(out, l.Shape)
+	}
+	for i := range l.Children {
+		out = menuTextShapes(&l.Children[i], out)
+	}
+	return out
+}
+
+// The arrow sits at the item's right edge on the label's row, and a long
+// label wraps without dragging it onto a line of its own (issue #1443).
+func TestMenuItemSubmenuArrowRightAlignedSingleLine(t *testing.T) {
+	item := MenuSubmenu("sub", "A long label that must wrap in a narrow menu",
+		[]MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	item.textStyle = DefaultTextStyle
+	item.sizing = FillFit
+	item.Padding = NewPadding(4, 6, 4, 6)
+
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing:     FixedFit,
+			Width:      120,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Content:    []View{menuItem(MenubarCfg{}, item)},
+		})
+	})
+	el, ok := w.layout.FindByID("sub")
+	if !ok {
+		t.Fatal("no menu item in the rendered window")
+	}
+	var arrow, label *Shape
+	for _, s := range menuTextShapes(el, nil) {
+		if s.TC.Text == submenuIndicator {
+			arrow = s
+		} else if label == nil {
+			label = s
+		}
+	}
+	if arrow == nil {
+		t.Fatal("indicator is not a separate text shape")
+	}
+	if label == nil {
+		t.Fatal("label shape missing")
+	}
+	wantRight := el.Shape.X + el.Shape.Width - item.Padding.Right
+	// The item keeps the theme's 1px container border inside its width, so
+	// allow that pixel; an arrow glued to the label would miss by far more.
+	if got := arrow.X + arrow.Width; got < wantRight-1.5 || got > wantRight+0.5 {
+		t.Errorf("arrow right edge %v, want %v", got, wantRight)
+	}
+	if arrow.Y != label.Y {
+		t.Errorf("arrow y %v, label y %v: must share the first line",
+			arrow.Y, label.Y)
 	}
 }
 
@@ -209,5 +281,146 @@ func TestMenuItemShortcutHintMovesWithLabel(t *testing.T) {
 	if ys[0] <= plain[0]-1 || ys[0] >= plain[0]+1 {
 		t.Errorf("row-corrected y %v differs from item-corrected %v",
 			ys[0], plain[0])
+	}
+}
+
+// The arrow is a child of the same row as the label, so optical centring
+// moves them together (issue #1443).
+func TestMenuItemSubmenuArrowMovesWithLabel(t *testing.T) {
+	item := MenuSubmenu("m", "More", []MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	ys := menuItemTextYs(t, item)
+	if len(ys) != 2 {
+		t.Fatalf("want label and arrow, got %d text shapes", len(ys))
+	}
+	if ys[0] != ys[1] {
+		t.Errorf("label y %v, arrow y %v: must match", ys[0], ys[1])
+	}
+	// Equal Ys alone would also hold with no correction at all, so pin the
+	// row's correction to the item-corrected reference, as the hint test does.
+	plain := menuItemTextYs(t, MenuItemText("m", "More"))
+	if ys[0] <= plain[0]-1 || ys[0] >= plain[0]+1 {
+		t.Errorf("row-corrected y %v differs from item-corrected %v",
+			ys[0], plain[0])
+	}
+}
+
+// A label with no break opportunity paints wider than the box the row left
+// it. The arrow is a separate shape on the same line, so unclipped ink would
+// run through it. The label must be drawn inside a clip that ends where the
+// arrow begins (issue #1443, review of #1444).
+func TestMenuItemSubmenuLabelInkStopsBeforeArrow(t *testing.T) {
+	const label = "Supercalifragilisticexpialidocious_unbroken_identifier"
+	item := MenuSubmenu("sub", label,
+		[]MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	item.textStyle = DefaultTextStyle
+	item.sizing = FillFit
+	item.Padding = NewPadding(4, 6, 4, 6)
+
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing:     FixedFit,
+			Width:      120,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Content:    []View{menuItem(MenubarCfg{}, item)},
+		})
+	})
+	el, ok := w.layout.FindByID("sub")
+	if !ok {
+		t.Fatal("no menu item in the rendered window")
+	}
+	var arrow *Shape
+	for _, s := range menuTextShapes(el, nil) {
+		if s.TC.Text == submenuIndicator {
+			arrow = s
+		}
+	}
+	if arrow == nil {
+		t.Fatal("arrow shape missing")
+	}
+
+	// Walk the frame's commands, tracking the active clip, and find the
+	// clip in force when the label is drawn.
+	var clip *RenderCmd
+	var drawn *RenderCmd
+	for i := range w.renderers {
+		c := &w.renderers[i]
+		switch {
+		case c.Kind == RenderClip:
+			clip = c
+		case c.Kind == RenderText && c.Text == label:
+			drawn = clip
+			if drawn == nil {
+				drawn = &RenderCmd{}
+			}
+		}
+	}
+	if drawn == nil {
+		t.Fatal("label was not drawn")
+	}
+	if drawn.W <= 0 {
+		t.Fatalf("label is drawn with no clip (%+v): its ink can reach the arrow",
+			*drawn)
+	}
+	if right := drawn.X + drawn.W; right > arrow.X+0.5 {
+		t.Errorf("label clip ends at %v, past the arrow at %v", right, arrow.X)
+	}
+}
+
+// The clip around the label is cut after the optical shift moves the label
+// down, so it must grow by that shift or the descender of a "g" is cut
+// (review of #1444).
+func TestMenuItemSubmenuLabelClipKeepsDescender(t *testing.T) {
+	const label = "Cogs"
+	item := MenuSubmenu("sub", label,
+		[]MenuItemCfg{MenuItemText("a", "A")})
+	item.level = 1
+	item.textStyle = DefaultTextStyle
+	item.sizing = FillFit
+	// A real menu item carries padding (menuBuild); the shift lands there.
+	item.Padding = NewPadding(4, 6, 4, 6)
+
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing:     FixedFit,
+			Width:      200,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Content:    []View{menuItem(MenubarCfg{}, item)},
+		})
+	})
+	el, ok := w.layout.FindByID("sub")
+	if !ok {
+		t.Fatal("no menu item in the rendered window")
+	}
+	var txt *Shape
+	for _, s := range menuTextShapes(el, nil) {
+		if s.TC.Text == label {
+			txt = s
+		}
+	}
+	if txt == nil {
+		t.Fatal("label shape missing")
+	}
+	var clip, drawn *RenderCmd
+	for i := range w.renderers {
+		c := &w.renderers[i]
+		switch {
+		case c.Kind == RenderClip:
+			clip = c
+		case c.Kind == RenderText && c.Text == label:
+			drawn = clip
+		}
+	}
+	if drawn == nil || drawn.H <= 0 {
+		t.Fatalf("label is not drawn inside a clip: %+v", drawn)
+	}
+	if bottom := drawn.Y + drawn.H; bottom < txt.Y+txt.Height-0.01 {
+		t.Errorf("clip bottom %v is above the label's box bottom %v: "+
+			"the descender is cut", bottom, txt.Y+txt.Height)
 	}
 }
