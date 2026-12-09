@@ -208,6 +208,7 @@ func contextMenuPopup(w *Window, cfg ContextMenuCfg, mx, my float32) View {
 		ColorTextOnSelect: cfg.ColorTextOnSelect,
 		SizeBorder:        cfg.SizeBorder,
 		RadiusBorder:      cfg.Radius,
+		RadiusSubmenu:     cfg.Radius,
 		RadiusMenuItem:    cfg.RadiusMenuItem,
 		TextStyle:         cfg.TextStyle,
 		TextStyleSubtitle: cfg.TextStyleSubtitle,
@@ -266,6 +267,18 @@ func applyContextMenuDefaults(cfg *ContextMenuCfg) {
 	}
 	if !cfg.SizeBorder.IsSet() {
 		cfg.SizeBorder = BorderPx(d.SizeBorder)
+	}
+	if !cfg.ColorTextOnSelect.IsSet() {
+		cfg.ColorTextOnSelect = d.ColorTextOnSelect
+	}
+	if !cfg.Radius.IsSet() {
+		cfg.Radius = RadiusPx(d.radiusSubmenu)
+	}
+	if !cfg.RadiusMenuItem.IsSet() {
+		cfg.RadiusMenuItem = RadiusPx(d.radiusMenuItem)
+	}
+	if !cfg.SpacingSubmenu.IsSet() {
+		cfg.SpacingSubmenu = SpacingPx(d.spacingSubmenu)
 	}
 	if cfg.TextStyle == (TextStyle{}) {
 		cfg.TextStyle = d.TextStyle

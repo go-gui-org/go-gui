@@ -675,3 +675,37 @@ func TestInputContextMenuNumericFrameKeepsFocusBorder(t *testing.T) {
 		t.Errorf("frame border with menu open = %v, want %v", got, want)
 	}
 }
+
+// A MenuPatch on the theme restyles the built-in Input menu, which an
+// app cannot reach through any Cfg (#1445).
+func TestInputContextMenuFollowsMenuPatch(t *testing.T) {
+	prior := currentDefaultTheme()
+	t.Cleanup(func() { SetTheme(prior) })
+	SetTheme(prior.With(MenuPatch{
+		SizeBorder:     BorderPx(3),
+		Radius:         RadiusPx(11),
+		RadiusMenuItem: RadiusPx(6),
+	}))
+
+	text := "hello world"
+	w := openMenuWith(t, InputCfg{ID: "name"}, &text, "x", 0, 5)
+	root := w.TestRender(nil)
+
+	pane, ok := root.findByID(inputMenuFocusID)
+	if !ok {
+		t.Fatal("menu pane not in the layout")
+	}
+	if pane.Shape.Radius != 11 {
+		t.Errorf("pane radius = %v, want 11", pane.Shape.Radius)
+	}
+	if pane.Shape.SizeBorder != 3 {
+		t.Errorf("pane border = %v, want 3", pane.Shape.SizeBorder)
+	}
+	item, ok := root.findByID(menuItemID(inputMenuCopy))
+	if !ok {
+		t.Fatal("copy item not in the layout")
+	}
+	if item.Shape.Radius != 6 {
+		t.Errorf("item radius = %v, want 6", item.Shape.Radius)
+	}
+}

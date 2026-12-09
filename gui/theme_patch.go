@@ -71,6 +71,35 @@ type ContainerPatch struct {
 	Radius     Radius
 }
 
+// MenuPatch overrides the geometry of every menu surface: the menubar's
+// dropdowns, ContextMenu, the built-in Input Cut/Copy/Paste menu and
+// the overflow panel. They all fill from one theme style, so one patch
+// moves them together (issue #1445). A field on MenubarCfg or
+// ContextMenuCfg still wins for that one instance.
+//
+// Colors stay with WithColors. Text style follows ThemeCfg. Padding and
+// Radius touch popup panes only; the menubar strip keeps its own. SizeBorder
+// is one shared width: the strip and its dropdown panes use the same value,
+// so it moves the strip's border too.
+//
+// exportaudit:keep — per-widget override surface (issue #1445).
+type MenuPatch struct {
+	// Padding is the inset of a menu pane.
+	Padding Padding
+	// PaddingMenuItem is the inset of each item.
+	PaddingMenuItem Padding
+	// SizeBorder is the border width of panes and of the menubar strip.
+	SizeBorder Border
+	// Radius rounds a menu pane.
+	Radius Radius
+	// RadiusMenuItem rounds each item.
+	RadiusMenuItem Radius
+	// SpacingItems is the gap between items.
+	//
+	// exportaudit:keep — per-widget override surface (issue #1445).
+	SpacingItems Spacing
+}
+
 // With returns t carrying patch for one widget class. The result has
 // a fresh theme id. A patch of the same type replaces the stored one.
 // A patch of another type coexists with it. Any other type panics:
@@ -106,6 +135,10 @@ func (t Theme) With(patch any) Theme {
 		p = ContainerPatch(patchGeometry(p).sanitized())
 		t = WithExt(t, p)
 		applyContainerPatch(&t, p)
+	case MenuPatch:
+		p = p.sanitized()
+		t = WithExt(t, p)
+		applyMenuPatch(&t, p)
 	default:
 		// %T names the wrong type, so the panic points at the misspelled
 		// override instead of only saying that one exists.
@@ -155,11 +188,15 @@ func applyWidgetPatches(t *Theme) {
 	if p, ok := patchFor[ContainerPatch](t); ok {
 		applyContainerPatch(t, p)
 	}
+	if p, ok := patchFor[MenuPatch](t); ok {
+		applyMenuPatch(t, p)
+	}
 }
 
-// patchGeometry is the field set every patch type shares. The five
-// exported types have identical fields, so each converts to this one
-// and a single sanitize and apply serve all of them. A field added to
+// patchGeometry is the field set the five geometry patch types share
+// (MenuPatch has more fields and reuses it by hand). The five have
+// identical fields, so each converts to this one and a single sanitize
+// and apply serve all of them. A field added to
 // one patch type and not the others breaks the conversion at compile
 // time, which is the wanted failure.
 type patchGeometry struct {
@@ -242,4 +279,47 @@ func applyDialogPatch(t *Theme, p DialogPatch) {
 func applyContainerPatch(t *Theme, p ContainerPatch) {
 	patchGeometry(p).apply(t, &t.containerStyle.Padding, &t.containerStyle.SizeBorder,
 		&t.containerStyle.Radius)
+}
+
+// sanitized returns p with every set length made finite and
+// non-negative. MenuPatch has more fields than patchGeometry, so it
+// cannot convert to it. It reuses patchGeometry for the shared three
+// and handles the rest here.
+func (p MenuPatch) sanitized() MenuPatch {
+	g := patchGeometry{
+		Padding: p.Padding, SizeBorder: p.SizeBorder, Radius: p.Radius,
+	}.sanitized()
+	p.Padding, p.SizeBorder, p.Radius = g.Padding, g.SizeBorder, g.Radius
+	if p.PaddingMenuItem.IsSet() {
+		pi := p.PaddingMenuItem
+		p.PaddingMenuItem = NewPadding(patchLength(pi.Top),
+			patchLength(pi.Right), patchLength(pi.Bottom), patchLength(pi.Left))
+	}
+	if p.RadiusMenuItem.IsSet() && p.RadiusMenuItem.role == radiusRoleNone {
+		p.RadiusMenuItem = RadiusPx(patchLength(p.RadiusMenuItem.px))
+	}
+	if p.SpacingItems.IsSet() && p.SpacingItems.role == spacingRoleNone {
+		p.SpacingItems = SpacingPx(patchLength(p.SpacingItems.px))
+	}
+	return p
+}
+
+// applyMenuPatch writes each set field into the shared menu style.
+// Radius and Padding target the pane (radiusSubmenu, paddingSubmenu),
+// which is what a popup menu and a submenu draw. The bar's own
+// Padding and radiusBorder are left alone. SizeBorder is shared with
+// the bar: a Menubar passes one border width to its strip and its panes.
+func applyMenuPatch(t *Theme, p MenuPatch) {
+	s := &t.menubarStyle
+	patchGeometry{Padding: p.Padding, SizeBorder: p.SizeBorder, Radius: p.Radius}.
+		apply(t, &s.paddingSubmenu, &s.SizeBorder, &s.radiusSubmenu)
+	if p.PaddingMenuItem.IsSet() {
+		s.paddingMenuItem = p.PaddingMenuItem
+	}
+	if p.RadiusMenuItem.IsSet() {
+		s.radiusMenuItem = p.RadiusMenuItem.resolve(t)
+	}
+	if p.SpacingItems.IsSet() {
+		s.spacingSubmenu = p.SpacingItems.resolve(t)
+	}
 }
