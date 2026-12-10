@@ -9,7 +9,8 @@ for import paths, module names and URLs.
 
 ```
 make prepush                    # full gate (race, cross-lint, cross-compile, coverage, export audit)
-                                # .githooks/pre-push runs prepush
+                                # .githooks/pre-push runs prepush, and skips a tree
+                                # that already passed
 make check                      # fast gate (vet, deps-doc, large-files, generate/tidy/fmt-md/changelog checks, ergonomics-audit gates)
 make ergonomics-audit           # focus/callbacks/opt/ids/literals/theme/a11y/visual/deadcfg gates
 make export-audit               # exported surface (advisory in-repo)

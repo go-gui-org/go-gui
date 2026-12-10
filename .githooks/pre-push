@@ -31,5 +31,15 @@ done
 
 [ $fail -eq 0 ] || exit 1
 
+# git sends the pushed refs on stdin. Skip the gate when `make prepush` already
+# passed on exactly this tree, with the same Go version and siblings.
+if go run ./tools/prepush -covered; then
+    # This check reads commits and their messages, which a gate that ran before
+    # the commit did not see.
+    make --no-print-directory changelog-entry-check
+    echo "pre-push: make prepush already passed on this tree, skipped"
+    exit 0
+fi
+
 echo "pre-push: running make prepush (race tests, lint, cross-compile, coverage, checks)..."
 make prepush
