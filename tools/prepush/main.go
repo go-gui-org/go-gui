@@ -77,6 +77,7 @@ func runMake(target string) error {
 	if bin == "" {
 		bin = "make"
 	}
+	// #nosec G204 -- bin is the make that the caller named, target is a literal here
 	cmd := exec.Command(bin, "--no-print-directory", target)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
@@ -96,6 +97,7 @@ func pushCovered() bool {
 	if err != nil {
 		return false
 	}
+	// #nosec G304 -- the path is in this repo's git directory
 	stamp, err := os.ReadFile(path)
 	if err != nil {
 		return false
@@ -245,6 +247,7 @@ func snapshot(dir string) (string, error) {
 	defer func() { _ = os.RemoveAll(tmp) }()
 	copied := filepath.Join(tmp, "index")
 	// A repo with no index yet starts from an empty one.
+	// #nosec G304 -- the path is the index file that git reported
 	if data, err := os.ReadFile(index); err == nil {
 		if err := os.WriteFile(copied, data, 0o600); err != nil {
 			return "", err
@@ -262,6 +265,7 @@ func stampPath() (string, error) {
 }
 
 func git(dir string, env []string, args ...string) (string, error) {
+	// #nosec G204 -- the program is git, and the arguments come from this tool
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	// A hook can inherit GIT_DIR and friends. They would aim -C at the wrong repo.
 	cmd.Env = append(slices.DeleteFunc(os.Environ(), func(kv string) bool {
