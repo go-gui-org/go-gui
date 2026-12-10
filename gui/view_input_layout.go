@@ -53,6 +53,8 @@ func inputSetTextInLayout(layout *Layout, text string) {
 		return
 	}
 	txt.TC.Text = text
+	// The shown form generation built belongs to the old text.
+	txt.TC.shown = ""
 	// Clear the placeholder flag so a follow-up read returns the
 	// typed text rather than treating it as placeholder content.
 	txt.TC.textIsPlaceholder = false

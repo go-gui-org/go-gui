@@ -76,7 +76,8 @@ func tableMeasureWidths(
 				} else if cell.HeadCell {
 					style = cfg.TextStyleHead
 				}
-				tw = tm.TextWidth(cell.Value, style)
+				// The cell shows its line breaks as spaces (#1452).
+				tw = tm.TextWidth(singleLineDisplayText(cell.Value), style)
 			}
 			tw += pad
 			if tw > widths[ci] {

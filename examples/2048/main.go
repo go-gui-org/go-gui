@@ -284,6 +284,7 @@ func gameView(w *gui.Window) gui.View {
 			// Footer: Instructions
 			gui.Text(gui.TextCfg{
 				Text:      "HOW TO PLAY: Use your arrow keys to move the tiles.\nWhen two tiles with the same number touch, they merge into one!",
+				Mode:      gui.TextModeMultiline,
 				TextStyle: textStyle(theme.TextStyleDisplay.Regular(), 14, gui.RGB(150, 150, 160)),
 			}),
 		},

@@ -4,11 +4,27 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	gg "github.com/go-gui-org/go-gui/gui"
 )
 
 // --- Helper functions ---
+
+// dataGridOneLine returns s as a single-line Text shows it, each CR and
+// LF a space (#1452), so a width measured from it fits what the cell
+// draws. The measurer breaks a line there and returns the widest line.
+func dataGridOneLine(s string) string {
+	if !strings.ContainsAny(s, "\r\n") {
+		return s
+	}
+	return strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' {
+			return ' '
+		}
+		return r
+	}, s)
+}
 
 func dataGridIndicatorTextStyle(base gg.TextStyle) gg.TextStyle {
 	s := base

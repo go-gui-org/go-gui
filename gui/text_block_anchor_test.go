@@ -587,8 +587,11 @@ func (tallStubMeasurer) LayoutText(
 
 // A single-line text keeps a one-line box whatever its chunks measure
 // (layoutPlainText), so the anchor pass leaves it alone: it neither grows
-// the box by the measured paragraphs, which would move the views below it
-// for a frame, nor shapes rows the box never shows.
+// the box, which would move the views below it for a frame, nor shapes
+// the parts of the line the view never shows. Since #1452 the paragraphs
+// of a single-line text are one line, joined by spaces, so the text is
+// one long paragraph that the block cuts into pieces as they are drawn.
+// With the line in view, the anchor pass would shape every piece of it.
 func TestTextAnchorLeavesSingleLineText(t *testing.T) {
 	withChunkBytes(t, 256)
 	withEagerBytes(t, 0)
@@ -610,8 +613,8 @@ func TestTextAnchorLeavesSingleLineText(t *testing.T) {
 			}})
 	}
 	type frame struct {
-		oneH, belowY float32
-		measured     int
+		oneH, belowY     float32
+		measured, chunks int
 	}
 	grab := func(ly *Layout) frame {
 		t.Helper()
@@ -621,8 +624,8 @@ func TestTextAnchorLeavesSingleLineText(t *testing.T) {
 			t.Fatal("shapes not found")
 		}
 		blk := one.Shape.TC.block
-		if blk == nil || len(blk.chunks) < 2 {
-			t.Fatal("the single-line text is not laid out in chunks")
+		if blk == nil {
+			t.Fatal("the single-line text has no block")
 		}
 		measured := 0
 		for i := range blk.chunks {
@@ -630,14 +633,24 @@ func TestTextAnchorLeavesSingleLineText(t *testing.T) {
 				measured++
 			}
 		}
-		return frame{one.Shape.Height, below.Shape.Y - one.Shape.Y, measured}
+		return frame{one.Shape.Height, below.Shape.Y - one.Shape.Y,
+			measured, len(blk.chunks)}
 	}
 	first := grab(w.TestRender(view))
-	// The view a little below the text: its rows there were never drawn.
-	w.ScrollVerticalToPct("sc", 0.7)
+	// Scroll the line into view: drawing it shapes the pieces the view
+	// shows, and cuts the paragraph there.
+	w.ScrollVerticalToPct("sc", 0.52)
 	w.markLayoutRefresh(refreshTest)
 	w.Update()
-	if got := grab(&w.layout); got != first {
+	got := grab(&w.layout)
+	if got.oneH != first.oneH || got.belowY != first.belowY {
 		t.Errorf("anchored frame %+v, the text's one-line frame %+v", got, first)
+	}
+	if got.chunks < 2 {
+		t.Fatalf("the line in view was not cut into pieces: %+v", got)
+	}
+	if got.measured >= got.chunks {
+		t.Errorf("every piece of the line was shaped (%d of %d), "+
+			"not only those in view", got.measured, got.chunks)
 	}
 }

@@ -39,12 +39,12 @@ gui.Text(gui.TextCfg{
 
 ## Text Modes
 
-| Mode                   | Behavior                      |
-| ---------------------- | ----------------------------- |
-| TextModeSingleLine     | No wrapping (default)         |
-| TextModeMultiline      | Honors `\\n` line breaks      |
-| TextModeWrap           | Word-wraps to container width |
-| TextModeWrapKeepSpaces | Wraps preserving whitespace   |
+| Mode                   | Behavior                                                       |
+| ---------------------- | -------------------------------------------------------------- |
+| TextModeSingleLine     | One line, no wrapping; a line break shows as a space (default) |
+| TextModeMultiline      | Honors `\\n` line breaks                                       |
+| TextModeWrap           | Word-wraps to container width                                  |
+| TextModeWrapKeepSpaces | Wraps preserving whitespace                                    |
 
 ## Key Properties
 

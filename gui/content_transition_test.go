@@ -409,7 +409,7 @@ func TestContentTransitionNoIDReported(t *testing.T) {
 func seedContentTransition(w *Window, from string, cfg TextCfg, v float32) View {
 	view := Text(cfg)
 	tv := view.(*textView)
-	run := newContentTransitionRun(from, &tv.cfg, w)
+	run := newContentTransitionRun(from, tv.cfg.Mode, &tv.cfg, w)
 	run.progress = v
 	contentTransitionStates(w).Set(cfg.ID, contentTransitionState{
 		text: cfg.Text, slot: &contentTransitionSlot{run: run},

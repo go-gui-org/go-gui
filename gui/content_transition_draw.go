@@ -71,7 +71,9 @@ func (f *contentTransitionFrame) fade(clip drawClip) {
 // nothing and the fade still reports true.
 func (f *contentTransitionFrame) fadeLayouts(clip drawClip) bool {
 	run := f.run
-	toBlk, ok := inputGlyphLayoutResolved(run.to, f.shape, f.style, f.w, true)
+	// The shape's block is keyed on the text as given, which is run.to
+	// before a single-line text's breaks became spaces.
+	toBlk, ok := inputGlyphLayoutResolved(f.shape.TC.Text, f.shape, f.style, f.w, true)
 	if !ok {
 		return false
 	}

@@ -619,7 +619,8 @@ func comboboxWidestLabel(
 ) float32 {
 	var widest float32
 	for i := range items {
-		widest = f32Max(widest, w.TextWidth(items[i].Label, style))
+		// A row shows its line breaks as spaces (#1452).
+		widest = f32Max(widest, w.TextWidth(singleLineDisplayText(items[i].Label), style))
 	}
 	return widest
 }

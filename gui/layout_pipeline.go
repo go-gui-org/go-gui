@@ -683,8 +683,8 @@ func layoutPlainText(
 	text = blk.text
 	// A single-line text that takes the chunked path only for its length
 	// keeps its one-line box, as it did when it was drawn as one
-	// RenderText. An Input's display block has already replaced CR/LF
-	// with spaces, so pasted separators neither grow it nor hide rows.
+	// RenderText. Its display block has already replaced CR/LF with
+	// spaces, so line breaks neither grow it nor hide rows (#1452).
 	if plainTextStyleNeedsGlyphLayout(tc, style) {
 		shape.Height = blk.boxHeight()
 	}

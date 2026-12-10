@@ -65,7 +65,7 @@ func Pulsar(cfg PulsarCfg, w *Window) View {
 
 	width := cfg.Width
 	if width <= 0 {
-		width = w.TextWidth(cfg.Text1, ts)
+		width = w.TextWidth(singleLineDisplayText(cfg.Text1), ts)
 	}
 
 	return Column(ContainerCfg{

@@ -145,7 +145,7 @@ func renderText(shape *Shape, clip drawClip, w *Window) {
 	if needLayout || renderWithLayout {
 		blk, hasBlk = inputGlyphLayoutResolved(text, shape, renderStyle, w, true)
 	}
-	text = textRenderDisplay(text, shape, blk, hasBlk)
+	text = textRenderDisplay(text, shape, blk, hasBlk, !imeComposing)
 
 	// A gradient fill carries no color of its own, so it needs the
 	// same treatment c got above — except under the disabled role,
@@ -252,17 +252,22 @@ func textRenderBounds(shape *Shape, tc *ShapeTextConfig) drawClip {
 }
 
 // textRenderDisplay returns the exact string the frame shapes and paints.
-// A block already owns it; only a short single-line input with no caret
+// A block already owns it; only a short single-line text with no caret
 // showing, selection, composition or spelling ranges can take the direct
-// RenderText path without resolving one.
+// RenderText path without resolving one. fromTC reports that text is the
+// shape's Text as generation saw it, masked for a password: then the
+// shown form generation built (ShapeTextConfig.shown) is the answer.
 func textRenderDisplay(
-	text string, shape *Shape, blk *textBlock, hasBlk bool,
+	text string, shape *Shape, blk *textBlock, hasBlk, fromTC bool,
 ) string {
 	if hasBlk {
 		return blk.text
 	}
-	if shape.focusOwner != "" && shape.TC.TextMode == TextModeSingleLine {
-		return singleLineInputDisplayText(text)
+	if tc := shape.TC; tc.TextMode == TextModeSingleLine {
+		if tc.shown != "" && fromTC {
+			return tc.shown
+		}
+		return singleLineDisplayText(text)
 	}
 	return text
 }

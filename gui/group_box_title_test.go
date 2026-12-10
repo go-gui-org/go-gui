@@ -491,7 +491,7 @@ func TestGroupBoxTitleMultiLine(t *testing.T) {
 				t.Errorf("%s, padding %v: first child at y=%v, inside the title (bottom %v)",
 					tc.name, pad.Top, child.Y, s.Y+tc.block)
 			}
-			ti := cmdIndex(w.renderers, isText(title))
+			ti := cmdIndex(w.renderers, isTextDraw(title))
 			if e, drawn := titleEraser(w.renderers, ti); !drawn || e.Y != s.Y || e.H != tc.block {
 				t.Errorf("%s, padding %v: TitleBG patch y=%v h=%v (drawn %v), want y=%v h=%v",
 					tc.name, pad.Top, e.Y, e.H, drawn, s.Y, tc.block)

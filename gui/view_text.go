@@ -185,15 +185,19 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 		(c.focusOwner != "" && len(c.Text) > textChunkBytes)
 	switch {
 	case estimate:
-		// The estimate depends only on length, so an Input skips its
-		// CR/LF-to-space display string, which plainTextBlock creates
-		// and caches once.
+		// The estimate depends only on length, so a single-line text
+		// skips its CR/LF-to-space display string, which plainTextBlock
+		// creates and caches once.
 		if c.Mode != TextModeSingleLine {
 			measured = longestLine(measured)
 		}
 		layout.Shape.Width = textWidthEstimate(measured, *ts, w)
-	case c.focusOwner != "" && c.Mode == TextModeSingleLine:
-		layout.Shape.Width = w.TextWidth(singleLineInputDisplayText(measured), *ts)
+	case c.Mode == TextModeSingleLine:
+		shown := singleLineDisplayText(measured)
+		if shown != measured {
+			tc.shown = shown
+		}
+		layout.Shape.Width = w.TextWidth(shown, *ts)
 	default:
 		layout.Shape.Width = w.TextWidth(measured, *ts)
 	}

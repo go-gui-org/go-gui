@@ -563,7 +563,7 @@ func dataGridAutoFitWidth(rows []GridRow, textStyleHeader, textStyle gg.TextStyl
 	if w.TextMeasurer() == nil {
 		return dataGridColumnWidthFor(col, nil)
 	}
-	longest := w.TextMeasurer().TextWidth(col.Title, textStyleHeader)
+	longest := w.TextMeasurer().TextWidth(dataGridOneLine(col.Title), textStyleHeader)
 	style := textStyle
 	if col.TextStyle != nil {
 		style = *col.TextStyle
@@ -574,7 +574,7 @@ func dataGridAutoFitWidth(rows []GridRow, textStyleHeader, textStyle gg.TextStyl
 	}
 	for _, row := range sample {
 		value := row.Cells[col.ID]
-		width := w.TextMeasurer().TextWidth(value, style)
+		width := w.TextMeasurer().TextWidth(dataGridOneLine(value), style)
 		if width > longest {
 			longest = width
 		}
