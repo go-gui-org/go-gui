@@ -131,7 +131,7 @@ StrokeRect xy=297.00,68.00 wh=110.00,30.00 color=#ffffff2c thickness=1.00
 Clip xy=303.00,71.00 wh=98.00,24.00
 Text xy=303.00,73.20 wh=0.00,0.00 color=#e6e8ebff text="0-2" size=14.00
 Clip xy=1.00,35.00 wh=406.00,152.00
-Rect xy=1.00,97.00 wh=406.00,30.00 color=#4d82f028 radius=6.00 fill
+Rect xy=1.00,97.00 wh=406.00,30.00 color=#4d82f028 fill
 StrokeRect xy=1.00,97.00 wh=110.00,30.00 color=#ffffff2c thickness=1.00
 Clip xy=7.00,100.00 wh=98.00,24.00
 Text xy=7.00,102.20 wh=0.00,0.00 color=#e6e8ebff text="1-1" size=14.00

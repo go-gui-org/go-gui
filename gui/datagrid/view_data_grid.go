@@ -724,6 +724,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	dctx.rowClick = newDataGridRowClickCtx(dctx)
 	resolvedCfg.pins = newDataGridPins(&resolvedCfg, columns, columnWidths, rowDeleteEnabled, scrollID, w)
 	totalWidth := dataGridRowWidth(&resolvedCfg, columns, columnWidths, rowDeleteEnabled)
+	dctx.rowWidth = resolvedCfg.pins.rowMaxWidth(totalWidth)
 	headerView := dataGridHeaderRow(&resolvedCfg, columns, columnWidths, focusID,
 		hoveredColID, resizingColID, focusedColID)
 	headerHeight := dataGridHeaderHeight(&resolvedCfg)

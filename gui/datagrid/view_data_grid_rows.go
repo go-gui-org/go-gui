@@ -152,12 +152,18 @@ func dataGridRowView(dctx dataGridCtx, rowData GridRow, rowIdx int, showDeleteAc
 	rowHoverColor := dataGridRowFill(cfg, rowIdx, isSelected, true)
 
 	return gg.Row(gg.ContainerCfg{
-		ID:          gg.ScopeID(cfg.ID, "row", rowID),
-		Height:      dctx.RowHeight,
+		ID:     gg.ScopeID(cfg.ID, "row", rowID),
+		Height: dctx.RowHeight,
+		// The fill ends at the last column: a grid wider than its
+		// columns shows its background past them, not a stretched
+		// selection or hover (#1449). Pinned columns can still narrow
+		// the row.
+		MaxWidth:    dctx.rowWidth,
 		Sizing:      gg.FillFixed,
 		Color:       rowColor,
 		ColorBorder: cfg.ColorsRow.Border,
 		SizeBorder:  gg.NoBorder,
+		Radius:      gg.NoRadius, // square: borders collapse into grid lines; a round corner notches them
 		Padding:     gg.NoPadding,
 		Spacing:     gg.SpacingPx(-cfg.SizeBorder.Or(0)),
 		// Clicking a row selects it, which is the same activation a

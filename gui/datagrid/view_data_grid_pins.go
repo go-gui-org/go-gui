@@ -137,6 +137,16 @@ func (p *dataGridPins) detailWidth(columnsWidth float32, pad gg.Padding) float32
 	return max(p.extent-pad.Width(), 0)
 }
 
+// rowMaxWidth is the widest a data row gets: the width of its cells,
+// which is rowWidth without pinned columns. With them it also counts the
+// pin edges.
+func (p *dataGridPins) rowMaxWidth(rowWidth float32) float32 {
+	if !p.on {
+		return rowWidth
+	}
+	return p.extent
+}
+
 // dataGridRowCells collects the cells of one row, in column order, and
 // puts the scrolling ones in a window when columns are pinned. Both
 // lists are parts of one slice.
