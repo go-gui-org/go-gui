@@ -127,9 +127,10 @@ and this project adheres to
   number after it were read as one value, so the arc and the values that
   followed it were wrong. Minified icons, such as the Docker icon from Simple
   Icons, drew as broken shapes. Both path parsers, for shapes and for
-  `<textPath>`, are fixed. Flags written as floats (`0.0 1.0`) are not valid
-  SVG, but draw as before. An incomplete arc draws nothing, and the command
-  after it still runs.
+  `<textPath>`, are fixed. Two flags written as floats (`0.0 1.0`) are not valid
+  SVG, but draw as before. A float for the sweep flag alone (`0 1.0`) is read as
+  the SVG grammar says: sweep `1`, then `.0`. An incomplete arc draws nothing,
+  and the command after it still runs.
 - **Data grid lines between rows are one border thick (#1450).** Each row drew
   its own top and bottom line, so the line between two rows was twice as thick
   as the outer border and the lines between columns. Now rows overlap by one

@@ -407,3 +407,12 @@ func TestFlattenDefsPathArcFloatFlags(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// After a plain large-arc flag the SVG grammar applies: "1.0" is sweep 1 and x .0.
+func TestFlattenDefsPathArcPlainThenFloatFlag(t *testing.T) {
+	want := flattenDefsPath("M0 0A5 5 0 0 1 0 10", 1)
+	got := flattenDefsPath("M0 0A5 5 0 0 1.0 10 0", 1)
+	if len(want) <= 2 || !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

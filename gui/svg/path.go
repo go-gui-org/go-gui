@@ -362,7 +362,8 @@ func (p *pathParser) arcNum() (float32, bool) {
 // are not valid SVG, but some generators write them. A '.' cannot follow a valid
 // large-arc flag, so such a token, or one that does not start with '0' or '1',
 // makes both flags whole numbers, non-zero is true. A '.' can follow a valid
-// sweep flag (x is ".5"), so the sweep token has no such test.
+// sweep flag (x is ".5"), so the sweep token has no such test: after a plain "0"
+// or "1" large-arc flag, "1.0" is sweep 1 and x ".0", as the SVG grammar says.
 func (p *pathParser) arcFlags() (largeArc, sweep bool) {
 	if p.i < len(p.tokens) {
 		tok := p.tokens[p.i]

@@ -460,6 +460,16 @@ func TestPathParsePathDArcFloatFlags(t *testing.T) {
 	}
 }
 
+// After a plain large-arc flag the SVG grammar applies: "1.0" is sweep 1 and x .0.
+// The last 0 starts an arc that is incomplete and draws nothing.
+func TestPathParsePathDArcPlainThenFloatFlag(t *testing.T) {
+	got := parsePathD("M0 0A5 5 0 0 1.0 10 0")
+	want := parsePathD("M0 0A5 5 0 0 1 0 10")
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 // The Docker icon from Simple Icons, as reported in #1459. Every point, control
 // points included, must stay near its 24x24 viewBox.
 func TestPathParsePathDDockerIcon(t *testing.T) {

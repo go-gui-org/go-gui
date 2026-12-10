@@ -276,7 +276,8 @@ func flattenArcCmd(out *[]float32, tokens []string, i *int,
 	// One command letter can hold many arcs, and one arc adds many points, so
 	// the cap is checked here too. flattenDefsPath cuts the small overshoot.
 	// arcFlags reads both flags. Same rule as (*pathParser).arcFlags: a float
-	// form large-arc flag ("1.0") makes both flags whole numbers.
+	// form large-arc flag ("1.0") makes both flags whole numbers. After a plain
+	// large-arc flag, "1.0" is sweep 1 and x ".0".
 	arcFlags := func() (bool, bool) {
 		if more() {
 			tok := tokens[*i]
