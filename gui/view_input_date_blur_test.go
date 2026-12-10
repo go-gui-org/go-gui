@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // inputDateBlurView is the form from issue #1212: an input above a
 // "from" and a "to" date field side by side. The input sits above the
@@ -168,8 +171,10 @@ func TestInputDateA11yPressOpensWithFocus(t *testing.T) {
 	w.TestRender(nil)
 	w.TestRender(nil)
 
-	if !w.IsFocus(btnID) {
-		t.Errorf("focus = %q, want %s", w.FocusID(), btnID)
+	// An accessibility press counts as keyboard: focus goes to the
+	// day grid (#1470).
+	if want := ScopeID("from", "picker"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
 	}
 	if !StateReadOr(w, nsInputDate, "from", false) {
 		t.Error("calendar closed after an accessibility press opened it")
@@ -249,10 +254,10 @@ func TestInputDateClosesOnWindowBlur(t *testing.T) {
 }
 
 // A window blur with focus inside the picker closes the calendar and
-// puts focus back on its button. Left on the picker, focus would sit
+// puts focus back on the field. Left on the picker, focus would sit
 // on a shape that leaves the tree, and the window's focus repair would
 // move it to the first tab stop (the input above) (#1212).
-func TestInputDateWindowBlurFromPickerFocusesButton(t *testing.T) {
+func TestInputDateWindowBlurFromPickerFocusesField(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
 	w.TestRender(inputDateBlurView)
 
@@ -269,7 +274,7 @@ func TestInputDateWindowBlurFromPickerFocusesButton(t *testing.T) {
 	if StateReadOr(w, nsInputDate, "from", false) {
 		t.Error("window blur left the calendar open")
 	}
-	if want := ScopeID("from", "calendar"); !w.IsFocus(want) {
+	if want := ScopeID("from", "input"); !w.IsFocus(want) {
 		t.Errorf("focus = %q, want %s", w.FocusID(), want)
 	}
 }
@@ -277,8 +282,8 @@ func TestInputDateWindowBlurFromPickerFocusesButton(t *testing.T) {
 // Escape closes the calendar wherever focus sits inside the field.
 // Only the text field had an Escape handler, and a click on the
 // calendar button or in the picker leaves focus elsewhere (#1212).
-// Focus goes back to the calendar button, not to a picker part that
-// is gone.
+// Focus goes back to the text field, not to a picker part that is
+// gone.
 func TestInputDateEscapeCloses(t *testing.T) {
 	for _, target := range []string{
 		ScopeID("from", "calendar"),
@@ -296,7 +301,7 @@ func TestInputDateEscapeCloses(t *testing.T) {
 			if StateReadOr(w, nsInputDate, "from", false) {
 				t.Errorf("Escape on %s left the calendar open", target)
 			}
-			if want := ScopeID("from", "calendar"); !w.IsFocus(want) {
+			if want := ScopeID("from", "input"); !w.IsFocus(want) {
 				t.Errorf("focus = %q, want %s", w.FocusID(), want)
 			}
 		})
@@ -415,8 +420,8 @@ func TestInputDatePointerPickClearsFocus(t *testing.T) {
 }
 
 // A keyboard pick (Enter on the picker grid) returns focus to the
-// calendar button, so a keyboard user keeps their place.
-func TestInputDateKeyboardPickFocusesButton(t *testing.T) {
+// text field, so a keyboard user keeps their place.
+func TestInputDateKeyboardPickFocusesField(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
 	w.TestRender(inputDateBlurView)
 
@@ -428,15 +433,15 @@ func TestInputDateKeyboardPickFocusesButton(t *testing.T) {
 	if StateReadOr(w, nsInputDate, "from", false) {
 		t.Fatal("Enter left the calendar open")
 	}
-	if want := ScopeID("from", "calendar"); !w.IsFocus(want) {
+	if want := ScopeID("from", "input"); !w.IsFocus(want) {
 		t.Errorf("focus = %q, want %s", w.FocusID(), want)
 	}
 }
 
 // Space on a day button picks through the button's click, which fires
-// on key up. That is a keyboard pick too: focus returns to the
-// calendar button.
-func TestInputDateSpacePickFocusesButton(t *testing.T) {
+// on key up. That is a keyboard pick too: focus returns to the text
+// field.
+func TestInputDateSpacePickFocusesField(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
 	w.TestRender(inputDateBlurView)
 
@@ -448,7 +453,7 @@ func TestInputDateSpacePickFocusesButton(t *testing.T) {
 	if StateReadOr(w, nsInputDate, "from", false) {
 		t.Fatal("Space left the calendar open")
 	}
-	if want := ScopeID("from", "calendar"); !w.IsFocus(want) {
+	if want := ScopeID("from", "input"); !w.IsFocus(want) {
 		t.Errorf("focus = %q, want %s", w.FocusID(), want)
 	}
 }
@@ -498,7 +503,7 @@ func TestInputDateReopensWithoutRoller(t *testing.T) {
 
 // Opening a FocusDisabled field's calendar closes the other one, but
 // its button takes no focus. Focus inside the closing calendar's
-// picker goes back to that field's button rather than to the window's
+// picker goes back to that field rather than to the window's
 // first tab stop (#1212).
 func TestInputDateFocusDisabledOpenSettlesFocus(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
@@ -515,7 +520,7 @@ func TestInputDateFocusDisabledOpenSettlesFocus(t *testing.T) {
 	if StateReadOr(w, nsInputDate, "to", false) {
 		t.Error("to calendar still open after due opened")
 	}
-	if want := ScopeID("to", "calendar"); !w.IsFocus(want) {
+	if want := ScopeID("to", "input"); !w.IsFocus(want) {
 		t.Errorf("focus = %q, want %s", w.FocusID(), want)
 	}
 }
@@ -559,7 +564,7 @@ func inputDateToolView(w *Window) View {
 
 // A press on a FocusDisabled button leaves focus inside the date
 // field, yet lands outside it: the calendar closes. Focus on the
-// closing picker goes back to the calendar button, not to the
+// closing picker goes back to the text field, not to the
 // window's first tab stop (#1212).
 func TestInputDateClosesOnFocusDisabledButtonPress(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
@@ -575,7 +580,7 @@ func TestInputDateClosesOnFocusDisabledButtonPress(t *testing.T) {
 	if StateReadOr(w, nsInputDate, "from", false) {
 		t.Error("calendar still open after a press outside the field")
 	}
-	if want := ScopeID("from", "calendar"); !w.IsFocus(want) {
+	if want := ScopeID("from", "input"); !w.IsFocus(want) {
 		t.Errorf("focus = %q, want %s", w.FocusID(), want)
 	}
 }
@@ -653,5 +658,432 @@ func TestInputDateClosesOnTouchPanOutside(t *testing.T) {
 	}
 	if StateReadOr(w, nsInputDate, "from", false) {
 		t.Error("calendar still open after a touch scroll outside the field")
+	}
+}
+
+// A keyboard open of the calendar button puts focus on the day grid,
+// where the arrow keys work (#1470).
+func TestInputDateKeyboardOpenFocusesGrid(t *testing.T) {
+	for _, key := range []KeyCode{KeyEnter, KeySpace} {
+		w := NewTestWindow(t, WindowCfg{})
+		w.TestRender(inputDateBlurView)
+		btn := ScopeID("from", "calendar")
+		w.SetFocus(btn)
+		w.TestRender(nil)
+		if err := w.TestKey(btn, key, ModNone); err != nil {
+			t.Fatalf("TestKey(%s): %v", btn, err)
+		}
+		w.TestRender(nil)
+		if !StateReadOr(w, nsInputDate, "from", false) {
+			t.Fatalf("key %v: calendar not open", key)
+		}
+		if want := ScopeID("from", "picker"); !w.IsFocus(want) {
+			t.Errorf("key %v: focus = %q, want %s", key, w.FocusID(), want)
+		}
+	}
+}
+
+// Down and Alt+Down in the text field open the calendar (#1470).
+func TestInputDateDownOpensFromField(t *testing.T) {
+	for _, mod := range []Modifier{ModNone, ModAlt} {
+		w := NewTestWindow(t, WindowCfg{})
+		w.TestRender(inputDateBlurView)
+		input := ScopeID("from", "input")
+		w.SetFocus(input)
+		w.TestRender(nil)
+		if err := w.TestKey(input, KeyDown, mod); err != nil {
+			t.Fatalf("TestKey(%s): %v", input, err)
+		}
+		w.TestRender(nil)
+		if !StateReadOr(w, nsInputDate, "from", false) {
+			t.Fatalf("mod %v: calendar not open", mod)
+		}
+		if want := ScopeID("from", "picker"); !w.IsFocus(want) {
+			t.Errorf("mod %v: focus = %q, want %s", mod, w.FocusID(), want)
+		}
+	}
+}
+
+// A read-only field has no calendar to open. It still takes focus, so
+// the key reaches its handler. A disabled or FocusDisabled field takes
+// no focus, so no key can reach it and there is nothing to test.
+func TestInputDateDownIgnoredWhenReadOnly(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			InputDate(InputDateCfg{ID: "d", ReadOnly: true}),
+		}})
+	})
+	if err := w.TestKey(ScopeID("d", "input"), KeyDown, ModNone); err != nil {
+		t.Fatalf("TestKey: %v", err)
+	}
+	if StateReadOr(w, nsInputDate, "d", false) {
+		t.Error("read-only field opened its calendar")
+	}
+}
+
+// A mouse open puts focus in the text field, where typing goes, not on
+// the icon Tab skips (#1470).
+func TestInputDateMouseOpenFocusesField(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(inputDateBlurView)
+	openInputDate(t, w, "from")
+	if want := ScopeID("from", "input"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// Down with any other modifier leaves a closed calendar closed.
+func TestInputDateDownIgnoredWithOtherModifiers(t *testing.T) {
+	for _, mod := range []Modifier{ModCtrl, ModShift, ModSuper, ModAltShift, ModCtrlAlt} {
+		w := NewTestWindow(t, WindowCfg{})
+		w.TestRender(inputDateBlurView)
+		input := ScopeID("from", "input")
+		w.SetFocus(input)
+		w.TestRender(nil)
+		if err := w.TestKey(input, KeyDown, mod); err != nil {
+			t.Fatalf("mod %v: TestKey: %v", mod, err)
+		}
+		w.TestRender(nil)
+		if StateReadOr(w, nsInputDate, "from", false) {
+			t.Errorf("mod %v: opened the calendar", mod)
+		}
+	}
+}
+
+// Down with the calendar already open and focus in the field goes to
+// the day grid instead of doing nothing (#1470).
+func TestInputDateDownWhenOpenGoesToGrid(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(inputDateBlurView)
+	openInputDate(t, w, "from")
+	input := ScopeID("from", "input")
+	if !w.IsFocus(input) {
+		t.Fatalf("focus = %q, want %s", w.FocusID(), input)
+	}
+	if err := w.TestKey(input, KeyDown, ModNone); err != nil {
+		t.Fatalf("TestKey: %v", err)
+	}
+	w.TestRender(nil)
+	if !StateReadOr(w, nsInputDate, "from", false) {
+		t.Fatal("Down closed an open calendar")
+	}
+	if want := ScopeID("from", "picker"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// A first open with no picker state yet shows the field's date, not
+// just today (#1470).
+func TestInputDateFirstOpenShowsFieldDate(t *testing.T) {
+	date := time.Date(2024, 7, 4, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	var got []time.Time
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(inputDateSelectView(&date, &got))
+	openInputDate(t, w, "from")
+	picker := ScopeID("from", "picker")
+	s, _ := StateMap[string, datePickerState](
+		w, nsDatePicker, capModerate).Get(picker)
+	if s.ViewYear != 2024 || s.ViewMonth != 7 || s.FocusDay != 4 {
+		t.Errorf("view = %d-%d day %d, want 2024-7 day 4",
+			s.ViewYear, s.ViewMonth, s.FocusDay)
+	}
+}
+
+// inputDateSelectView is a field holding 2026-03-10 that records each
+// pick into got.
+func inputDateSelectView(date *time.Time, got *[]time.Time) func(*Window) View {
+	return func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			InputDate(InputDateCfg{
+				ID:   "from",
+				Date: *date,
+				OnSelect: func(d []time.Time, _ EventCtx) {
+					*got = append(*got, d...)
+				},
+			}),
+		}})
+	}
+}
+
+// Open, move and pick with the keyboard alone (#1470).
+func TestInputDateKeyboardSelect(t *testing.T) {
+	date := time.Date(2026, 3, 10, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	var got []time.Time
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(inputDateSelectView(&date, &got))
+	btn := ScopeID("from", "calendar")
+	w.SetFocus(btn)
+	w.TestRender(nil)
+	// Each key goes to whatever holds focus, as real keys do.
+	for _, key := range []KeyCode{
+		KeyEnter, KeyRight, KeyRight, KeyDown, KeyEnter,
+	} {
+		focus := w.FocusID()
+		if err := w.TestKey(focus, key, ModNone); err != nil {
+			t.Fatalf("TestKey(%s, %v): %v", focus, key, err)
+		}
+		w.TestRender(nil)
+	}
+	if len(got) != 1 || got[0].Format(time.DateOnly) != "2026-03-19" {
+		t.Errorf("selected = %v, want 2026-03-19", got)
+	}
+	if StateReadOr(w, nsInputDate, "from", false) {
+		t.Error("pick left the calendar open")
+	}
+	if want := ScopeID("from", "input"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// Every open shows the month of the field's date, with the cursor on
+// that day; an empty field shows today (#1470).
+func TestInputDateOpenSyncsToFieldDate(t *testing.T) {
+	var date time.Time
+	var got []time.Time
+	w := NewTestWindow(t, WindowCfg{})
+	// Pinned, so a run across midnight cannot move "today" between the
+	// open and the check.
+	today := time.Date(2026, 5, 20, 12, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	w.setVirtualNow(&today)
+	w.TestRender(inputDateSelectView(&date, &got))
+	picker := ScopeID("from", "picker")
+
+	check := func(want time.Time) {
+		t.Helper()
+		w.TestRender(nil)
+		openInputDate(t, w, "from")
+		s, _ := StateMap[string, datePickerState](
+			w, nsDatePicker, capModerate).Get(picker)
+		if s.ViewYear != want.Year() || s.ViewMonth != int(want.Month()) ||
+			s.FocusDay != want.Day() {
+			t.Errorf("view = %d-%d day %d, want %s", s.ViewYear,
+				s.ViewMonth, s.FocusDay, want.Format(time.DateOnly))
+		}
+		// Navigate away, then close, so the next open has to sync.
+		if err := w.TestClick(ScopeID(picker, "next")); err != nil {
+			t.Fatalf("TestClick(next): %v", err)
+		}
+		inputDateClose("from", w)
+	}
+	check(today)
+	date = time.Date(2024, 7, 4, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	check(date)
+	// Again with state left over from the dated opens: an emptied
+	// field goes back to today.
+	date = time.Time{}
+	check(today)
+}
+
+// A calendar opened from the text field gives focus back to the field,
+// on a pick or on Escape, not to the calendar button (#1470).
+func TestInputDateFieldOpenReturnsFocusToField(t *testing.T) {
+	for _, key := range []KeyCode{KeyEnter, KeyEscape} {
+		w := NewTestWindow(t, WindowCfg{})
+		w.TestRender(inputDateBlurView)
+		input := ScopeID("from", "input")
+		w.SetFocus(input)
+		w.TestRender(nil)
+		for _, k := range []KeyCode{KeyDown, key} {
+			focus := w.FocusID()
+			if err := w.TestKey(focus, k, ModNone); err != nil {
+				t.Fatalf("TestKey(%s, %v): %v", focus, k, err)
+			}
+			w.TestRender(nil)
+		}
+		if StateReadOr(w, nsInputDate, "from", false) {
+			t.Fatalf("key %v: calendar still open", key)
+		}
+		if !w.IsFocus(input) {
+			t.Errorf("key %v: focus = %q, want %s", key, w.FocusID(), input)
+		}
+	}
+}
+
+// A single-date field is one tab stop: Down and Alt+Down in the field
+// do the icon's job, so Tab does not stop on the icon (#1470).
+func TestInputDateIconIsNotATabStop(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(inputDateBlurView)
+	w.SetFocus("name")
+	w.TestRender(nil)
+	for _, want := range []string{
+		ScopeID("from", "input"), ScopeID("to", "input"), "name",
+	} {
+		got, err := w.TestTab(TabForward)
+		if err != nil || got != want {
+			t.Fatalf("Tab: focus = %q (err %v), want %s", got, err, want)
+		}
+	}
+}
+
+// A multi-date field shows plain text, so the icon is the only way in
+// from the keyboard and stays a tab stop.
+func TestInputDateMultiDateIconStaysATabStop(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			Input(InputCfg{ID: "name"}),
+			InputDate(InputDateCfg{ID: "d", SelectMultiple: true,
+				Dates: []time.Time{
+					time.Date(2026, 3, 10, 0, 0, 0, 0, time.Local), //nolint:gosmopolitan // picker is local
+					time.Date(2026, 3, 11, 0, 0, 0, 0, time.Local), //nolint:gosmopolitan // picker is local
+				}}),
+		}})
+	})
+	w.SetFocus("name")
+	w.TestRender(nil)
+	want := ScopeID("d", "calendar")
+	if got, err := w.TestTab(TabForward); err != nil || got != want {
+		t.Errorf("Tab: focus = %q (err %v), want %s", got, err, want)
+	}
+}
+
+// A touch tap on the icon must not focus the text field: that raises
+// the soft keyboard over the calendar. Focus goes to the day grid.
+func TestInputDateTouchOpenFocusesGrid(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(inputDateBlurView)
+	btn, ok := w.layout.findByID(ScopeID("from", "calendar"))
+	if !ok {
+		t.Fatal("no calendar button in the layout")
+	}
+	x := btn.Shape.X + btn.Shape.Width/2
+	y := btn.Shape.Y + btn.Shape.Height/2
+	touchAt(w, EventTouchesBegan, 0, x, y)
+	touchAt(w, EventTouchesEnded, 50_000_000, x, y)
+	w.settle()
+	if !StateReadOr(w, nsInputDate, "from", false) {
+		t.Fatal("tap did not open the calendar")
+	}
+	if want := ScopeID("from", "picker"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// A second pick on a multi-select field turns the text field into
+// plain text, so focus goes to the icon, which stays (#1470).
+func TestInputDateSecondPickKeepsFocusInField(t *testing.T) {
+	dates := []time.Time{
+		time.Date(2026, 3, 10, 0, 0, 0, 0, time.Local), //nolint:gosmopolitan // picker is local
+	}
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			Input(InputCfg{ID: "name"}),
+			InputDate(InputDateCfg{ID: "d", SelectMultiple: true,
+				Dates:    dates,
+				OnSelect: func(d []time.Time, _ EventCtx) { dates = d },
+			}),
+		}})
+	})
+	input := ScopeID("d", "input")
+	w.SetFocus(input)
+	w.TestRender(nil)
+	for _, key := range []KeyCode{KeyDown, KeyRight, KeyEnter} {
+		focus := w.FocusID()
+		if err := w.TestKey(focus, key, ModNone); err != nil {
+			t.Fatalf("TestKey(%s, %v): %v", focus, key, err)
+		}
+		w.TestRender(nil)
+	}
+	if len(dates) != 2 {
+		t.Fatalf("dates = %v, want two", dates)
+	}
+	if want := ScopeID("d", "calendar"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// A date typed but not yet committed is the one the calendar opens on,
+// so a pick does not overwrite it with an older one (#1470).
+func TestInputDateOpensOnTypedDate(t *testing.T) {
+	var date time.Time
+	var got []time.Time
+	w := NewTestWindow(t, WindowCfg{})
+	today := time.Date(2026, 5, 20, 12, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	w.setVirtualNow(&today)
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			InputDate(InputDateCfg{ID: "from", Date: date,
+				OnSelect: func(d []time.Time, _ EventCtx) {
+					got = append(got, d...)
+					date = d[0]
+				},
+			}),
+		}})
+	})
+	input := ScopeID("from", "input")
+	if err := w.TestType(input, "07042024"); err != nil {
+		t.Fatalf("TestType: %v", err)
+	}
+	for _, key := range []KeyCode{KeyDown, KeyEnter} {
+		focus := w.FocusID()
+		if err := w.TestKey(focus, key, ModNone); err != nil {
+			t.Fatalf("TestKey(%s, %v): %v", focus, key, err)
+		}
+		w.TestRender(nil)
+	}
+	if len(got) == 0 ||
+		got[len(got)-1].Format(time.DateOnly) != "2024-07-04" {
+		t.Errorf("selected = %v, want to end on 2024-07-04", got)
+	}
+}
+
+// A touch tap that a DragScroll container replays is still a touch:
+// focus goes to the day grid, not the text field.
+func TestInputDateReplayedTouchOpenFocusesGrid(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 600, Height: 600})
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{
+			ID: "list", Scrollable: true, DragScroll: true,
+			Sizing: FixedFixed, Width: 400, Height: 300,
+			Content: []View{
+				InputDate(InputDateCfg{ID: "from"}),
+				Rectangle(RectangleCfg{Sizing: FixedFixed,
+					Width: 100, Height: 900}),
+			},
+		})
+	})
+	btn, ok := w.layout.findByID(ScopeID("list", "from", "calendar"))
+	if !ok {
+		t.Fatal("no calendar button in the layout")
+	}
+	x := btn.Shape.X + btn.Shape.Width/2
+	y := btn.Shape.Y + btn.Shape.Height/2
+	touchAt(w, EventTouchesBegan, 0, x, y)
+	touchAt(w, EventTouchesEnded, 50_000_000, x, y)
+	w.settle()
+	id := ScopeID("list", "from")
+	if !StateReadOr(w, nsInputDate, id, false) {
+		t.Fatal("tap did not open the calendar")
+	}
+	if want := ScopeID(id, "picker"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// Enter and Space on the day grid pick no date that the day buttons
+// refuse.
+func TestDatePickerKeyboardRefusesDisallowedDate(t *testing.T) {
+	picks := 0
+	w := NewTestWindow(t, WindowCfg{})
+	today := time.Date(2026, 5, 20, 12, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	w.setVirtualNow(&today)
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			DatePicker(DatePickerCfg{ID: "dp",
+				AllowedYears: []int{2024},
+				OnSelect:     func([]time.Time, EventCtx) { picks++ },
+			}),
+		}})
+	})
+	for _, key := range []KeyCode{KeyEnter, KeySpace} {
+		if err := w.TestKey("dp", key, ModNone); err != nil {
+			t.Fatalf("TestKey(%v): %v", key, err)
+		}
+	}
+	if picks != 0 {
+		t.Errorf("picks = %d, want 0", picks)
 	}
 }

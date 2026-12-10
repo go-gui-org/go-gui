@@ -16,6 +16,27 @@ gui.InputDate(gui.InputDateCfg{
 })
 ```
 
+## Keyboard
+
+The field is one tab stop: Tab goes to the text field and skips the calendar
+icon. A field showing more than one date has no text field, so there Tab stops
+on the icon.
+
+| Key            | Where                | Action                               |
+| -------------- | -------------------- | ------------------------------------ |
+| Down, Alt+Down | Text field           | Open the calendar, go to its days    |
+| Enter, Space   | Icon (several dates) | Open the calendar, go to its days    |
+| Arrows         | Calendar days        | Move by one day or one week          |
+| Home, End      | Calendar days        | Go to the first or last day of month |
+| Enter, Space   | Calendar days        | Pick the day and close               |
+| Escape         | Open calendar        | Close (roller first if open)         |
+
+The calendar opens on the month of the field's date, with the cursor on that
+day. A date typed but not yet committed counts. An empty field opens on today.
+After a keyboard pick or Escape, focus returns to the text field (to the
+calendar button when several dates are shown; cleared for a FocusDisabled
+field).
+
 ## Date Format
 
 `DateFormat` sets the format for one field. It controls the text the field

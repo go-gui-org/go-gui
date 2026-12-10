@@ -156,6 +156,12 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 		editText = dateText
 	}
 
+	// The date an opening calendar shows: the field's, or today.
+	openAt := w.Now()
+	if len(dates) > 0 && !dates[0].IsZero() {
+		openAt = dates[0]
+	}
+
 	var content []View
 
 	// Date text + calendar icon button.
@@ -167,7 +173,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 			Spacing:    SpacingSmall,
 			VAlign:     VAlignMiddle,
 			Content: []View{
-				inputDateTextField(cfg, cfgID, format, isOpen, editText),
+				inputDateTextField(cfg, cfgID, format, isOpen, editText, openAt),
 				Button(ButtonCfg{
 					// Namespaced by the field's ID: a form can hold
 					// several date inputs.
@@ -176,8 +182,17 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 					// The opt-out covers the whole control, not
 					// only the text field.
 					FocusDisabled: cfg.FocusDisabled,
-					Padding:       NoPadding,
-					SizeBorder:    NoBorder,
+					// With one date the field takes Down and Alt+Down,
+					// so the icon is no tab stop of its own. A
+					// multi-date field shows plain text, which leaves
+					// the icon as the only way in (#1470). While the
+					// icon does hold focus it stays in the tab order,
+					// or Tab would start over at the window's first
+					// stop.
+					focusSkip: len(cfg.Dates) <= 1 &&
+						!w.IsFocus(ScopeID(cfgID, "calendar")),
+					Padding:    NoPadding,
+					SizeBorder: NoBorder,
 					// The icon font's calendar, not the 📅 emoji: a color
 					// emoji ignores the theme's text color and was the only
 					// one among the control icons. In the icon role, the
@@ -187,15 +202,14 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 						TextStyle: inputDateIconStyle(cfg.TextStyle),
 					})},
 					OnClick: func(ctx EventCtx) {
-						inputDateToggle(cfgID, ctx.Window)
-						// Open with focus, as Select does. An
-						// accessibility press runs OnClick without the
-						// press walk's focus take, and the blur dismiss
-						// would close an unfocused calendar the next
-						// frame (#1212).
+						inputDateToggle(cfgID,
+							inputDateOpenAt(cfgID, format, openAt, ctx.Window), ctx.Window)
+						// Open with focus: without focus in the field,
+						// the blur dismiss would close the calendar the
+						// next frame (#1212).
 						if !cfg.FocusDisabled &&
 							StateReadOr(ctx.Window, nsInputDate, cfgID, false) {
-							ctx.Window.SetFocus(ScopeID(cfgID, "calendar"))
+							inputDateFocusOnOpen(cfgID, ctx)
 						}
 						// Consumed for a FocusDisabled field, whose
 						// button does not mark the press handled by
@@ -271,7 +285,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 						// A FocusDisabled field leaves focus with the
 						// widget that holds it, as Select does (#1183).
 						if !cfg.FocusDisabled {
-							inputDateFocusAfterPick(cfgID, ctx)
+							inputDateFocusAfterPick(cfgID, len(dates), ctx)
 						}
 						if cfg.OnSelect != nil {
 							cfg.OnSelect(dates, EventCtx{nil, ctx.Event, ctx.Window})
@@ -285,6 +299,11 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 	col := Column(ContainerCfg{
 		ID:        cfg.ID,
 		Focusable: !cfg.FocusDisabled,
+		// The field as a whole is no tab stop of its own: Tab goes
+		// straight to the text field (#1470). While it holds focus,
+		// from SetFocus or a press on its padding, it stays in the tab
+		// order, so that Tab moves on from here.
+		FocusSkip: !w.IsFocus(cfgID),
 		A11YRole:  AccessRoleDateField,
 		A11YState: a11yReadOnlyState(cfg.ReadOnly),
 		A11YCfg: A11YCfg{
@@ -317,7 +336,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 // or a Text for multi-select display ("N dates selected").
 func inputDateTextField(
 	cfg *InputDateCfg, cfgID, format string, isOpen bool,
-	dateText string,
+	dateText string, openAt time.Time,
 ) View {
 	if len(cfg.Dates) > 1 {
 		return Text(TextCfg{
@@ -378,7 +397,31 @@ func inputDateTextField(
 			if isOpen && ctx.Event.KeyCode == KeyEscape {
 				inputDateClose(cfgID, ctx.Window)
 				ctx.Consume()
+				return
 			}
+			// Down and Alt+Down open the calendar from the field, as
+			// a combo box does (#1470). The live state is read, not
+			// isOpen, so a second key before the next frame does not
+			// toggle the calendar closed again. When the calendar is
+			// already open with focus in the field (a mouse open), Down
+			// goes to its days instead of doing nothing.
+			mods := ctx.Event.Modifiers
+			if ctx.Event.KeyCode != KeyDown ||
+				(mods != ModNone && mods != ModAlt) ||
+				cfg.ReadOnly {
+				return
+			}
+			if StateReadOr(ctx.Window, nsInputDate, cfgID, false) {
+				ctx.Window.SetFocus(ScopeID(cfgID, "picker"))
+				ctx.Consume()
+				return
+			}
+			// No Disabled or FocusDisabled check: such a field takes
+			// no focus, so no key reaches this handler.
+			inputDateToggle(cfgID,
+				inputDateOpenAt(cfgID, format, openAt, ctx.Window), ctx.Window)
+			ctx.Window.SetFocus(ScopeID(cfgID, "picker"))
+			ctx.Consume()
 		},
 	})
 }
@@ -390,7 +433,26 @@ func inputDatePlaceholder(cfg *InputDateCfg, format string) string {
 	return format
 }
 
-func inputDateToggle(id string, w *Window) {
+// inputDateOpenAt is the date an opening calendar shows. Text typed in
+// the field counts before it is committed: the open moves focus and so
+// commits it, and a calendar left on the older date would write that
+// back on the next pick. Text that still matches the last date synced
+// from the app is no edit and gives fallback, as does text that does
+// not parse.
+func inputDateOpenAt(
+	id, format string, fallback time.Time, w *Window,
+) time.Time {
+	text := StateReadOr(w, nsInputDateText, id, "")
+	if text == StateReadOr(w, nsInputDateText, ScopeID(id, "sync"), "") {
+		return fallback
+	}
+	if t, err := localeParseDate(text, format); err == nil {
+		return t
+	}
+	return fallback
+}
+
+func inputDateToggle(id string, at time.Time, w *Window) {
 	sm := StateMap[string, bool](w, nsInputDate, capModerate)
 	// Default false: absent entry means picker is closed.
 	cur := sm.GetOr(id, false)
@@ -401,29 +463,27 @@ func inputDateToggle(id string, w *Window) {
 	sm.Clear()
 	if !cur {
 		sm.Set(id, true)
-		inputDateRollerReset(id, w)
+		inputDatePickerReset(id, at, w)
 	}
 	w.InvalidateLayout()
 }
 
-// inputDateRollerReset puts the picker's month and year roller away,
-// so a calendar always opens on its day grid. The picker keeps its
-// state across a close. A press outside the picker puts the roller
-// away (datePickerPressOutside), but a close with no press, such as a
-// blur from the keyboard, does not, so a roller left up would come back
-// with the calendar (#1212). Reset at the one open path rather than at
-// the many close paths. The viewed month stays: that is navigation, not
-// a popup.
-func inputDateRollerReset(id string, w *Window) {
-	pickerID := ScopeID(id, "picker")
-	sm := StateMapRead[string, datePickerState](w, nsDatePicker)
-	if sm == nil {
-		return
-	}
-	if s, ok := sm.Get(pickerID); ok && s.ShowYearMonthPicker {
-		s.ShowYearMonthPicker = false
-		sm.Set(pickerID, s)
-	}
+// inputDatePickerReset makes an opening calendar show the day grid of
+// the month that holds at, with the keyboard cursor on that day. The
+// picker keeps its state across a close, so without this a reopened
+// calendar shows the month last browsed, which can be far from the
+// field's date (#1470), or a month and year roller that was left up: a
+// close with no press, such as a blur from the keyboard, does not put
+// it away (#1212). Reset at the one open path rather than at the many
+// close paths. The state is written even before the picker's first
+// frame, whose own default knows nothing of typed text.
+func inputDatePickerReset(id string, at time.Time, w *Window) {
+	StateMap[string, datePickerState](w, nsDatePicker, capModerate).Set(
+		ScopeID(id, "picker"), datePickerState{
+			ViewMonth: int(at.Month()),
+			ViewYear:  at.Year(),
+			FocusDay:  at.Day(),
+		})
 }
 
 func inputDateClose(id string, w *Window) {
@@ -435,8 +495,8 @@ func inputDateClose(id string, w *Window) {
 }
 
 // inputDateEscape closes the open calendar that holds focus, on an
-// Escape no widget handled, and puts focus back on its calendar
-// button. Keys go only to the focused shape, and inside an open
+// Escape no widget handled, and puts focus back on what opened it.
+// Keys go only to the focused shape, and inside an open
 // calendar focus can sit on the calendar button, the picker or any of
 // its day, header and roller buttons, so a handler on each would be
 // needed otherwise (#1212). The text field's own Escape and the
@@ -468,24 +528,48 @@ func inputDateEscape(w *Window, e *Event) {
 		return
 	}
 	inputDateClose(openID, w)
-	inputDateFocusButton(openID, w)
+	inputDateFocusOpener(openID, w)
 	e.IsHandled = true
+}
+
+// inputDateFocusOnOpen places focus after the calendar button opened
+// the calendar (#1470). A mouse press goes to the text field, so that
+// focus does not rest on an icon that Tab skips. A keyboard or
+// accessibility press goes to the day grid, the one shape whose arrow
+// keys move the cursor: keys do not bubble from the button. So does a
+// touch press, because focus on the field raises the soft keyboard
+// over the calendar. A multi-date field has no text field: a mouse
+// press keeps focus on its button. The layout read here is the one
+// from before the open, which already holds the field.
+func inputDateFocusOnOpen(id string, ctx EventCtx) {
+	w := ctx.Window
+	if !inputDatePointerEvent(ctx.Event) || ctx.Event.fromTouch {
+		w.SetFocus(ScopeID(id, "picker"))
+		return
+	}
+	inputDateFocusOpener(id, w)
 }
 
 // inputDateFocusAfterPick settles focus once a pick closes the
 // calendar. The picked day held focus and goes away with the calendar;
 // left there, the window's focus repair would move focus to the first
 // tab stop in the window (#1212). A pointer pick clears focus. Any
-// other pick returns it to the calendar button, so the user keeps their
+// other pick returns it to what opened the calendar, so the user keeps their
 // place in the form: Enter on the grid (key down), Space on a day
 // button (its click fires on key up) and a screen reader's press,
 // which arrives as a mouse down marked a11yPress.
-func inputDateFocusAfterPick(id string, ctx EventCtx) {
+// A pick that leaves more than one date turns the text field into
+// plain text, so there focus goes to the button.
+func inputDateFocusAfterPick(id string, picked int, ctx EventCtx) {
 	if inputDatePointerEvent(ctx.Event) {
 		ctx.Window.ClearFocus()
 		return
 	}
-	inputDateFocusButton(id, ctx.Window)
+	if picked > 1 {
+		ctx.Window.SetFocus(ScopeID(id, "calendar"))
+		return
+	}
+	inputDateFocusOpener(id, ctx.Window)
 }
 
 // inputDatePointerEvent reports whether e is a mouse or touch press. A
@@ -504,15 +588,18 @@ func inputDatePointerEvent(e *Event) bool {
 	return false
 }
 
-// inputDateFocusButton moves focus to the field's calendar button. A
-// FocusDisabled field's picker still takes focus, but its calendar
-// button does not: there, focus is cleared rather than left on an ID
-// no focusable shape claims.
-func inputDateFocusButton(id string, w *Window) {
-	btnID := ScopeID(id, "calendar")
-	if ly, ok := w.layout.findByID(btnID); ok && ly.Shape.canTakeFocus() {
-		w.SetFocus(btnID)
-		return
+// inputDateFocusOpener gives focus back to the field that opened the
+// calendar: the text field, or the calendar button of a multi-date
+// field, which has none (#1470). A FocusDisabled field's picker still
+// takes focus, but neither of these does: there, focus is cleared
+// rather than left on an ID no focusable shape claims.
+func inputDateFocusOpener(id string, w *Window) {
+	for _, part := range [...]string{"input", "calendar"} {
+		partID := ScopeID(id, part)
+		if ly, ok := w.layout.findByID(partID); ok && ly.Shape.canTakeFocus() {
+			w.SetFocus(partID)
+			return
+		}
 	}
 	w.ClearFocus()
 }
@@ -523,7 +610,7 @@ func inputDateFocusButton(id string, w *Window) {
 // which takes no focus of its own. Focus inside an open calendar's
 // picker would be left on a shape that leaves the tree, and the
 // window's focus repair would move it to the first tab stop in the
-// window; it goes back to the calendar button instead (#1212). Focus
+// window; it goes back to what opened the calendar instead (#1212). Focus
 // on the text field or the button stays where it is. Event path only:
 // it takes the window lock through SetFocus.
 func inputDateSettleFocus(w *Window) {
@@ -541,7 +628,7 @@ func inputDateSettleFocus(w *Window) {
 		return true
 	})
 	if openID != "" {
-		inputDateFocusButton(openID, w)
+		inputDateFocusOpener(openID, w)
 	}
 }
 

@@ -440,6 +440,14 @@ func datePickerOnKeyDown(cfg *DatePickerCfg, e *Event, w *Window) {
 		s.FocusDay = days
 		update()
 	case KeyEnter, KeySpace:
+		// The day buttons refuse a disallowed date, so the grid's own
+		// keys must too. The key is still the grid's.
+		day := time.Date(s.ViewYear, time.Month(s.ViewMonth), s.FocusDay,
+			0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+		if datePickerIsDisabled(day, cfg) {
+			e.IsHandled = true
+			return
+		}
 		dates := datePickerUpdateSelections(
 			s.FocusDay, s, cfg.Dates,
 			cfg.SelectMultiple)

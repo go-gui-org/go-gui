@@ -1263,6 +1263,8 @@ func TestDatePickerRollerPressInOtherPicker(t *testing.T) {
 // the roller card is still inside the picker.
 func TestInputDateRollerStaysOpenOnPressInside(t *testing.T) {
 	w := NewWindow(WindowCfg{State: new(int), Width: 600, Height: 800})
+	// The open focuses the text field, whose cursor blinks.
+	t.Cleanup(w.WindowCleanup)
 	w.focused = true
 	w.viewGenerator = func(*Window) View {
 		return Column(ContainerCfg{Sizing: FillFill,

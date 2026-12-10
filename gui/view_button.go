@@ -162,6 +162,10 @@ type ButtonCfg struct {
 
 	// Accessibility
 	A11YRole AccessRole
+	// focusSkip keeps the button focusable by press and by SetFocus but
+	// out of the tab order. For a composite whose other part already
+	// does the button's job from the keyboard (InputDate, #1470).
+	focusSkip bool
 }
 
 func buttonAmendLayout(ctx EventCtx) {
@@ -468,6 +472,7 @@ func Button(cfg ButtonCfg) View {
 	cv := Row(ContainerCfg{
 		ID:        cfg.ID,
 		Focusable: !cfg.FocusDisabled,
+		FocusSkip: cfg.focusSkip,
 		A11YRole:  a11yRole,
 		A11YState: a11yState,
 		A11YCfg:   cfg.A11YCfg,
