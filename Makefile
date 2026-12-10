@@ -22,7 +22,7 @@ LINT_BIN = $(LINT_DIR)/golangci-lint
 LINT_ARGS ?=
 
 .PHONY: build-linux build-windows build-macos build-wasm build-ios build-android build-examples \
-	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate test-race-cover prepush review check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
+	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate test-race-cover prepush prepush-full prepush-light review check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
 
 # Desktop builds are cgo-free: backend/gl uses X11/xgb + purego EGL on Linux
 # and Win32 syscalls on Windows (#155), and the Metal backend calls AppKit and
@@ -367,14 +367,27 @@ wayland-selftest:
 # packaging. `make check` is the fast gate when only gate checks are
 # wanted.
 #
+# tools/prepush runs `check`, then prepush-full or, for a branch that changes
+# only Markdown and .github/ files, prepush-light. A pass is recorded, so the
+# hook does not run the same gate on the same tree again.
+#
 # `check` runs first and alone: it is fast (~6s), and generate-check and
 # tidy-check rewrite files that the other steps read. The rest run at the
 # same time through tools/runparallel, which prints the output of
 # each step as one block when all are done. The darwin lint pass of
 # lint-cross is left out: on macOS it is the same analysis as `lint`.
-prepush: check
+prepush:
+	@MAKE="$(MAKE)" go run ./tools/prepush
+
+prepush-full:
 	@MAKE="$(MAKE)" go run ./tools/runparallel \
 	  test-race-cover lint lint-windows lint-js cross-compile export-audit
+
+# The tests that read Markdown: guide snippets, embedded sources and the
+# CHANGELOG shape. `check` has already run vet, so a missing //go:embed file
+# fails there.
+prepush-light:
+	go test ./examples/showcase/ ./examples/markdown/ ./tools/changelogcheck/
 
 # Run the CodeRabbit review on the local branch, before the push.
 #

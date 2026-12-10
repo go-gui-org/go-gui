@@ -1,0 +1,113 @@
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestLightOnly(t *testing.T) {
+	cases := []struct {
+		files []string
+		want  bool
+	}{
+		{[]string{"README.md", "docs/a.md"}, true},
+		{[]string{".github/workflows/ci.yml"}, true},
+		{[]string{"README.md", "gui/a.go"}, false},
+		{[]string{"gui/testdata/goldens/a.golden"}, false},
+		{[]string{"go.mod"}, false},
+		{[]string{"Makefile"}, false},
+		{[]string{".githooks/pre-push"}, false},
+		{nil, false}, // no change known: run everything
+	}
+	for _, c := range cases {
+		if got := lightOnly(c.files); got != c.want {
+			t.Errorf("lightOnly(%v) = %v, want %v", c.files, got, c.want)
+		}
+	}
+}
+
+func TestCovered(t *testing.T) {
+	trees := map[string]string{"aaa": "t1", "bbb": "t2"}
+	treeOf := func(sha string) string { return trees[sha] }
+	const zero = "0000000000000000000000000000000000000000"
+	cases := []struct {
+		name, refs, tested string
+		want               bool
+	}{
+		{"same tree", "refs/heads/x aaa refs/heads/x " + zero + "\n", "t1", true},
+		{"other tree", "refs/heads/x bbb refs/heads/x " + zero + "\n", "t1", false},
+		{"one of two differs", "a aaa a x\nb bbb b x\n", "t1", false},
+		{"delete only", "(delete) " + zero + " refs/heads/x aaa\n", "t1", true},
+		{"no refs", "", "t1", false},
+		{"unknown commit", "a ccc a x\n", "", false},
+		{"bad line", "junk\n", "t1", false},
+	}
+	for _, c := range cases {
+		if got := covered(c.refs, c.tested, treeOf); got != c.want {
+			t.Errorf("%s: covered = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// The snapshot of an uncommitted tree must equal the tree of the commit made
+// from it: /shipit runs the gate first and commits afterwards.
+func TestSnapshotMatchesLaterCommit(t *testing.T) {
+	// Run from a hook, these would send the commits below to the real repo.
+	for _, name := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"} {
+		t.Setenv(name, "") // restores the value after the test
+		if err := os.Unsetenv(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := t.TempDir()
+	run := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir,
+			"-c", "user.name=t", "-c", "user.email=t@example.com",
+			"-c", "commit.gpgsign=false"}, args...)...)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("git %v: %v", args, err)
+		}
+		return string(out)
+	}
+	write := func(name, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run("init", "-q")
+	write("a", "1")
+	run("add", "a")
+	run("commit", "-qm", "one")
+	write("a", "2")
+	write("new", "3")
+
+	before, err := snapshot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if staged := run("diff", "--cached", "--name-only"); staged != "" {
+		t.Errorf("snapshot changed the real index: %q", staged)
+	}
+	run("add", "-A")
+	run("commit", "-qm", "two")
+	if got := run("rev-parse", "HEAD^{tree}"); got != before+"\n" {
+		t.Errorf("commit tree %q, snapshot %q", got, before)
+	}
+
+	// The history checks read HEAD, so no other commit counts, even one with the
+	// same tree.
+	head := strings.TrimSpace(run("rev-parse", "HEAD"))
+	if got := headTree(dir, head); got != before {
+		t.Errorf("headTree(HEAD) = %q, want %q", got, before)
+	}
+	run("commit", "-qm", "same tree", "--allow-empty")
+	if got := headTree(dir, head); got != "" {
+		t.Errorf("headTree(old commit) = %q, want empty", got)
+	}
+}
