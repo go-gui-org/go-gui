@@ -122,6 +122,14 @@ and this project adheres to
   up with the grid lines. A click in the empty space past the last column (to
   its right, or to its left in a right-to-left layout) no longer selects the
   row.
+- **SVG arcs with packed flags (`a1 1 0 00.5.5`) draw correctly (#1459).** An
+  arc flag is one `0` or `1` and needs no separator. Before, the flag and the
+  number after it were read as one value, so the arc and the values that
+  followed it were wrong. Minified icons, such as the Docker icon from Simple
+  Icons, drew as broken shapes. Both path parsers, for shapes and for
+  `<textPath>`, are fixed. Flags written as floats (`0.0 1.0`) are not valid
+  SVG, but draw as before. An incomplete arc draws nothing, and the command
+  after it still runs.
 - **Data grid lines between rows are one border thick (#1450).** Each row drew
   its own top and bottom line, so the line between two rows was twice as thick
   as the outer border and the lines between columns. Now rows overlap by one

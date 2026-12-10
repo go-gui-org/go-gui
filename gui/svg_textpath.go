@@ -239,21 +239,69 @@ func flattenDefsPath(d string, scale float32) []float32 {
 // Split from flattenDefsPath to keep that switch small.
 func flattenArcCmd(out *[]float32, tokens []string, i *int,
 	cx, cy *float32, rel bool, scale float32) {
-	for *i+6 < len(tokens) && !isSvgCommand(tokens[*i]) {
-		rx := parseFloat(tokens[*i])
-		ry := parseFloat(tokens[*i+1])
-		rot := parseFloat(tokens[*i+2])
-		largeArc := parseFloat(tokens[*i+3])
-		sweep := parseFloat(tokens[*i+4])
-		x := parseFloat(tokens[*i+5])
-		y := parseFloat(tokens[*i+6])
-		*i += 7
+	// A flag can take only part of a token (see arcFlag), so the number of
+	// tokens per arc is not fixed. Each value is bounds-checked as it is read.
+	ok := true
+	more := func() bool {
+		ok = ok && *i < len(tokens) && !isSvgCommand(tokens[*i])
+		return ok
+	}
+	num := func() float32 {
+		if !more() {
+			return 0
+		}
+		v := parseFloat(tokens[*i])
+		*i++
+		return v
+	}
+	// arcFlag reads a one-character '0' or '1' flag, which needs no separator
+	// in SVG path grammar. The rest of the token stays in its slot as the next
+	// value. Any other token is read whole, non-zero is true. Same rule as
+	// (*pathParser).arcFlag in gui/svg, which this package cannot import.
+	arcFlag := func() bool {
+		if !more() {
+			return false
+		}
+		tok := tokens[*i]
+		if tok == "" || (tok[0] != '0' && tok[0] != '1') {
+			return num() != 0
+		}
+		if len(tok) > 1 {
+			tokens[*i] = tok[1:]
+		} else {
+			*i++
+		}
+		return tok[0] == '1'
+	}
+	// One command letter can hold many arcs, and one arc adds many points, so
+	// the cap is checked here too. flattenDefsPath cuts the small overshoot.
+	// arcFlags reads both flags. Same rule as (*pathParser).arcFlags: a float
+	// form large-arc flag ("1.0") makes both flags whole numbers.
+	arcFlags := func() (bool, bool) {
+		if more() {
+			tok := tokens[*i]
+			if tok != "" && ((tok[0] != '0' && tok[0] != '1') ||
+				(len(tok) > 1 && tok[1] == '.')) {
+				a, b := num(), num()
+				return a != 0, b != 0
+			}
+		}
+		largeArc := arcFlag()
+		return largeArc, arcFlag()
+	}
+	for len(*out) < maxDefsPathFloats && more() {
+		rx, ry, rot := num(), num(), num()
+		largeArc, sweep := arcFlags()
+		x, y := num(), num()
+		if !ok {
+			break // truncated arc: draw nothing for it
+		}
 		if rel {
 			x += *cx
 			y += *cy
 		}
 		flattenArc(out, *cx, *cy, rx, ry, rot,
-			largeArc != 0, sweep != 0, x, y, scale)
+			largeArc, sweep, x, y, scale)
 		*cx, *cy = x, y
 	}
 }
