@@ -32,7 +32,7 @@ func hscrollGrid(w *gg.Window, crud bool) gg.View {
 	}
 	return New(w, DataGridCfg{
 		ID: "g", Columns: cols, Rows: rows,
-		Sizing: gg.FillFixed, Height: 300, FreezeHeader: true,
+		Sizing: gg.FillFixed, Height: 300, FreezeHeader: new(true),
 		ShowCRUDToolbar: crud,
 	})
 }
@@ -188,7 +188,7 @@ func TestDataGridLastRowAboveHorizontalScrollbar(t *testing.T) {
 		mut  func(*DataGridCfg)
 	}{
 		{"frozen header", nil},
-		{"header in the body", func(c *DataGridCfg) { c.FreezeHeader = false }},
+		{"header in the body", func(c *DataGridCfg) { c.FreezeHeader = new(false) }},
 		{"pager", func(c *DataGridCfg) { c.PageSize = 25 }},
 		{"pins", func(c *DataGridCfg) { c.Columns[0].Pin = GridColumnPinLeft }},
 		{"not virtualized", func(c *DataGridCfg) { c.Height, c.Sizing = 0, gg.FillFill }},

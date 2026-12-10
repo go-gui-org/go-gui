@@ -26,7 +26,7 @@ func viewportGrid(t *testing.T, mut func(*DataGridCfg)) (*gg.Window, *gg.Layout)
 		Rows:         viewportTestData(),
 		RowHeight:    viewportTestRowH,
 		PaddingCell:  gg.NoPadding,
-		FreezeHeader: true,
+		FreezeHeader: new(true),
 	}
 	if mut != nil {
 		mut(&cfg)

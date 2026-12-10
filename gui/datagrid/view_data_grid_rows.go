@@ -637,8 +637,9 @@ func dataGridScrollGutter() float32 {
 // under RTL too.
 //
 // With pinned columns its rows stay in place like the body's, so they
-// are as wide as the band and no wider.
-func dataGridFrozenTopZone(cfg *DataGridCfg, rowViews []gg.View, zoneHeight, totalWidth float32, scrollID string) gg.View {
+// are as wide as the band and no wider. Its rows reach overlap over the
+// one above, as in the body.
+func dataGridFrozenTopZone(cfg *DataGridCfg, rowViews []gg.View, zoneHeight, overlap, totalWidth float32, scrollID string) gg.View {
 	sizing := gg.FixedFill
 	if cfg.pins.on {
 		totalWidth, sizing = 0, gg.FillFill
@@ -651,27 +652,8 @@ func dataGridFrozenTopZone(cfg *DataGridCfg, rowViews []gg.View, zoneHeight, tot
 		ColorBorder: gg.ColorTransparent,
 		SizeBorder:  gg.NoBorder,
 		Padding:     gg.NoPadding,
-		Spacing:     gg.SpacingPx(-dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil))), // rows overlap as in the body
+		Spacing:     gg.SpacingPx(-overlap),
 		Content:     rowViews,
-	}))
-}
-
-// dataGridQuickFilterZone is the band of the quick filter. It is as wide
-// as the grid and stays in place while the columns scroll, so the search
-// text and the clear button show.
-//
-// A wheel over it scrolls the rows, so something in it has to be linked
-// to them. With pinned columns the body keeps its rows in place, and the
-// band is one like the others. Without them the body moves its own rows
-// by the whole offset. That leaves nothing for a scroll window, which
-// passes the wheel on and keeps its content where it is.
-func dataGridQuickFilterZone(cfg *DataGridCfg, row gg.View, height float32, scrollID string, w *gg.Window) gg.View {
-	if cfg.pins.on {
-		return dataGridFrozenTopZone(cfg, []gg.View{row}, height, 0, scrollID)
-	}
-	return dataGridTopBand(cfg, height, "", w.ScrollWindow(gg.ScrollWindowCfg{
-		ScrollID: scrollID,
-		Content:  []gg.View{row},
 	}))
 }
 

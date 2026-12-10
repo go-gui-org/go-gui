@@ -748,6 +748,8 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 				Typeface: glyph.TypefaceBold,
 			},
 			TextStyleFilter: ts,
+			// The filter inputs take the border of every other input.
+			SizeBorderFilter: cfg.SizeBorder,
 		},
 		inspectorStyle: inspectorStyleFor(textSecondary),
 

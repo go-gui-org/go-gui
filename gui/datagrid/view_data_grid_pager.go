@@ -237,3 +237,46 @@ func dataGridPagerJumpInput(cfg *DataGridCfg, inputID string, focusID string, ju
 		},
 	})
 }
+
+// dataGridBarInset is the gap between a band's edge and the controls in
+// it.
+const dataGridBarInset = float32(3)
+
+// dataGridBarPadding pads a band of controls above the rows (the quick
+// filter, the column chooser): the cells' side padding, and a small gap
+// above and below so the controls' borders clear the band's edges.
+func dataGridBarPadding(cfg *DataGridCfg) gg.Padding {
+	pc := cfg.PaddingCell.Or(gg.PaddingNone)
+	return gg.NewPadding(dataGridBarInset, pc.Right, dataGridBarInset, pc.Left)
+}
+
+// dataGridBarControlPadding keeps the sides of a control's theme inset
+// and drops its top and bottom: the band, one header high, sets the
+// control's height.
+func dataGridBarControlPadding(p gg.Padding) gg.Padding {
+	return gg.NewPadding(0, p.Right, 0, p.Left)
+}
+
+// dataGridBarButton is a button in a band of controls: the theme's
+// button, as high as the band allows.
+func dataGridBarButton(id, label string, style gg.TextStyle, disabled bool, cue gg.SoundCue, onClick func(gg.EventCtx)) gg.View {
+	return gg.Button(gg.ButtonCfg{
+		ID:            id,
+		Sizing:        gg.FitFill,
+		Padding:       dataGridBarControlPadding(gg.CurrentTheme().PaddingButton),
+		Disabled:      disabled,
+		Sound:         cue,
+		SoundDisabled: cue == gg.SoundNone,
+		OnClick: func(ctx gg.EventCtx) {
+			onClick(ctx)
+			ctx.Consume()
+		},
+		Content: []gg.View{
+			gg.Text(gg.TextCfg{
+				Text:      label,
+				Mode:      gg.TextModeSingleLine,
+				TextStyle: style,
+			}),
+		},
+	})
+}

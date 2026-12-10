@@ -127,7 +127,7 @@ func TestQuickFilterRowRendersPendingDraft(t *testing.T) {
 	gg.StateMap[string, string](w, nsDgQuickDraft, capModerate).
 		Set("g1", "fresh")
 
-	layout := gg.GenerateViewLayout(dataGridQuickFilterRow(cfg, w), w)
+	layout := gg.GenerateViewLayout(gg.Row(gg.ContainerCfg{Content: dataGridQuickFilterParts(cfg, w)}), w)
 	if !findShapeText(&layout, "fresh") {
 		t.Fatal("pending draft text not rendered")
 	}
@@ -145,7 +145,7 @@ func TestQuickFilterRowRendersCommittedWithoutDraft(t *testing.T) {
 	}
 	applyDataGridDefaults(cfg)
 
-	layout := gg.GenerateViewLayout(dataGridQuickFilterRow(cfg, w), w)
+	layout := gg.GenerateViewLayout(gg.Row(gg.ContainerCfg{Content: dataGridQuickFilterParts(cfg, w)}), w)
 	if !findShapeText(&layout, "committed") {
 		t.Fatal("committed query text not rendered")
 	}
@@ -175,7 +175,7 @@ func TestQuickFilterPlaceholderUsesThemeRole(t *testing.T) {
 	}
 	applyDataGridDefaults(cfg)
 	cfg.TextStyleFilter.Color = gg.RGB(10, 20, 30)
-	layout := gg.GenerateViewLayout(dataGridQuickFilterRow(cfg, w), w)
+	layout := gg.GenerateViewLayout(gg.Row(gg.ContainerCfg{Content: dataGridQuickFilterParts(cfg, w)}), w)
 	ly := findShapeByText(&layout, "Search here")
 	if ly == nil || ly.Shape.TC.TextStyle == nil {
 		t.Fatal("placeholder text not rendered")
@@ -246,8 +246,9 @@ func TestQuickFilterStaysInPlace(t *testing.T) {
 	}
 }
 
-// A wheel over the quick filter scrolls the rows as one over a row does.
-func TestQuickFilterWheelScrollsRows(t *testing.T) {
+// A wheel over the quick filter leaves the rows where they are: the
+// toolbar is not part of the rows (#1451). One over a row scrolls them.
+func TestQuickFilterWheelLeavesRows(t *testing.T) {
 	for name, pins := range quickPins() {
 		wheel := func(id string) (x, y float32) {
 			w := pinWindow(t, 520, pins, func(c *DataGridCfg) { c.ShowQuickFilter = true })
@@ -268,8 +269,8 @@ func TestQuickFilterWheelScrollsRows(t *testing.T) {
 			t.Fatalf("pins %s: wheel over a cell: offset (%.1f, %.1f), want both < 0", name, wx, wy)
 		}
 		for _, id := range []string{"g:quick_filter", "g:filter_clear"} {
-			if x, y := wheel(id); x != wx || y != wy {
-				t.Errorf("pins %s: wheel over %s: offset (%.1f, %.1f), want (%.1f, %.1f)", name, id, x, y, wx, wy)
+			if x, y := wheel(id); x != 0 || y != 0 {
+				t.Errorf("pins %s: wheel over %s: offset (%.1f, %.1f), want (0, 0)", name, id, x, y)
 			}
 		}
 	}

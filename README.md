@@ -104,8 +104,9 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
 — each usable independently or together.
 
 - **50+ widgets** — buttons, inputs, sliders, tables, trees, tabs, menus,
-  dialogs, toasts, DataGrid with CSV/XLSX/PDF export, Markdown and RTF views,
-  SVG rendering, and more
+  dialogs, toasts, DataGrid with CSV/XLSX/PDF export and a toolbar the app can
+  replace ([`examples/data_grid_toolbar/`](examples/data_grid_toolbar/)),
+  Markdown and RTF views, SVG rendering, and more
 - **Virtualized data** — `ListBox`, `Table`, and `Tree` virtualize rows they
   own. `VirtualList` handles rows the app builds, including rows whose height is
   known only during layout. `Window.ScrollToIndex` can address a row that does

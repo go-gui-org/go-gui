@@ -70,27 +70,20 @@ func dataGridHeight(cfg *DataGridCfg) float32 {
 }
 
 // dataGridScrollViewportHeight is the height the scroll body shows rows
-// in: the grid height less the chrome stacked outside it (CRUD toolbar,
-// quick filter, frozen header, frozen-top rows, pager) and the strip for
+// in: the grid height less the chrome stacked outside it (the toolbar's
+// toolbarLines lines, frozen header, frozen-top rows, pager) and the strip for
 // the horizontal scrollbar. It is computed from Height or MaxHeight, for
 // a Fit grid and for the first frame of other grids; later frames use
 // the arranged body (see dataGridViewportAmend). Returns 0 when neither
 // is set. Using the whole grid height let the
 // selected row scroll below the visible body before the grid moved.
-func dataGridScrollViewportHeight(cfg *DataGridCfg, pagerShown, crudEnabled bool, frozenTopRows int, rowHeight float32) float32 {
+func dataGridScrollViewportHeight(cfg *DataGridCfg, pagerShown bool, toolbarLines, frozenTopRows int, rowHeight float32) float32 {
 	h := dataGridHeight(cfg)
 	if h <= 0 {
 		return 0
 	}
-	if crudEnabled {
-		h -= dataGridCrudToolbarHeight(cfg)
-	}
-	if cfg.ShowQuickFilter {
-		h -= dataGridQuickFilterHeight(cfg)
-	}
-	if boolDefault(cfg.ShowHeader, true) && cfg.FreezeHeader {
-		h -= dataGridHeaderHeight(cfg)
-	}
+	h -= float32(toolbarLines) * dataGridToolbarLineHeight(cfg)
+	h -= dataGridFrozenHeaderHeight(cfg)
 	if frozenTopRows > 0 && rowHeight > 0 {
 		h -= dataGridFrozenRowsHeight(cfg, frozenTopRows, rowHeight, 0)
 	}
@@ -131,10 +124,6 @@ func dataGridFilterHeight(cfg *DataGridCfg) float32 {
 	return dataGridHeaderHeight(cfg)
 }
 
-func dataGridQuickFilterHeight(cfg *DataGridCfg) float32 {
-	return dataGridHeaderHeight(cfg)
-}
-
 func dataGridRowHeight(cfg *DataGridCfg, _ *gg.Window) float32 {
 	if cfg.RowHeight > 0 {
 		return cfg.RowHeight
@@ -143,21 +132,62 @@ func dataGridRowHeight(cfg *DataGridCfg, _ *gg.Window) float32 {
 }
 
 // dataGridStaticTopHeight is where the first display row starts in the
-// scroll body: below the column chooser, the header and the filter row,
-// each overlapped by the next one (dataGridRowOverlap).
-func dataGridStaticTopHeight(cfg *DataGridCfg, rowHeight float32, chooserOpen bool, includeHeader bool) float32 {
+// scroll body: below the header and the filter row when they scroll
+// with the rows, each overlapped by the next one (dataGridRowOverlap).
+func dataGridStaticTopHeight(cfg *DataGridCfg, rowHeight float32, includeHeader bool) float32 {
 	overlap := dataGridRowOverlap(cfg, rowHeight)
 	top := float32(0)
-	if cfg.ShowColumnChooser {
-		top += dataGridColumnChooserHeight(cfg, chooserOpen) - overlap
-	}
 	if includeHeader {
 		top += dataGridHeaderHeight(cfg) - overlap
 	}
-	if cfg.ShowFilterRow {
+	if cfg.ShowFilterRow && !dataGridFreezeHeader(cfg) {
 		top += dataGridFilterHeight(cfg) - overlap
 	}
 	return top
+}
+
+// dataGridFreezeHeader reports whether the header and the filter row
+// stay in place above the scrolling rows. They do unless FreezeHeader
+// says false (issue #1451).
+func dataGridFreezeHeader(cfg *DataGridCfg) bool {
+	return boolDefault(cfg.FreezeHeader, true)
+}
+
+// dataGridFrozenHeaderHeight is the height of the band that holds a
+// frozen header and filter row: each one's height, less the overlap
+// between them, as rows overlap in the body (#1450). 0 when the header
+// scrolls or neither is shown.
+func dataGridFrozenHeaderHeight(cfg *DataGridCfg) float32 {
+	if !dataGridFreezeHeader(cfg) {
+		return 0
+	}
+	var h float32
+	n := 0
+	if boolDefault(cfg.ShowHeader, true) {
+		h += dataGridHeaderHeight(cfg)
+		n++
+	}
+	if cfg.ShowFilterRow {
+		h += dataGridFilterHeight(cfg)
+		n++
+	}
+	if n == 2 {
+		h -= dataGridFrozenHeaderOverlap(cfg)
+	}
+	return h
+}
+
+// dataGridFrozenHeaderOverlap is how far the filter row reaches over the
+// header in the frozen band: the rows' overlap, but none when the
+// shorter of the two would step less than dataGridMinRowStep, as rows
+// do not overlap then either. Past that the band shrank to nothing, or
+// the filter row covered the whole header (#1451).
+func dataGridFrozenHeaderOverlap(cfg *DataGridCfg) float32 {
+	o := dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil))
+	if o > 0 && min(dataGridHeaderHeight(cfg), dataGridFilterHeight(cfg))-o < dataGridMinRowStep {
+		return 0
+	}
+	return o
 }
 
 // dataGridRowOverlap is how far each row of the scroll body, and of the
@@ -184,12 +214,11 @@ func dataGridRowOverlap(cfg *DataGridCfg, rowHeight float32) float32 {
 }
 
 // dataGridHeaderHeightInBody reports whether a band of the header's
-// height scrolls with the rows: a header that is not frozen, the filter
-// row, or a column chooser that takes the header's height.
+// height scrolls with the rows: the header or the filter row, when the
+// header is not frozen.
 func dataGridHeaderHeightInBody(cfg *DataGridCfg) bool {
-	return (boolDefault(cfg.ShowHeader, true) && !cfg.FreezeHeader) ||
-		cfg.ShowFilterRow ||
-		(cfg.ShowColumnChooser && cfg.RowHeight <= 0)
+	return (boolDefault(cfg.ShowHeader, true) || cfg.ShowFilterRow) &&
+		!dataGridFreezeHeader(cfg)
 }
 
 // dataGridMinRowStep is the smallest row step that gg.ListHeights takes
@@ -271,17 +300,6 @@ func dataGridDetailRowExpanded(cfg *DataGridCfg, rowID string) bool {
 
 func dataGridHasSource(cfg *DataGridCfg) bool {
 	return cfg.DataSource != nil
-}
-
-func dataGridColumnChooserHeight(cfg *DataGridCfg, isOpen bool) float32 {
-	base := cfg.RowHeight
-	if base <= 0 {
-		base = dataGridHeaderHeight(cfg)
-	}
-	if isOpen {
-		return base * 2
-	}
-	return base
 }
 
 // --- Page bounds ---

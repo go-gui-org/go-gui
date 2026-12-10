@@ -72,7 +72,8 @@ type eventHandlers struct {
 	soundCue SoundCue
 
 	// scrollbar is the settings of the stock scrollbar this shape is the
-	// bar or thumb of, nil otherwise. The stock handlers are shared
+	// bar or thumb of, or of the hook scrollbar this shape is the bar of
+	// (read by scrollbarIdle), nil otherwise. The stock handlers are shared
 	// funcs that read it here rather than closures each holding a copy,
 	// which cost four allocations per bar per frame. It points into the
 	// scrollbarView, which lives as long as the layout built from it.

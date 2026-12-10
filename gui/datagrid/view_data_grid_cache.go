@@ -441,25 +441,21 @@ func dataGridScrollBodyRows(
 	presentation dataGridPresentation,
 	rowDeleteEnabled bool,
 	headerInScrollBody bool,
-	headerView gg.View, chooserOpen, hasSource, virtualize bool,
+	headerView gg.View, hasSource, virtualize bool,
 	firstVisible, lastVisible int,
 ) []gg.View {
 	cfg := dctx.cfg
 	// Size by the rows this frame builds, not by every row: a
 	// virtualized grid of 100,000 rows builds about 30, and a slice
 	// sized for all of them was 1.5 MB per frame. The 8 extra slots
-	// hold the chooser, header, filter, status rows and two spacers.
+	// hold the header, filter, status rows and two spacers.
 	// An empty window (lastVisible < firstVisible) makes built <= 0.
 	built := min(lastVisible, len(presentation.Rows)-1) - max(firstVisible, 0) + 1
 	rows := make([]gg.View, 0, max(built, 0)+8)
-	if cfg.ShowColumnChooser {
-		rows = append(rows,
-			dataGridColumnChooserRow(cfg, chooserOpen, dctx.focusID))
-	}
 	if headerInScrollBody {
 		rows = append(rows, headerView)
 	}
-	if cfg.ShowFilterRow {
+	if cfg.ShowFilterRow && !dataGridFreezeHeader(cfg) {
 		rows = append(rows,
 			dataGridFilterRow(cfg, dctx.columns, dctx.columnWidths))
 	}
@@ -523,7 +519,7 @@ func dataGridFinalContent(
 	scrollBody, headerView gg.View, headerHeight, totalWidth float32,
 	gridHeight, staticTop float32,
 	frozenTopViews []gg.View, frozenTopDisplayRows int,
-	crudEnabled bool,
+	crudEnabled bool, toolbarLines int,
 	crudState dataGridCrudState,
 	sourceCaps GridDataCapabilities,
 	hasSource bool,
@@ -534,23 +530,30 @@ func dataGridFinalContent(
 ) []gg.View {
 	cfg := dctx.cfg
 	content := make([]gg.View, 0, 6)
-	if crudEnabled {
-		content = append(content, dataGridCrudToolbarRow(cfg,
-			crudState, sourceCaps, hasSource, dctx.focusID))
+	if toolbarLines > 0 {
+		var crud gg.View
+		if crudEnabled {
+			crud = dataGridCrudGroup(cfg, crudState, sourceCaps, hasSource, dctx.focusID)
+		}
+		content = append(content, dataGridToolbar(cfg, dctx.w, toolbarLines, crud, dctx.focusID))
 	}
-	if cfg.ShowQuickFilter {
-		qfHeight := dataGridQuickFilterHeight(cfg)
-		content = append(content, dataGridQuickFilterZone(cfg,
-			dataGridQuickFilterRow(cfg, dctx.w), qfHeight, dctx.scrollID, dctx.w))
-	}
-	if boolDefault(cfg.ShowHeader, true) && cfg.FreezeHeader {
+	if h := dataGridFrozenHeaderHeight(cfg); h > 0 {
+		// The filter row stays with the header (issue #1451).
+		band := make([]gg.View, 0, 2)
+		if boolDefault(cfg.ShowHeader, true) {
+			band = append(band, headerView)
+		}
+		if cfg.ShowFilterRow {
+			band = append(band, dataGridFilterRow(cfg, dctx.columns, dctx.columnWidths))
+		}
 		content = append(content, dataGridFrozenTopZone(cfg,
-			[]gg.View{headerView}, headerHeight, totalWidth, dctx.scrollID))
+			band, h, dataGridFrozenHeaderOverlap(cfg), totalWidth, dctx.scrollID))
 	}
 	if frozenTopDisplayRows > 0 {
 		frozenHeight := dataGridFrozenRowsHeight(cfg, frozenTopDisplayRows, dctx.RowHeight, dctx.frozenExtra)
 		content = append(content, dataGridFrozenTopZone(cfg,
-			frozenTopViews, frozenHeight, totalWidth, dctx.scrollID))
+			frozenTopViews, frozenHeight, dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil)),
+			totalWidth, dctx.scrollID))
 	}
 	// The frozen bands and the body do not overlap, unlike the rows in
 	// each of them (#1450). Rows scroll under the line at the bottom of a

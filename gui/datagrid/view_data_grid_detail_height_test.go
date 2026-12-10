@@ -45,7 +45,7 @@ func detailGrid(t *testing.T, n int, detailH float32, expanded []int,
 		PaddingCell: gg.NoPadding,
 		// The header stays out of the scroll body, so the body
 		// holds rows and spacers only.
-		FreezeHeader: true,
+		FreezeHeader: new(true),
 	}
 	if mut != nil {
 		mut(&cfg)

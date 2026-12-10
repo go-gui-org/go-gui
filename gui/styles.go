@@ -381,10 +381,13 @@ type DataGridStyle struct {
 	PaddingHeader   Padding
 	PaddingFilter   Padding
 	SizeBorder      float32
-	Radius          float32
-	ColorBackground Color
+	// SizeBorderFilter is the border width of each input in the filter
+	// row. 0 shows the inputs as plain cells (issue #1451).
+	SizeBorderFilter float32
+	Radius           float32
+	ColorBackground  Color
 	// ColorsHeader themes the header cells: Base is the cell fill,
-	// Hover tints the sort, reorder, pin, pager and CRUD buttons.
+	// Hover tints the sort, reorder, pin and pager buttons.
 	// The grid reads no other slot; Click, Focus and the borders
 	// stay unset (issue #720).
 	ColorsHeader     ColorSet

@@ -1,0 +1,94 @@
+# go-gui-golden v1
+Rect xy=0.00,0.00 wh=1100.00,240.00 color=#ffffffff radius=4.00 fill
+StrokeRect xy=0.00,0.00 wh=1100.00,240.00 color=#d8dde4ff radius=4.00 thickness=1.00
+Clip xy=6.00,4.00 wh=1088.00,28.00
+Rect xy=6.00,4.00 wh=240.00,28.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=6.00,4.00 wh=240.00,28.00 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=17.00,5.00 wh=218.00,26.00
+Clip xy=6.00,4.00 wh=1088.00,28.00
+Text xy=252.00,10.00 wh=0.00,0.00 color=#1a1d21ae text="Matches 3" size=14.00 tw=72.00
+Rect xy=330.00,4.00 wh=66.00,28.00 color=#ffffff7f radius=6.00 fill
+StrokeRect xy=330.00,4.00 wh=66.00,28.00 color=#d8dde47f radius=6.00 thickness=1.00
+Text xy=343.00,10.62 wh=0.00,0.00 color=#1a1d2195 text="Clear" size=14.00 tw=40.00
+Rect xy=402.00,4.00 wh=114.00,28.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=402.00,4.00 wh=114.00,28.00 color=#d8dde4ff radius=6.00 thickness=1.00
+Text xy=415.00,10.62 wh=0.00,0.00 color=#1a1d21ff text="Columns ▾" size=14.00 tw=88.00
+Rect xy=688.00,4.00 wh=50.00,28.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=688.00,4.00 wh=50.00,28.00 color=#d8dde4ff radius=6.00 thickness=1.00
+Text xy=701.00,10.62 wh=0.00,0.00 color=#1a1d21ff text="Add" size=14.00 tw=24.00
+Rect xy=744.00,4.00 wh=74.00,28.00 color=#ffffff7f radius=6.00 fill
+StrokeRect xy=744.00,4.00 wh=74.00,28.00 color=#d8dde47f radius=6.00 thickness=1.00
+Text xy=757.00,10.62 wh=0.00,0.00 color=#1a1d2195 text="Delete" size=14.00 tw=48.00
+Rect xy=824.00,4.00 wh=58.00,28.00 color=#ffffff7f radius=6.00 fill
+StrokeRect xy=824.00,4.00 wh=58.00,28.00 color=#d8dde47f radius=6.00 thickness=1.00
+Text xy=837.00,10.62 wh=0.00,0.00 color=#1a1d2195 text="Save" size=14.00 tw=32.00
+Rect xy=888.00,4.00 wh=74.00,28.00 color=#ffffff7f radius=6.00 fill
+StrokeRect xy=888.00,4.00 wh=74.00,28.00 color=#d8dde47f radius=6.00 thickness=1.00
+Text xy=901.00,10.62 wh=0.00,0.00 color=#1a1d2195 text="Cancel" size=14.00 tw=48.00
+Text xy=968.00,10.00 wh=0.00,0.00 color=#1a1d21ae text="Selected 0" size=14.00 tw=80.00
+Text xy=1054.00,10.00 wh=0.00,0.00 color=#1a1d21ae text="Clean" size=14.00 tw=40.00
+Clip xy=6.00,25.00 wh=1088.00,7.00
+Clip xy=6.00,4.00 wh=1088.00,28.00
+Clip xy=0.00,0.00 wh=1100.00,260.00
+Rect xy=1.00,35.00 wh=1098.00,67.00 color=#ffffffff radius=6.00 fill
+Clip xy=1.00,35.00 wh=1086.00,67.00
+Rect xy=1.00,35.00 wh=120.00,34.00 color=#ffffffff fill
+StrokeRect xy=1.00,35.00 wh=120.00,34.00 color=#d8dde4ff thickness=1.00
+Clip xy=7.00,38.00 wh=108.00,28.00
+Clip xy=8.00,39.00 wh=106.00,26.00
+Text xy=8.00,44.00 wh=0.00,0.00 color=#1a1d21ff text="Name" size=14.00 tw=32.00
+Clip xy=7.00,38.00 wh=108.00,28.00
+Clip xy=1.00,35.00 wh=1086.00,67.00
+Rect xy=120.00,35.00 wh=120.00,34.00 color=#ffffffff fill
+StrokeRect xy=120.00,35.00 wh=120.00,34.00 color=#d8dde4ff thickness=1.00
+Clip xy=126.00,38.00 wh=108.00,28.00
+Clip xy=127.00,39.00 wh=106.00,26.00
+Text xy=127.00,44.00 wh=0.00,0.00 color=#1a1d21ff text="Value" size=14.00 tw=40.00
+Clip xy=126.00,38.00 wh=108.00,28.00
+Clip xy=1.00,35.00 wh=1086.00,67.00
+Rect xy=1.00,68.00 wh=260.00,34.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=1.00,68.00 wh=120.00,34.00 color=#d8dde4ff thickness=1.00
+Rect xy=5.00,72.00 wh=112.00,26.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=5.00,72.00 wh=112.00,26.00 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=11.00,73.00 wh=100.00,24.00
+Text xy=11.00,77.00 wh=0.00,0.00 color=#1a1d217c text="Filter" size=14.00 tw=48.00
+Clip xy=1.00,35.00 wh=1086.00,67.00
+StrokeRect xy=120.00,68.00 wh=120.00,34.00 color=#d8dde4ff thickness=1.00
+Rect xy=121.00,69.00 wh=118.00,32.00 color=#ffffff7f fill
+Clip xy=126.00,69.00 wh=108.00,32.00
+Clip xy=1.00,35.00 wh=1086.00,67.00
+Clip xy=0.00,0.00 wh=1100.00,260.00
+Rect xy=1.00,102.00 wh=1098.00,137.00 color=#ffffffff radius=6.00 fill
+Clip xy=1.00,102.00 wh=1086.00,125.00
+StrokeRect xy=1.00,102.00 wh=120.00,30.00 color=#d8dde4ff thickness=1.00
+Clip xy=7.00,105.00 wh=108.00,24.00
+Text xy=7.00,109.00 wh=0.00,0.00 color=#1a1d21ff text="A" size=14.00 tw=8.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+StrokeRect xy=120.00,102.00 wh=120.00,30.00 color=#d8dde4ff thickness=1.00
+Clip xy=126.00,105.00 wh=108.00,24.00
+Text xy=126.00,109.00 wh=0.00,0.00 color=#1a1d21ff text="0" size=14.00 tw=8.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+Text xy=242.00,109.62 wh=0.00,0.00 color=#1a1d21ae text="×" size=14.00 tw=16.00
+StrokeRect xy=1.00,131.00 wh=120.00,30.00 color=#d8dde4ff thickness=1.00
+Clip xy=7.00,134.00 wh=108.00,24.00
+Text xy=7.00,138.00 wh=0.00,0.00 color=#1a1d21ff text="B" size=14.00 tw=8.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+StrokeRect xy=120.00,131.00 wh=120.00,30.00 color=#d8dde4ff thickness=1.00
+Clip xy=126.00,134.00 wh=108.00,24.00
+Text xy=126.00,138.00 wh=0.00,0.00 color=#1a1d21ff text="1" size=14.00 tw=8.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+Text xy=242.00,138.62 wh=0.00,0.00 color=#1a1d21ae text="×" size=14.00 tw=16.00
+StrokeRect xy=1.00,160.00 wh=120.00,30.00 color=#d8dde4ff thickness=1.00
+Clip xy=7.00,163.00 wh=108.00,24.00
+Text xy=7.00,167.00 wh=0.00,0.00 color=#1a1d21ff text="C" size=14.00 tw=8.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+StrokeRect xy=120.00,160.00 wh=120.00,30.00 color=#d8dde4ff thickness=1.00
+Clip xy=126.00,163.00 wh=108.00,24.00
+Text xy=126.00,167.00 wh=0.00,0.00 color=#1a1d21ff text="2" size=14.00 tw=8.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+Text xy=242.00,167.62 wh=0.00,0.00 color=#1a1d21ae text="×" size=14.00 tw=16.00
+Clip xy=1.00,229.00 wh=1086.00,7.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+Clip xy=1089.00,102.00 wh=7.00,125.00
+Clip xy=1.00,102.00 wh=1086.00,125.00
+Clip xy=0.00,0.00 wh=1100.00,260.00

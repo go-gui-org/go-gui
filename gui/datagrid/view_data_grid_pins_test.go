@@ -39,7 +39,7 @@ func pinGridCfg(pins map[int]GridColumnPin, mut func(*DataGridCfg)) DataGridCfg 
 	}
 	cfg := DataGridCfg{
 		ID: "g", Columns: cols, Rows: rows,
-		Sizing: gg.FillFixed, Height: 360, FreezeHeader: true,
+		Sizing: gg.FillFixed, Height: 360, FreezeHeader: new(true),
 	}
 	if mut != nil {
 		mut(&cfg)
@@ -118,7 +118,7 @@ func TestDataGridPinsStay(t *testing.T) {
 									c.ShowFilterRow = true
 									c.FrozenTopRowIDs = []string{"2"}
 									c.ShowCRUDToolbar = crud
-									c.FreezeHeader = freeze
+									c.FreezeHeader = new(freeze)
 									if detail {
 										c.DetailExpandedRowIDs = map[string]bool{"1": true}
 										c.DetailRowView = func(GridRow, *gg.Window) gg.View {
@@ -327,10 +327,9 @@ func TestDataGridPinsClip(t *testing.T) {
 	}
 }
 
-// Rows that are not made of cells: a group header and the quick filter
-// stay, so the label, the search text and the clear button show; a detail
-// row scrolls with the columns; the column chooser stays and its list
-// scrolls on its own.
+// Rows that are not made of cells: a group header and the toolbar stay,
+// so the label, the search text, the clear button and the Columns button
+// show; a detail row scrolls with the columns.
 func TestDataGridPinsOtherRows(t *testing.T) {
 	for _, rtl := range []bool{false, true} {
 		t.Run(fmt.Sprint("rtl=", rtl), func(t *testing.T) {
@@ -339,10 +338,6 @@ func TestDataGridPinsOtherRows(t *testing.T) {
 			}
 			w := pinWindow(t, 520, map[int]GridColumnPin{0: GridColumnPinLeft}, func(c *DataGridCfg) {
 				c.Rows = c.Rows[:4]
-				// Too long for the chooser's list to fit the grid.
-				for i := range c.Columns {
-					c.Columns[i].Title = fmt.Sprint("A long column title ", i)
-				}
 				c.GroupBy = []string{"c9"}
 				c.ShowQuickFilter = true
 				c.ShowColumnChooser = true
@@ -354,9 +349,8 @@ func TestDataGridPinsOtherRows(t *testing.T) {
 					})
 				}
 			})
-			gg.StateMap[string, bool](w, nsDgChooserOpen, capModerate).Set("g", true)
 			l := w.TestRender(nil)
-			ids := []string{"g:det", "g:quick_filter", "g:filter_clear", "g:column_chooser", "g:col-chooser:c0"}
+			ids := []string{"g:det", "g:quick_filter", "g:filter_clear", "g:column_chooser"}
 			before := map[string]float32{}
 			for _, id := range ids {
 				before[id] = pinFind(t, l, id).X
@@ -371,7 +365,7 @@ func TestDataGridPinsOtherRows(t *testing.T) {
 				dx = -off
 			}
 			for id, want := range map[string]float32{
-				"g:det": dx, "g:quick_filter": 0, "g:filter_clear": 0, "g:column_chooser": 0, "g:col-chooser:c0": 0,
+				"g:det": dx, "g:quick_filter": 0, "g:filter_clear": 0, "g:column_chooser": 0,
 			} {
 				if got := pinFind(t, l, id).X - before[id]; !near(got, want, 0.5) {
 					t.Errorf("%s moved by %.1f, want %.1f", id, got, want)
@@ -387,20 +381,6 @@ func TestDataGridPinsOtherRows(t *testing.T) {
 			}
 			if got := pinGroupRow(t, l).X; got != groupX {
 				t.Errorf("group header moved from %.1f to %.1f", groupX, got)
-			}
-
-			if ls, last := pinFind(t, l, gg.ScopeID("g", "col-chooser-list")),
-				pinFind(t, l, "g:col-chooser:c9"); !rtl && last.X < ls.X+ls.Width {
-				t.Fatal("the chooser's list fits; the case needs it too wide")
-			}
-			// The chooser list's own range reaches its last toggle.
-			list := gg.ScopeID("g", "col-chooser-list")
-			w.ScrollHorizontalTo(list, -100000)
-			l = w.TestRender(nil)
-			ls, last := pinFind(t, l, list), pinFind(t, l, "g:col-chooser:c9")
-			if last.X < ls.X-0.5 || last.X+last.Width > ls.X+ls.Width+0.5 {
-				t.Errorf("last chooser toggle spans %.0f..%.0f, the list %.0f..%.0f",
-					last.X, last.X+last.Width, ls.X, ls.X+ls.Width)
 			}
 		})
 	}

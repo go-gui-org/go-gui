@@ -1467,7 +1467,7 @@ func TestQuickFilterRowRefreshesPendingSorts(t *testing.T) {
 		OnQueryChange: func(_ GridQueryState, ctx gg.EventCtx) {},
 	}
 	applyDataGridDefaults(cfg)
-	gg.GenerateViewLayout(dataGridQuickFilterRow(cfg, w), w)
+	gg.GenerateViewLayout(gg.Row(gg.ContainerCfg{Content: dataGridQuickFilterParts(cfg, w)}), w)
 	pending, ok := gg.StateMap[string, dataGridQuickPending](w, nsDgQuickPending, capModerate).Get("g1")
 	if !ok {
 		t.Fatal("pending snapshot missing after render")
@@ -1491,7 +1491,7 @@ func TestKeyDownScrollsAgainstBodyViewport(t *testing.T) {
 	cfg := DataGridCfg{
 		ID: "g1", Rows: rows, Columns: []GridColumnCfg{{ID: "c", Title: "C"}},
 		Height: 200, Sizing: gg.FillFixed, RowHeight: 20, HeaderHeight: 20,
-		ShowQuickFilter: true, FreezeHeader: true,
+		ShowQuickFilter: true, FreezeHeader: new(true),
 		OnSelectionChange: func(s GridSelection, ctx gg.EventCtx) { sel = s },
 	}
 	w := gg.NewTestWindow(t, gg.WindowCfg{})

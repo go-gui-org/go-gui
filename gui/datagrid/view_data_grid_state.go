@@ -1,0 +1,93 @@
+package datagrid
+
+import gg "github.com/go-gui-org/go-gui/gui"
+
+// --- Internal state structs ---
+
+type dataGridResizeState struct {
+	ColID          string
+	LastClickColID string
+	LastClickFrame uint64
+	StartMouseX    float32
+	StartWidth     float32
+	Active         bool
+}
+
+type dataGridColWidths struct {
+	Widths map[string]float32
+}
+
+type dataGridPresentationCache struct {
+	DataToDisplay map[int]int
+	GroupRanges   map[string]int
+	Rows          []dataGridDisplayRow
+	GroupCols     []string
+	Details       []int
+	Signature     uint64
+}
+
+type dataGridRangeState struct {
+	anchorRowID string
+}
+
+type dataGridEditState struct {
+	EditingRowID   string
+	LastClickRowID string
+	LastClickFrame uint64
+}
+
+type dataGridCrudState struct {
+	DirtyRowIDs     map[string]bool
+	DraftRowIDs     map[string]bool
+	DeletedRowIDs   map[string]bool
+	SaveError       string
+	CommittedRows   []GridRow
+	WorkingRows     []GridRow
+	SourceSignature uint64
+	NextDraftSeq    int
+	Saving          bool
+	SourceChanged   bool
+	ActiveAbort     *gg.GridAbortController
+	RequestID       uint64
+	// CloneVersion guards ClonedRows: the published copy of
+	// WorkingRows, reused across frames while neither the app
+	// input nor the working copy changed, so CRUD grids do not
+	// deep-copy every cell map per frame. Every site that
+	// assigns or mutates WorkingRows bumps WorkingVersion.
+	CloneVersion   uint64
+	WorkingVersion uint64
+	ClonedRows     []GridRow
+}
+
+type dataGridSourceState struct {
+	RowCount    *int
+	ActiveAbort *gg.GridAbortController
+	// exportaudit:keep — caller-facing config (issue #372)
+	LoadError      string
+	RequestKey     string
+	CurrentCursor  string
+	nextCursor     string
+	prevCursor     string
+	ConfigCursor   string
+	Rows           []GridRow
+	RequestID      uint64
+	QuerySignature uint64
+	OffsetStart    int
+	ReceivedCount  int
+	RequestCount   int
+	CancelledCount int
+	StaleDropCount int
+	PendingJumpRow int
+	RowsSignature  uint64
+	CachedCaps     GridDataCapabilities
+	Loading        bool
+	HasLoaded      bool
+	hasMore        bool
+	PaginationKind GridPaginationKind
+	CapsCached     bool
+	RowsDirty      bool
+	// ConfigPageIdx is the cfg.PageIndex last applied to
+	// OffsetStart. The app's PageIndex moves the offset only when it
+	// changes, so the source pager's own Next/Prev/jump persist.
+	ConfigPageIdx int
+}

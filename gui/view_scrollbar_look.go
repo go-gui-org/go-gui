@@ -71,13 +71,25 @@ func (v scrollbarLookView) GenerateLayout(w *Window) Layout {
 			scrollbarAmendLayoutLook(cfg, ctx, thumbAt, trackAt, hovered)
 		},
 		OnHover: makeScrollbarOnHover(cfg, thumbAt),
-		OnClick: makeScrollbarGutterClick(cfg),
+		// The stock handler reads cfg from the shape (set below): no
+		// closure to allocate.
+		OnClick: scrollbarStockGutterClick,
 		Content: content,
 	}
+	var layout Layout
 	if vertical {
-		return generateViewLayout(Column(bar), w)
+		layout = generateViewLayout(Column(bar), w)
+	} else {
+		layout = generateViewLayout(Row(bar), w)
 	}
-	return generateViewLayout(Row(bar), w)
+	// The touch scan and drag to scroll find a bar by its shape and read
+	// its settings here, as on a stock bar (scrollbarIdle), and so does
+	// the gutter click. Moving cfg to the heap costs the allocation the
+	// gutter click's own closure did.
+	if layout.Shape != nil && layout.Shape.events != nil {
+		layout.Shape.events.scrollbar = &cfg
+	}
+	return layout
 }
 
 // scrollbarPartBox holds a hook view at the size the part had last pass.
@@ -122,9 +134,11 @@ func scrollbarAmendLayoutLook(cfg ScrollbarCfg, ctx EventCtx, thumbAt, trackAt i
 	if cfg.Thumb != nil {
 		// The stock geometry hides the thumb by painting it transparent.
 		// A hook view paints its own colors, so hide the whole subtree
-		// instead. In hover-only mode the pointer brings it back.
+		// instead. In hover-only mode the pointer brings it back, when
+		// there is something to scroll.
 		hidden := thumb.Shape.Color == ColorTransparent &&
-			(cfg.Overflow != ScrollbarOnHover || !hovered)
+			(cfg.Overflow != ScrollbarOnHover || !hovered ||
+				!scrollbarHasTravel(cfg.Orientation, cfg.MinThumbSize, layout))
 		if hidden {
 			thumb.Shape.shapeType = shapeNone
 			thumb.Shape.Width, thumb.Shape.Height = 0, 0
