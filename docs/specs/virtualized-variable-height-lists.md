@@ -170,11 +170,11 @@ another page or a frozen row returns `false`.
 Grid rows overlap by one border, so the line between two rows of the scroll body
 is one border thick (#1450). The line between a frozen header or frozen top rows
 and the body stays two borders thick while the body is at its top: rows scroll
-under it. The grid registers the step from one row to the next as
-`RowHeight` and the border as `Overlap`. A row draws `Overlap` past its step,
-and the index scroll APIs count that part when they align a row to an edge of
-the view. Without it, a row scrolled to the bottom stops one border short and
-its bottom line is cut.
+under it. The grid registers the step from one row to the next as `RowHeight`
+and the border as `Overlap`. A row draws `Overlap` past its step, and the index
+scroll APIs count that part when they align a row to an edge of the view.
+Without it, a row scrolled to the bottom stops one border short and its bottom
+line is cut.
 
 Rejected for the overlap (#1450):
 
