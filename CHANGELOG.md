@@ -114,6 +114,19 @@ and this project adheres to
 
 ### Fixed
 
+- **InputDate: the keyboard opens the calendar on its day grid (#1470).**
+  Before, a keyboard open left focus on the calendar button, where the arrow
+  keys did nothing, and the text field had no key that opened the calendar. Now
+  Down or Alt+Down in the field opens the calendar and puts focus on its days:
+  arrows and Home/End move, Enter or Space picks, and Escape closes. A keyboard
+  pick or Escape gives focus back to the text field (to the calendar button when
+  several dates are shown; cleared for a FocusDisabled field), and so does a
+  mouse open. Each open now shows the month of the field's date (today when the
+  field is empty), not the month last browsed.
+- **InputDate is one tab stop (#1470).** Before, Tab stopped on the field's
+  frame, then the text field, then the calendar icon. Now it stops on the text
+  field only; Down and Alt+Down do the icon's job. A field showing more than one
+  date has no text field, so its icon stays a tab stop.
 - **A date picker's month/year roller closes on a press outside the picker
   (#1467).** Before, the roller stayed open after a press on another widget or
   on empty space. Only the check button, the month label, Escape or a press on

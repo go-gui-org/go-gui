@@ -118,13 +118,13 @@ func TestInputDateToggle(t *testing.T) {
 	w := &Window{}
 	sm := StateMap[string, bool](w, nsInputDate, capModerate)
 
-	inputDateToggle("tog-test", w)
+	inputDateToggle("tog-test", time.Time{}, w)
 	v, _ := sm.Get("tog-test")
 	if !v {
 		t.Error("first toggle should open")
 	}
 
-	inputDateToggle("tog-test", w)
+	inputDateToggle("tog-test", time.Time{}, w)
 	v, _ = sm.Get("tog-test")
 	if v {
 		t.Error("second toggle should close")
