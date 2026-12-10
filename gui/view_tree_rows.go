@@ -272,8 +272,11 @@ func treeRowView(
 		Padding:   treeRowPadding(row.Depth, cfg.Indent),
 		Sizing:    FillFit,
 		Spacing:   NoSpacing,
-		Sound:     treeRowSound(&cfg, row),
-		Content:   treeRowContentViews(w, row, iconWidth),
+		// The icon font is smaller than the label font. Center the
+		// arrow, icon and label on one line (#1465).
+		VAlign:  VAlignMiddle,
+		Sound:   treeRowSound(&cfg, row),
+		Content: treeRowContentViews(w, row, iconWidth),
 		// The shared handler reads the row back through click
 		// (treeClick.rowClick).
 		OnClick:  rowOnClick,
@@ -322,6 +325,7 @@ func treeDragRowView(
 		Padding:   treeRowPadding(row.Depth, cfg.Indent),
 		Sizing:    FillFit,
 		Spacing:   NoSpacing,
+		VAlign:    VAlignMiddle, // same as the plain row (#1465)
 		// Same cue as the plain row: the drag this click also starts
 		// has no activation moment to sound at (issue #467). The drop
 		// cue is the same sound, carried on click.
@@ -357,6 +361,7 @@ func treeRowContent(
 		Padding: treeRowPadding(row.Depth, cfg.Indent),
 		Sizing:  FillFit,
 		Spacing: NoSpacing,
+		VAlign:  VAlignMiddle, // same as the real row (#1465)
 		Content: treeRowContentViews(w, row, iconWidth),
 	})
 }

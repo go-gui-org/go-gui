@@ -1,0 +1,13 @@
+# go-gui-golden v1
+Clip xy=16.00,16.00 wh=86.00,51.20
+Text xy=22.00,20.40 wh=0.00,0.00 color=#e6e8ebff text="\uf123 " size=12.00
+Text xy=38.00,20.40 wh=0.00,0.00 color=#e6e8ebff text="\uf12a " size=12.00
+Text xy=54.00,19.00 wh=0.00,0.00 color=#e6e8ebff text="Alpha" size=14.00
+Text xy=22.00,46.00 wh=0.00,0.00 color=#e6e8ebff text="  " size=12.00
+Text xy=38.00,46.00 wh=0.00,0.00 color=#e6e8ebff text="\uf12a " size=12.00
+Text xy=54.00,44.60 wh=0.00,0.00 color=#e6e8ebff text="Beta" size=14.00
+Clip xy=16.00,58.20 wh=86.00,7.00
+Clip xy=16.00,16.00 wh=86.00,51.20
+Clip xy=93.00,16.00 wh=7.00,51.20
+Clip xy=16.00,16.00 wh=86.00,51.20
+Clip xy=0.00,0.00 wh=320.00,240.00
