@@ -123,6 +123,10 @@ and this project adheres to
   several dates are shown; cleared for a FocusDisabled field), and so does a
   mouse open. Each open now shows the month of the field's date (today when the
   field is empty), not the month last browsed.
+- **DatePicker: Enter and Space on the day grid pick only allowed dates
+  (#1470).** Before, they picked the day under the cursor even when
+  `AllowedDates`, `AllowedWeekdays`, `AllowedMonths` or `AllowedYears` ruled it
+  out and its day button was disabled.
 - **InputDate is one tab stop (#1470).** Before, Tab stopped on the field's
   frame, then the text field, then the calendar icon. Now it stops on the text
   field only; Down and Alt+Down do the icon's job. A field showing more than one

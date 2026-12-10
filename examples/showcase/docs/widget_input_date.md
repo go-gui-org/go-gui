@@ -32,9 +32,10 @@ on the icon.
 | Escape         | Open calendar        | Close (roller first if open)         |
 
 The calendar opens on the month of the field's date, with the cursor on that
-day. An empty field opens on today. After a keyboard pick or Escape, focus
-returns to the text field (to the calendar button when several dates are shown;
-cleared for a FocusDisabled field).
+day. A date typed but not yet committed counts. An empty field opens on today.
+After a keyboard pick or Escape, focus returns to the text field (to the
+calendar button when several dates are shown; cleared for a FocusDisabled
+field).
 
 ## Date Format
 

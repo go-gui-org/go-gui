@@ -960,3 +960,130 @@ func TestInputDateTouchOpenFocusesGrid(t *testing.T) {
 		t.Errorf("focus = %q, want %s", w.FocusID(), want)
 	}
 }
+
+// A second pick on a multi-select field turns the text field into
+// plain text, so focus goes to the icon, which stays (#1470).
+func TestInputDateSecondPickKeepsFocusInField(t *testing.T) {
+	dates := []time.Time{
+		time.Date(2026, 3, 10, 0, 0, 0, 0, time.Local), //nolint:gosmopolitan // picker is local
+	}
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			Input(InputCfg{ID: "name"}),
+			InputDate(InputDateCfg{ID: "d", SelectMultiple: true,
+				Dates:    dates,
+				OnSelect: func(d []time.Time, _ EventCtx) { dates = d },
+			}),
+		}})
+	})
+	input := ScopeID("d", "input")
+	w.SetFocus(input)
+	w.TestRender(nil)
+	for _, key := range []KeyCode{KeyDown, KeyRight, KeyEnter} {
+		focus := w.FocusID()
+		if err := w.TestKey(focus, key, ModNone); err != nil {
+			t.Fatalf("TestKey(%s, %v): %v", focus, key, err)
+		}
+		w.TestRender(nil)
+	}
+	if len(dates) != 2 {
+		t.Fatalf("dates = %v, want two", dates)
+	}
+	if want := ScopeID("d", "calendar"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// A date typed but not yet committed is the one the calendar opens on,
+// so a pick does not overwrite it with an older one (#1470).
+func TestInputDateOpensOnTypedDate(t *testing.T) {
+	var date time.Time
+	var got []time.Time
+	w := NewTestWindow(t, WindowCfg{})
+	today := time.Date(2026, 5, 20, 12, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	w.setVirtualNow(&today)
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			InputDate(InputDateCfg{ID: "from", Date: date,
+				OnSelect: func(d []time.Time, _ EventCtx) {
+					got = append(got, d...)
+					date = d[0]
+				},
+			}),
+		}})
+	})
+	input := ScopeID("from", "input")
+	if err := w.TestType(input, "07042024"); err != nil {
+		t.Fatalf("TestType: %v", err)
+	}
+	for _, key := range []KeyCode{KeyDown, KeyEnter} {
+		focus := w.FocusID()
+		if err := w.TestKey(focus, key, ModNone); err != nil {
+			t.Fatalf("TestKey(%s, %v): %v", focus, key, err)
+		}
+		w.TestRender(nil)
+	}
+	if len(got) == 0 ||
+		got[len(got)-1].Format(time.DateOnly) != "2024-07-04" {
+		t.Errorf("selected = %v, want to end on 2024-07-04", got)
+	}
+}
+
+// A touch tap that a DragScroll container replays is still a touch:
+// focus goes to the day grid, not the text field.
+func TestInputDateReplayedTouchOpenFocusesGrid(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 600, Height: 600})
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{
+			ID: "list", Scrollable: true, DragScroll: true,
+			Sizing: FixedFixed, Width: 400, Height: 300,
+			Content: []View{
+				InputDate(InputDateCfg{ID: "from"}),
+				Rectangle(RectangleCfg{Sizing: FixedFixed,
+					Width: 100, Height: 900}),
+			},
+		})
+	})
+	btn, ok := w.layout.findByID(ScopeID("list", "from", "calendar"))
+	if !ok {
+		t.Fatal("no calendar button in the layout")
+	}
+	x := btn.Shape.X + btn.Shape.Width/2
+	y := btn.Shape.Y + btn.Shape.Height/2
+	touchAt(w, EventTouchesBegan, 0, x, y)
+	touchAt(w, EventTouchesEnded, 50_000_000, x, y)
+	w.settle()
+	id := ScopeID("list", "from")
+	if !StateReadOr(w, nsInputDate, id, false) {
+		t.Fatal("tap did not open the calendar")
+	}
+	if want := ScopeID(id, "picker"); !w.IsFocus(want) {
+		t.Errorf("focus = %q, want %s", w.FocusID(), want)
+	}
+}
+
+// Enter and Space on the day grid pick no date that the day buttons
+// refuse.
+func TestDatePickerKeyboardRefusesDisallowedDate(t *testing.T) {
+	picks := 0
+	w := NewTestWindow(t, WindowCfg{})
+	today := time.Date(2026, 5, 20, 12, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+	w.setVirtualNow(&today)
+	w.TestRender(func(_ *Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			DatePicker(DatePickerCfg{ID: "dp",
+				AllowedYears: []int{2024},
+				OnSelect:     func([]time.Time, EventCtx) { picks++ },
+			}),
+		}})
+	})
+	for _, key := range []KeyCode{KeyEnter, KeySpace} {
+		if err := w.TestKey("dp", key, ModNone); err != nil {
+			t.Fatalf("TestKey(%v): %v", key, err)
+		}
+	}
+	if picks != 0 {
+		t.Errorf("picks = %d, want 0", picks)
+	}
+}

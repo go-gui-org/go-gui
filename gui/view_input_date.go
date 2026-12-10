@@ -202,7 +202,8 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 						TextStyle: inputDateIconStyle(cfg.TextStyle),
 					})},
 					OnClick: func(ctx EventCtx) {
-						inputDateToggle(cfgID, openAt, ctx.Window)
+						inputDateToggle(cfgID,
+							inputDateOpenAt(cfgID, format, openAt, ctx.Window), ctx.Window)
 						// Open with focus: without focus in the field,
 						// the blur dismiss would close the calendar the
 						// next frame (#1212).
@@ -284,7 +285,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 						// A FocusDisabled field leaves focus with the
 						// widget that holds it, as Select does (#1183).
 						if !cfg.FocusDisabled {
-							inputDateFocusAfterPick(cfgID, ctx)
+							inputDateFocusAfterPick(cfgID, len(dates), ctx)
 						}
 						if cfg.OnSelect != nil {
 							cfg.OnSelect(dates, EventCtx{nil, ctx.Event, ctx.Window})
@@ -417,7 +418,8 @@ func inputDateTextField(
 			}
 			// No Disabled or FocusDisabled check: such a field takes
 			// no focus, so no key reaches this handler.
-			inputDateToggle(cfgID, openAt, ctx.Window)
+			inputDateToggle(cfgID,
+				inputDateOpenAt(cfgID, format, openAt, ctx.Window), ctx.Window)
 			ctx.Window.SetFocus(ScopeID(cfgID, "picker"))
 			ctx.Consume()
 		},
@@ -429,6 +431,25 @@ func inputDatePlaceholder(cfg *InputDateCfg, format string) string {
 		return cfg.Placeholder
 	}
 	return format
+}
+
+// inputDateOpenAt is the date an opening calendar shows. Text typed in
+// the field counts before it is committed: the open moves focus and so
+// commits it, and a calendar left on the older date would write that
+// back on the next pick. Text that still matches the last date synced
+// from the app is no edit and gives fallback, as does text that does
+// not parse.
+func inputDateOpenAt(
+	id, format string, fallback time.Time, w *Window,
+) time.Time {
+	text := StateReadOr(w, nsInputDateText, id, "")
+	if text == StateReadOr(w, nsInputDateText, ScopeID(id, "sync"), "") {
+		return fallback
+	}
+	if t, err := localeParseDate(text, format); err == nil {
+		return t
+	}
+	return fallback
 }
 
 func inputDateToggle(id string, at time.Time, w *Window) {
@@ -454,20 +475,15 @@ func inputDateToggle(id string, at time.Time, w *Window) {
 // field's date (#1470), or a month and year roller that was left up: a
 // close with no press, such as a blur from the keyboard, does not put
 // it away (#1212). Reset at the one open path rather than at the many
-// close paths. A picker with no state yet takes its own from Dates.
+// close paths. The state is written even before the picker's first
+// frame, whose own default knows nothing of typed text.
 func inputDatePickerReset(id string, at time.Time, w *Window) {
-	pickerID := ScopeID(id, "picker")
-	sm := StateMapRead[string, datePickerState](w, nsDatePicker)
-	if sm == nil {
-		return
-	}
-	if _, ok := sm.Get(pickerID); ok {
-		sm.Set(pickerID, datePickerState{
+	StateMap[string, datePickerState](w, nsDatePicker, capModerate).Set(
+		ScopeID(id, "picker"), datePickerState{
 			ViewMonth: int(at.Month()),
 			ViewYear:  at.Year(),
 			FocusDay:  at.Day(),
 		})
-	}
 }
 
 func inputDateClose(id string, w *Window) {
@@ -527,8 +543,7 @@ func inputDateEscape(w *Window, e *Event) {
 // from before the open, which already holds the field.
 func inputDateFocusOnOpen(id string, ctx EventCtx) {
 	w := ctx.Window
-	// A touch press is the gesture layer's synthetic mouse event.
-	if !inputDatePointerEvent(ctx.Event) || ctx.Event == &w.scratch.gestureEvent {
+	if !inputDatePointerEvent(ctx.Event) || ctx.Event.fromTouch {
 		w.SetFocus(ScopeID(id, "picker"))
 		return
 	}
@@ -543,9 +558,15 @@ func inputDateFocusOnOpen(id string, ctx EventCtx) {
 // place in the form: Enter on the grid (key down), Space on a day
 // button (its click fires on key up) and a screen reader's press,
 // which arrives as a mouse down marked a11yPress.
-func inputDateFocusAfterPick(id string, ctx EventCtx) {
+// A pick that leaves more than one date turns the text field into
+// plain text, so there focus goes to the button.
+func inputDateFocusAfterPick(id string, picked int, ctx EventCtx) {
 	if inputDatePointerEvent(ctx.Event) {
 		ctx.Window.ClearFocus()
+		return
+	}
+	if picked > 1 {
+		ctx.Window.SetFocus(ScopeID(id, "calendar"))
 		return
 	}
 	inputDateFocusOpener(id, ctx.Window)

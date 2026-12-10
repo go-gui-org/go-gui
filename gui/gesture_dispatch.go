@@ -241,6 +241,7 @@ func synthMouse(
 		// click frame, which their "> 0" sentinel then read as "no
 		// prior click". Double-tap was inert on touch.
 		FrameCount: w.frameCount,
+		fromTouch:  true,
 	}
 	switch typ {
 	case EventMouseDown:

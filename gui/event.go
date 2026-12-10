@@ -454,6 +454,10 @@ type Event struct {
 	// container must not claim its own replay, so the
 	// pre-order intercept skips events carrying this mark.
 	dragPanReplay bool
+	// fromTouch marks a mouse event that the gesture layer made from
+	// a touch (synthMouse). It travels with a copy of the event, so a
+	// tap that a DragScroll container replays keeps it.
+	fromTouch bool
 	// a11yPress marks the press an assistive technology's activate
 	// action synthesizes (a11yActionCallback). No pointer is involved:
 	// MouseButton reads MouseLeft only because that is its zero value,
