@@ -550,12 +550,12 @@ jobs:
       # bash shell those steps are written in.
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: false
           release: false
           path-type: inherit
           install: >-
-            mingw-w64-x86_64-mesa
+            mingw-w64-ucrt-x86_64-mesa
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -575,7 +575,7 @@ jobs:
       - name: GL render tests
         run: |
           mkdir -p build
-          cp /mingw64/bin/opengl32.dll build/
+          cp /ucrt64/bin/opengl32.dll build/
           GALLIUM_DRIVER=llvmpipe go run ./tools/glrendertest build
 
       # GOGUI_RENDERER=soft (#1310). Mesa's opengl32.dll stays beside the
@@ -630,7 +630,7 @@ jobs:
           # software opengl32.dll (llvmpipe) next to the exe so the
           # app-dir DLL search resolves it first. The GL that comes up must
           # be kept: no fallback line in the log.
-          cp /mingw64/bin/opengl32.dll build/
+          cp /ucrt64/bin/opengl32.dll build/
           export GALLIUM_DRIVER=llvmpipe
           LOG=build/showcase-mesa.log
           echo "Launching showcase (10s timeout to catch DLL load failures)..."
