@@ -113,3 +113,37 @@ func TestTransitionKeepsEachSidesMode(t *testing.T) {
 		}
 	}
 }
+
+// A change of mode alone, while a transition runs, ends the run: the text
+// shows in its new mode at once, not as the run planned it in the old one.
+func TestTransitionModeChangeEndsRun(t *testing.T) {
+	w := newContentTransitionWindow(t, ContentTransition{Kind: ContentTransitionFade},
+		"old\nvalue", "new\nvalue", nil)
+	mode := TextModeMultiline
+	w.viewGenerator = func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{Text(TextCfg{
+			ID: "n", Text: "new\nvalue", Mode: mode,
+			Transition: ContentTransition{Kind: ContentTransitionFade},
+		})}})
+	}
+	w.markLayoutRefresh(refreshTest)
+	w.FrameFn()
+	drawn := false
+	for _, c := range renderContentTransitionAt(t, w, 0.5) {
+		if c.Kind != RenderText && c.Kind != RenderLayout {
+			continue
+		}
+		switch c.Text {
+		case "new value":
+			t.Fatalf("the multiline text is drawn as the single-line run planned it: %q", c.Text)
+		case "new\nvalue":
+			drawn = true
+		}
+	}
+	if !drawn {
+		t.Error("the multiline text is not drawn")
+	}
+	if st, ok := contentTransitionStates(w).Get("n"); !ok || st.slot == nil || st.slot.run != nil {
+		t.Error("the run planned in the old mode is still there")
+	}
+}

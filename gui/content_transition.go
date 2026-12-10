@@ -277,6 +277,11 @@ func applyContentTransition(tv *textView, w *Window, tc *ShapeTextConfig) {
 				run.done = true
 			},
 		})
+	} else if ok && st.mode != cfg.Mode {
+		// A change of mode alone ends a run: it planned both texts as
+		// the old mode shows them (#1452). Its driver writes on into the
+		// dropped run until it ends, as after a change mid-flight.
+		st.slot.run = nil
 	}
 	st.text = cfg.Text
 	st.mode = cfg.Mode
