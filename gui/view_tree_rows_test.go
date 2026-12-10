@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"fmt"
 	"runtime"
 	"strconv"
 	"testing"
@@ -293,4 +294,101 @@ func TestTreeBuildRowsMemoryFollowsWindow(t *testing.T) {
 		t.Errorf("row build allocated %d bytes for a 10-row window "+
 			"over %d rows, want <= %d", got, n, n*8)
 	}
+}
+
+// assertTreeRowCentered fails unless the arrow and icon of one tree
+// row share the vertical center of its title.
+func assertTreeRowCentered(t *testing.T, name string, row *Layout) {
+	t.Helper()
+	if len(row.Children) != 3 {
+		t.Fatalf("%s has %d children, want 3", name, len(row.Children))
+	}
+	title := row.Children[2].Shape
+	want := title.Y + title.Height/2
+	for i := range row.Children[:2] {
+		s := row.Children[i].Shape
+		// Texts of equal height are centered even when top-aligned,
+		// so the check below proves nothing without this.
+		if s.Height >= title.Height {
+			t.Fatalf("%s child %d height = %v, want < title height %v",
+				name, i, s.Height, title.Height)
+		}
+		if got := s.Y + s.Height/2; !f32AreClose(got, want) {
+			t.Errorf("%s child %d center = %v, want %v", name, i, got, want)
+		}
+	}
+}
+
+// The icon font is smaller than the label font, so a row that is not
+// centered leaves the arrow and icon high against the title (#1465).
+func TestTreeRowIconAndTitleCentered(t *testing.T) {
+	for _, reorderable := range []bool{false, true} {
+		w := NewTestWindow(t, WindowCfg{})
+		root := w.TestRender(func(*Window) View {
+			return Tree(TreeCfg{
+				ID:          "tr",
+				Reorderable: reorderable,
+				// Drag rows are built only with a callback to call.
+				OnReorder: func(string, string, EventCtx) {},
+				Nodes: []TreeNodeCfg{
+					{ID: "p", Text: "Parent", Icon: "*", Nodes: []TreeNodeCfg{
+						{ID: "c", Text: "Child"},
+					}},
+					{ID: "l", Text: "Leaf", Icon: "*"},
+				},
+			})
+		})
+
+		rows := 0
+		var walk func(l *Layout)
+		walk = func(l *Layout) {
+			if l.Shape.A11YRole == AccessRoleTreeItem {
+				rows++
+				assertTreeRowCentered(t, fmt.Sprintf(
+					"reorderable=%v row %d", reorderable, rows), l)
+				return
+			}
+			for i := range l.Children {
+				walk(&l.Children[i])
+			}
+		}
+		walk(root)
+		if rows != 2 {
+			t.Fatalf("reorderable=%v found %d rows, want 2", reorderable, rows)
+		}
+	}
+}
+
+// The drag ghost is built apart from the real row, so it needs its own
+// check.
+func TestTreeDragGhostIconAndTitleCentered(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	cfg := TreeCfg{ID: "tree", Spacing: NoSpacing}
+	row := treeFlatRow{
+		ID:            "a",
+		Text:          "Alpha",
+		Icon:          "*",
+		HasChildren:   true,
+		TextStyle:     defaultTreeStyle.TextStyle,
+		textStyleIcon: defaultTreeStyle.textStyleIcon,
+	}
+	root := w.TestRender(func(win *Window) View {
+		return treeRowContent(win, cfg, row, 16, "")
+	})
+	var ghost *Layout
+	var walk func(*Layout)
+	walk = func(l *Layout) {
+		if len(l.Children) == 3 && l.Children[2].Shape.TC != nil {
+			ghost = l
+			return
+		}
+		for i := range l.Children {
+			walk(&l.Children[i])
+		}
+	}
+	walk(root)
+	if ghost == nil {
+		t.Fatal("ghost row not found")
+	}
+	assertTreeRowCentered(t, "ghost", ghost)
 }

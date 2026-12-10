@@ -103,6 +103,10 @@ and this project adheres to
 
 ### Fixed
 
+- **Tree row title lines up with its icon and arrow (#1465).** The arrow and
+  icon use a smaller font than the title, and sat high in the row. All three are
+  now centered vertically.
+
 - **Select: even spacing around the subheading divider (#1463).** In an open
   dropdown, the rule under a subheading touched the next option, and the heading
   text started left of the option labels. Now the rule has the same space above

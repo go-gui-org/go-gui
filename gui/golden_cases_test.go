@@ -1017,6 +1017,22 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// The icon font is smaller than the label font. The arrow,
+			// icon and label share one vertical center (#1465).
+			name: "tree_icons",
+			build: func(_ *Window) View {
+				return Tree(TreeCfg{
+					ID: "tr",
+					Nodes: []TreeNodeCfg{
+						{ID: "a", Text: "Alpha", Icon: IconFolder, Nodes: []TreeNodeCfg{
+							{ID: "a1", Text: "Child"},
+						}},
+						{ID: "b", Text: "Beta", Icon: IconFolder},
+					},
+				})
+			},
+		},
+		{
 			name: "menubar_disabled",
 			build: func(w *Window) View {
 				return Menubar(w, MenubarCfg{
