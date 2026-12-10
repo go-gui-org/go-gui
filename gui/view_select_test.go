@@ -958,3 +958,81 @@ func TestSelectFocusDisabledOpensAndKeepsFocus(t *testing.T) {
 		t.Errorf("focus = %q after the pick, want text", w.FocusID())
 	}
 }
+
+// The subheading rule sits evenly between the heading and the next
+// option, and the heading starts where the option labels start (#1463).
+func TestSelectSubHeaderSpacingAndAlignment(t *testing.T) {
+	tests := []struct {
+		name            string
+		subheadingStyle TextStyle
+	}{
+		{name: "default"},
+		{
+			name: "smaller subheading",
+			subheadingStyle: TextStyle{
+				Color: DefaultTextStyle.Color,
+				Size:  8,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := NewTestWindow(t, WindowCfg{})
+			w.TestRender(func(*Window) View {
+				return Select(SelectCfg{
+					ID:              "s",
+					Items:           []string{"Go", "---TypeScript", "TypeScript (Node.js)"},
+					SelectMultiple:  true,
+					SubheadingStyle: tt.subheadingStyle,
+				})
+			})
+			// Open after SetView, which clears per-view state, and focused, as a
+			// real open is (#1181).
+			w.SetFocus("s")
+			StateMap[string, bool](w, nsSelect, capModerate).Set("s", true)
+			w.TestRender(nil)
+
+			// find returns the layout whose shape draws exactly s.
+			var find func(*Layout, string) *Layout
+			find = func(l *Layout, s string) *Layout {
+				if l.Shape != nil && l.Shape.TC != nil && l.Shape.TC.Text == s {
+					return l
+				}
+				for i := range l.Children {
+					if got := find(&l.Children[i], s); got != nil {
+						return got
+					}
+				}
+				return nil
+			}
+			heading := find(&w.layout, "TypeScript")
+			label := find(&w.layout, "TypeScript (Node.js)")
+			rows := selectOptionRows(&w.layout, nil)
+			if heading == nil || label == nil || len(rows) != 2 {
+				t.Fatalf("dropdown not built: %d option rows", len(rows))
+			}
+			// The section is the heading rows, then the inset wrapper holding
+			// the rule.
+			section := heading.Parent.Parent.Parent
+			if len(section.Children) != 2 || len(section.Children[1].Children) != 1 {
+				t.Fatal("unexpected subheading shape")
+			}
+			rule := section.Children[1].Children[0].Shape
+
+			above := rule.Y - (heading.Shape.Y + heading.Shape.Height)
+			// The rule must not touch the next row, which paints a highlight.
+			if gap := rows[1].Shape.Y - (rule.Y + rule.Height); gap < PadXSmall {
+				t.Errorf("rule to next row = %v, want >= %v", gap, PadXSmall)
+			}
+			// Text to rule and rule to text are what the eye compares.
+			below := label.Shape.Y - (rule.Y + rule.Height)
+			if diff := above - below; diff > 1 || diff < -1 {
+				t.Errorf("gap above rule %v, below %v: want equal", above, below)
+			}
+			if heading.Shape.X != label.Shape.X {
+				t.Errorf("heading X = %v, option label X = %v",
+					heading.Shape.X, label.Shape.X)
+			}
+		})
+	}
+}

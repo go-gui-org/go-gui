@@ -542,34 +542,49 @@ func selectOptionView(
 	})
 }
 
-// selectSubHeaderView builds a section header row.
+// selectSubHeaderView builds a section header row. The heading uses the
+// same two Rows and left padding as selectOptionView, so its text starts
+// where the option labels start, with any theme border width. The rows
+// also reserve the same space below the heading as above the next label,
+// which keeps the rule centred between the two (#1463).
 func selectSubHeaderView(cfg *SelectCfg, label string) View {
 	return Column(ContainerCfg{
-		Padding: NewPadding(guiTheme.PaddingMedium.Top, 0, 0, 0),
-		Sizing:  FillFit,
+		Padding:    NewPadding(PadSmall, 0, 0, 0),
+		Sizing:     FillFit,
+		Spacing:    NoSpacing,
+		SizeBorder: NoBorder,
 		Content: []View{
 			Row(ContainerCfg{
-				Padding: NoPadding,
+				Padding: NewPadding(0, PadSmall, 0, 1),
 				Sizing:  FillFit,
-				Spacing: SpacingPx(PadXSmall),
 				Content: []View{
-					Text(TextCfg{
-						Text: "✓",
-						TextStyle: TextStyle{
-							Color: ColorTransparent,
-							Size:  cfg.SubheadingStyle.Size,
+					Row(ContainerCfg{
+						Padding: PadVH(2, 0), // ergonomics-audit:spacing — same as selectOptionView
+						// Keep a smaller heading's bottom at the row bottom,
+						// so the option-sized check adds space above it, not
+						// between it and the rule.
+						VAlign: VAlignBottom,
+						Content: []View{
+							// An unseen check mark keeps the option indent.
+							Text(TextCfg{
+								Text: "✓",
+								TextStyle: TextStyle{
+									Color: ColorTransparent,
+									Size:  cfg.TextStyle.Size,
+								},
+							}),
+							Text(TextCfg{
+								Text:      label,
+								TextStyle: cfg.SubheadingStyle,
+							}),
 						},
-					}),
-					Text(TextCfg{
-						Text:      label,
-						TextStyle: cfg.SubheadingStyle,
 					}),
 				},
 			}),
 			// A divider, so the theme's separator color: the text color
 			// drew a full-contrast line across the dropdown.
 			Separator(SeparatorCfg{
-				Inset: NewPadding(0, PadMedium, 0, PadMedium),
+				Inset: NewPadding(PadXSmall, PadMedium, PadXSmall, PadMedium),
 			}),
 		},
 	})

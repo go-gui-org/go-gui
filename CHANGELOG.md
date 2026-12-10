@@ -103,6 +103,12 @@ and this project adheres to
 
 ### Fixed
 
+- **Select: even spacing around the subheading divider (#1463).** In an open
+  dropdown, the rule under a subheading touched the next option, and the heading
+  text started left of the option labels. Now the rule has the same space above
+  and below it, the heading lines up with the labels, and the space above the
+  heading is smaller.
+
 - **A hover-only scrollbar stays hidden when there is nothing to scroll
   (#1451).** A scrollbar with `Overflow: ScrollbarOnHover` showed under the
   pointer even when its content fit, and then its thumb ran across the whole
