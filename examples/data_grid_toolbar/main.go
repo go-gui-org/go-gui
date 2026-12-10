@@ -96,9 +96,10 @@ func matches(row datagrid.GridRow, q datagrid.GridQueryState) bool {
 func mainView(w *gui.Window) gui.View {
 	app := gui.State[App](w)
 	return gui.Column(gui.ContainerCfg{
-		Sizing:  gui.FillFill,
-		Padding: gui.PadAll(gui.PadMedium),
-		Spacing: gui.SpacingMedium,
+		Sizing:     gui.FillFill,
+		Padding:    gui.PadAll(gui.PadMedium),
+		Spacing:    gui.SpacingMedium,
+		SizeBorder: gui.NoBorder,
 		Content: []gui.View{
 			toolbar(app),
 			datagrid.New(w, datagrid.DataGridCfg{

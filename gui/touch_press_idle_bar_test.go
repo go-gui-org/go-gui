@@ -74,3 +74,35 @@ func TestTouchSwipeOverIdleBarScrollsPage(t *testing.T) {
 		}
 	}
 }
+
+// A hook bar keeps its settings on its shape, as a stock bar does, so
+// the touch scan counts its travel with the MinThumbSize the press
+// handlers use. Here the minimum thumb fills the 40 px track, so the
+// thumb cannot move though the content is ten times wider. With 0 for
+// the minimum the scan found 36 px of travel and held the press for a
+// bar that then declined it.
+func TestScrollbarIdleUsesHookMinThumb(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Row(ContainerCfg{
+			ID: "row", Scrollable: true, ScrollMode: ScrollHorizontalOnly,
+			Width: 40, Height: 40, Sizing: FixedFixed,
+			Padding: NoPadding, SizeBorder: NoBorder,
+			ScrollbarCfgX: &ScrollbarCfg{
+				ID: "bar", MinThumbSize: 40,
+				Thumb: func(ScrollbarState) View {
+					return Column(ContainerCfg{Sizing: FillFill, Padding: NoPadding, SizeBorder: NoBorder})
+				},
+			},
+			Content: []View{Rectangle(RectangleCfg{Width: 400, Height: 20, Sizing: FixedFixed})},
+		})
+	})
+	w.TestRender(nil)
+	bar := lookFind(t, w, "row:bar")
+	if scrollbarHasTravel(ScrollbarHorizontal, 40, bar) {
+		t.Fatal("setup: the bar has travel with its minimum thumb")
+	}
+	if !scrollbarIdle(bar) {
+		t.Fatal("scrollbarIdle sees travel the press handlers do not")
+	}
+}

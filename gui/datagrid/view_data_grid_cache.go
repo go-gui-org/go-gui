@@ -547,12 +547,13 @@ func dataGridFinalContent(
 			band = append(band, dataGridFilterRow(cfg, dctx.columns, dctx.columnWidths))
 		}
 		content = append(content, dataGridFrozenTopZone(cfg,
-			band, h, totalWidth, dctx.scrollID))
+			band, h, dataGridFrozenHeaderOverlap(cfg), totalWidth, dctx.scrollID))
 	}
 	if frozenTopDisplayRows > 0 {
 		frozenHeight := dataGridFrozenRowsHeight(cfg, frozenTopDisplayRows, dctx.RowHeight, dctx.frozenExtra)
 		content = append(content, dataGridFrozenTopZone(cfg,
-			frozenTopViews, frozenHeight, totalWidth, dctx.scrollID))
+			frozenTopViews, frozenHeight, dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil)),
+			totalWidth, dctx.scrollID))
 	}
 	// The frozen bands and the body do not overlap, unlike the rows in
 	// each of them (#1450). Rows scroll under the line at the bottom of a

@@ -473,8 +473,9 @@ func newDataGridFilterFit(cfg *DataGridCfg, w *gg.Window) dataGridFilterFit {
 			line = fh
 		}
 	}
-	room := dataGridFilterHeight(cfg) - cfg.PaddingFilter.Or(gg.PaddingNone).Height() -
-		2*cfg.SizeBorderFilter.Or(0)
+	// The cell's own border takes room too, at its top and bottom.
+	room := dataGridFilterHeight(cfg) - 2*cfg.SizeBorder.Or(0) -
+		cfg.PaddingFilter.Or(gg.PaddingNone).Height() - 2*cfg.SizeBorderFilter.Or(0)
 	switch {
 	case room-2*dataGridBarInset >= line:
 		return dataGridFilterFit{}

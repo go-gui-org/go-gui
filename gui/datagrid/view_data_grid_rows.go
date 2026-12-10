@@ -637,8 +637,9 @@ func dataGridScrollGutter() float32 {
 // under RTL too.
 //
 // With pinned columns its rows stay in place like the body's, so they
-// are as wide as the band and no wider.
-func dataGridFrozenTopZone(cfg *DataGridCfg, rowViews []gg.View, zoneHeight, totalWidth float32, scrollID string) gg.View {
+// are as wide as the band and no wider. Its rows reach overlap over the
+// one above, as in the body.
+func dataGridFrozenTopZone(cfg *DataGridCfg, rowViews []gg.View, zoneHeight, overlap, totalWidth float32, scrollID string) gg.View {
 	sizing := gg.FixedFill
 	if cfg.pins.on {
 		totalWidth, sizing = 0, gg.FillFill
@@ -651,7 +652,7 @@ func dataGridFrozenTopZone(cfg *DataGridCfg, rowViews []gg.View, zoneHeight, tot
 		ColorBorder: gg.ColorTransparent,
 		SizeBorder:  gg.NoBorder,
 		Padding:     gg.NoPadding,
-		Spacing:     gg.SpacingPx(-dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil))), // rows overlap as in the body
+		Spacing:     gg.SpacingPx(-overlap),
 		Content:     rowViews,
 	}))
 }

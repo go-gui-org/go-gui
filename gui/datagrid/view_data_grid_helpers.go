@@ -172,9 +172,22 @@ func dataGridFrozenHeaderHeight(cfg *DataGridCfg) float32 {
 		n++
 	}
 	if n == 2 {
-		h -= dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil))
+		h -= dataGridFrozenHeaderOverlap(cfg)
 	}
 	return h
+}
+
+// dataGridFrozenHeaderOverlap is how far the filter row reaches over the
+// header in the frozen band: the rows' overlap, but none when the
+// shorter of the two would step less than dataGridMinRowStep, as rows
+// do not overlap then either. Past that the band shrank to nothing, or
+// the filter row covered the whole header (#1451).
+func dataGridFrozenHeaderOverlap(cfg *DataGridCfg) float32 {
+	o := dataGridRowOverlap(cfg, dataGridRowHeight(cfg, nil))
+	if o > 0 && min(dataGridHeaderHeight(cfg), dataGridFilterHeight(cfg))-o < dataGridMinRowStep {
+		return 0
+	}
+	return o
 }
 
 // dataGridRowOverlap is how far each row of the scroll body, and of the

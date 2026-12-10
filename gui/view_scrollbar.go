@@ -394,9 +394,9 @@ func scrollbarHasTravel(orientation ScrollbarOrientation, minThumb float32, bar 
 // find a bar by its shape and hold no ScrollbarCfg: the touch press scan
 // and drag to scroll. Those must pass over a bar the press handlers
 // decline, or the press they hold back for the bar falls through to the
-// control under it (#1451). A stock bar's MinThumbSize is on its shape;
-// a hook bar's is not, and counts as 0, which differs only for a bar
-// shorter than its minimum thumb.
+// control under it (#1451). Both stock and hook bars keep their
+// settings on the bar's shape, so the minimum thumb size here is the one
+// the press handlers use.
 func scrollbarIdle(bar *Layout) bool {
 	var minThumb float32
 	if ev := bar.Shape.events; ev != nil && ev.scrollbar != nil {

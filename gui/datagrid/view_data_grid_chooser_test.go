@@ -2,6 +2,7 @@ package datagrid
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 
 	gg "github.com/go-gui-org/go-gui/gui"
@@ -186,5 +187,29 @@ func TestToolbarManyGridsSettle(t *testing.T) {
 	}
 	if w.TestStep(0) {
 		t.Error("toolbars still rebuild after they settled")
+	}
+}
+
+// A column title wider than the window does not make the popup wider
+// than the window: the popup stays inside it and cuts the title off.
+func TestColumnChooserNarrowWindow(t *testing.T) {
+	const width = 320
+	w := gg.NewTestWindow(t, gg.WindowCfg{Width: width, Height: 600})
+	w.SetTextMeasurer(dataGridRenderTextMeasurer{})
+	w.TestRender(func(w *gg.Window) gg.View {
+		return pinGrid(w, nil, func(c *DataGridCfg) {
+			c.ShowColumnChooser = true
+			c.Sizing = gg.FillFill
+			c.OnHiddenColumnsChange = func(map[string]bool, gg.EventCtx) {}
+			c.Columns = []GridColumnCfg{
+				{ID: "a", Title: strings.Repeat("W", 200)},
+				{ID: "b", Title: "B"},
+			}
+		})
+	})
+	w.TestRender(nil)
+	popup, _ := chooserOpen(t, w).FindByID(chooserPopupID)
+	if p := popup.Shape; p.X < 0 || p.X+p.Width > width+0.5 {
+		t.Fatalf("popup %.0f..%.0f, want inside the %d px window", p.X, p.X+p.Width, width)
 	}
 }

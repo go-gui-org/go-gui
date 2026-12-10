@@ -28,14 +28,14 @@ and this project adheres to
   per column, in the theme's popover look (`ColorPanel`, `ColorBorder`,
   `RadiusMedium`, `ShadowPopover`), so a `ThemeMaker` theme restyles it. It
   stops at `ColumnChooserMaxHeight`, and at the room the window has, and scrolls
-  past that. Up and Down move in it, Space and Enter flip a switch, Escape or a
-  click outside closes it, and Tab closes it and moves on from the Columns
-  button. The toolbar buttons are theme buttons. A click on the toolbar's empty
-  room focuses the grid, not the search input. A wheel over the toolbar no
-  longer scrolls the rows. The filter row's inputs have a border; in a short row
-  they give up the gap around them first, then the border. `ColorQuickFilter`
-  fills the search input, hovered too. `examples/data_grid_toolbar/` shows a
-  toolbar the app builds itself.
+  past that; it is never wider than the window. Up and Down move in it, Space
+  and Enter flip a switch, Escape or a click outside closes it, and Tab closes
+  it and moves on from the Columns button. The toolbar buttons are theme
+  buttons. A click on the toolbar's empty room focuses the grid, not the search
+  input. A wheel over the toolbar no longer scrolls the rows. The filter row's
+  inputs have a border; in a short row they give up the gap around them first,
+  then the border. `ColorQuickFilter` fills the search input, hovered too.
+  `examples/data_grid_toolbar/` shows a toolbar the app builds itself.
 - **Web shadows blur at the same size as the desktop backends (#1421).** Canvas
   `shadowBlur` is in bitmap pixels and ignores the canvas transform. The web
   backend passed `BlurRadius` unscaled, so at dpi 2 the blur was half size, and

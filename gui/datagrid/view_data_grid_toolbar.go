@@ -325,6 +325,14 @@ func dataGridColumnChooserMaxHeight(cfg *DataGridCfg, w *gg.Window) float32 {
 	return h
 }
 
+// dataGridColumnChooserMaxWidth keeps the popup inside the window. A
+// title wider than that is cut off at the popup's edge: a Toggle draws
+// its own label on one line. 0, no cap, for a window with no size.
+func dataGridColumnChooserMaxWidth(w *gg.Window) float32 {
+	winW, _ := w.WindowSize()
+	return float32(max(winW, 0))
+}
+
 // dataGridColumnChooserPopup is the open chooser: a float under the
 // Columns button that flips above it when there is no room below.
 //
@@ -396,6 +404,7 @@ func dataGridColumnChooserPopup(cfg *DataGridCfg, w *gg.Window, buttonID, popupI
 		FloatAutoFlip: true,
 		Sizing:        gg.FitFit,
 		MaxHeight:     dataGridColumnChooserMaxHeight(cfg, w),
+		MaxWidth:      dataGridColumnChooserMaxWidth(w),
 		Scrollable:    true,
 		ScrollMode:    gg.ScrollVerticalOnly,
 		Color:         t.ColorPanel,

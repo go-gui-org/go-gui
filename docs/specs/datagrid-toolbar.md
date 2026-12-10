@@ -81,26 +81,34 @@ top, where the highlight starts. Up and Down scroll the highlighted switch into
 view by the least amount: the key handler reads the popup as the last frame
 placed it and calls `ScrollVerticalBy`.
 
+The popup is never wider than the window (`dataGridColumnChooserMaxWidth`). A
+column title wider than that is cut off at the popup's edge rather than wrapped:
+a `Toggle` draws its label on one line, and a label built beside the switch
+would lose the switch's hover, cursor and click sound.
+
 ## Testing
 
 - `view_data_grid_toolbar_test.go`: the line count and the input width at two
   window widths, the toolbar lines in the viewport, and the popup: open, click,
   keys, Escape, focus loss, a second click on Columns, and a popup of 40
   switches that stops at its height cap and keeps the highlight in view.
-- `view_data_grid_chooser_test.go`: the popup in a short window, reopened after
-  a scroll, and left with Tab; a click on a toolbar button's bottom edge; more
-  toolbars than the measure map holds.
+- `view_data_grid_chooser_test.go`: the popup in a short window and in a narrow
+  one, reopened after a scroll, and left with Tab; a click on a toolbar button's
+  bottom edge; more toolbars than the measure map holds.
 - `gui/view_scrollbar_hover_test.go`: a hover-only bar with nothing to scroll
   stays hidden, and a bar with nothing to scroll passes a press on.
 - `gui/touch_press_idle_bar_test.go`: a sideways swipe from a button's bottom
   edge, under such a bar, scrolls the page around it, with and without drag to
-  scroll, as a swipe from the button's middle does.
+  scroll, as a swipe from the button's middle does; a bar with a custom `Thumb`
+  uses its own `MinThumbSize` to decide whether it can scroll.
 - `view_data_grid_filter_look_test.go`: the input look with and without a
-  border, for a column that cannot be filtered, and in short rows.
+  border, for a column that cannot be filtered, and in short rows, counting the
+  cell's own border; a fixed band too short for the header and the filter row to
+  share a line.
 - `view_data_grid_row_lines_test.go`: the header and the filter row share one
   line in the fixed band.
 - `view_data_grid_narrow_test.go`: a toolbar with the search group in a narrow
-  parent.
+  parent scrolls its last control into view.
 - Goldens `data_grid_toolbar`, `data_grid_toolbar_two_lines`,
   `data_grid_toolbar_chooser`, `data_grid_filter_row_focus`,
   `data_grid_filter_row_scrolling` and `data_grid_filter_row_plain`, dark and

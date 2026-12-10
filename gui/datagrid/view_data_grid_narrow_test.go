@@ -96,9 +96,9 @@ func TestDataGridNarrowParentKeepsWidth(t *testing.T) {
 			w.ScrollHorizontalTo(tc.barID, -100000)
 			l = w.TestRender(nil)
 			bar, _ = l.FindByID(tc.barID)
-			last := lastInFlowChild(bar)
+			last := lastControl(bar)
 			if last == nil {
-				t.Fatal("bar has no in-flow child")
+				t.Fatal("bar has no control")
 			}
 			// The scroll clamp keeps content inside the padded area (padding
 			// plus border), so the check uses the same visible area. An outer
@@ -112,7 +112,9 @@ func TestDataGridNarrowParentKeepsWidth(t *testing.T) {
 				t.Fatalf("after scrolling to the end, last control ends at %.1f, "+
 					"past the bar's content edge %.1f", lastRight, barRight)
 			}
-			if last.Shape.X < barLeft-0.5 {
+			// A control wider than the bar's content area cannot show
+			// whole at any offset; then its end edge is what counts.
+			if last.Shape.Width <= barRight-barLeft && last.Shape.X < barLeft-0.5 {
 				t.Fatalf("after scrolling to the end, last control starts at %.1f, "+
 					"before the bar's content edge %.1f", last.Shape.X, barLeft)
 			}
@@ -121,13 +123,30 @@ func TestDataGridNarrowParentKeepsWidth(t *testing.T) {
 }
 
 // lastInFlowChild returns the last child that takes part in the row's
-// layout: scrollbars are floats appended after the content.
+// layout. Floats and scrollbars are drawn over it: a scrollbar is an
+// OverDraw child appended after the content. Before it skipped those,
+// the check below measured the bar's own scrollbar, which always fits.
 func lastInFlowChild(l *gg.Layout) *gg.Layout {
 	for i := len(l.Children) - 1; i >= 0; i-- {
 		c := &l.Children[i]
-		if !c.Shape.Float && c.Shape.Width > 0 {
+		if !c.Shape.Float && !c.Shape.OverDraw && c.Shape.Width > 0 {
 			return c
 		}
 	}
 	return nil
+}
+
+// lastControl returns the last control in the bar: its last in-flow
+// child, and inside a group that takes no focus (the toolbar's search
+// or CRUD group), that group's last control.
+func lastControl(l *gg.Layout) *gg.Layout {
+	c := lastInFlowChild(l)
+	for c != nil && !c.Shape.Focusable {
+		next := lastInFlowChild(c)
+		if next == nil {
+			break
+		}
+		c = next
+	}
+	return c
 }
