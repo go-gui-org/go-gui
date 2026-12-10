@@ -66,14 +66,15 @@ func addGroupBoxTitle(title string, corner TitleCorner,
 	// restyle.
 	ts := guiTheme.TextStyleTitleSmall
 
-	// Every renderer breaks a line at a newline, so a title with one is
+	// Every renderer breaks a line at a CR or LF, so a title with one is
 	// measured whole; the second measurement is paid only then.
+	breaks := strings.ContainsAny(title, "\r\n")
 	var textWidth, lineHeight, textHeight float32
 	if w != nil && w.textMeasurer != nil {
 		textWidth = titleExtent(w.textMeasurer.TextWidth(title, ts))
 		lineHeight = titleExtent(w.textMeasurer.FontHeight(ts))
 		textHeight = lineHeight
-		if strings.IndexByte(title, '\n') >= 0 {
+		if breaks {
 			// Each height is checked before max, which passes a NaN on.
 			textHeight = max(lineHeight,
 				titleExtent(w.textMeasurer.TextHeight(title, ts)))
@@ -82,11 +83,19 @@ func addGroupBoxTitle(title string, corner TitleCorner,
 		// Fallback for tests without a text measurer.
 		textWidth = float32(len(title)) * 8
 		lineHeight = 16
-		textHeight = lineHeight * float32(strings.Count(title, "\n")+1)
+		// CR LF is one break, as for the measurer.
+		textHeight = lineHeight * float32(1+strings.Count(title, "\n")+
+			strings.Count(title, "\r")-strings.Count(title, "\r\n"))
 	}
 	// Undimmed: renderGroupBoxTitle stamps the container's Disabled,
 	// inherited or its own, and renderText dims once (issue #341).
 	ts.Color = colorBorder
+	// A title with a line break is measured as lines above, so it is
+	// drawn as lines: a single-line text shows a break as a space (#1452).
+	mode := TextModeSingleLine
+	if breaks {
+		mode = TextModeMultiline
+	}
 	// Position, opacity and Disabled are the container's, copied at
 	// render, so a render-only frame follows a scroll or a fade.
 	text := w.allocShape(Shape{
@@ -101,6 +110,7 @@ func addGroupBoxTitle(title string, corner TitleCorner,
 		TC: w.allocTextConfig(ShapeTextConfig{
 			Text:      title,
 			TextStyle: w.allocTextStyle(ts),
+			TextMode:  mode,
 		}),
 	})
 	if shape.fx == nil {

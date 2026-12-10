@@ -5,12 +5,13 @@ import (
 	"unicode/utf8"
 )
 
-// singleLineInputDisplayText keeps the field's value byte-for-byte while
-// presenting CR and LF as spaces. A single-line editor has no visible second
-// row; shaping a pasted line break as one moved the caret onto a clipped row.
-// Replacing the one-byte separators preserves every caret/selection offset,
-// including around mixed-direction text.
-func singleLineInputDisplayText(text string) string {
+// singleLineDisplayText keeps a single-line text byte-for-byte while
+// presenting CR and LF as spaces. A single-line text has one line: in an
+// editor, shaping a pasted line break as one moved the caret onto a clipped
+// row, and a Text drew its later lines over what sat below its one-line box
+// (#1452). Replacing the one-byte separators preserves every caret/selection
+// offset, including around mixed-direction text.
+func singleLineDisplayText(text string) string {
 	i := strings.IndexAny(text, "\r\n")
 	if i < 0 {
 		return text
@@ -28,7 +29,7 @@ func singleLineInputDisplayText(text string) string {
 	return b.String()
 }
 
-func inputLineBreakCount(text string) int {
+func lineBreakCount(text string) int {
 	return strings.Count(text, "\r") + strings.Count(text, "\n")
 }
 

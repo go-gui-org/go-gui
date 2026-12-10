@@ -89,12 +89,13 @@ var contentTransitionTnum = &glyph.FontFeatures{
 }
 
 // contentTransitionState is what one transitioning text keeps between
-// view passes: the text it showed last, the slot its shape points at
-// and the pass that last generated it, for pruning.
+// view passes: the text it showed last and in which mode, the slot its
+// shape points at and the pass that last generated it, for pruning.
 type contentTransitionState struct {
 	text string
 	slot *contentTransitionSlot
 	seen uint64
+	mode TextMode
 }
 
 // contentTransitionSlot is what the shape of a transitioning text points
@@ -254,7 +255,7 @@ func applyContentTransition(tv *textView, w *Window, tc *ShapeTextConfig) {
 		st.slot = &contentTransitionSlot{}
 	}
 	if ok && st.text != cfg.Text && cfg.Text != "" {
-		st.slot.run = newContentTransitionRun(st.text, cfg, w)
+		st.slot.run = newContentTransitionRun(st.text, st.mode, cfg, w)
 		run := st.slot.run
 		// AnimationAdd replaces a driver with the same ID, so a change
 		// mid-flight retires the old run's driver. The old run is left
@@ -278,6 +279,7 @@ func applyContentTransition(tv *textView, w *Window, tc *ShapeTextConfig) {
 		})
 	}
 	st.text = cfg.Text
+	st.mode = cfg.Mode
 	if st.slot.run != nil && st.slot.run.done {
 		st.slot.run = nil
 	}
@@ -288,10 +290,11 @@ func applyContentTransition(tv *textView, w *Window, tc *ShapeTextConfig) {
 	pm.Set(key, st)
 }
 
-// newContentTransitionRun plans the move from text from to the new
-// text of cfg. It runs once per change, so it may measure and allocate.
+// newContentTransitionRun plans the move from text from, shown in
+// fromMode, to the new text of cfg. It runs once per change, so it may
+// measure and allocate.
 func newContentTransitionRun(
-	from string, cfg *TextCfg, w *Window,
+	from string, fromMode TextMode, cfg *TextCfg, w *Window,
 ) *contentTransitionRun {
 	run := &contentTransitionRun{
 		from: from,
@@ -303,6 +306,15 @@ func newContentTransitionRun(
 	// password never gets here (applyContentTransition).
 	if cfg.Mode != TextModeSingleLine || w.prefersReducedMotion() {
 		run.kind = ContentTransitionFade
+	}
+	// A single-line text draws its line breaks as spaces (#1452), and
+	// so does its transition. Each side keeps the mode it is shown in:
+	// the old text leaves as it was drawn when the mode changes too.
+	if fromMode == TextModeSingleLine {
+		run.from = singleLineDisplayText(run.from)
+	}
+	if cfg.Mode == TextModeSingleLine {
+		run.to = singleLineDisplayText(run.to)
 	}
 	style := cfg.TextStyle
 	run.fromW = w.TextWidth(run.from, style)

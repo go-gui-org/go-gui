@@ -505,8 +505,13 @@ type ShapeTextConfig struct {
 	// cache (nsTextBlock) when the shape has one. See textBlock.
 	block *textBlock
 
-	TextStyle         *TextStyle
-	Text              string
+	TextStyle *TextStyle
+	Text      string
+	// shown is Text as a single-line text shows it, masked for a
+	// password and each CR and LF a space (#1452), set at generation
+	// when it differs: a render-only frame then draws it without
+	// building it again. Cleared where Text is written after generation.
+	shown             string
 	textSelBeg        uint32
 	textSelEnd        uint32
 	TextTabSize       uint32
@@ -577,7 +582,11 @@ type TextMode uint8
 
 // TextMode constants.
 const (
+	// TextModeSingleLine shows the text on one line and does not wrap.
+	// A line break (CR or LF) shows as a space (#1452).
 	TextModeSingleLine TextMode = iota
+	// TextModeMultiline starts a new line at each line break and does
+	// not wrap.
 	TextModeMultiline
 	// TextModeWrap wraps at word boundaries. It defaults Sizing to
 	// FillFit, because wrapping needs a width to wrap to; the box then

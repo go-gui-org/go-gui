@@ -10,6 +10,17 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: a single-line `Text` shows a line break as a space (#1452).**
+  Before, a `Text` in its default mode (`TextModeSingleLine`) with `\n` in its
+  text drew each line under the one before, but its box stayed one line high, so
+  the later lines ran over whatever sat below it, such as the next data grid
+  row. Now it shows the whole text on one line, with each CR and LF as a space,
+  as `Input` already does. Select and copy still give the text with its line
+  breaks. Every single-line text works this way, including data grid cells, list
+  rows, menu items and a content transition. Table columns, data grid auto-fit
+  and a combobox's list width are measured from the line shown, so it fits. To
+  keep the line breaks, set `Mode: gui.TextModeMultiline`. A group-box title
+  with a line break is still drawn on several lines.
 - **BREAKING: `DataGridCfg.FreezeHeader` is a `*bool`, and a grid's header is
   fixed by default (#1451).** Before, `FreezeHeader` was a `bool` that was off
   unless set, so the header and the filter row scrolled away with the rows. Now

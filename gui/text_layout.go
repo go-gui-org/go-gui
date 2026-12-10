@@ -45,6 +45,10 @@ func plainTextHeightNoMeasurer(
 	if style.LineSpacing != 0 {
 		lineH += style.LineSpacing
 	}
+	// A single-line text shows its line breaks as spaces (#1452).
+	if tc.TextMode == TextModeSingleLine {
+		return lineH
+	}
 	wraps := tc.TextMode == TextModeWrap ||
 		tc.TextMode == TextModeWrapKeepSpaces
 	// Only wrap against a width that sizing has actually resolved; a
@@ -207,11 +211,10 @@ func plainTextBlock(
 	}
 
 	sourceText := text
-	singleLineInput := shape.focusOwner != "" &&
-		tc.TextMode == TextModeSingleLine
+	singleLine := tc.TextMode == TextModeSingleLine
 	p, s := -1, -1
 	sourceLineBreaks := 0
-	if singleLineInput {
+	if singleLine {
 		if b != nil && b.sourceTextSet && b.sourceText == sourceText {
 			text = b.text
 			sourceLineBreaks = b.sourceLineBreaks
@@ -221,18 +224,18 @@ func plainTextBlock(
 			oldEnd := len(b.sourceText) - s
 			newEnd := len(sourceText) - s
 			sourceLineBreaks = b.sourceLineBreaks -
-				inputLineBreakCount(b.sourceText[p:oldEnd]) +
-				inputLineBreakCount(sourceText[p:newEnd])
+				lineBreakCount(b.sourceText[p:oldEnd]) +
+				lineBreakCount(sourceText[p:newEnd])
 			if sourceLineBreaks == 0 {
 				text = sourceText
 			} else {
 				text = b.text[:p] +
-					singleLineInputDisplayText(sourceText[p:newEnd]) +
+					singleLineDisplayText(sourceText[p:newEnd]) +
 					b.text[oldEnd:]
 			}
 		} else {
-			text = singleLineInputDisplayText(sourceText)
-			sourceLineBreaks = inputLineBreakCount(sourceText)
+			text = singleLineDisplayText(sourceText)
+			sourceLineBreaks = lineBreakCount(sourceText)
 		}
 	}
 	if b != nil {
@@ -256,7 +259,7 @@ func plainTextBlock(
 		}
 	}
 	b.sourceText, b.sourceTextSet, b.sourceLineBreaks = "", false, 0
-	if singleLineInput {
+	if singleLine {
 		b.sourceText = sourceText
 		b.sourceTextSet = true
 		b.sourceLineBreaks = sourceLineBreaks

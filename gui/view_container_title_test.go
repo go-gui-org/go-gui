@@ -45,6 +45,15 @@ func isText(s string) func(RenderCmd) bool {
 	}
 }
 
+// isTextDraw matches a text draw of exactly s, plain or through a glyph
+// layout: a title with a newline is drawn as lines (#1452), which takes a
+// layout when there is a text measurer.
+func isTextDraw(s string) func(RenderCmd) bool {
+	return func(c RenderCmd) bool {
+		return (c.Kind == RenderText || c.Kind == RenderLayout) && c.Text == s
+	}
+}
+
 // clipAt returns the scissor in force at command i: the last clip
 // command before it, or the window when none was emitted.
 func clipAt(w *Window, cmds []RenderCmd, i int) drawClip {
