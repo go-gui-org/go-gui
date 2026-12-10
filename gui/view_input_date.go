@@ -408,11 +408,12 @@ func inputDateToggle(id string, w *Window) {
 
 // inputDateRollerReset puts the picker's month and year roller away,
 // so a calendar always opens on its day grid. The picker keeps its
-// state across a close, and a close from outside the picker (blur, an
-// unhandled press, another calendar opening) never runs the roller's
-// own dismiss, so a roller left up would come back with the calendar
-// (#1212). Reset at the one open path rather than at the many close
-// paths. The viewed month stays: that is navigation, not a popup.
+// state across a close. A press outside the picker puts the roller
+// away (datePickerPressOutside), but a close with no press, such as a
+// blur from the keyboard, does not, so a roller left up would come back
+// with the calendar (#1212). Reset at the one open path rather than at
+// the many close paths. The viewed month stays: that is navigation, not
+// a popup.
 func inputDateRollerReset(id string, w *Window) {
 	pickerID := ScopeID(id, "picker")
 	sm := StateMapRead[string, datePickerState](w, nsDatePicker)

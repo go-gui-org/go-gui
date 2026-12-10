@@ -3,6 +3,7 @@ package gui
 import (
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -11,7 +12,8 @@ import (
 // month/year roller floats over it on a card: a backdrop catches
 // clicks outside the card (dismissing) and keeps the grid inert,
 // and the card centers over the grid at its own intrinsic size,
-// smaller than the picker.
+// smaller than the picker. The backdrop covers the grid only; a
+// press outside the picker is handled by datePickerPressOutside.
 func datePickerBody(
 	cfg *DatePickerCfg, state datePickerState, w *Window,
 ) View {
@@ -453,6 +455,51 @@ func datePickerRollerDismissFor(cfg *DatePickerCfg, w *Window) {
 		return
 	}
 	datePickerRollerDismiss(cfg.ID, w)
+}
+
+// datePickerPressOutside closes every open month/year roller whose
+// picker does not contain the press target. The backdrop covers only
+// the grid, so a press elsewhere in the window needs this (#1467).
+// A blur dismiss is not enough: a FocusDisabled picker never holds
+// focus, and a press consumed by a FocusDisabled button leaves focus
+// in the picker. The press itself decides focus, with one exception:
+// focus on the check button, which leaves the tree with the roller,
+// moves to the picker so the focus repair does not take it elsewhere.
+// Runs before the press walk, and at touch-down, like
+// inputDatePressOutside. x and y are window coordinates. Event path
+// only.
+func datePickerPressOutside(w *Window, x, y float32) {
+	sm := StateMapRead[string, datePickerState](w, nsDatePicker)
+	if sm == nil || sm.Len() == 0 {
+		return
+	}
+	// Collect first: the closes write the map, and Range forbids that.
+	// The array keeps the usual press free of heap allocations.
+	var buf [4]string
+	open := buf[:0]
+	sm.Range(func(id string, s datePickerState) bool {
+		if s.ShowYearMonthPicker {
+			open = append(open, id)
+		}
+		return true
+	})
+	// Most presses find no open roller, so hit-test only after one is
+	// seen.
+	if len(open) == 0 {
+		return
+	}
+	target := interactionTargetAt(w.layout.Children, x, y, w)
+	for _, id := range open {
+		if targetWithin(target, id) {
+			continue
+		}
+		// Cut, not ScopeID: no string is built on the press path.
+		if rest, ok := strings.CutPrefix(w.FocusID(), id); ok &&
+			rest == IDSep+"done" {
+			w.SetFocus(id)
+		}
+		datePickerRollerHide(id, w)
+	}
 }
 
 // datePickerRollerHide closes the year/month roller without touching

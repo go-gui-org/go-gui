@@ -114,6 +114,11 @@ and this project adheres to
 
 ### Fixed
 
+- **A date picker's month/year roller closes on a press outside the picker
+  (#1467).** Before, the roller stayed open after a press on another widget or
+  on empty space. Only the check button, the month label, Escape or a press on
+  the covered grid closed it. Now a press outside the picker closes it too, and
+  the press still reaches its target.
 - **Tree row title lines up with its icon and arrow (#1465).** The arrow and
   icon use a smaller font than the title, and sat high in the row. All three are
   now centered vertically.

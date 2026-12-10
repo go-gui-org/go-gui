@@ -264,6 +264,7 @@ func (w *Window) handleMouseDownEvent(layout *Layout, e *Event) {
 // follow one rule.
 func (w *Window) pressWalk(layout *Layout, e *Event) {
 	inputDatePressOutside(w, e.MouseX, e.MouseY)
+	datePickerPressOutside(w, e.MouseX, e.MouseY)
 	claimed := w.viewState.focusSetCount
 	focusBefore := w.FocusID()
 	mouseDownHandler(layout, false, e, w)

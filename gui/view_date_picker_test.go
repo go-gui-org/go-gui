@@ -996,3 +996,286 @@ func TestDatePickerGhostButtonsFollowTheme(t *testing.T) {
 		}
 	}
 }
+
+// pressOutsideRoller builds a window with a standalone picker between two
+// buttons, with free space below, then opens the roller (#1467). The
+// button above is the first tab stop, so a focus repair would show.
+func pressOutsideRoller(
+	t *testing.T, focusDisabled, buttonNoFocus bool, clicks *int,
+) *Window {
+	t.Helper()
+	w := NewWindow(WindowCfg{State: new(int), Width: 600, Height: 800})
+	w.focused = true
+	w.viewGenerator = func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill,
+			Content: []View{
+				Button(ButtonCfg{
+					ID:      "first",
+					Content: []View{Text(TextCfg{Text: "First"})},
+				}),
+				DatePicker(DatePickerCfg{
+					ID:            "dp-out",
+					FocusDisabled: focusDisabled,
+				}),
+				Button(ButtonCfg{
+					ID:            "other",
+					FocusDisabled: buttonNoFocus,
+					Content:       []View{Text(TextCfg{Text: "Other"})},
+					OnClick: func(ctx EventCtx) {
+						*clicks++
+						// A consumed press does not blur (#770).
+						ctx.Consume()
+					},
+				}),
+			}})
+	}
+	n := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
+	w.setVirtualNow(&n)
+	openRollers(t, w, "dp-out")
+	return w
+}
+
+// openRollers renders a frame, opens the roller of each picker in ids
+// through its state, then renders again so the cards are in the tree.
+func openRollers(t *testing.T, w *Window, ids ...string) {
+	t.Helper()
+	w.markLayoutRefresh(refreshTest)
+	w.FrameFn()
+	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
+	for _, id := range ids {
+		s, ok := sm.Get(id)
+		if !ok {
+			t.Fatalf("no picker state for %q", id)
+		}
+		s.ShowYearMonthPicker = true
+		sm.Set(id, s)
+	}
+	w.markLayoutRefresh(refreshTest)
+	w.FrameFn()
+}
+
+// pressShapeID sends a left press at the center of the shape id names.
+func pressShapeID(t *testing.T, w *Window, id string) {
+	t.Helper()
+	ly, ok := w.layout.FindByID(id)
+	if !ok {
+		t.Fatalf("no shape %q", id)
+	}
+	w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
+		MouseX: ly.Shape.X + ly.Shape.Width/2,
+		MouseY: ly.Shape.Y + ly.Shape.Height/2})
+}
+
+// A press consumed by a FocusDisabled button leaves focus in the
+// picker, so no blur happens. The roller still closes (#1467).
+func TestDatePickerRollerClosesOnNonFocusingPress(t *testing.T) {
+	clicks := 0
+	w := pressOutsideRoller(t, false, true, &clicks)
+	w.SetFocus("dp-out")
+	pressShapeID(t, w, "other")
+	w.EventFn(&Event{Type: EventMouseUp, MouseButton: MouseLeft})
+	if datePickerRollerOpen("dp-out", w) {
+		t.Fatal("press outside should close the roller")
+	}
+	if got := w.FocusID(); got != "dp-out" {
+		t.Fatalf("focus = %q, want dp-out", got)
+	}
+	if clicks != 1 {
+		t.Fatalf("button clicks = %d, want 1", clicks)
+	}
+}
+
+// Focus held outside the picker stays there: closing the roller must not
+// pull it to the picker, so a keypad can type into a field (#770).
+func TestDatePickerRollerPressOutsideLeavesOtherFocus(t *testing.T) {
+	clicks := 0
+	w := pressOutsideRoller(t, false, true, &clicks)
+	w.SetFocus("first")
+	pressShapeID(t, w, "other")
+	w.EventFn(&Event{Type: EventMouseUp, MouseButton: MouseLeft})
+	if datePickerRollerOpen("dp-out", w) {
+		t.Fatal("press outside should close the roller")
+	}
+	if got := w.FocusID(); got != "first" {
+		t.Fatalf("focus = %q, want first", got)
+	}
+}
+
+// The check button leaves the tree with the roller. Focus on it moves to
+// the picker, not to the window's first tab stop (#1467).
+func TestDatePickerRollerPressOutsideKeepsFocusInPicker(t *testing.T) {
+	clicks := 0
+	w := pressOutsideRoller(t, false, true, &clicks)
+	w.SetFocus(ScopeID("dp-out", "done"))
+	pressShapeID(t, w, "other")
+	w.EventFn(&Event{Type: EventMouseUp, MouseButton: MouseLeft})
+	w.FrameFn()
+	if datePickerRollerOpen("dp-out", w) {
+		t.Fatal("press outside should close the roller")
+	}
+	if got := w.FocusID(); got != "dp-out" {
+		t.Fatalf("focus = %q, want dp-out", got)
+	}
+}
+
+// A press outside the picker closes the roller, whether a widget takes
+// the press or nothing does. The press still reaches its target.
+func TestDatePickerRollerClosesOnPressOutside(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		focusDisabled bool
+		onButton      bool
+	}{
+		{"button", false, true},
+		{"empty space", false, false},
+		{"focus disabled, button", true, true},
+		{"focus disabled, empty space", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clicks := 0
+			w := pressOutsideRoller(t, tc.focusDisabled, false, &clicks)
+			if tc.onButton {
+				pressShapeID(t, w, "other")
+				w.EventFn(&Event{Type: EventMouseUp,
+					MouseButton: MouseLeft})
+			} else {
+				w.EventFn(&Event{Type: EventMouseDown,
+					MouseButton: MouseLeft, MouseX: 590, MouseY: 790})
+			}
+			sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
+			got, _ := sm.Get("dp-out")
+			if got.ShowYearMonthPicker {
+				t.Fatal("press outside should close the roller")
+			}
+			if got.ViewMonth != 6 || got.ViewYear != 2025 {
+				t.Fatalf("view moved: %d/%d", got.ViewMonth, got.ViewYear)
+			}
+			if tc.onButton && clicks != 1 {
+				t.Fatalf("button clicks = %d, want 1", clicks)
+			}
+		})
+	}
+}
+
+// A press on the roller card is inside the picker: the roller stays.
+func TestDatePickerRollerStaysOpenOnPressInside(t *testing.T) {
+	clicks := 0
+	w := pressOutsideRoller(t, false, false, &clicks)
+	pressShapeID(t, w, ScopeID("dp-out", "card"))
+	if !datePickerRollerOpen("dp-out", w) {
+		t.Fatal("press on the card should leave the roller open")
+	}
+}
+
+// A touch-down outside closes the roller before a scrollable can hold
+// the press. The scroller makes the press held, so no synthesized
+// mouse-down reaches pressWalk and only the touch-down hook can close it.
+func TestDatePickerRollerClosesOnTouchOutside(t *testing.T) {
+	w := NewWindow(WindowCfg{State: new(int), Width: 600, Height: 800})
+	w.focused = true
+	w.viewGenerator = func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill,
+			Content: []View{
+				DatePicker(DatePickerCfg{ID: "dp-touch"}),
+				Column(ContainerCfg{
+					ID:         "scroller",
+					Scrollable: true,
+					Sizing:     FillFixed,
+					Height:     100,
+					Content: []View{Rectangle(RectangleCfg{
+						Sizing: FixedFixed, Width: 50, Height: 500,
+					})},
+				}),
+			}})
+	}
+	openRollers(t, w, "dp-touch")
+
+	ly, ok := w.layout.FindByID("scroller")
+	if !ok {
+		t.Fatal("no scroller")
+	}
+	var gs gestureState
+	touchPressDown(&gs, &w.layout, w,
+		ly.Shape.X+ly.Shape.Width/2, ly.Shape.Y+ly.Shape.Height/2, nil)
+	if !gs.pressHeld {
+		t.Fatal("press over a scrollable should be held")
+	}
+	if datePickerRollerOpen("dp-touch", w) {
+		t.Fatal("touch outside should close the roller")
+	}
+}
+
+// The month label toggles the roller. The hook must leave a press on it
+// alone: a close before the walk would let the toggle open it again.
+// The check button closes it too (#1467).
+func TestDatePickerRollerHeaderButtonsClose(t *testing.T) {
+	for _, part := range []string{"month", "done"} {
+		t.Run(part, func(t *testing.T) {
+			clicks := 0
+			w := pressOutsideRoller(t, false, false, &clicks)
+			pressShapeID(t, w, ScopeID("dp-out", part))
+			if datePickerRollerOpen("dp-out", w) {
+				t.Fatalf("press on %q should close the roller", part)
+			}
+		})
+	}
+}
+
+// The picker's own padding is inside the picker: the roller stays.
+func TestDatePickerRollerStaysOpenOnPickerPadding(t *testing.T) {
+	clicks := 0
+	w := pressOutsideRoller(t, false, false, &clicks)
+	ly, ok := w.layout.FindByID("dp-out")
+	if !ok {
+		t.Fatal("no picker")
+	}
+	w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
+		MouseX: ly.Shape.X + 1, MouseY: ly.Shape.Y + ly.Shape.Height - 1})
+	if !datePickerRollerOpen("dp-out", w) {
+		t.Fatal("press on the picker padding should leave the roller open")
+	}
+}
+
+// Each open roller is judged on its own: a press in one picker closes
+// the other and leaves its own open (#1467).
+func TestDatePickerRollerPressInOtherPicker(t *testing.T) {
+	w := NewWindow(WindowCfg{State: new(int), Width: 900, Height: 800})
+	w.focused = true
+	w.viewGenerator = func(*Window) View {
+		return Row(ContainerCfg{Sizing: FillFill,
+			Content: []View{
+				DatePicker(DatePickerCfg{ID: "dp-a"}),
+				DatePicker(DatePickerCfg{ID: "dp-b"}),
+			}})
+	}
+	openRollers(t, w, "dp-a", "dp-b")
+
+	pressShapeID(t, w, ScopeID("dp-a", "card"))
+	if !datePickerRollerOpen("dp-a", w) {
+		t.Error("roller of the pressed picker should stay open")
+	}
+	if datePickerRollerOpen("dp-b", w) {
+		t.Error("roller of the other picker should close")
+	}
+}
+
+// Inside InputDate the picker floats under the field's ID. A press on
+// the roller card is still inside the picker.
+func TestInputDateRollerStaysOpenOnPressInside(t *testing.T) {
+	w := NewWindow(WindowCfg{State: new(int), Width: 600, Height: 800})
+	w.focused = true
+	w.viewGenerator = func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill,
+			Content: []View{InputDate(InputDateCfg{ID: "when"})}})
+	}
+	w.markLayoutRefresh(refreshTest)
+	w.FrameFn()
+	openInputDate(t, w, "when")
+	pickerID := ScopeID("when", "picker")
+	openRollers(t, w, pickerID)
+
+	pressShapeID(t, w, ScopeID(pickerID, "card"))
+	if !datePickerRollerOpen(pickerID, w) {
+		t.Fatal("press on the card should leave the roller open")
+	}
+}
