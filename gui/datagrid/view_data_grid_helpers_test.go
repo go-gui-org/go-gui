@@ -26,50 +26,6 @@ func TestFilterHeightFallsBackToRowHeight(t *testing.T) {
 	}
 }
 
-// --- dataGridQuickFilterHeight ---
-
-func TestQuickFilterHeightUsesHeaderHeight(t *testing.T) {
-	cfg := &DataGridCfg{HeaderHeight: 30}
-	got := dataGridQuickFilterHeight(cfg)
-	if got != 30 {
-		t.Errorf("got %v, want 30", got)
-	}
-}
-
-func TestQuickFilterHeightFallsBackToRowHeight(t *testing.T) {
-	cfg := &DataGridCfg{RowHeight: 20}
-	got := dataGridQuickFilterHeight(cfg)
-	if got != 20 {
-		t.Errorf("got %v, want 20", got)
-	}
-}
-
-// --- dataGridColumnChooserHeight ---
-
-func TestColumnChooserHeightClosed(t *testing.T) {
-	cfg := &DataGridCfg{RowHeight: 24}
-	got := dataGridColumnChooserHeight(cfg, false)
-	if got != 24 {
-		t.Errorf("closed: got %v, want 24", got)
-	}
-}
-
-func TestColumnChooserHeightOpen(t *testing.T) {
-	cfg := &DataGridCfg{RowHeight: 24}
-	got := dataGridColumnChooserHeight(cfg, true)
-	if got != 48 {
-		t.Errorf("open: got %v, want 48", got)
-	}
-}
-
-func TestColumnChooserHeightFallsBackToHeaderHeight(t *testing.T) {
-	cfg := &DataGridCfg{HeaderHeight: 32}
-	got := dataGridColumnChooserHeight(cfg, true)
-	if got != 64 {
-		t.Errorf("open fallback: got %v, want 64", got)
-	}
-}
-
 // --- dataGridSelectedRows ---
 
 func TestSelectedRowsReturnsMatchingRows(t *testing.T) {
@@ -251,16 +207,22 @@ func TestRowHeightConfigured(t *testing.T) {
 
 // --- dataGridStaticTopHeight ---
 
-func TestStaticTopHeightHeaderAndChooser(t *testing.T) {
+func TestStaticTopHeightHeaderAndFilter(t *testing.T) {
 	cfg := &DataGridCfg{
-		RowHeight:         20,
-		ShowColumnChooser: true,
+		RowHeight:     20,
+		ShowFilterRow: true,
+		FreezeHeader:  new(false),
 	}
-	got := dataGridStaticTopHeight(cfg, 0, true, true)
-	// open chooser: rowHeight*2 = 40, + header = rowHeight = 20 → 60
-	want := float32(60)
+	got := dataGridStaticTopHeight(cfg, 0, true)
+	// header 20 + filter row 20; no border, so no overlap
+	want := float32(40)
 	if got != want {
 		t.Errorf("got %v, want %v", got, want)
+	}
+	// A frozen header takes the filter row out of the body.
+	cfg.FreezeHeader = new(true)
+	if got := dataGridStaticTopHeight(cfg, 0, false); got != 0 {
+		t.Errorf("frozen: got %v, want 0", got)
 	}
 }
 
@@ -268,7 +230,7 @@ func TestStaticTopHeightNoHeader(t *testing.T) {
 	cfg := &DataGridCfg{
 		RowHeight: 20,
 	}
-	got := dataGridStaticTopHeight(cfg, 0, false, false)
+	got := dataGridStaticTopHeight(cfg, 0, false)
 	if got != 0 {
 		t.Errorf("got %v, want 0", got)
 	}
@@ -581,14 +543,14 @@ func TestSplitFrozenTopAllFrozenLeavesEmptyBody(t *testing.T) {
 
 func TestScrollViewportHeightSubtractsChrome(t *testing.T) {
 	cfg := &DataGridCfg{Height: 400, RowHeight: 20, HeaderHeight: 30,
-		ShowQuickFilter: true, FreezeHeader: true}
-	// 400 - toolbar - quick filter 30 - frozen header 30 - 2 frozen
-	// rows 40 - pager 20 - the horizontal scrollbar's strip.
-	want := 400 - dataGridCrudToolbarHeight(cfg) - 30 - 30 - 40 - 20 - dataGridBodyStrip(cfg)
-	if got := dataGridScrollViewportHeight(cfg, true, true, 2, 20); got != want {
+		ShowQuickFilter: true, FreezeHeader: new(true)}
+	// 400 - two toolbar lines 60 - frozen header 30 - 2 frozen rows 40
+	// - pager 20 - the horizontal scrollbar's strip.
+	want := 400 - 60 - 30 - 40 - 20 - dataGridBodyStrip(cfg)
+	if got := dataGridScrollViewportHeight(cfg, true, 2, 2, 20); got != want {
 		t.Fatalf("viewport: got %v, want %v", got, want)
 	}
-	if got := dataGridScrollViewportHeight(&DataGridCfg{}, true, true, 2, 20); got != 0 {
+	if got := dataGridScrollViewportHeight(&DataGridCfg{}, true, 2, 2, 20); got != 0 {
 		t.Fatalf("no fixed height: got %v, want 0", got)
 	}
 }

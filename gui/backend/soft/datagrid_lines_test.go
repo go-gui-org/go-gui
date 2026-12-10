@@ -33,7 +33,7 @@ func TestDataGridLines(t *testing.T) {
 	}{
 		{"plain", func(*datagrid.DataGridCfg) {}},
 		{"frozen header and filter row", func(c *datagrid.DataGridCfg) {
-			c.FreezeHeader, c.ShowFilterRow = true, true
+			c.FreezeHeader, c.ShowFilterRow = new(true), true
 		}},
 		{"pinned columns", func(c *datagrid.DataGridCfg) {
 			c.Columns = slices.Clone(c.Columns)

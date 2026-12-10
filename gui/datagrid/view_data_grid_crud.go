@@ -140,7 +140,9 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 	return out, state
 }
 
-func dataGridCrudToolbarRow(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID string) gg.View {
+// dataGridCrudGroup is the CRUD part of the toolbar: the Add, Delete,
+// Save and Cancel buttons, the selection count and the save status.
+func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID string) gg.View {
 	hasUnsaved := dataGridCrudHasUnsaved(state)
 	canCreate := boolDefault(cfg.AllowCreate, true) && (!hasSource || caps.SupportsCreate)
 	canDelete := boolDefault(cfg.AllowDelete, true) && (!hasSource || caps.SupportsDelete)
@@ -182,58 +184,58 @@ func dataGridCrudToolbarRow(cfg *DataGridCfg, state dataGridCrudState, caps Grid
 		status = loc.StrClean
 	}
 
-	// A bar row scrolls sideways, so the toolbar cannot make the grid
-	// wider than a narrow parent (#1368).
-	return dataGridBarRow(cfg, gg.ScopeID(gridID, "crud"), dataGridCrudToolbarHeight(cfg), []gg.View{
-		dataGridIndicatorButton(gg.ScopeID(gridID, "crud_add"), loc.StrAdd, cfg.TextStyleFilter, cfg.ColorsHeader.Hover,
-			!canCreate || state.Saving, 0, cfg.sounds.click, func(ctx gg.EventCtx) {
-				dataGridCrudAddRow(gridID, columns, onSelectionChange, focusID,
-					scrollID, pageSize, pageIndex, onPageChange, ctx.Event, ctx.Window)
+	// The toolbar line it sits in scrolls sideways, so the group cannot
+	// make the grid wider than a narrow parent (#1368).
+	return gg.Row(gg.ContainerCfg{
+		ID:         gg.ScopeID(gridID, "crud"),
+		Sizing:     gg.FitFill,
+		Color:      gg.ColorTransparent,
+		SizeBorder: gg.NoBorder,
+		Padding:    gg.NoPadding,
+		Spacing:    gg.SpacingSmall,
+		VAlign:     gg.VAlignMiddle,
+		Content: []gg.View{
+			dataGridBarButton(gg.ScopeID(gridID, "crud_add"), loc.StrAdd, cfg.TextStyleFilter,
+				!canCreate || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
+					dataGridCrudAddRow(gridID, columns, onSelectionChange, focusID,
+						scrollID, pageSize, pageIndex, onPageChange, ctx.Event, ctx.Window)
+				}),
+			dataGridBarButton(gg.ScopeID(gridID, "crud_delete"), loc.StrDelete, cfg.TextStyleFilter,
+				!canDelete || selectedCount == 0 || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
+					dataGridCrudDeleteSelected(gridID, selection, onSelectionChange,
+						focusID, ctx.Event, ctx.Window)
+				}),
+			dataGridBarButton(gg.ScopeID(gridID, "crud_save"), loc.StrSave, cfg.TextStyleFilter,
+				!hasUnsaved || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
+					dataGridCrudSave(dataGridCrudSaveContext{
+						gridID:            gridID,
+						dataSource:        dataSource,
+						query:             query,
+						onCRUDError:       onCRUDError,
+						onRowsChange:      onRowsChange,
+						selection:         selection,
+						onSelectionChange: onSelectionChange,
+						hasSource:         hasSource,
+						caps:              caps,
+						focusID:           focusID,
+						errCue:            errCue,
+					}, ctx.Event, ctx.Window)
+				}),
+			dataGridBarButton(gg.ScopeID(gridID, "crud_cancel"), loc.StrCancel, cfg.TextStyleFilter,
+				(!hasUnsaved && state.SaveError == "") || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
+					dataGridCrudCancel(gridID, focusID, ctx.Event, ctx.Window)
+				}),
+			gg.Text(gg.TextCfg{
+				Text:      fmt.Sprintf("%s %d", loc.StrSelected, selectedCount),
+				Mode:      gg.TextModeSingleLine,
+				TextStyle: dataGridIndicatorTextStyle(cfg.TextStyleFilter),
 			}),
-		dataGridIndicatorButton(gg.ScopeID(gridID, "crud_delete"), loc.StrDelete, cfg.TextStyleFilter, cfg.ColorsHeader.Hover,
-			!canDelete || selectedCount == 0 || state.Saving, 0, cfg.sounds.click, func(ctx gg.EventCtx) {
-				dataGridCrudDeleteSelected(gridID, selection, onSelectionChange,
-					focusID, ctx.Event, ctx.Window)
+			gg.Text(gg.TextCfg{
+				Text:      status,
+				Mode:      gg.TextModeSingleLine,
+				TextStyle: dataGridIndicatorTextStyle(cfg.TextStyleFilter),
 			}),
-		dataGridIndicatorButton(gg.ScopeID(gridID, "crud_save"), loc.StrSave, cfg.TextStyleFilter, cfg.ColorsHeader.Hover,
-			!hasUnsaved || state.Saving, 0, cfg.sounds.click, func(ctx gg.EventCtx) {
-				dataGridCrudSave(dataGridCrudSaveContext{
-					gridID:            gridID,
-					dataSource:        dataSource,
-					query:             query,
-					onCRUDError:       onCRUDError,
-					onRowsChange:      onRowsChange,
-					selection:         selection,
-					onSelectionChange: onSelectionChange,
-					hasSource:         hasSource,
-					caps:              caps,
-					focusID:           focusID,
-					errCue:            errCue,
-				}, ctx.Event, ctx.Window)
-			}),
-		dataGridIndicatorButton(gg.ScopeID(gridID, "crud_cancel"), loc.StrCancel, cfg.TextStyleFilter, cfg.ColorsHeader.Hover,
-			(!hasUnsaved && state.SaveError == "") || state.Saving, 0, cfg.sounds.click, func(ctx gg.EventCtx) {
-				dataGridCrudCancel(gridID, focusID, ctx.Event, ctx.Window)
-			}),
-		gg.Row(gg.ContainerCfg{
-			Sizing:  gg.FillFill,
-			Padding: gg.NoPadding,
-		}),
-		gg.Text(gg.TextCfg{
-			Text:      fmt.Sprintf("%s %d", loc.StrSelected, selectedCount),
-			Mode:      gg.TextModeSingleLine,
-			TextStyle: dataGridIndicatorTextStyle(cfg.TextStyleFilter),
-		}),
-		gg.Text(gg.TextCfg{
-			Text:      status,
-			Mode:      gg.TextModeSingleLine,
-			TextStyle: dataGridIndicatorTextStyle(cfg.TextStyleFilter),
-		}),
-	})
-}
-
-func dataGridCrudToolbarHeight(cfg *DataGridCfg) float32 {
-	return dataGridHeaderHeight(cfg)
+		}})
 }
 
 func dataGridCrudDefaultCells(columns []GridColumnCfg) map[string]string {

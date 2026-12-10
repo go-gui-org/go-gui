@@ -181,7 +181,9 @@ func dragPanScrollbarAt(layout *Layout, x, y float32, depth int) bool {
 		return false
 	}
 	if s.scrollbarOrientation != ScrollbarNone {
-		return true
+		// A bar with nothing to scroll takes no press, so the pan may
+		// claim it (scrollbarIdle).
+		return !scrollbarIdle(layout)
 	}
 	x, y = rotateCoordsInverse(s, x, y)
 	for i := range layout.Children {

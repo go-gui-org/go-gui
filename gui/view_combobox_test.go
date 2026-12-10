@@ -576,10 +576,13 @@ func TestComboboxScrollbarPressKeepsOpen(t *testing.T) {
 	if !ok {
 		t.Fatal("dropdown not in the layout after open")
 	}
+	// The vertical bar: the list scrolls up and down. The horizontal bar
+	// has nothing to scroll and passes a press on to the row under it.
 	var bar *Layout
 	for i := range dd.Children {
 		c := &dd.Children[i]
-		if c.Shape.OverDraw && c.Shape.Width > 0 && c.Shape.Height > 0 {
+		if c.Shape.scrollbarOrientation == ScrollbarVertical &&
+			c.Shape.Width > 0 && c.Shape.Height > 0 {
 			bar = c
 			break
 		}

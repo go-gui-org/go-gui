@@ -362,12 +362,14 @@ func dataGridFilterCell(cfg *DataGridCfg, col GridColumnCfg, width float32) gg.V
 	if col.Filterable {
 		placeholder = gg.CurrentLocale().StrFilter
 	}
+	disabled := !col.Filterable || onQueryChange == nil
+	look := dataGridFilterInputLook(cfg, !disabled)
 
 	return gg.Row(gg.ContainerCfg{
 		ID:          gg.ScopeID(cfg.ID, "filter_cell", col.ID),
 		Width:       width,
 		Sizing:      gg.FixedFill,
-		Padding:     cfg.PaddingFilter,
+		Padding:     look.cellPadding,
 		Color:       gg.ColorTransparent,
 		ColorBorder: cfg.ColorsRow.Border,
 		SizeBorder:  cfg.SizeBorder,
@@ -379,7 +381,7 @@ func dataGridFilterCell(cfg *DataGridCfg, col GridColumnCfg, width float32) gg.V
 				ID:          inputID,
 				Text:        value,
 				Placeholder: placeholder,
-				Disabled:    !col.Filterable || onQueryChange == nil,
+				Disabled:    disabled,
 				Sizing:      gg.FillFill,
 				// The cell is fixed at the column width, which is
 				// often narrower than the theme field floor. The
@@ -388,10 +390,10 @@ func dataGridFilterCell(cfg *DataGridCfg, col GridColumnCfg, width float32) gg.V
 				// column (issue #640).
 				NoMinWidthFloor: true,
 				Padding:         gg.NewPadding(0, cfg.PaddingCell.Or(gg.PaddingNone).Right, 0, cfg.PaddingCell.Or(gg.PaddingNone).Left), // text lines up with the cells below
-				SizeBorder:      gg.NoBorder,
-				Radius:          gg.NoRadius,
+				SizeBorder:      look.border,
+				Radius:          look.radius,
 				Color:           cfg.ColorFilter,
-				Colors:          gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border},
+				Colors:          look.colors,
 				TextStyle:       cfg.TextStyleFilter,
 				OnTextChanged: func(text string, ctx gg.EventCtx) {
 					if onQueryChange == nil {
@@ -404,6 +406,83 @@ func dataGridFilterCell(cfg *DataGridCfg, col GridColumnCfg, width float32) gg.V
 			}),
 		},
 	})
+}
+
+// dataGridFilterLook is how the inputs of the filter row look.
+type dataGridFilterLook struct {
+	cellPadding gg.Padding
+	border      gg.Border
+	radius      gg.Radius
+	colors      gg.ColorSet
+}
+
+// dataGridFilterInputLook gives each filter input the border of
+// SizeBorderFilter, a small gap to the cell's lines and the theme's
+// corners and focus border. With no border, and for an input that takes
+// no text (a column that cannot be filtered), the input is a plain
+// cell, its fill reaching the cell's lines (issue #1451).
+func dataGridFilterInputLook(cfg *DataGridCfg, enabled bool) dataGridFilterLook {
+	colors := gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border}
+	if !enabled || cfg.SizeBorderFilter.Or(0) <= 0 {
+		return dataGridFilterLook{
+			cellPadding: cfg.PaddingFilter,
+			border:      gg.NoBorder,
+			radius:      gg.NoRadius,
+			colors:      colors,
+		}
+	}
+	pf := cfg.PaddingFilter.Or(gg.PaddingNone)
+	if cfg.filterFit.dropBorder {
+		return dataGridFilterLook{
+			cellPadding: cfg.PaddingFilter,
+			border:      gg.NoBorder,
+			radius:      gg.NoRadius,
+			colors:      colors,
+		}
+	}
+	// Setting Border alone would pin the focus border to it too.
+	colors.BorderFocus = gg.CurrentTheme().ColorBorderFocus
+	in := dataGridBarInset
+	if cfg.filterFit.dropInset {
+		in = 0
+	}
+	return dataGridFilterLook{
+		cellPadding: gg.NewPadding(pf.Top+in, pf.Right+in, pf.Bottom+in, pf.Left+in),
+		border:      cfg.SizeBorderFilter,
+		colors:      colors,
+	}
+}
+
+// dataGridFilterFit is what the bordered inputs of the filter row give
+// up when the row is too short for their text: first the gap around
+// them, then the border. The zero value gives up nothing.
+type dataGridFilterFit struct {
+	dropInset  bool
+	dropBorder bool
+}
+
+// newDataGridFilterFit measures the filter row's room against the line
+// height of its text. Without a text measurer the line is the text size.
+func newDataGridFilterFit(cfg *DataGridCfg, w *gg.Window) dataGridFilterFit {
+	if !cfg.ShowFilterRow {
+		return dataGridFilterFit{}
+	}
+	line := cfg.TextStyleFilter.Size
+	if tm := w.TextMeasurer(); tm != nil {
+		if fh := tm.FontHeight(cfg.TextStyleFilter); fh > 0 {
+			line = fh
+		}
+	}
+	room := dataGridFilterHeight(cfg) - cfg.PaddingFilter.Or(gg.PaddingNone).Height() -
+		2*cfg.SizeBorderFilter.Or(0)
+	switch {
+	case room-2*dataGridBarInset >= line:
+		return dataGridFilterFit{}
+	case room >= line:
+		return dataGridFilterFit{dropInset: true}
+	default:
+		return dataGridFilterFit{dropInset: true, dropBorder: true}
+	}
 }
 
 func dataGridStartResize(gridID string, columns []GridColumnCfg, rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, focusID string, startMouseX float32, e *gg.Event, w *gg.Window) {

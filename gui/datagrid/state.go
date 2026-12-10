@@ -25,6 +25,10 @@ const (
 	nsDgDetailHeight  = "gui.dg.detail_height"
 	nsDgViewport      = "gui.dg.viewport"
 	nsDgViewportCount = "gui.dg.viewport_count"
+	nsDgToolbar       = "gui.dg.toolbar"
+	nsDgToolbarCount  = "gui.dg.toolbar_count"
+	nsDgChooserActive = "gui.dg.chooser_active"
+	nsDgChooserRoom   = "gui.dg.chooser_room"
 
 	// capModerate mirrors gui's capacity tier of the same name.
 	// Local sizing for grid maps; safe to tune here.

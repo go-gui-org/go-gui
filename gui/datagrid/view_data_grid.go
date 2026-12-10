@@ -194,7 +194,7 @@ type DataGridCfg struct {
 	// DataGridCfg is usable. Pointer (not Opt) is the long-standing
 	// grid spelling; changing it would break every caller.
 	// Defaults: AllowCreate/AllowDelete/MultiSort/MultiSelect/
-	// RangeSelect/ShowHeader/ShowGroupCounts all true.
+	// RangeSelect/ShowHeader/ShowGroupCounts/FreezeHeader all true.
 	// exportaudit:keep — caller-facing config (issue #372)
 	AllowCreate *bool
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -208,6 +208,10 @@ type DataGridCfg struct {
 	ShowHeader *bool
 	// exportaudit:keep — caller-facing config (issue #372)
 	ShowGroupCounts *bool
+	// FreezeHeader keeps the header and the filter row in place while
+	// the rows scroll. Unset is true; point it at false to let them
+	// scroll away with the rows (issue #1451).
+	FreezeHeader *bool
 	// exportaudit:keep — caller-facing config (issue #372)
 	HiddenColumnIDs map[string]bool
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -279,6 +283,10 @@ type DataGridCfg struct {
 	PaddingFilter       gg.Padding
 	Radius              gg.Radius
 	SizeBorder          gg.Border
+	// SizeBorderFilter is the border of each input in the filter row.
+	// Unset takes the theme's, the border of its other inputs;
+	// gg.NoBorder shows the inputs as plain cells (issue #1451).
+	SizeBorderFilter gg.Border
 	// exportaudit:keep — caller-facing config (issue #372)
 	RowHeight       float32
 	HeaderHeight    float32
@@ -290,7 +298,7 @@ type DataGridCfg struct {
 	MaxHeight       float32
 	ColorBackground gg.Color
 	// ColorsHeader themes the header cells: Base is the cell fill,
-	// Hover tints the sort, reorder, pin, pager and CRUD buttons.
+	// Hover tints the sort, reorder, pin and pager buttons.
 	// The grid reads no other slot. There is no flat shorthand;
 	// spell the set (issue #720).
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -318,13 +326,15 @@ type DataGridCfg struct {
 	PaginationKind    GridPaginationKind
 	Loading           bool
 	ShowCRUDToolbar   bool
-	FreezeHeader      bool
 	ShowFilterRow     bool
 	ShowQuickFilter   bool
 	ShowColumnChooser bool
-	Scrollbar         gg.ScrollbarOverflow
-	Disabled          bool
-	Invisible         bool
+	// ColumnChooserMaxHeight is the tallest the column chooser popup
+	// grows; past it the popup scrolls. 0 takes 320 (issue #1451).
+	ColumnChooserMaxHeight float32
+	Scrollbar              gg.ScrollbarOverflow
+	Disabled               bool
+	Invisible              bool
 	// FocusDisabled opts out of the default-on focus. Focus also
 	// requires a non-empty ID; without one the grid is inert.
 	FocusDisabled bool
@@ -352,6 +362,10 @@ type DataGridCfg struct {
 
 	// pins is the pinned columns, computed once per frame.
 	pins dataGridPins
+
+	// filterFit is what the filter row's inputs give up to keep their
+	// text in a short row, computed once per frame.
+	filterFit dataGridFilterFit
 }
 
 // dataGridSounds holds the grid's cues after resolution. Two
@@ -396,6 +410,9 @@ func applyDataGridDefaults(cfg *DataGridCfg) {
 	}
 	if cfg.HeaderHeight == 0 {
 		cfg.HeaderHeight = dataGridDefaultHeaderHeight
+	}
+	if cfg.ColumnChooserMaxHeight <= 0 {
+		cfg.ColumnChooserMaxHeight = dataGridDefaultColumnChooserMaxHeight
 	}
 	// PageLimit stays 0 when unset: dataGridPageLimit falls back to
 	// PageSize, then to dataGridDefaultPageLimit. A default written
@@ -446,99 +463,12 @@ func applyDataGridDefaults(cfg *DataGridCfg) {
 	if !cfg.SizeBorder.IsSet() {
 		cfg.SizeBorder = gg.BorderPx(s.SizeBorder)
 	}
+	if !cfg.SizeBorderFilter.IsSet() {
+		cfg.SizeBorderFilter = gg.BorderPx(s.SizeBorderFilter)
+	}
 	for i := range cfg.Columns {
 		gridColumnCfgDefaults(&cfg.Columns[i])
 	}
-}
-
-// --- Internal state structs ---
-
-type dataGridResizeState struct {
-	ColID          string
-	LastClickColID string
-	LastClickFrame uint64
-	StartMouseX    float32
-	StartWidth     float32
-	Active         bool
-}
-
-type dataGridColWidths struct {
-	Widths map[string]float32
-}
-
-type dataGridPresentationCache struct {
-	DataToDisplay map[int]int
-	GroupRanges   map[string]int
-	Rows          []dataGridDisplayRow
-	GroupCols     []string
-	Details       []int
-	Signature     uint64
-}
-
-type dataGridRangeState struct {
-	anchorRowID string
-}
-
-type dataGridEditState struct {
-	EditingRowID   string
-	LastClickRowID string
-	LastClickFrame uint64
-}
-
-type dataGridCrudState struct {
-	DirtyRowIDs     map[string]bool
-	DraftRowIDs     map[string]bool
-	DeletedRowIDs   map[string]bool
-	SaveError       string
-	CommittedRows   []GridRow
-	WorkingRows     []GridRow
-	SourceSignature uint64
-	NextDraftSeq    int
-	Saving          bool
-	SourceChanged   bool
-	ActiveAbort     *gg.GridAbortController
-	RequestID       uint64
-	// CloneVersion guards ClonedRows: the published copy of
-	// WorkingRows, reused across frames while neither the app
-	// input nor the working copy changed, so CRUD grids do not
-	// deep-copy every cell map per frame. Every site that
-	// assigns or mutates WorkingRows bumps WorkingVersion.
-	CloneVersion   uint64
-	WorkingVersion uint64
-	ClonedRows     []GridRow
-}
-
-type dataGridSourceState struct {
-	RowCount    *int
-	ActiveAbort *gg.GridAbortController
-	// exportaudit:keep — caller-facing config (issue #372)
-	LoadError      string
-	RequestKey     string
-	CurrentCursor  string
-	nextCursor     string
-	prevCursor     string
-	ConfigCursor   string
-	Rows           []GridRow
-	RequestID      uint64
-	QuerySignature uint64
-	OffsetStart    int
-	ReceivedCount  int
-	RequestCount   int
-	CancelledCount int
-	StaleDropCount int
-	PendingJumpRow int
-	RowsSignature  uint64
-	CachedCaps     GridDataCapabilities
-	Loading        bool
-	HasLoaded      bool
-	hasMore        bool
-	PaginationKind GridPaginationKind
-	CapsCached     bool
-	RowsDirty      bool
-	// ConfigPageIdx is the cfg.PageIndex last applied to
-	// OffsetStart. The app's PageIndex moves the offset only when it
-	// changes, so the source pager's own Next/Prev/jump persist.
-	ConfigPageIdx int
 }
 
 // dataGridView defers the grid build to layout generation.
@@ -643,14 +573,12 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	focusID := dataGridFocusID(&resolvedCfg)
 	scrollID := dataGridScrollID(&resolvedCfg)
 	resizingColID := dataGridActiveResizeColID(resolvedCfg.ID, w)
-	dgCO := gg.StateMap[string, bool](w, nsDgChooserOpen, capModerate)
-	// Default false: absent entry means column chooser is closed.
-	chooserOpen := dgCO.GetOr(resolvedCfg.ID, false)
 
 	// Height/layout waterfall.
 	rowHeight := dataGridRowHeight(&resolvedCfg, w)
-	headerInScrollBody := boolDefault(resolvedCfg.ShowHeader, true) && !resolvedCfg.FreezeHeader
-	staticTop := dataGridStaticTopHeight(&resolvedCfg, rowHeight, chooserOpen, headerInScrollBody)
+	headerInScrollBody := boolDefault(resolvedCfg.ShowHeader, true) && !dataGridFreezeHeader(&resolvedCfg)
+	staticTop := dataGridStaticTopHeight(&resolvedCfg, rowHeight, headerInScrollBody)
+	toolbarLines := dataGridToolbarLines(w, &resolvedCfg, crudEnabled)
 	pageStart, pageEnd, pageIndex, pageCount := dataGridPageBounds(len(resolvedCfg.Rows),
 		resolvedCfg.PageSize, resolvedCfg.PageIndex)
 	pageIndices := dataGridPageRowIndicesShared(pageStart, pageEnd, w)
@@ -662,7 +590,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	// keyboard scroll-into-view, jump scroll and virtualization all
 	// measure against it. This figure comes from Height or MaxHeight.
 	gridHeight := dataGridScrollViewportHeight(&resolvedCfg,
-		pagerEnabled || sourcePagerEnabled, crudEnabled,
+		pagerEnabled || sourcePagerEnabled, toolbarLines,
 		dataGridFrozenTopDisplayRowCount(&resolvedCfg, frozenTopIndices), rowHeight)
 	// Expanded detail rows can be taller than RowHeight. Their heights
 	// come from the arranged layout of earlier frames.
@@ -723,6 +651,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	}
 	dctx.rowClick = newDataGridRowClickCtx(dctx)
 	resolvedCfg.pins = newDataGridPins(&resolvedCfg, columns, columnWidths, rowDeleteEnabled, scrollID, w)
+	resolvedCfg.filterFit = newDataGridFilterFit(&resolvedCfg, w)
 	totalWidth := dataGridRowWidth(&resolvedCfg, columns, columnWidths, rowDeleteEnabled)
 	dctx.rowWidth = resolvedCfg.pins.rowMaxWidth(totalWidth)
 	headerView := dataGridHeaderRow(&resolvedCfg, columns, columnWidths, focusID,
@@ -741,7 +670,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	// Assemble scroll body rows.
 	rows := dataGridScrollBodyRows(dctx, presentation,
 		rowDeleteEnabled, headerInScrollBody, headerView,
-		chooserOpen, hasSource, virtualize,
+		hasSource, virtualize,
 		firstVisible, lastVisible)
 
 	// Scrollable body.
@@ -766,7 +695,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	// Final assembly.
 	content := dataGridFinalContent(dctx, scrollBody, headerView,
 		headerHeight, totalWidth, gridHeight, staticTop,
-		frozenTopViews, frozenTopDisplayRows, crudEnabled, crudState,
+		frozenTopViews, frozenTopDisplayRows, crudEnabled, toolbarLines, crudState,
 		sourceCaps, hasSource, pagerEnabled, sourcePagerEnabled,
 		pageIndex, pageCount, pageStart, pageEnd, presentation,
 		sourceState)

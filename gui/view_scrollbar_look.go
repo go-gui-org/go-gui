@@ -122,9 +122,11 @@ func scrollbarAmendLayoutLook(cfg ScrollbarCfg, ctx EventCtx, thumbAt, trackAt i
 	if cfg.Thumb != nil {
 		// The stock geometry hides the thumb by painting it transparent.
 		// A hook view paints its own colors, so hide the whole subtree
-		// instead. In hover-only mode the pointer brings it back.
+		// instead. In hover-only mode the pointer brings it back, when
+		// there is something to scroll.
 		hidden := thumb.Shape.Color == ColorTransparent &&
-			(cfg.Overflow != ScrollbarOnHover || !hovered)
+			(cfg.Overflow != ScrollbarOnHover || !hovered ||
+				!scrollbarHasTravel(cfg.Orientation, cfg.MinThumbSize, layout))
 		if hidden {
 			thumb.Shape.shapeType = shapeNone
 			thumb.Shape.Width, thumb.Shape.Height = 0, 0

@@ -188,6 +188,13 @@ func touchPressScanAt(layout *Layout, x, y float32, depth int, s *touchPressScan
 	if pointerMissesSubtree(sh, x, y) {
 		return false
 	}
+	// A bar with nothing to scroll takes no press (scrollbarGutterPress):
+	// the press walk passes on to the control under it, and so does the
+	// scan. Noted as a bar, it held the press for a pan along the bar,
+	// and a swipe on a toolbar button's bottom edge clicked the button.
+	if sh.scrollbarOrientation != ScrollbarNone && scrollbarIdle(layout) {
+		return false
+	}
 	// The children of a quarter turn are in its unturned frame.
 	cx, cy := rotateCoordsInverse(sh, x, y)
 	hit := false

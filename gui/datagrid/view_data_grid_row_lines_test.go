@@ -74,10 +74,11 @@ func f32AlmostEqual(a, b float32) bool {
 }
 
 // The header, the filter row and every data row share one line with the
-// row below them.
+// row below them while they all scroll together.
 func TestRowLinesHeaderFilterAndRowsShareLines(t *testing.T) {
 	_, layout := rowLinesGrid(t, 4, func(cfg *DataGridCfg) {
 		cfg.ShowFilterRow = true
+		cfg.FreezeHeader = new(false)
 	})
 	names := []string{"header", "filter"}
 	shapes := []*gg.Shape{
@@ -97,6 +98,7 @@ func TestRowLinesHeaderFilterAndRowsShareLines(t *testing.T) {
 func TestRowLinesFilterPaddingKeepsLinesShared(t *testing.T) {
 	_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
 		cfg.ShowFilterRow = true
+		cfg.FreezeHeader = new(false)
 		cfg.PaddingFilter = gg.PadAll(3)
 	})
 	rowLinesCheckStack(t, []string{"header", "filter", "row 0"}, []*gg.Shape{
@@ -106,6 +108,22 @@ func TestRowLinesFilterPaddingKeepsLinesShared(t *testing.T) {
 	})
 }
 
+// A fixed header and filter row share one line in their band, which is
+// exactly as tall as the two overlapped rows. The first data row starts
+// at the bottom of the band, as it does under a fixed header alone.
+func TestRowLinesFrozenHeaderAndFilterShareLine(t *testing.T) {
+	_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
+		cfg.ShowFilterRow = true
+	})
+	header := rowLinesFind(t, layout, dataGridHeaderCellID("g", "name")).Shape
+	filter := rowLinesFind(t, layout, gg.ScopeID("g", "filter_cell", "name")).Shape
+	row := rowLinesFind(t, layout, gg.ScopeID("g", "cell", "0", "name")).Shape
+	rowLinesCheckStack(t, []string{"header", "filter"}, []*gg.Shape{header, filter})
+	if end := filter.Y + filter.Height; !f32AlmostEqual(row.Y, end) {
+		t.Errorf("row 0 starts at y=%v, want the bottom of the fixed band %v", row.Y, end)
+	}
+}
+
 // The last row keeps its bottom line: scrolled to the end of a fixed,
 // virtualized body, it ends inside the body's content box, so the body's
 // clip does not cut it.
@@ -113,7 +131,7 @@ func TestRowLinesLastRowKeepsBottomLine(t *testing.T) {
 	w, _ := rowLinesGrid(t, 300, func(cfg *DataGridCfg) {
 		cfg.Sizing = gg.FillFixed
 		cfg.Height = 200
-		cfg.FreezeHeader = true
+		cfg.FreezeHeader = new(true)
 	})
 	sid := ScrollID("g")
 	w.ScrollY().Set(sid, -1e6)
@@ -135,7 +153,7 @@ func TestRowLinesLastRowKeepsBottomLine(t *testing.T) {
 func TestRowLinesGroupHeaderSharesLines(t *testing.T) {
 	_, layout := rowLinesGrid(t, 4, func(cfg *DataGridCfg) {
 		cfg.GroupBy = []string{"team"}
-		cfg.FreezeHeader = true
+		cfg.FreezeHeader = new(true)
 	})
 	body := rowLinesFind(t, layout, ScrollID("g"))
 	var names []string
@@ -177,7 +195,7 @@ func TestRowLinesGroupHeaderSharesLines(t *testing.T) {
 // shows through it, and shares the lines with the rows around it.
 func TestRowLinesDetailRowSharesLines(t *testing.T) {
 	_, layout := rowLinesGrid(t, 3, func(cfg *DataGridCfg) {
-		cfg.FreezeHeader = true
+		cfg.FreezeHeader = new(true)
 		cfg.DetailExpandedRowIDs = map[string]bool{"1": true}
 		cfg.DetailRowView = func(GridRow, *gg.Window) gg.View {
 			return gg.Rectangle(gg.RectangleCfg{Width: 50, Height: 60, Sizing: gg.FixedFixed})
@@ -206,7 +224,7 @@ func TestRowLinesFrozenTopRows(t *testing.T) {
 		t.Run(strconv.FormatFloat(float64(rowH), 'f', -1, 32), func(t *testing.T) {
 			_, layout := rowLinesGrid(t, 5, func(cfg *DataGridCfg) {
 				cfg.RowHeight = rowH
-				cfg.FreezeHeader = true
+				cfg.FreezeHeader = new(true)
 				cfg.FrozenTopRowIDs = []string{"0", "1"}
 			})
 			r0 := rowLinesFind(t, layout, gg.ScopeID("g", "row", "0")).Shape
@@ -233,7 +251,7 @@ func TestRowLinesVirtualizedRowsSitOnGeometry(t *testing.T) {
 	w, _ := rowLinesGrid(t, 300, func(cfg *DataGridCfg) {
 		cfg.Sizing = gg.FillFixed
 		cfg.Height = 200
-		cfg.FreezeHeader = true
+		cfg.FreezeHeader = new(true)
 	})
 	sid := ScrollID("g")
 	w.ScrollY().Set(sid, -2000)
@@ -295,7 +313,7 @@ func TestRowLinesScrollIntoViewShowsBottomLine(t *testing.T) {
 			w, _ := rowLinesGrid(t, 300, func(cfg *DataGridCfg) {
 				cfg.Sizing = gg.FillFixed
 				cfg.Height = 200
-				cfg.FreezeHeader = true
+				cfg.FreezeHeader = new(true)
 				cfg.OnSelectionChange = func(GridSelection, gg.EventCtx) {}
 			})
 			c.do(t, w)
@@ -416,8 +434,9 @@ func TestRowLinesShortHeaderKeepsScrollAligned(t *testing.T) {
 }
 
 // A short header limits the overlap only when a band of its height
-// scrolls with the rows. Frozen or hidden, with no filter row, it cannot
-// move the rows above the body's top, so the rows keep sharing lines.
+// scrolls with the rows. Frozen or hidden it cannot move the rows above
+// the body's top, so the rows keep sharing lines. A frozen filter row
+// sits in the header's band, out of the body, too (issue #1451).
 func TestRowLinesShortHeaderOutsideBodyKeepsOverlap(t *testing.T) {
 	hide := false
 	for _, c := range []struct {
@@ -425,10 +444,12 @@ func TestRowLinesShortHeaderOutsideBodyKeepsOverlap(t *testing.T) {
 		cfg  DataGridCfg
 		want float32
 	}{
-		{"frozen", DataGridCfg{FreezeHeader: true}, 2},
+		{"frozen", DataGridCfg{FreezeHeader: new(true)}, 2},
 		{"hidden", DataGridCfg{ShowHeader: &hide}, 2},
-		{"scrolling", DataGridCfg{}, 0},
-		{"frozen with filter row", DataGridCfg{FreezeHeader: true, ShowFilterRow: true}, 0},
+		{"frozen by default", DataGridCfg{}, 2},
+		{"scrolling", DataGridCfg{FreezeHeader: new(false)}, 0},
+		{"frozen with filter row", DataGridCfg{FreezeHeader: new(true), ShowFilterRow: true}, 2},
+		{"scrolling with filter row", DataGridCfg{FreezeHeader: new(false), ShowFilterRow: true}, 0},
 	} {
 		cfg := c.cfg
 		cfg.RowHeight = 30

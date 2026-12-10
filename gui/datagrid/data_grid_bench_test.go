@@ -29,6 +29,11 @@ func dataGridFrameCfg(rowCount, visibleRows int) DataGridCfg {
 		Columns: cols,
 		Rows:    rows,
 		Height:  dataGridDefaultHeaderHeight + float32(visibleRows)*dataGridDefaultRowHeight,
+		// The header scrolls with the rows here. A fixed header moves the
+		// first visible row, so the 8-row and 16-row grids build 11 and 20
+		// rows instead of 13 and 21: the per-row gate would divide a
+		// 9-row difference by 8.
+		FreezeHeader: new(false),
 		// A selection handler makes the rows clickable, as in an app.
 		OnSelectionChange: func(GridSelection, gg.EventCtx) {},
 	}

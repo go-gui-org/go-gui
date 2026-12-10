@@ -88,9 +88,9 @@ Not every row is made of cells:
 | Header, filter row, frozen top rows, data row | Pinned cells stay, the rest scrolls  |
 | Row-delete button                             | Stays after right pins, else scrolls |
 | Group header, status line                     | Stays, so its text shows             |
-| Quick filter                                  | Stays, with its Clear button         |
+| Toolbar (quick filter, Columns, CRUD)         | Stays: it is above the rows (#1451)  |
 | Detail row                                    | Scrolls sideways, as without pins    |
-| Column chooser                                | Stays; its list scrolls on its own   |
+| Column chooser                                | A popup over the grid (#1451)        |
 
 Without pins a detail row is wider than a data row by its padding, and the
 scroll range is that wide. With pins its content is narrower by that much. A
@@ -101,9 +101,10 @@ and the right-pinned ones.
 column order already worked that way, and `FreezeColumns` does. The pin button's
 arrows mirror, like the reorder arrows.
 
-The quick filter stays in a grid without pins too, as wide as the grid. A wheel
-over it still scrolls the rows: without pins it is in a scroll window, which
-does not move when the body moves its own rows, and passes the wheel on.
+The quick filter stays in a grid without pins too, as wide as the grid. Here it
+was a band in a scroll window, so a wheel over it scrolled the rows. Since #1451
+it is part of the toolbar above the header, outside the rows: a wheel over it
+scrolls nothing (`docs/specs/datagrid-toolbar.md`).
 
 The grid's scroll body has no border of its own any more. It took the theme's
 container border, which is transparent, so every row started 1px beside the

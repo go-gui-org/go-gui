@@ -226,7 +226,8 @@ func scrollbarHover(cfg *ScrollbarCfg, ctx EventCtx, thumbAt int) {
 		return
 	}
 	if ctx.Layout.Children[thumbAt].Shape.Color != ColorTransparent ||
-		cfg.Overflow == ScrollbarOnHover {
+		(cfg.Overflow == ScrollbarOnHover &&
+			scrollbarHasTravel(cfg.Orientation, cfg.MinThumbSize, ctx.Layout)) {
 		ctx.Layout.Children[thumbAt].Shape.Color = cfg.ColorThumb
 		ctx.Window.setMouseCursor(CursorArrow)
 	}
@@ -363,6 +364,47 @@ func scrollbarAmendLayout(
 	}
 }
 
+// scrollbarHasTravel reports whether the thumb of bar can move: the
+// content of the scrollable it drives is longer than its viewport. A
+// bar it cannot tell for, one not in a layout tree, counts as able.
+//
+// A bar with no travel is invisible, but it still lies over the bottom
+// or the end edge of the content. A hover-only bar shows under the
+// pointer only with travel: without, its thumb filled the track and
+// covered the content. And a bar with no travel takes no press, so the
+// press reaches the control under it (#1451).
+func scrollbarHasTravel(orientation ScrollbarOrientation, minThumb float32, bar *Layout) bool {
+	if bar == nil || bar.Parent == nil {
+		return true
+	}
+	p := bar.Parent
+	view, content := p.Shape.Height-p.Shape.Padding.Height(), contentHeight(p)
+	if orientation == ScrollbarHorizontal {
+		view, content = p.Shape.Width-p.Shape.Padding.Width(), contentWidth(p)
+	}
+	if content == 0 {
+		return false
+	}
+	_, travel := scrollbarThumbGeom(view, content, minThumb)
+	return travel >= 0.1
+}
+
+// scrollbarIdle reports whether bar, a layout whose shape carries a
+// scrollbar orientation, has nothing to scroll. It is for the paths that
+// find a bar by its shape and hold no ScrollbarCfg: the touch press scan
+// and drag to scroll. Those must pass over a bar the press handlers
+// decline, or the press they hold back for the bar falls through to the
+// control under it (#1451). A stock bar's MinThumbSize is on its shape;
+// a hook bar's is not, and counts as 0, which differs only for a bar
+// shorter than its minimum thumb.
+func scrollbarIdle(bar *Layout) bool {
+	var minThumb float32
+	if ev := bar.Shape.events; ev != nil && ev.scrollbar != nil {
+		minThumb = ev.scrollbar.MinThumbSize
+	}
+	return !scrollbarHasTravel(bar.Shape.scrollbarOrientation, minThumb, bar)
+}
+
 // scrollbarThumbGeom returns the thumb length for a track of length
 // track that shows a window onto content of length content, and how far
 // the thumb can travel along the track. The thumb is the viewport's share
@@ -389,6 +431,11 @@ func makeScrollbarOnMouseDown(cfg ScrollbarCfg) func(EventCtx) {
 func scrollbarThumbPress(
 	ctx EventCtx, orientation ScrollbarOrientation, minThumb float32, leafScrollID string,
 ) {
+	// The thumb's parent is the bar. With nothing to scroll, leave the
+	// press to the control under the bar.
+	if ctx.Layout != nil && !scrollbarHasTravel(orientation, minThumb, ctx.Layout.Parent) {
+		return
+	}
 	scrollID := ctx.EffID(leafScrollID)
 	scrollbarLockDrag(ctx.Window, orientation, scrollID, minThumb)
 	ctx.Consume()
@@ -412,6 +459,11 @@ func scrollbarGutterPress(
 	ctx EventCtx, orientation ScrollbarOrientation, minThumb float32, leafScrollID string,
 ) {
 	scrollID := ctx.EffID(leafScrollID)
+	if !ctx.Window.mouseIsLocked() && ctx.Layout != nil &&
+		!scrollbarHasTravel(orientation, minThumb, ctx.Layout) {
+		// Nothing to scroll: the press is the control's under the bar.
+		return
+	}
 	if ctx.Window.mouseIsLocked() {
 		// A drag already owns the pointer, so this click is not the
 		// gutter's to act on — but it is still not the enclosing

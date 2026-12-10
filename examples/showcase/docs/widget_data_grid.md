@@ -91,11 +91,26 @@ group headers and detail rows.
 ## Wide Grids
 
 A grid takes the width its `Sizing` gives it; the default is `FillFill`. When
-its columns are wider, it scrolls sideways and shows a horizontal scrollbar.
-With `FreezeHeader`, the header and the frozen top rows stay at the top but move
-sideways with the rows, so each header stays above its column. The quick filter
-does not move. A wheel or trackpad scroll over the header scrolls the rows. A
-`Fit` width grows the grid to its columns instead, so it never scrolls sideways.
+its columns are wider, it scrolls sideways and shows a horizontal scrollbar. The
+header, the filter row and the frozen top rows stay at the top but move sideways
+with the rows, so each header stays above its column. Set
+`FreezeHeader: new(false)` to let the header and the filter row scroll away with
+the rows instead. The toolbar does not move. A wheel or trackpad scroll over the
+header scrolls the rows; one over the toolbar does not. A `Fit` width grows the
+grid to its columns instead, so it never scrolls sideways.
+
+## Toolbar
+
+`ShowQuickFilter`, `ShowColumnChooser` and `ShowCRUDToolbar` put their controls
+in one toolbar line above the header: the search field and its Clear button, the
+Columns button, then the create, delete, save and cancel buttons. When they do
+not fit, the CRUD buttons move to a second line. The Columns button opens a
+popup with one switch per column, in the theme's popover look; it scrolls when
+the switches do not fit. Up and Down move in it, Space and Enter flip a switch,
+Escape or a click outside closes it, and Tab closes it and moves on.
+
+The grid is controlled, so an app can build its own toolbar from `Query` and
+`HiddenColumnIDs` instead: see `examples/data_grid_toolbar/`.
 
 ## Key Properties
 
@@ -114,11 +129,12 @@ does not move. A wheel or trackpad scroll over the header scrolls the rows. A
 | Selection              | GridSelection       | Current row selection state                                                            |
 | GroupBy                | []string            | Column IDs for row grouping                                                            |
 | Aggregates             | []GridAggregateCfg  | Column aggregate definitions                                                           |
-| ShowQuickFilter        | bool                | Show search bar                                                                        |
+| ShowQuickFilter        | bool                | Show the search field in the toolbar                                                   |
 | ShowFilterRow          | bool                | Show per-column filters                                                                |
-| ShowColumnChooser      | bool                | Show column visibility picker                                                          |
-| ShowCRUDToolbar        | bool                | Show create/delete toolbar                                                             |
-| FreezeHeader           | bool                | Header stays on top, scrolls sideways with the rows                                    |
+| ShowColumnChooser      | bool                | Show the Columns button and its popup                                                  |
+| ColumnChooserMaxHeight | float32             | Tallest the Columns popup grows before it scrolls (0: 320)                             |
+| ShowCRUDToolbar        | bool                | Show the create/delete buttons in the toolbar                                          |
+| FreezeHeader           | *bool               | Header and filter row stay on top (default true), scroll sideways with the rows        |
 | MultiSort              | *bool               | Allow multi-column sort                                                                |
 | MultiSelect            | *bool               | Allow multi-row selection                                                              |
 | RangeSelect            | *bool               | Allow shift-click range select                                                         |
@@ -172,24 +188,25 @@ The app stores the new value and sets it as `Pin` on the next frame.
 
 ## Appearance
 
-| Property         | Type              | Description                         |
-| ---------------- | ----------------- | ----------------------------------- |
-| ColorBackground  | Color             | Grid background                     |
-| ColorsHeader     | ColorSet          | Header: Base fill, Hover on buttons |
-| ColorFilter      | Color             | Filter row background               |
-| ColorQuickFilter | Color             | Quick filter background             |
-| ColorsRow        | ColorSet          | Rows: Hover, Selected wash, Border  |
-| ColorRowAlt      | Color             | Alternating row background          |
-| ColorsResize     | ColorSet          | Resize handle: Base, Click on drag  |
-| PaddingCell      | Padding           | Cell padding                        |
-| PaddingHeader    | Padding           | Header cell padding                 |
-| PaddingFilter    | Padding           | Filter row padding                  |
-| TextStyle        | TextStyle         | Body cell text style                |
-| TextStyleHeader  | TextStyle         | Header text style                   |
-| TextStyleFilter  | TextStyle         | Filter text style                   |
-| Radius           | Radius            | Corner radius                       |
-| SizeBorder       | Border            | Border width                        |
-| Scrollbar        | ScrollbarOverflow | Scrollbar overflow mode             |
+| Property         | Type              | Description                                         |
+| ---------------- | ----------------- | --------------------------------------------------- |
+| ColorBackground  | Color             | Grid background                                     |
+| ColorsHeader     | ColorSet          | Header: Base fill, Hover on buttons                 |
+| ColorFilter      | Color             | Filter row background                               |
+| ColorQuickFilter | Color             | Search input fill                                   |
+| ColorsRow        | ColorSet          | Rows: Hover, Selected wash, Border                  |
+| ColorRowAlt      | Color             | Alternating row background                          |
+| ColorsResize     | ColorSet          | Resize handle: Base, Click on drag                  |
+| PaddingCell      | Padding           | Cell padding                                        |
+| PaddingHeader    | Padding           | Header cell padding                                 |
+| PaddingFilter    | Padding           | Filter row padding                                  |
+| TextStyle        | TextStyle         | Body cell text style                                |
+| TextStyleHeader  | TextStyle         | Header text style                                   |
+| TextStyleFilter  | TextStyle         | Filter text style                                   |
+| Radius           | Radius            | Corner radius                                       |
+| SizeBorder       | Border            | Border width                                        |
+| SizeBorderFilter | Border            | Filter row input border; NoBorder shows plain cells |
+| Scrollbar        | ScrollbarOverflow | Scrollbar overflow mode                             |
 
 ## Events
 

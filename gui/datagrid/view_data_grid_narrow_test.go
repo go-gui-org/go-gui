@@ -25,9 +25,13 @@ func narrowGridCases() []struct {
 		barID string
 		cfg   func() DataGridCfg
 	}{
-		{"crud toolbar", gg.ScopeID("g", "crud"), func() DataGridCfg {
+		{"crud toolbar", gg.ScopeIDN(gg.ScopeID("g", "toolbar"), "line", 0), func() DataGridCfg {
 			return DataGridCfg{ID: "g", Columns: cols, Rows: makeTestRows(3),
 				ShowCRUDToolbar: true}
+		}},
+		{"toolbar search", gg.ScopeIDN(gg.ScopeID("g", "toolbar"), "line", 0), func() DataGridCfg {
+			return DataGridCfg{ID: "g", Columns: cols, Rows: makeTestRows(3),
+				ShowQuickFilter: true, ShowColumnChooser: true}
 		}},
 		{"local pager", gg.ScopeID("g", "pager"), func() DataGridCfg {
 			return DataGridCfg{ID: "g", Columns: cols, Rows: makeTestRows(240),

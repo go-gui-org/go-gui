@@ -10,6 +10,32 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: `DataGridCfg.FreezeHeader` is a `*bool`, and a grid's header is
+  fixed by default (#1451).** Before, `FreezeHeader` was a `bool` that was off
+  unless set, so the header and the filter row scrolled away with the rows. Now
+  an unset `FreezeHeader` keeps the header in place, and the filter row stays
+  with it. To migrate: drop `FreezeHeader: true`, and write
+  `FreezeHeader: new(false)` where the header should scroll with the rows.
+  `TableCfg.FreezeHeader` is unchanged.
+- **The data grid has one toolbar, and its column chooser is a popup (#1451).**
+  Before, the quick filter, the column chooser and the CRUD buttons each took a
+  band of their own, the chooser opened as a row of switches inside the rows,
+  and the toolbar buttons were bare text. Now the quick filter, its Clear
+  button, a Columns button and the CRUD group share one toolbar line above the
+  header. When they do not fit, the CRUD group moves to a second line, and a
+  line scrolls sideways in a grid narrower than its controls. The search input
+  grows to 240 px and shrinks to 40 px. Columns opens a popup with one switch
+  per column, in the theme's popover look (`ColorPanel`, `ColorBorder`,
+  `RadiusMedium`, `ShadowPopover`), so a `ThemeMaker` theme restyles it. It
+  stops at `ColumnChooserMaxHeight`, and at the room the window has, and scrolls
+  past that. Up and Down move in it, Space and Enter flip a switch, Escape or a
+  click outside closes it, and Tab closes it and moves on from the Columns
+  button. The toolbar buttons are theme buttons. A click on the toolbar's empty
+  room focuses the grid, not the search input. A wheel over the toolbar no
+  longer scrolls the rows. The filter row's inputs have a border; in a short row
+  they give up the gap around them first, then the border. `ColorQuickFilter`
+  fills the search input, hovered too. `examples/data_grid_toolbar/` shows a
+  toolbar the app builds itself.
 - **Web shadows blur at the same size as the desktop backends (#1421).** Canvas
   `shadowBlur` is in bitmap pixels and ignores the canvas transform. The web
   backend passed `BlurRadius` unscaled, so at dpi 2 the blur was half size, and
@@ -25,6 +51,13 @@ and this project adheres to
 
 ### Added
 
+- **`DataGridCfg.SizeBorderFilter` sets the border of the filter row's inputs
+  (#1451).** It defaults to `DataGridStyle.SizeBorderFilter`, which `ThemeMaker`
+  sets to the theme's border width. `gui.NoBorder` shows the inputs as plain
+  cells, as before.
+- **`DataGridCfg.ColumnChooserMaxHeight` caps the column chooser popup
+  (#1451).** The popup grows to this height and scrolls past it, so a grid with
+  many columns keeps it on screen. 0 takes 320 px.
 - **`ListHeights.Overlap` for lists whose rows share a line (#1450).** A widget
   whose rows overlap, so that the line between two rows is one line thick, sets
   `Overlap` to that width when it calls `RegisterListHeights`. The index scroll
@@ -70,6 +103,18 @@ and this project adheres to
 
 ### Fixed
 
+- **A hover-only scrollbar stays hidden when there is nothing to scroll
+  (#1451).** A scrollbar with `Overflow: ScrollbarOnHover` showed under the
+  pointer even when its content fit, and then its thumb ran across the whole
+  track. The data grid's toolbar, pager and CRUD bar showed a bar over their
+  buttons whenever the pointer came near their bottom edge. Now the pointer
+  shows the bar only when it can scroll; a custom `Thumb` view follows the same
+  rule. A scrollbar with nothing to scroll no longer catches presses either. It
+  lies unseen over the bottom or end edge of what is under it, so a click there
+  did nothing, and a sideways touch swipe there clicked a button instead of
+  scrolling the page around it. Clicks, touches and drag to scroll now reach
+  what is under the bar. The last row of a combobox dropdown had the same dead
+  strip.
 - **Data grid row highlight ends at the last column (#1449).** In a grid wider
   than its columns, a selected, hovered or alternate row painted its fill on
   past the last column to the grid's edge, with rounded corners there. The fill
