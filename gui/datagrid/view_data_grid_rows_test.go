@@ -812,7 +812,7 @@ func TestGroupHeaderRowView(t *testing.T) {
 		GroupDepth:    0,
 		GroupCount:    5,
 	}
-	v := dataGridGroupHeaderRowView(cfg, entry, 25)
+	v := dataGridGroupHeaderRowView(cfg, entry, 25, true)
 	if v == nil {
 		t.Fatal("group header should return a view")
 	}
@@ -834,7 +834,7 @@ func TestGroupHeaderRowViewWithAggregate(t *testing.T) {
 		GroupCount:    3,
 		AggregateText: "sum: 500",
 	}
-	v := dataGridGroupHeaderRowView(cfg, entry, 25)
+	v := dataGridGroupHeaderRowView(cfg, entry, 25, true)
 	if v == nil {
 		t.Fatal("group header with aggregate should return a view")
 	}

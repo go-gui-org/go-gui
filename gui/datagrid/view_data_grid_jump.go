@@ -148,7 +148,8 @@ func dataGridScrollRowIntoViewEx(viewportH float32, rowIdx int, geom dataGridRow
 	currentNeg := w.ScrollY().GetOr(scrollID, 0)
 	current := -currentNeg
 	rowTop := staticTop + geom.top(rowIdx)
-	rowBottom := staticTop + geom.top(rowIdx+1)
+	// The next row overlaps this one's bottom line (#1450).
+	rowBottom := staticTop + geom.top(rowIdx+1) + geom.overlap
 	next := current
 	if rowTop < current {
 		next = rowTop

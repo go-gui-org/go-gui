@@ -753,7 +753,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		Color:         resolvedCfg.ColorBackground,
 		Padding:       dataGridBodyPadding(&resolvedCfg),
 		SizeBorder:    gg.NoBorder, // the bands above have none either
-		Spacing:       gg.NoSpacing,
+		Spacing:       gg.SpacingPx(-dataGridRowOverlap(&resolvedCfg, rowHeight)),
 		Sizing:        gg.FillFill,
 		Content:       rows,
 		AmendLayout:   bodyAmend,

@@ -63,6 +63,7 @@ func listHeightRegisterUniform(
 	cur.estimate = cur.rowH
 	cur.staticTop = staticTop
 	cur.indexBase = indexBase
+	cur.overlap = 0 // RegisterListHeights sets it again
 	cur.n = n
 	cur.setTall(nil, nil)
 }
@@ -91,6 +92,14 @@ type ListHeights struct {
 	// StaticTop is the height of the content above item 0 inside the
 	// scrollable.
 	StaticTop float32
+	// Overlap is for rows that overlap: each row starts Overlap above
+	// the bottom of the row before it, so a line they share is one line
+	// thick. RowHeight is then the step from one row to the next, and a
+	// row draws Overlap more. The index scroll APIs count that part, so
+	// a row aligned to the bottom of the view shows its bottom line.
+	// Leave it 0 when rows do not overlap. It may be RowHeight or more:
+	// a thick line on a short row. A value below 0 counts as 0.
+	Overlap float32
 }
 
 // RegisterListHeights records the row heights of a virtualized list, so
@@ -125,6 +134,9 @@ func RegisterListHeights(w *Window, scrollID string, h ListHeights) {
 		h.RowHeight, staticTop, h.IndexBase)
 	if m, ok := listHeightLookup(w, scrollID); ok {
 		m.setTall(h.TallAt, h.TallExtra)
+		if h.Overlap > 0 && f32IsFinite(h.Overlap) {
+			m.overlap = h.Overlap
+		}
 	}
 }
 

@@ -70,6 +70,7 @@ type listHeightModel struct {
 
 	rowH      float32 // uniform only
 	staticTop float32 // content above item 0 inside the scrollable
+	overlap   float32 // ListHeights.Overlap: a row draws this past its step
 	estimate  float32 // seed for items never measured
 	width     float32 // inner width the heights were measured at
 

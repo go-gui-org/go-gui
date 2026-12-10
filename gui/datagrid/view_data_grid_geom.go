@@ -12,6 +12,14 @@ import (
 // Every display row is RowHeight high, except an expanded detail row,
 // which is as high as its content (#1403). Only those few rows vary, so
 // the model stores their extra height and leaves the rest to arithmetic.
+//
+// Rows overlap by one border width, so the line between two rows is one
+// border thick (#1450). A row therefore starts RowHeight less that overlap below
+// the row before it: the model's rowHeight is that step, not RowHeight.
+// Both rows still paint their own line there, as two cells side by side
+// do. With a see-through line color the shared line is drawn twice on the
+// same pixels and looks a little stronger than the outer border; it
+// matches the lines between columns.
 
 // dataGridDeadband is the smallest height change that asks for a
 // new frame. It keeps float rounding from keeping a settled grid busy.
@@ -28,15 +36,22 @@ type dataGridRowGeom struct {
 	extra []float32
 	// cum[k] is the extra height of the first k detail rows, so
 	// len(cum) is len(details)+1.
-	cum       []float32
+	cum []float32
+	// rowHeight is the step from one row to the next: RowHeight less
+	// overlap.
 	rowHeight float32
+	// overlap is how far a row reaches over the one above it: the
+	// border width (dataGridRowOverlap).
+	overlap float32
 }
 
 // newDataGridRowGeom builds the model from the measured heights. A
-// detail row that was never measured counts as one RowHeight.
+// detail row that was never measured counts as one RowHeight. rowHeight
+// is the full RowHeight; the model steps by it less the overlap.
 func newDataGridRowGeom(cfg *DataGridCfg, pres dataGridPresentation,
 	heights map[string]float32, rowHeight float32) dataGridRowGeom {
-	g := dataGridRowGeom{rowHeight: rowHeight}
+	overlap := dataGridRowOverlap(cfg, rowHeight)
+	g := dataGridRowGeom{rowHeight: rowHeight - overlap, overlap: overlap}
 	if len(pres.Details) == 0 {
 		return g
 	}
@@ -74,6 +89,14 @@ func (g dataGridRowGeom) span(from, to int, rowHeight float32) float32 {
 			g.cum[sort.SearchInts(g.details, from)]
 	}
 	return h
+}
+
+// spacer is the height of the empty box that stands in for the display
+// rows from up to, but not with, to, in a virtualized body. It is one
+// overlap more than their span: the rows on its other side overlap it
+// as they would overlap the row it replaces.
+func (g dataGridRowGeom) spacer(from, to int) float32 {
+	return g.span(from, to, g.rowHeight) + g.overlap
 }
 
 // indexAt is the display row that covers y, kept inside 0..rowCount-1.

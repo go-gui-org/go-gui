@@ -25,6 +25,12 @@ and this project adheres to
 
 ### Added
 
+- **`ListHeights.Overlap` for lists whose rows share a line (#1450).** A widget
+  whose rows overlap, so that the line between two rows is one line thick, sets
+  `Overlap` to that width when it calls `RegisterListHeights`. The index scroll
+  APIs then count the part of a row that reaches over the next one, so a row
+  scrolled to the bottom of the view shows its bottom line. The data grid sets
+  it; a list that leaves it 0 scrolls as before.
 - **`MenuPatch` restyles every menu from the theme (#1445).** Before, the
   built-in Input Cut/Copy/Paste menu could not be restyled at all, and every
   other menu needed style fields at each call site. Now
@@ -64,6 +70,22 @@ and this project adheres to
 
 ### Fixed
 
+- **Data grid lines between rows are one border thick (#1450).** Each row drew
+  its own top and bottom line, so the line between two rows was twice as thick
+  as the outer border and the lines between columns. Now rows overlap by one
+  border width, as the cells of a row already did sideways, so each line is one
+  border thick: between data rows, under the header and the filter row, and
+  between frozen top rows. Both rows still paint the shared line, so with a
+  see-through line color, as in the dark theme, it looks a little stronger than
+  the outer border, the same as the lines between columns. A row therefore
+  starts `RowHeight` less the border below the one above it, and a grid of n
+  rows is that much shorter. A group header or status row starts its fill one
+  border lower, and an expanded detail row is transparent over the grid
+  background (it was a rounded fill), so the line above each shows. The filter
+  row puts the top and bottom of `PaddingFilter` only inside its cells, so their
+  lines meet the lines of the rows around it. The line under a frozen header or
+  frozen top rows is still two borders thick while the body is scrolled to its
+  top: rows scroll under that line, so it must stay.
 - **Wheel scrolling no longer spills into the outer container at the end of a
   list (#1447).** A trackpad flick, its momentum tail or a fast wheel spin that
   reached the end of an inner list carried on into the enclosing scroll
@@ -79,7 +101,6 @@ and this project adheres to
   handler comes under the pointer, on a Ctrl, Alt or Cmd wheel, when a touch pan
   starts, and when its container leaves the tree. `TestScroll` starts a new
   gesture on each call.
-
 - **Menu radius and border come from the menu theme style (#1445).** The theme's
   menu radius fields were never read, so a menu took the container's radius and
   border. Now a popup or submenu pane takes the theme's small radius (4 px by

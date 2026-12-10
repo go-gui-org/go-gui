@@ -167,6 +167,24 @@ a detail row near the target can be measured only after the jump builds it.
 index to a display row through the presentation of the last frame. A row on
 another page or a frozen row returns `false`.
 
+Grid rows overlap by one border, so the line between two rows of the scroll body
+is one border thick (#1450). The line between a frozen header or frozen top rows
+and the body stays two borders thick while the body is at its top: rows scroll
+under it. The grid registers the step from one row to the next as `RowHeight`
+and the border as `Overlap`. A row draws `Overlap` past its step, and the index
+scroll APIs count that part when they align a row to an edge of the view.
+Without it, a row scrolled to the bottom stops one border short and its bottom
+line is cut.
+
+Rejected for the overlap (#1450):
+
+- **Registering the drawn height as `RowHeight`.** Every row then sits one
+  border lower than on screen, and the error grows with the index.
+- **Grid-only scroll math for `ScrollToRowAt` and `ScrollRowIntoView`.** An app
+  that calls the window APIs on `datagrid.ScrollID` stays one border short.
+- **Routing `ScrollRowIntoView` through the grid's pending jump.** It scrolls a
+  frame late, and a jump left pending fires when the grid is built again.
+
 Rejected:
 
 - **A `heightAt func(i) float32` registration.** `Prefix` becomes O(n), or the
