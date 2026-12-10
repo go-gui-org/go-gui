@@ -22,12 +22,17 @@ The output of each step prints as one block when all steps are done, followed by
 a pass/fail summary. The race tests and the coverage gate share one test run
 (`make test-race-cover`).
 
+A branch that changes only Markdown and `.github/` files gets a light gate:
+`make check` and the tests that read Markdown (`make prepush-light`).
+
 When only the fast gate checks are wanted, `make check` (vet, deps-doc,
 large-files, generate-check, tidy-check, the widget-ID audit) is the quick
 subset. The tracked `.githooks/pre-push` hook runs `make prepush` on every push
-— enable it with `git config core.hooksPath .githooks`. gosec must be installed.
-golangci-lint does not: `make lint` builds the pinned version into `.bin/` from
-the `tools/lint` module, which is where the version lives. CI runs the same
+— but skips it when `make prepush` already passed on the same files with the
+same Go version and `go.work` siblings (`tools/prepush`). Enable it with
+`git config core.hooksPath .githooks`. gosec must be installed. golangci-lint
+does not: `make lint` builds the pinned version into `.bin/` from the
+`tools/lint` module, which is where the version lives. CI runs the same
 `make lint`, so local and CI cannot use different linters.
 
 For a tight edit → rebuild → relaunch loop while iterating on an example app,
