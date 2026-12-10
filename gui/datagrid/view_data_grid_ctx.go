@@ -24,6 +24,9 @@ type dataGridCtx struct {
 	// frozenExtra is the height the frozen-top detail rows take above
 	// one RowHeight each.
 	frozenExtra float32
+	// rowWidth is the widest a data row gets: the width of its cells.
+	// 0 (no limit) in a hand-built dctx (tests).
+	rowWidth float32
 	// rowClick is what every row's OnClick shares this frame. Nil
 	// in a hand-built dctx (tests); dataGridRowView then makes one.
 	rowClick *dataGridRowClickCtx

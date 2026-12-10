@@ -70,6 +70,12 @@ and this project adheres to
 
 ### Fixed
 
+- **Data grid row highlight ends at the last column (#1449).** In a grid wider
+  than its columns, a selected, hovered or alternate row painted its fill on
+  past the last column to the grid's edge, with rounded corners there. The fill
+  now ends at the last column's border and its corners are square, so it lines
+  up with the grid lines. A click right of the last column no longer selects the
+  row.
 - **Data grid lines between rows are one border thick (#1450).** Each row drew
   its own top and bottom line, so the line between two rows was twice as thick
   as the outer border and the lines between columns. Now rows overlap by one
