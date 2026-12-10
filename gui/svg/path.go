@@ -313,15 +313,20 @@ func (p *pathParser) parseSmoothQuad(cmd byte) byte {
 
 func (p *pathParser) parseArcTo(cmd byte) byte {
 	relative := cmd == 'a'
-	for p.i+6 < len(p.tokens) && isNumberToken(p.tokens[p.i]) {
-		rx := parseF32(p.tokens[p.i])
-		ry := parseF32(p.tokens[p.i+1])
-		phi := parseF32(p.tokens[p.i+2])
-		largeArc := parseF32(p.tokens[p.i+3]) != 0
-		sweep := parseF32(p.tokens[p.i+4]) != 0
-		x := parseF32(p.tokens[p.i+5])
-		y := parseF32(p.tokens[p.i+6])
-		p.i += 7
+	// A flag can take only part of a token, so the number of tokens per arc is
+	// not fixed. Each value is bounds-checked as it is read.
+	for p.i < len(p.tokens) && isNumberToken(p.tokens[p.i]) {
+		rx, _ := p.arcNum()
+		ry, _ := p.arcNum()
+		phi, _ := p.arcNum()
+		largeArc, sweep := p.arcFlags()
+		x, _ := p.arcNum()
+		y, ok := p.arcNum()
+		// A failed read consumes nothing, so each read after it fails too.
+		// The last result thus covers all seven values.
+		if !ok {
+			break // truncated arc: draw nothing for it
+		}
 
 		ex, ey := x, y
 		if relative {
@@ -340,6 +345,63 @@ func (p *pathParser) parseArcTo(cmd byte) byte {
 		p.curY = ey
 	}
 	return cmd
+}
+
+// arcNum reads one numeric arc argument. It is false, and consumes nothing, at
+// the end of the tokens or at a command letter.
+func (p *pathParser) arcNum() (float32, bool) {
+	if p.i >= len(p.tokens) || !isNumberToken(p.tokens[p.i]) {
+		return 0, false
+	}
+	v := parseF32(p.tokens[p.i])
+	p.i++
+	return v, true
+}
+
+// arcFlags reads the large-arc and sweep flags. Flags written as floats ("1.0")
+// are not valid SVG, but some generators write them. A '.' cannot follow a valid
+// large-arc flag, so such a token, or one that does not start with '0' or '1',
+// makes both flags whole numbers, non-zero is true. A '.' can follow a valid
+// sweep flag (x is ".5"), so the sweep token has no such test: after a plain "0"
+// or "1" large-arc flag, "1.0" is sweep 1 and x ".0", as the SVG grammar says.
+func (p *pathParser) arcFlags() (largeArc, sweep bool) {
+	if p.i < len(p.tokens) {
+		tok := p.tokens[p.i]
+		if isNumberToken(tok) && ((tok[0] != '0' && tok[0] != '1') ||
+			(len(tok) > 1 && tok[1] == '.')) {
+			a, _ := p.arcNum()
+			b, _ := p.arcNum()
+			return a != 0, b != 0
+		}
+	}
+	largeArc = p.arcFlag()
+	sweep = p.arcFlag()
+	return largeArc, sweep
+}
+
+// arcFlag reads one arc flag. In SVG path grammar a flag is exactly one '0' or
+// '1' and needs no separator after it, so the tokenizer can join it with the
+// next values ("00.5" is flag 0, flag 0, x .5). Only the arc parser knows that
+// this argument is a flag, so the split is done here: the rest of the token is
+// stored back in the same slot (a substring, no allocation) and read next.
+// A token that starts with another character is malformed; the whole token is
+// read and non-zero is true. At the end of the arguments it consumes nothing,
+// and the arcNum calls that follow report the truncation.
+func (p *pathParser) arcFlag() bool {
+	if p.i >= len(p.tokens) || !isNumberToken(p.tokens[p.i]) {
+		return false
+	}
+	tok := p.tokens[p.i]
+	if tok[0] != '0' && tok[0] != '1' {
+		v, _ := p.arcNum()
+		return v != 0
+	}
+	if len(tok) > 1 {
+		p.tokens[p.i] = tok[1:]
+	} else {
+		p.i++
+	}
+	return tok[0] == '1'
 }
 
 func (p *pathParser) parseClose(cmd byte) byte {

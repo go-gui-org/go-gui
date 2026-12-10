@@ -2,6 +2,8 @@ package gui
 
 import (
 	"math"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -328,5 +330,89 @@ func TestArcLengthAccuracy(t *testing.T) {
 	// Total should be 3 + 4 = 7.
 	if f32Abs(total-7) > 0.001 {
 		t.Fatalf("expected total 7, got %f", total)
+	}
+}
+
+// Packed arc flags in a <textPath> path flatten with the correct flag values
+// (#1459). The expected points come from flattenArc with the flags given
+// directly, so a parser that drops the arc cannot pass.
+func TestFlattenDefsPathArcPackedFlags(t *testing.T) {
+	for _, tc := range []struct {
+		d               string
+		largeArc, sweep bool
+		x, y            float32
+	}{
+		{"M0 0a10 10 0 005 5", false, false, 5, 5},
+		{"M0 0a10 10 0 015 5", false, true, 5, 5},
+		{"M0 0a10 10 0 105 5", true, false, 5, 5},
+		{"M0 0a10 10 0 115-5", true, true, 5, -5},
+	} {
+		want := []float32{0, 0}
+		flattenArc(&want, 0, 0, 10, 10, 0, tc.largeArc, tc.sweep, tc.x, tc.y, 1)
+		if got := flattenDefsPath(tc.d, 1); !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, want %v", tc.d, got, want)
+		}
+	}
+}
+
+// A truncated arc draws nothing, and the command after it still runs.
+func TestFlattenDefsPathArcTruncatedKeepsNextCommand(t *testing.T) {
+	want := []float32{0, 0, 5, 5}
+	for _, d := range []string{"M0 0a1 1 0 00L5 5", "M0 0a1 1 0 0 0 1L5 5"} {
+		if got := flattenDefsPath(d, 1); !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, want %v", d, got, want)
+		}
+	}
+}
+
+// Many arcs after one command letter stop near the point cap, not at the end of
+// the tokens.
+func TestFlattenArcCmdStopsAtCap(t *testing.T) {
+	tokens := tokenizeSvgPath(strings.Repeat("9 9 0 111 1 9 9 0 111-1 ", 20000))
+	var out []float32
+	var i int
+	var cx, cy float32
+	flattenArcCmd(&out, tokens, &i, &cx, &cy, true, 1)
+	// One arc adds at most 16 points, so 32 floats past the cap.
+	if len(out) < maxDefsPathFloats || len(out) > maxDefsPathFloats+32 {
+		t.Fatalf("len %d, want about %d", len(out), maxDefsPathFloats)
+	}
+	if i >= len(tokens) {
+		t.Fatal("read all tokens past the cap")
+	}
+}
+
+// A flag that does not start with '0' or '1' is read whole, non-zero is true. An
+// arc cut off by the end of the data draws nothing.
+func TestFlattenDefsPathArcMalformed(t *testing.T) {
+	got := flattenDefsPath("M0 0a10 10 0 .5 2 5 5", 1)
+	want := flattenDefsPath("M0 0a10 10 0 1 1 5 5", 1)
+	if len(want) <= 2 || !slices.Equal(got, want) {
+		t.Errorf("lenient flag: got %v, want %v", got, want)
+	}
+	for _, d := range []string{
+		"M0 0a", "M0 0a10 10 0", "M0 0a10 10 0 00", "M0 0a10 10 0 111",
+	} {
+		if got := flattenDefsPath(d, 1); !slices.Equal(got, []float32{0, 0}) {
+			t.Errorf("%q: got %v, want the move only", d, got)
+		}
+	}
+}
+
+// Flags written as floats keep both flags whole (see arcFlag).
+func TestFlattenDefsPathArcFloatFlags(t *testing.T) {
+	want := flattenDefsPath("M0 0A5 5 0 0 1 10 0", 1)
+	got := flattenDefsPath("M0 0A5 5 0 0.0 1.0 10 0", 1)
+	if len(want) <= 2 || !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// After a plain large-arc flag the SVG grammar applies: "1.0" is sweep 1 and x .0.
+func TestFlattenDefsPathArcPlainThenFloatFlag(t *testing.T) {
+	want := flattenDefsPath("M0 0A5 5 0 0 1 0 10", 1)
+	got := flattenDefsPath("M0 0A5 5 0 0 1.0 10 0", 1)
+	if len(want) <= 2 || !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

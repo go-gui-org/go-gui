@@ -2,6 +2,7 @@ package svg
 
 import (
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -374,5 +375,147 @@ func TestPathArcToCubicFuzzRegression(t *testing.T) {
 	}
 	if segs[0].Cmd != cmdLineTo {
 		t.Fatalf("expected LineTo fallback, got cmd=%d", segs[0].Cmd)
+	}
+}
+
+// SVG arc flags are one character, '0' or '1', and need no separator: "00.5.5" is
+// large-arc 0, sweep 0, x .5, y .5 (#1459). The expected curves come from
+// arcToCubic with the flags given directly, so a parser that drops the arc or
+// reads a wrong flag value cannot pass.
+func TestPathParsePathDArcPackedFlags(t *testing.T) {
+	for _, tc := range []struct {
+		d               string
+		largeArc, sweep bool
+		x, y            float32
+	}{
+		{"M0 0a1 1 0 00.5.5", false, false, .5, .5},
+		{"M0 0a1 1 0 01.5.5", false, true, .5, .5},
+		{"M0 0a1 1 0 10.5.5", true, false, .5, .5},
+		{"M0 0a1 1 0 111 1", true, true, 1, 1},
+		{"M0 0A1 1 0 011-1", false, true, 1, -1},
+	} {
+		want := append([]pathSegment{{cmdMoveTo, []float32{0, 0}}},
+			arcToCubic(0, 0, 1, 1, 0, tc.largeArc, tc.sweep, tc.x, tc.y)...)
+		if got := parsePathD(tc.d); !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: got %v, want %v", tc.d, got, want)
+		}
+	}
+}
+
+// Two packed arcs after one command letter: the split of the first arc's token
+// must not move the start of the second arc.
+func TestPathParsePathDArcPackedFlagsRepeat(t *testing.T) {
+	got := parsePathD("M0 0a1 1 0 011-1 1 1 0 10-1 1")
+	want := parsePathD("M0 0a1 1 0 0 1 1 -1a1 1 0 1 0 -1 1")
+	if len(want) < 3 || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// A truncated arc draws nothing, and the command after it still runs.
+func TestPathParsePathDArcTruncatedKeepsNextCommand(t *testing.T) {
+	want := []pathSegment{
+		{cmdMoveTo, []float32{0, 0}},
+		{cmdLineTo, []float32{5, 5}},
+	}
+	for _, d := range []string{"M0 0a1 1 0 00L5 5", "M0 0a1 1 0 0 0 1L5 5"} {
+		if got := parsePathD(d); !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: got %v, want %v", d, got, want)
+		}
+	}
+}
+
+// A flag that does not start with '0' or '1' keeps the lenient reading: the whole
+// token, non-zero is true. A truncated arc adds nothing.
+func TestPathParsePathDArcMalformed(t *testing.T) {
+	got := parsePathD("M0 0a1 1 0 .5 0 1 1")
+	want := parsePathD("M0 0a1 1 0 1 0 1 1")
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("lenient flag: got %v, want %v", got, want)
+	}
+	move := pathSegment{cmdMoveTo, []float32{0, 0}}
+	for d, want := range map[string][]pathSegment{
+		"M0 0a1 1 0 00":     {move},
+		"M0 0a1 1":          {move},
+		"M0 0a1 1 0 0 0 1z": {move, {cmdClose, nil}},
+	} {
+		if got := parsePathD(d); !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: got %v, want %v", d, got, want)
+		}
+	}
+}
+
+// Flags written as floats are not valid SVG, but some generators write them. A
+// large-arc flag with a '.' cannot be a packed flag, so both flags are read as
+// whole numbers.
+func TestPathParsePathDArcFloatFlags(t *testing.T) {
+	want := parsePathD("M0 0A5 5 0 0 1 10 0")
+	for _, d := range []string{
+		"M0 0A5 5 0 0.0 1.0 10 0",
+		"M0 0A5.0 5.0 0.0 0.000 1.000 10.0 0.0",
+	} {
+		if got := parsePathD(d); !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: got %v, want %v", d, got, want)
+		}
+	}
+}
+
+// After a plain large-arc flag the SVG grammar applies: "1.0" is sweep 1 and x .0.
+// The last 0 starts an arc that is incomplete and draws nothing.
+func TestPathParsePathDArcPlainThenFloatFlag(t *testing.T) {
+	got := parsePathD("M0 0A5 5 0 0 1.0 10 0")
+	want := parsePathD("M0 0A5 5 0 0 1 0 10")
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// The Docker icon from Simple Icons, as reported in #1459. Every point, control
+// points included, must stay near its 24x24 viewBox.
+func TestPathParsePathDDockerIcon(t *testing.T) {
+	const d = "M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-." +
+		"186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-" +
+		"5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118" +
+		"a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.18" +
+		"7.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-" +
+		".185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-." +
+		"186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .1" +
+		"02.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185" +
+		" 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186." +
+		"186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-" +
+		".186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 " +
+		"0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185" +
+		".185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.18" +
+		"5 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186" +
+		".186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V" +
+		"9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .10" +
+		"2.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-." +
+		"676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-." +
+		"284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413" +
+		"-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545" +
+		" 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1." +
+		"963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2" +
+		".61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2." +
+		"68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"
+	segs := parsePathD(d)
+	if len(segs) == 0 {
+		t.Fatal("no segments")
+	}
+	minX, minY := float32(math.MaxFloat32), float32(math.MaxFloat32)
+	var maxX, maxY float32
+	for i, s := range segs {
+		for j := 0; j+1 < len(s.Points); j += 2 {
+			x, y := s.Points[j], s.Points[j+1]
+			if x < -0.5 || x > 24.5 || y < 2.5 || y > 21.5 {
+				t.Fatalf("segment %d: point (%v, %v) outside viewBox", i, x, y)
+			}
+			minX, maxX = min(minX, x), max(maxX, x)
+			minY, maxY = min(minY, y), max(maxY, y)
+		}
+	}
+	// The whole icon is present: it reaches the four sides of its bounds.
+	if minX > 0.5 || maxX < 23.5 || minY > 3.5 || maxY < 20 {
+		t.Fatalf("bounds x %v..%v, y %v..%v: shapes are missing",
+			minX, maxX, minY, maxY)
 	}
 }
