@@ -165,13 +165,31 @@ func dataGridStaticTopHeight(cfg *DataGridCfg, rowHeight float32, chooserOpen bo
 // bottom line of a row and the top line of the next then land on the
 // same pixels and draw as one line, as the cells of a row already do
 // sideways (#1450). Rows do not overlap when the step from one row to
-// the next would be below dataGridMinRowStep.
+// the next would be below dataGridMinRowStep. Nor do they when a band
+// of the header's height scrolls with the rows and is that short: the
+// rows would start above the top of the scroll body, and gg.ListHeights
+// counts a StaticTop below 0 as 0.
 func dataGridRowOverlap(cfg *DataGridCfg, rowHeight float32) float32 {
 	b := cfg.SizeBorder.Or(0)
-	if b <= 0 || rowHeight-b < dataGridMinRowStep {
+	shortest := rowHeight
+	if dataGridHeaderHeightInBody(cfg) {
+		if header := dataGridHeaderHeight(cfg); header > 0 {
+			shortest = min(shortest, header)
+		}
+	}
+	if b <= 0 || shortest-b < dataGridMinRowStep {
 		return 0
 	}
 	return b
+}
+
+// dataGridHeaderHeightInBody reports whether a band of the header's
+// height scrolls with the rows: a header that is not frozen, the filter
+// row, or a column chooser that takes the header's height.
+func dataGridHeaderHeightInBody(cfg *DataGridCfg) bool {
+	return (boolDefault(cfg.ShowHeader, true) && !cfg.FreezeHeader) ||
+		cfg.ShowFilterRow ||
+		(cfg.ShowColumnChooser && cfg.RowHeight <= 0)
 }
 
 // dataGridMinRowStep is the smallest row step that gg.ListHeights takes
