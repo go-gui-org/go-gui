@@ -5,6 +5,27 @@ package gui
 func goldenDropdownCases() []goldenCase {
 	return []goldenCase{
 		{
+			// An open multi-select with a subheading: the divider sits
+			// evenly between the heading and the next option, and the
+			// heading lines up with the option labels (#1463).
+			name: "select_open_subheading",
+			build: func(w *Window) View {
+				StateMap[string, bool](w, nsSelect, capModerate).
+					Set("sel", true)
+				StateMap[string, int](w, nsSelectHL, capModerate).
+					Set("sel", 2)
+				return goldenWideColumn(Select(SelectCfg{
+					ID: "sel",
+					Items: []string{
+						"Go", "---TypeScript", "TypeScript (Node.js)",
+					},
+					Selected:       []string{"Go"},
+					SelectMultiple: true,
+					Sizing:         FillFit,
+				}))
+			},
+		},
+		{
 			// A Fill field wider than its options: the open list is
 			// as wide as the field and its rows fill it (#1155).
 			name: "select_open_wide",
