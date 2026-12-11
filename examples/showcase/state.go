@@ -103,6 +103,10 @@ type ShowcaseApp struct {
 
 	BCSelected  string
 	TabSelected string
+	// SideTabs is the tabs of the Leading and Trailing demo, which its +
+	// button adds to. SideTabSelected is its selected tab.
+	SideTabs        []gui.TabBarItem
+	SideTabSelected string
 
 	ThemePickerResult string
 
@@ -326,35 +330,40 @@ func appState(w *gui.Window) *ShowcaseApp {
 
 func newShowcaseApp() *ShowcaseApp {
 	return &ShowcaseApp{
-		SelectedGroup:         groupAll,
-		WindowOpacity:         1,
-		PathTrimProgress:      1,
-		SelectedComponent:     "welcome",
-		StackOrder:            [3]int{0, 1, 2},
-		HTMLSource:            htmlDemoSource,
-		InputMultiline:        "Now is the time for all good men to come to the aid of their country",
-		RadioValue:            "go",
-		SegmentValue:          "week",
-		SegmentView:           "list",
-		RangeValue:            50,
-		NumericENText:         "1,234.50",
-		InputGroupDomain:      "example.com",
-		NumericENValue:        gui.Some(1234.5),
-		NumericDEText:         "1.234,50",
-		NumericDEValue:        gui.Some(1234.5),
-		LocaleNumText:         "1,234,567.50",
-		LocaleNumValue:        gui.Some(1234567.5),
-		NumericCurrencyText:   "$1,234.50",
-		NumericCurrencyValue:  gui.Some(1234.5),
-		NumericPercentText:    "12.50%",
-		NumericPercentValue:   gui.Some(0.125),
-		InputDate:             time.Now(),
-		RollerDate:            time.Now(),
-		ColorPickerColor:      gui.RGBA(51, 79, 103, 255),
-		ColorHSLA:             gui.HSLA{H: 205, S: 0.34, L: 0.3, A: 1},
-		BCSelected:            "page",
-		BCPath:                append([]gui.BreadcrumbItemCfg(nil), showcaseBreadcrumbPath...),
-		TabSelected:           "tab1",
+		SelectedGroup:        groupAll,
+		WindowOpacity:        1,
+		PathTrimProgress:     1,
+		SelectedComponent:    "welcome",
+		StackOrder:           [3]int{0, 1, 2},
+		HTMLSource:           htmlDemoSource,
+		InputMultiline:       "Now is the time for all good men to come to the aid of their country",
+		RadioValue:           "go",
+		SegmentValue:         "week",
+		SegmentView:          "list",
+		RangeValue:           50,
+		NumericENText:        "1,234.50",
+		InputGroupDomain:     "example.com",
+		NumericENValue:       gui.Some(1234.5),
+		NumericDEText:        "1.234,50",
+		NumericDEValue:       gui.Some(1234.5),
+		LocaleNumText:        "1,234,567.50",
+		LocaleNumValue:       gui.Some(1234567.5),
+		NumericCurrencyText:  "$1,234.50",
+		NumericCurrencyValue: gui.Some(1234.5),
+		NumericPercentText:   "12.50%",
+		NumericPercentValue:  gui.Some(0.125),
+		InputDate:            time.Now(),
+		RollerDate:           time.Now(),
+		ColorPickerColor:     gui.RGBA(51, 79, 103, 255),
+		ColorHSLA:            gui.HSLA{H: 205, S: 0.34, L: 0.3, A: 1},
+		BCSelected:           "page",
+		BCPath:               append([]gui.BreadcrumbItemCfg(nil), showcaseBreadcrumbPath...),
+		TabSelected:          "tab1",
+		SideTabs: []gui.TabBarItem{
+			{ID: "tab1", Label: "Overview"},
+			{ID: "tab2", Label: "Details"},
+		},
+		SideTabSelected:       "tab1",
 		AudioVolume:           0.8,
 		WidgetSoundVolume:     0.5,
 		SplitterMainState:     gui.SplitterState{Ratio: 0.30},

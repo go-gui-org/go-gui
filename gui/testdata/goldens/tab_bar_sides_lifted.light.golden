@@ -1,0 +1,15 @@
+# go-gui-golden v1
+Text xy=15.00,21.50 wh=0.00,0.00 color=#1a1d21ff text="Lead" size=14.00
+Rect xy=15.00,47.60 wh=33.60,1.00 color=#d8dde4ff fill
+Clip xy=48.60,15.00 wh=222.00,33.60
+Rect xy=48.60,15.00 wh=56.00,37.60 color=#ffffffff radius=4.00 fill
+StrokeRect xy=48.60,15.00 wh=56.00,37.60 color=#d8dde4ff radius=4.00 thickness=1.00
+Text xy=55.60,22.62 wh=0.00,0.00 color=#1a1d21ff text="First" size=14.00
+Text xy=111.60,22.62 wh=0.00,0.00 color=#1a1d21ff text="Second" size=14.00
+Rect xy=104.60,47.60 wh=64.40,1.00 color=#d8dde4ff fill
+Rect xy=169.00,47.60 wh=101.60,1.00 color=#d8dde4ff fill
+Clip xy=0.00,0.00 wh=320.00,240.00
+Rect xy=270.60,15.50 wh=34.40,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=270.60,15.50 wh=34.40,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Text xy=283.60,22.12 wh=0.00,0.00 color=#1a1d21ff text="+" size=14.00
+Rect xy=270.60,47.60 wh=34.40,1.00 color=#d8dde4ff fill
