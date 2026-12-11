@@ -338,9 +338,6 @@ func TestFlexSettles(t *testing.T) {
 	if w.TestStep(0) {
 		t.Error("grid still rebuilds after it settled")
 	}
-	for i := range columns {
-		gridColumnCfgDefaults(&columns[i])
-	}
 	base := dataGridColumnWidths("g", columns, w)
 	if _, ok := dataGridFlexWidths("g", columns, base, 200, w); !ok {
 		t.Fatal("no share of 200 free")
@@ -454,9 +451,6 @@ func TestShareFlexSkipsFixedAndFull(t *testing.T) {
 func TestFlexFixedSurvivesRebuild(t *testing.T) {
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 800, Height: 400})
 	columns := flexColumns(GridColumnCfg{Flex: 1}, GridColumnCfg{Flex: 1})
-	for i := range columns {
-		gridColumnCfgDefaults(&columns[i])
-	}
 	dataGridColumnWidths("g", columns, w)
 	dataGridSetColumnWidth("g", columns[1], 150, w)
 	dataGridSetColumnWidth("g", columns[0], 150, w) // not a flex column
@@ -468,7 +462,6 @@ func TestFlexFixedSurvivesRebuild(t *testing.T) {
 		t.Fatalf("fixed = %v, want a and b", got)
 	}
 	added := append(append([]GridColumnCfg{}, columns...), GridColumnCfg{ID: "d"})
-	gridColumnCfgDefaults(&added[3])
 	dataGridColumnWidths("g", added, w)
 	if got := fixedOf(); !got["b"] {
 		t.Errorf("fixed after a column was added = %v, want b kept", got)
@@ -534,9 +527,7 @@ func TestFlexAutoFitKeepsDefaultCap(t *testing.T) {
 		{"flex with MaxWidth", GridColumnCfg{ID: "c", Flex: 1, MaxWidth: gg.SomeF(900)}, 900},
 		{"flex with MinWidth past 600", GridColumnCfg{ID: "c", Flex: 1, MinWidth: gg.SomeF(700)}, 700},
 	} {
-		col := tc.col
-		gridColumnCfgDefaults(&col)
-		got := dataGridAutoFitWidth(rows, gg.TextStyle{}, gg.TextStyle{}, gg.PaddingNone, col, w)
+		got := dataGridAutoFitWidth(rows, gg.TextStyle{}, gg.TextStyle{}, gg.PaddingNone, tc.col, w)
 		if got != tc.want {
 			t.Errorf("%s: auto-fit width = %v, want %v", tc.name, got, tc.want)
 		}

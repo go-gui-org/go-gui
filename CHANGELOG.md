@@ -184,6 +184,16 @@ and this project adheres to
 
 ### Fixed
 
+- **A data grid no longer writes its defaults into the app's `Columns`
+  (#1480).** The grid's copy of `DataGridCfg` shares the `Columns` array with
+  the app, and each frame the grid filled in `Width`, `MinWidth`,
+  `EditorTrueValue`, `EditorFalseValue` and a cleaned `Flex` there. An app that
+  keeps one slice across frames saw values it never set, for example in a saved
+  column layout, and an app that read the slice from another goroutine raced
+  with the frame. The grid now applies each default where it reads the field, so
+  the app's columns hold only what the app put in them. What the grid shows is
+  the same.
+
 - **Command Palette icons draw again (#1476).** A list row drew its icon in the
   row's body font. Feather icons are in the Unicode Private Use Area, so the
   body font has no glyph for them and they drew as empty boxes. The icon now

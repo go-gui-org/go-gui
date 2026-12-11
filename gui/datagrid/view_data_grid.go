@@ -1,7 +1,6 @@
 package datagrid
 
 import (
-	"math"
 	"strconv"
 	"time"
 
@@ -135,33 +134,6 @@ type GridColumnCfg struct {
 // dataGridMaxFlex is the largest GridColumnCfg.Flex. A larger weight
 // changes no share a user can see.
 const dataGridMaxFlex = float32(1e6)
-
-// gridColumnCfgDefaults applies V-style defaults to a
-// GridColumnCfg zero value. Called once per cfg construction.
-func gridColumnCfgDefaults(c *GridColumnCfg) {
-	if !c.Width.IsSet() {
-		c.Width = gg.SomeF(120)
-	}
-	if !c.MinWidth.IsSet() {
-		c.MinWidth = gg.SomeF(60)
-	}
-	// A weight that is not finite counts as none, and the cap keeps a
-	// sum of weights finite: an Inf weight made the shares NaN (#1457).
-	if !(c.Flex > 0) || math.IsInf(float64(c.Flex), 1) {
-		c.Flex = 0
-	}
-	c.Flex = min(c.Flex, dataGridMaxFlex)
-	// MaxWidth stays unset: dataGridClampWidth reads 600 for a column
-	// that is not a flex column. Written here, the 600 stayed in the
-	// app's Columns, which share their array with this copy, and capped
-	// the column after the app made it a flex column (#1457).
-	if c.EditorTrueValue == "" {
-		c.EditorTrueValue = "true"
-	}
-	if c.EditorFalseValue == "" {
-		c.EditorFalseValue = "false"
-	}
-}
 
 // GridAggregateCfg configures an aggregate operation.
 // exportaudit:keep — caller-facing config (issue #372)
@@ -496,9 +468,11 @@ func applyDataGridDefaults(cfg *DataGridCfg) {
 	if !cfg.SizeBorderFilter.IsSet() {
 		cfg.SizeBorderFilter = gg.BorderPx(s.SizeBorderFilter)
 	}
-	for i := range cfg.Columns {
-		gridColumnCfgDefaults(&cfg.Columns[i])
-	}
+	// Columns get no defaults here: the slice shares its array with
+	// the app's, so a value written here would show up in the app's
+	// columns. Each default applies where the grid reads the field
+	// (dataGridInitialWidth, dataGridClampWidth, dataGridFlexWeight,
+	// the checkbox editor; #1480).
 }
 
 // dataGridView defers the grid build to layout generation.
