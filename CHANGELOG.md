@@ -184,6 +184,15 @@ and this project adheres to
 
 ### Fixed
 
+- **An SVG with `Color: ColorTransparent` draws nothing (#1479).** The SVG
+  renderer read a tint with alpha 0 as "no tint", so `SvgCfg.Color`,
+  `IconCfg.Color` or `SvgSpinnerCfg.Color` set to `ColorTransparent` drew the
+  SVG in its own colors. The renderer now tests if the color is set, as the Cfg
+  rule says: `Color{}` keeps the SVG's own colors, and `ColorTransparent` hides
+  the SVG, its `<text>` too. `SvgSpinner` is different for an unset color: it
+  takes the theme text color, as before, so only `ColorTransparent` hides a
+  spinner. A set tint that `Opacity` fades to alpha 0 also draws nothing, and
+  the render phase skips its parse and tessellate work for that frame.
 - **A data grid no longer writes its defaults into the app's `Columns`
   (#1480).** The grid's copy of `DataGridCfg` shares the `Columns` array with
   the app, and each frame the grid filled in `Width`, `MinWidth`,

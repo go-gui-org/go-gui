@@ -32,6 +32,14 @@ func renderSvg(shape *Shape, clip drawClip, w *Window) {
 	if !rectsOverlap(shapeBounds(shape), clip) {
 		return
 	}
+	// A set tint with alpha 0 (ColorTransparent, or a tint faded to 0
+	// by Opacity, which renderShape folds into shape.Color before
+	// dispatch) draws nothing (#1479). Return before the parse and
+	// tessellate work. The tint alone would not hide the SVG: <text>
+	// draws do not take the tint.
+	if shape.Color.IsSet() && shape.Color.A == 0 {
+		return
+	}
 
 	var cached *CachedSvg
 	var err error
@@ -279,8 +287,8 @@ func emitSvgGroup(
 }
 
 // emitSvgPathRenderer emits a single SVG path as a RenderSvg
-// command. If tint has alpha>0 and path has no vertex colors,
-// the tint overrides the path color; the path's own alpha is
+// command. If tint is set (even ColorTransparent, #1479) and the path
+// has no vertex colors, the tint overrides the path color; the path's own alpha is
 // modulated in so per-element opacity (baked into path.Color.A
 // during parsing) survives the override. animState applies SMIL
 // rotation/opacity per GroupID.
@@ -290,13 +298,15 @@ func emitSvgPathRenderer(path cachedSvgPath, tint Color,
 	animState map[uint32]svgAnimState, shape *Shape, w *Window) {
 	hasVCols := len(path.VertexColors) > 0
 	c := path.Color
-	if tint.A > 0 && !hasVCols {
+	// Test the set flag, not alpha: ColorTransparent is an explicit
+	// choice and must override the path color (#1479).
+	if tint.IsSet() && !hasVCols {
 		c = tint
 		c.A = blendAlpha(tint.A, path.Color.A)
 	}
 	var vcols []Color
 	if hasVCols {
-		if tint.A == 0 {
+		if !tint.IsSet() {
 			vcols = path.VertexColors
 		} else {
 			// Tint active on a gradient path: replace each vertex
@@ -315,14 +325,14 @@ func emitSvgPathRenderer(path cachedSvgPath, tint Color,
 		}
 	}
 
-	// A transparent tint means the shape named no color, so the
+	// An unset tint means the shape named no color, so the
 	// paths above kept their own — and with them, full alpha. A
 	// faded or disabled widget would then paint at full strength
 	// while its tinted sibling dims. Scale alpha only, preserving
 	// RGB: the tint branch above already carried opacity and dim
 	// for the tinted case, and the SMIL section below composes
 	// multiplicatively on top.
-	if tint.A == 0 {
+	if !tint.IsSet() {
 		c = dimColor(c, shape.Opacity, shape.Disabled)
 		vcols = dimmedVColors(vcols, shape.Opacity, shape.Disabled, w)
 	}
