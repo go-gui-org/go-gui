@@ -776,6 +776,9 @@ func TestNamespaceValuesPinned(t *testing.T) {
 		"nsDgToolbarCount":  nsDgToolbarCount,
 		"nsDgChooserActive": nsDgChooserActive,
 		"nsDgChooserRoom":   nsDgChooserRoom,
+		"nsDgFlexRoom":      nsDgFlexRoom,
+		"nsDgFlexCache":     nsDgFlexCache,
+		"nsDgFlexCount":     nsDgFlexCount,
 	}
 	want := map[string]string{
 		"nsDgColWidths":     "gui.dg.col_widths",
@@ -799,6 +802,9 @@ func TestNamespaceValuesPinned(t *testing.T) {
 		"nsDgToolbarCount":  "gui.dg.toolbar_count",
 		"nsDgChooserActive": "gui.dg.chooser_active",
 		"nsDgChooserRoom":   "gui.dg.chooser_room",
+		"nsDgFlexRoom":      "gui.dg.flex_room",
+		"nsDgFlexCache":     "gui.dg.flex_cache",
+		"nsDgFlexCount":     "gui.dg.flex_count",
 	}
 	for name, got := range pinned {
 		if got != want[name] {

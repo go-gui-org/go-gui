@@ -29,6 +29,9 @@ const (
 	nsDgToolbarCount  = "gui.dg.toolbar_count"
 	nsDgChooserActive = "gui.dg.chooser_active"
 	nsDgChooserRoom   = "gui.dg.chooser_room"
+	nsDgFlexRoom      = "gui.dg.flex_room"
+	nsDgFlexCache     = "gui.dg.flex_cache"
+	nsDgFlexCount     = "gui.dg.flex_count"
 
 	// capModerate mirrors gui's capacity tier of the same name.
 	// Local sizing for grid maps; safe to tune here.

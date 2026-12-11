@@ -15,6 +15,10 @@ type dataGridResizeState struct {
 
 type dataGridColWidths struct {
 	Widths map[string]float32
+	// Fixed holds the columns the user sized by hand. A flex column
+	// among them keeps that width and takes no share of the free width
+	// (#1457).
+	Fixed map[string]bool
 }
 
 type dataGridPresentationCache struct {

@@ -75,7 +75,7 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 		content = append(content, dataGridPinControl(cfg, col))
 	}
 	if headerControls.showResize {
-		content = append(content, dataGridResizeHandle(cfg, col, headerFocusID, resizingColID))
+		content = append(content, dataGridResizeHandle(cfg, col, width, headerFocusID, resizingColID))
 	}
 
 	onQueryChange := cfg.OnQueryChange
@@ -142,9 +142,8 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 	})
 }
 
-func dataGridResizeHandle(cfg *DataGridCfg, col GridColumnCfg, focusID string, resizingColID string) gg.View {
+func dataGridResizeHandle(cfg *DataGridCfg, col GridColumnCfg, width float32, focusID string, resizingColID string) gg.View {
 	gridID := cfg.ID
-	columns := cfg.Columns
 	rows := cfg.Rows
 	textStyleHeader := cfg.TextStyleHeader
 	textStyle := cfg.TextStyle
@@ -176,7 +175,7 @@ func dataGridResizeHandle(cfg *DataGridCfg, col GridColumnCfg, focusID string, r
 				return
 			}
 			startX := ctx.Layout.Shape.X + ctx.Event.MouseX
-			dataGridStartResize(gridID, columns, rows, textStyleHeader, textStyle, paddingCell, col, focusID, startX, ctx.Event, ctx.Window)
+			dataGridStartResize(gridID, width, rows, textStyleHeader, textStyle, paddingCell, col, focusID, startX, ctx.Event, ctx.Window)
 			// Starting a resize is the click; the header cell it sits
 			// on must not also sort.
 			ctx.Consume()
@@ -486,7 +485,7 @@ func newDataGridFilterFit(cfg *DataGridCfg, w *gg.Window) dataGridFilterFit {
 	}
 }
 
-func dataGridStartResize(gridID string, columns []GridColumnCfg, rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, focusID string, startMouseX float32, e *gg.Event, w *gg.Window) {
+func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, focusID string, startMouseX float32, e *gg.Event, w *gg.Window) {
 	if focusID != "" {
 		w.SetFocus(focusID)
 	}
@@ -509,7 +508,8 @@ func dataGridStartResize(gridID string, columns []GridColumnCfg, rows []GridRow,
 	runtime.Active = true
 	runtime.ColID = col.ID
 	runtime.StartMouseX = startMouseX
-	runtime.StartWidth = dataGridColumnWidth(gridID, columns, col, w)
+	// The width on screen: a flex column shows more than its base (#1457).
+	runtime.StartWidth = width
 	runtime.LastClickFrame = e.FrameCount
 	runtime.LastClickColID = col.ID
 	dgRS.Set(gridID, runtime)
@@ -561,7 +561,8 @@ func dataGridEndResize(gridID string, w *gg.Window) {
 
 func dataGridAutoFitWidth(rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, w *gg.Window) float32 {
 	if w.TextMeasurer() == nil {
-		return dataGridColumnWidthFor(col, nil)
+		// The same 600 as below: a flex column's Width has no cap (#1457).
+		return dataGridClampWidth(col, min(dataGridColumnWidthFor(col, nil), col.MaxWidth.Get(600)))
 	}
 	longest := w.TextMeasurer().TextWidth(dataGridOneLine(col.Title), textStyleHeader)
 	style := textStyle
@@ -579,7 +580,8 @@ func dataGridAutoFitWidth(rows []GridRow, textStyleHeader, textStyle gg.TextStyl
 			longest = width
 		}
 	}
-	return dataGridClampWidth(col, longest+paddingCell.Width()+dataGridAutofitPadding)
+	// A flex column with no MaxWidth keeps the 600 default here: one long cell must not make it huge (#1457).
+	return dataGridClampWidth(col, min(longest+paddingCell.Width()+dataGridAutofitPadding, col.MaxWidth.Get(600)))
 }
 
 func dataGridHeaderIndicator(query GridQueryState, colID string) string {

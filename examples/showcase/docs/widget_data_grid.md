@@ -99,6 +99,20 @@ the rows instead. The toolbar does not move. A wheel or trackpad scroll over the
 header scrolls the rows; one over the toolbar does not. A `Fit` width grows the
 grid to its columns instead, so it never scrolls sideways.
 
+## Flex Columns
+
+A column with `Flex` above 0 grows into the width the columns leave free, so a
+wide grid shows no empty space after its last column. Flex columns share that
+width in proportion to their `Flex`: a column with `Flex: 2` gets twice the
+share of one with `Flex: 1`. `Width` is the narrowest a flex column gets, so the
+grid scrolls sideways only when the widths do not fit. A flex column has no
+upper limit unless `MaxWidth` sets one; a double-click auto-fit still stops at
+600, as for other columns. When the user resizes a flex column by hand, it keeps
+that width and stops growing. A `Fit` grid, or a grid inside a container of
+`Fit` width, shares the width its toolbar, a pager, `MinWidth` or a wider
+neighbour give it past its columns; the shares do not make it any wider. In the
+showcase demo, the Email column takes the free width on a wide page.
+
 ## Toolbar
 
 `ShowQuickFilter`, `ShowColumnChooser` and `ShowCRUDToolbar` put their controls
@@ -159,18 +173,19 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 
 ## GridColumnCfg
 
-| Property    | Type            | Description           |
-| ----------- | --------------- | --------------------- |
-| ID          | string          | Column identifier     |
-| Title       | string          | Header text           |
-| Width       | float32         | Column width          |
-| Sortable    | bool            | Enable sorting        |
-| Filterable  | bool            | Enable filtering      |
-| Editable    | bool            | Enable inline editing |
-| Resizable   | bool            | Enable drag-resize    |
-| Reorderable | bool            | Enable drag-reorder   |
-| Pin         | GridColumnPin   | Stay left or right    |
-| Align       | HorizontalAlign | Cell alignment        |
+| Property    | Type            | Description                                         |
+| ----------- | --------------- | --------------------------------------------------- |
+| ID          | string          | Column identifier                                   |
+| Title       | string          | Header text                                         |
+| Width       | float32         | Column width                                        |
+| Flex        | float32         | Share of the width the columns leave free (0: none) |
+| Sortable    | bool            | Enable sorting                                      |
+| Filterable  | bool            | Enable filtering                                    |
+| Editable    | bool            | Enable inline editing                               |
+| Resizable   | bool            | Enable drag-resize                                  |
+| Reorderable | bool            | Enable drag-reorder                                 |
+| Pin         | GridColumnPin   | Stay left or right                                  |
+| Align       | HorizontalAlign | Cell alignment                                      |
 
 ## Pinned Columns
 

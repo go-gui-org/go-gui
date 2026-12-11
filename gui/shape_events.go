@@ -36,6 +36,9 @@ type eventHandlers struct {
 	// the same name (scroll_window.go). Here, not on Shape, to keep
 	// Shape small.
 	scrollExtentX, scrollExtentMin float32
+	// fitWidth is ContainerCfg.FitWidth (fitWidthHint). Here, not on
+	// Shape, to keep Shape small.
+	fitWidth float32
 	// scrollWindow is ContainerCfg.scrollWindow.
 	scrollWindow bool
 	// inkScrollX is ContainerCfg.inkScrollX: the container scrolls

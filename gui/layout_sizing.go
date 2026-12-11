@@ -138,7 +138,11 @@ func axisNoneExtentW(layout *Layout) (extent, minExtent float32, found bool) {
 			continue
 		}
 		found = true
-		if e := c.X + childExtentW(c); f32IsFinite(e) {
+		ext := childExtentW(c)
+		if _, ok := c.fitWidthHint(); ok {
+			ext = fitMeasureW(c)
+		}
+		if e := c.X + ext; f32IsFinite(e) {
 			extent = f32Max(extent, e)
 		}
 		if m := c.X + c.MinWidth; f32IsFinite(m) {
@@ -251,6 +255,28 @@ func layoutWidths(layout *Layout) {
 	layoutWidthsDepth(layout, 0)
 }
 
+// fitMeasureW is the width a parent of Fit width counts child s as: its
+// ContainerCfg.FitWidth when set, within its MinWidth and MaxWidth, else
+// its width. s keeps its own width, so the fill pass starts from the same
+// width as without a FitWidth and divides a row as before (#1457). A
+// Fixed width counts as itself.
+func fitMeasureW(s *Shape) float32 {
+	if hint, ok := s.fitWidthHint(); ok && s.Sizing.Width != SizingFixed {
+		return clampSize(hint, s.MinWidth, s.MaxWidth)
+	}
+	return s.Width
+}
+
+// fitWidthHint returns ContainerCfg.FitWidth, and whether it is set. A
+// non-finite width is ignored.
+func (s *Shape) fitWidthHint() (float32, bool) {
+	if s.events == nil {
+		return 0, false
+	}
+	w := s.events.fitWidth
+	return w, w > 0 && f32IsFinite(w)
+}
+
 func layoutWidthsDepth(layout *Layout, depth int) {
 	if overMaxDepth(depth) {
 		return
@@ -295,14 +321,14 @@ func layoutWidthsDepth(layout *Layout, depth int) {
 				if skipLayoutChild(layout.Children[i].Shape) {
 					continue
 				}
-				layout.Shape.Width += layout.Children[i].Shape.Width
+				layout.Shape.Width += fitMeasureW(layout.Children[i].Shape)
 				if layout.Shape.tab != nil {
 					// A TabMenu strip hides tabs and narrows the selected
 					// one, so no tab sets its minimum.
 					continue
 				}
 				if wrapOrOverflow {
-					minWidths = f32Max(minWidths, layout.Children[i].Shape.Width+padding)
+					minWidths = f32Max(minWidths, fitMeasureW(layout.Children[i].Shape)+padding)
 				} else if !sizingClips(layout.Shape, distributeHorizontal) {
 					minWidths += layout.Children[i].Shape.MinWidth
 				}
@@ -349,7 +375,7 @@ func layoutWidthsDepth(layout *Layout, depth int) {
 				continue
 			}
 			if fitWidth {
-				layout.Shape.Width = f32Max(layout.Shape.Width, layout.Children[i].Shape.Width+padding)
+				layout.Shape.Width = f32Max(layout.Shape.Width, fitMeasureW(layout.Children[i].Shape)+padding)
 				if !sizingClips(layout.Shape, distributeHorizontal) {
 					layout.Shape.MinWidth = f32Max(layout.Shape.MinWidth, layout.Children[i].Shape.MinWidth+padding)
 				}

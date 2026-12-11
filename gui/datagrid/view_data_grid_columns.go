@@ -2,6 +2,7 @@ package datagrid
 
 import (
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -297,8 +298,7 @@ func dataGridColumnWidths(gridID string, columns []GridColumnCfg, w *gg.Window) 
 				changed = true
 				break
 			}
-			clamped := dataGridClampWidth(col, cw)
-			if cw != clamped {
+			if cw != dataGridBaseWidth(col, cw, cached.Fixed) {
 				changed = true
 				break
 			}
@@ -317,6 +317,7 @@ func dataGridColumnWidths(gridID string, columns []GridColumnCfg, w *gg.Window) 
 	}
 
 	widths := make(map[string]float32, len(columns))
+	var fixed map[string]bool
 	for _, col := range columns {
 		if col.ID == "" {
 			continue
@@ -325,10 +326,26 @@ func dataGridColumnWidths(gridID string, columns []GridColumnCfg, w *gg.Window) 
 		if !ok {
 			base = dataGridInitialWidth(col)
 		}
-		widths[col.ID] = dataGridClampWidth(col, base)
+		widths[col.ID] = dataGridBaseWidth(col, base, cached.Fixed)
+		if cached.Fixed[col.ID] {
+			if fixed == nil {
+				fixed = map[string]bool{}
+			}
+			fixed[col.ID] = true
+		}
 	}
-	dgCW.Set(gridID, dataGridColWidths{Widths: widths})
+	dgCW.Set(gridID, dataGridColWidths{Widths: widths, Fixed: fixed})
 	return widths
+}
+
+// dataGridBaseWidth is the width a column starts from, given the cached
+// one. A flex column the user has not sized by hand takes its width from
+// the config, so a change to Width, MinWidth or MaxWidth shows (#1457).
+func dataGridBaseWidth(col GridColumnCfg, cached float32, fixed map[string]bool) float32 {
+	if col.Flex > 0 && !fixed[col.ID] {
+		return dataGridInitialWidth(col)
+	}
+	return dataGridClampWidth(col, cached)
 }
 
 func dataGridColumnWidth(gridID string, columns []GridColumnCfg, col GridColumnCfg, w *gg.Window) float32 {
@@ -345,15 +362,19 @@ func dataGridColumnWidthFor(col GridColumnCfg, widths map[string]float32) float3
 
 func dataGridSetColumnWidth(gridID string, col GridColumnCfg, width float32, w *gg.Window) {
 	dgCW := gg.StateMap[string, dataGridColWidths](w, nsDgColWidths, capModerate)
-	var widths map[string]float32
-	if cached, ok := dgCW.Get(gridID); ok {
-		widths = make(map[string]float32, len(cached.Widths))
-		maps.Copy(widths, cached.Widths)
-	} else {
-		widths = map[string]float32{}
-	}
+	cached, _ := dgCW.Get(gridID)
+	widths := make(map[string]float32, len(cached.Widths)+1)
+	maps.Copy(widths, cached.Widths)
 	widths[col.ID] = dataGridClampWidth(col, width)
-	dgCW.Set(gridID, dataGridColWidths{Widths: widths})
+	fixed := cached.Fixed
+	if !fixed[col.ID] {
+		// A column sized by hand keeps its width, also when it is a flex
+		// column or becomes one later (#1457).
+		fixed = make(map[string]bool, len(cached.Fixed)+1)
+		maps.Copy(fixed, cached.Fixed)
+		fixed[col.ID] = true
+	}
+	dgCW.Set(gridID, dataGridColWidths{Widths: widths, Fixed: fixed})
 }
 
 func dataGridInitialWidth(col GridColumnCfg) float32 {
@@ -364,6 +385,9 @@ func dataGridInitialWidth(col GridColumnCfg) float32 {
 func dataGridClampWidth(col GridColumnCfg, width float32) float32 {
 	minW := col.MinWidth.Get(60)
 	maxW := col.MaxWidth.Get(600)
+	if col.Flex > 0 && !col.MaxWidth.IsSet() {
+		maxW = math.MaxFloat32 // no default cap on a flex column (#1457)
+	}
 	maxW = max(maxW, minW)
 	minW = max(minW, 1)
 	return f32Clamp(width, minW, maxW)

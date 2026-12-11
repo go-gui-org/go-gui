@@ -37,6 +37,12 @@ and this project adheres to
 
 ### Changed
 
+- **An open data grid detail row ends where the data rows end (#1457).** Its
+  content is as wide as a data row less the detail padding, in every grid.
+  Before, without pinned columns, the content was as wide as the columns, so the
+  row reached past the data rows by its padding and, with the row-delete button,
+  did not span that button. A grid whose columns fill it, as flex columns do,
+  then scrolled sideways as soon as a detail row opened.
 - **BREAKING: a single-line `Text` shows a line break as a space (#1452).**
   Before, a `Text` in its default mode (`TextModeSingleLine`) with `\n` in its
   text drew each line under the one before, but its box stayed one line high, so
@@ -89,6 +95,27 @@ and this project adheres to
 
 ### Added
 
+- **A data grid column can grow into the width the columns leave free (#1457).**
+  Before, a grid wider than its columns showed empty space after the last one,
+  with the vertical scrollbar and the end of the toolbar far from the table. Now
+  a column with `GridColumnCfg.Flex` above 0 takes a share of that width, in
+  proportion to its `Flex`. `Width` is the narrowest it gets, so the grid still
+  scrolls sideways when the widths do not fit, and a flex column has no upper
+  limit unless `MaxWidth` sets one (a double-click auto-fit still stops at 600,
+  as for other columns). When the user resizes a flex column by hand, it keeps
+  that width and stops growing. A grid with no flex column is unchanged. A grid
+  sized to its content (`Fit` width), or inside a container that is, shares the
+  width its toolbar, a pager, `MinWidth` or a wider neighbour give it past its
+  columns; the shares do not make it any wider, so the grid shrinks again when
+  that width goes.
+- **`ContainerCfg.FitWidth` sets the width a container counts as when its parent
+  measures it (#1457).** When above 0, the parent measures the container at that
+  width instead of the width of its content, so a parent of `Fit` width sizes to
+  it. The container itself still takes the width its `Sizing` gives it and
+  shares a row with its `Fill` siblings as before. It is meant for a container
+  that scrolls or clips its content. The data grid sets it on its body and
+  frozen bands, so the width its flex columns grow to does not widen a `Fit`
+  parent.
 - **`DataGridCfg.SizeBorderFilter` sets the border of the filter row's inputs
   (#1451).** It defaults to `DataGridStyle.SizeBorderFilter`, which `ThemeMaker`
   sets to the theme's border width. `gui.NoBorder` shows the inputs as plain

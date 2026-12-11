@@ -212,6 +212,19 @@ type ContainerCfg struct {
 	// can still be reached.
 	// exportaudit:keep — caller-facing config (issue #1364)
 	ScrollExtentMin float32
+	// FitWidth, when above 0, is the width the container counts as when
+	// its parent measures its content, in place of the width of its own
+	// content. The parent's measure then carries it up: a parent of Fit
+	// width sizes to it, and a Fill parent starts from that measure when
+	// it shares a row with Fill siblings. The container
+	// itself still takes the width its Sizing gives it, and shares a row
+	// with its own Fill siblings as before. It suits a container that
+	// scrolls or clips its content: content wider than FitWidth spills
+	// over the container's neighbours otherwise. A data grid sets it on
+	// its body, so the widths its flex columns grow to do not make a
+	// parent of Fit width wider (#1457). Ignored on a Fixed width.
+	// exportaudit:keep — caller-facing config (issue #1457)
+	FitWidth float32
 	A11YCfg
 
 	// Content holds the child views displayed inside this container.
@@ -488,7 +501,7 @@ func makeContainerEvents(c *ContainerCfg) (eventHandlers, bool) {
 		c.OnFileDrop == nil && c.OnIMECommit == nil &&
 		c.OnScroll == nil && c.OnMouseScroll == nil &&
 		c.AmendLayout == nil && c.ScrollLinkX == "" &&
-		c.ScrollExtentX == 0 &&
+		c.ScrollExtentX == 0 && c.FitWidth == 0 &&
 		!c.inkScrollX && !c.AcceptsTextInput &&
 		c.Sound == SoundNone {
 		return eventHandlers{}, false
@@ -525,6 +538,7 @@ func makeContainerEvents(c *ContainerCfg) (eventHandlers, bool) {
 
 		scrollExtentX:   c.ScrollExtentX,
 		scrollExtentMin: c.ScrollExtentMin,
+		fitWidth:        c.FitWidth,
 	}, true
 }
 
