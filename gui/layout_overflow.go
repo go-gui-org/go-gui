@@ -51,6 +51,12 @@ func layoutOverflowDepth(layout *Layout, w *Window, depth int) {
 		layout.Shape.contentW = computeContentWidth(layout)
 	}
 
+	// Before the child count test: a tab strip with no tabs has only its
+	// trigger, and must hide it.
+	if layout.Shape.tab != nil {
+		layoutTabOverflow(layout, w)
+		return
+	}
 	if len(layout.Children) < 2 || layout.Shape.Scrollable {
 		return
 	}

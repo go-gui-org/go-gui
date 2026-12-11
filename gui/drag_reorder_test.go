@@ -551,6 +551,22 @@ func TestDragReorderStartNilGuards(t *testing.T) {
 		t.Error("nil shape must not start a drag")
 	}
 
+	// An assistive press holds no button, so no release ends a drag.
+	// It starts none. Covers every caller: tabs, ListBox and Tree rows.
+	w = newWindow()
+	dragReorderStart(dragReorderStartCfg{
+		DragKey: "drag_a11y", Index: 0, ItemID: "a",
+		Axis: dragReorderVertical, ItemIDs: []string{"a"},
+		OnReorder: noop, Layout: shape,
+		Event: &Event{Type: EventMouseDown, a11yPress: true},
+	}, w)
+	if w.mouseIsLocked() {
+		t.Error("a11y press must not lock the mouse")
+	}
+	if state := dragReorderGet(w, "drag_a11y"); state.started {
+		t.Error("a11y press must not start a drag")
+	}
+
 	// Nil event on a locked move: no panic, no state change.
 	w = newWindow()
 	lock := dragReorderMakeLock(

@@ -250,6 +250,9 @@ type Shape struct {
 	// bounds. When false (default), content is clipped. When
 	// true, scrollbars may appear if Scrollable is set.
 	Overflow bool
+	// tab selects layoutTabOverflow for a TabBar strip; nil for all others.
+	// A pointer, so that Shape stays in its size class.
+	tab *tabOverflowState
 
 	// snapAsRule is ContainerCfg.SnapAsRule.
 	snapAsRule SnapRule
@@ -536,6 +539,11 @@ type ShapeTextConfig struct {
 	// Text factory rather than the caller, so layoutPlainText may shrink
 	// it back to its longest line under an aligning parent (#577).
 	wrapSizingDefault bool
+	// ellipsis is TextCfg.ellipsis.
+	ellipsis bool
+	// whole is Text before ellipsizeText cut it, so a second sizing pass
+	// cuts the full text again.
+	whole string
 }
 
 // shapeRichText is the part of shapeTextConfig only an RTF shape uses.

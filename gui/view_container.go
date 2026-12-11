@@ -317,6 +317,7 @@ type ContainerCfg struct {
 	TextDir  TextDirection
 	Wrap     bool
 	Overflow bool
+	tab      *tabOverflowState
 
 	ScrollMode ScrollMode
 	Clip       bool
@@ -627,6 +628,7 @@ func buildContainerShape(cfg *ContainerCfg, w *Window) Shape {
 		snapAsRule:           cfg.SnapAsRule,
 		Wrap:                 cfg.Wrap,
 		Overflow:             cfg.Overflow,
+		tab:                  cfg.tab,
 		Opacity:              cfg.Opacity.Get(1.0),
 		A11YRole:             deriveContainerA11YRole(cfg),
 		A11YState:            cfg.A11YState,

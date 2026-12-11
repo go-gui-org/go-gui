@@ -310,23 +310,6 @@ func demoDragReorder(w *gui.Window) gui.View {
 	app := appState(w)
 	t := gui.CurrentTheme()
 
-	// Tab content panels (simple label per tab).
-	tabItems := make([]gui.TabItemCfg, len(app.DragTabItems))
-	for i, tab := range app.DragTabItems {
-		tabItems[i] = gui.NewTabItem(tab.ID, tab.Label, []gui.View{
-			gui.Column(gui.ContainerCfg{
-				Sizing:  gui.FillFit,
-				Padding: gui.PaddingMedium,
-				Content: []gui.View{
-					gui.Text(gui.TextCfg{
-						Text:      tab.Label + " content",
-						TextStyle: t.TextStyleBody,
-					}),
-				},
-			}),
-		})
-	}
-
 	return gui.Column(gui.ContainerCfg{
 		Sizing:  gui.FillFit,
 		Padding: gui.NoPadding,
@@ -355,12 +338,11 @@ func demoDragReorder(w *gui.Window) gui.View {
 				OnSelect: func(_ []string, ctx gui.EventCtx) {},
 			}),
 
-			gui.Text(gui.TextCfg{Text: "Tab Control", TextStyle: t.TextStyleTitleSmall}),
-			gui.TabControl(gui.TabControlCfg{
+			gui.Text(gui.TextCfg{Text: "Tab Bar", TextStyle: t.TextStyleTitleSmall}),
+			gui.TabBar(gui.TabBarCfg{
 				ID:          "drag-tabs",
-				Items:       tabItems,
+				Items:       app.DragTabItems,
 				Selected:    app.DragTabSel,
-				Sizing:      gui.FillFit,
 				Reorderable: true,
 				OnReorder: func(movedID string, beforeID string, ctx gui.EventCtx) {
 					a := appState(ctx.Window)
@@ -399,7 +381,7 @@ func dragListIDs(items []gui.ListBoxOption) []string {
 	return ids
 }
 
-func dragTabIDs(items []gui.TabItemCfg) []string {
+func dragTabIDs(items []gui.TabBarItem) []string {
 	ids := make([]string, len(items))
 	for i := range items {
 		ids[i] = items[i].ID

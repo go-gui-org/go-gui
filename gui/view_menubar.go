@@ -84,6 +84,10 @@ type MenubarCfg struct {
 	// and of Sound above.
 	// exportaudit:keep — caller-facing config (issue #467)
 	SoundDisabled bool
+
+	// onEscape replaces the default Escape, which clears focus. A popup
+	// that another widget owns closes itself and hands focus back.
+	onEscape func(*Window)
 }
 
 // Menubar creates a horizontal menubar with keyboard
@@ -123,18 +127,7 @@ func menubarBuild(w *Window, cfg MenubarCfg) View {
 	// One resolved identity for every key below; see (*Window).EffID.
 	cfg.ID = w.EffID(cfg.ID)
 
-	// On focus with no selection, select first item.
-	if w.IsFocus(cfg.ID) {
-		sel := StateReadOr(
-			w, nsMenu, cfg.ID, "")
-		if sel == "" {
-			if first, ok := firstSelectable(cfg.Items); ok {
-				sm := StateMap[string, string](
-					w, nsMenu, capModerate)
-				sm.Set(cfg.ID, first.ID)
-			}
-		}
-	}
+	menuFocusSelection(w, cfg.ID, cfg.Items)
 
 	return Row(ContainerCfg{
 		ID:            cfg.ID,
@@ -236,7 +229,7 @@ func menuMapperVertical(items []MenuItemCfg) menuIDMap {
 	m := make(menuIDMap)
 	selectables := make([]MenuItemCfg, 0, len(items))
 	for _, item := range items {
-		if isSelectableMenuID(item.ID) {
+		if selectableMenuItem(item) {
 			selectables = append(selectables, item)
 		}
 	}
@@ -266,7 +259,7 @@ func menuMapper(items []MenuItemCfg) menuIDMap {
 	m := make(menuIDMap)
 	selectables := make([]MenuItemCfg, 0, len(items))
 	for _, item := range items {
-		if isSelectableMenuID(item.ID) {
+		if selectableMenuItem(item) {
 			selectables = append(selectables, item)
 		}
 	}
@@ -312,7 +305,7 @@ func submenuMapper(items []MenuItemCfg, parentID string,
 
 	selectables := make([]MenuItemCfg, 0, len(items))
 	for _, item := range items {
-		if isSelectableMenuID(item.ID) {
+		if selectableMenuItem(item) {
 			selectables = append(selectables, item)
 		}
 	}
@@ -338,13 +331,18 @@ func submenuMapper(items []MenuItemCfg, parentID string,
 
 // isSelectableMenuID returns true if the ID is neither a
 // separator nor subtitle sentinel.
+// selectableMenuItem reports whether the keyboard may stop on an item.
+func selectableMenuItem(item MenuItemCfg) bool {
+	return !item.disabled && isSelectableMenuID(item.ID)
+}
+
 func isSelectableMenuID(id string) bool {
 	return id != menuSeparatorID && id != menuSubtitleID
 }
 
 func nextSelectable(idx int, items []MenuItemCfg) (MenuItemCfg, bool) {
 	for i := idx + 1; i < len(items); i++ {
-		if isSelectableMenuID(items[i].ID) {
+		if selectableMenuItem(items[i]) {
 			return items[i], true
 		}
 	}
@@ -353,7 +351,7 @@ func nextSelectable(idx int, items []MenuItemCfg) (MenuItemCfg, bool) {
 
 func previousSelectable(idx int, items []MenuItemCfg) (MenuItemCfg, bool) {
 	for i := idx - 1; i >= 0; i-- {
-		if isSelectableMenuID(items[i].ID) {
+		if selectableMenuItem(items[i]) {
 			return items[i], true
 		}
 	}
@@ -362,7 +360,7 @@ func previousSelectable(idx int, items []MenuItemCfg) (MenuItemCfg, bool) {
 
 func firstSelectable(items []MenuItemCfg) (MenuItemCfg, bool) {
 	for _, item := range items {
-		if isSelectableMenuID(item.ID) {
+		if selectableMenuItem(item) {
 			return item, true
 		}
 	}
@@ -371,7 +369,7 @@ func firstSelectable(items []MenuItemCfg) (MenuItemCfg, bool) {
 
 func lastSelectable(items []MenuItemCfg) (MenuItemCfg, bool) {
 	for _, item := range slices.Backward(items) {
-		if isSelectableMenuID(item.ID) {
+		if selectableMenuItem(item) {
 			return item, true
 		}
 	}

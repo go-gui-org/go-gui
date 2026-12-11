@@ -244,6 +244,13 @@ func dragReorderStart(cfg dragReorderStartCfg, w *Window) {
 	if layout == nil || layout.Shape == nil || e == nil {
 		return
 	}
+	// An assistive technology's activate is a press with no button held,
+	// so no release follows it. A drag started from it would keep the
+	// mouse lock until some later release. Such a press only selects; the
+	// caller's click handler still runs after this returns.
+	if e.a11yPress {
+		return
+	}
 	dragKey := cfg.DragKey
 	index := cfg.Index
 	itemID := cfg.ItemID

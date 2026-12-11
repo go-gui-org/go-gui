@@ -349,7 +349,17 @@ func a11yActionCallback(w *Window, action, index int) {
 		if ev.OnClick != nil {
 			e := &Event{Type: EventMouseDown, a11yPress: true}
 			playShapeSound(l, w)
+			locked := w.mouseIsLocked()
 			ev.OnClick(EventCtx{l, e, w})
+			// This press holds no button, so no release follows it. A drag
+			// the handler started (slider, splitter, dock tab, color area)
+			// would keep the mouse lock and its pressed look until some
+			// later, unrelated release. End it here, through its Cancel
+			// hook, which clears that look. A physical button held on another
+			// control stays held.
+			if !locked {
+				w.cancelMouseLock()
+			}
 			ran = true
 		}
 	case A11yActionIncrement:

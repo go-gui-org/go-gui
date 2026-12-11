@@ -331,7 +331,7 @@ close emits `SoundToggleOff`.
 | `Select`, `Combobox`, `ThemePicker`        | `ToggleOn` / `ToggleOff` (the field)      |
 | `Radio`, `RadioButtonGroup`                | `Selection`                               |
 | `ListBox` rows, `Select` options           | `Selection`                               |
-| `TabControl`, `DockLayout` tabs            | `Selection`                               |
+| `TabBar`, `TabControl`, `DockLayout` tabs  | `Selection`                               |
 | `Breadcrumb`, `ColorSwatch`                | `Selection`                               |
 | `DatePicker` day cells                     | `Selection`                               |
 | `Tree` rows                                | `Selection`, or toggle if it has children |

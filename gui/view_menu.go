@@ -1,6 +1,9 @@
 package gui
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // Menu creates a standalone columnar menu (used by
 // OverflowPanel and context menus). Supports keyboard
@@ -19,18 +22,7 @@ func menu(w *Window, cfg MenubarCfg) View {
 	// One resolved identity for every key below; see (*Window).EffID.
 	cfg.ID = w.EffID(cfg.ID)
 
-	// Auto-select first item on focus.
-	if w.IsFocus(cfg.ID) {
-		sel := StateReadOr(
-			w, nsMenu, cfg.ID, "")
-		if sel == "" {
-			if first, ok := firstSelectable(cfg.Items); ok {
-				sm := StateMap[string, string](
-					w, nsMenu, capModerate)
-				sm.Set(cfg.ID, first.ID)
-			}
-		}
-	}
+	menuFocusSelection(w, cfg.ID, cfg.Items)
 
 	var shadow *BoxShadow
 	if cfg.Float {
@@ -89,10 +81,17 @@ func menuOnKeyDown(cfg MenubarCfg,
 	e *Event, w *Window) {
 
 	sm := StateMap[string, string](w, nsMenu, capModerate)
+	// The items as menuBuild draws them: an item whose command cannot run
+	// now is disabled, so the keyboard neither stops on it nor runs it.
+	items := menuItemsResolved(w, cfg.Items)
 
 	switch e.KeyCode {
 	case KeyEscape:
-		w.ClearFocus()
+		if cfg.onEscape != nil {
+			cfg.onEscape(w)
+		} else {
+			w.ClearFocus()
+		}
 		sm.Delete(cfg.ID)
 		e.IsHandled = true
 
@@ -103,8 +102,8 @@ func menuOnKeyDown(cfg MenubarCfg,
 		if sel == "" {
 			return
 		}
-		item, found := findMenuItemCfg(cfg.Items, sel)
-		if !found {
+		item, found := findMenuItemCfg(items, sel)
+		if !found || item.disabled {
 			return
 		}
 		// Keyboard activation reaches the item's Action directly,
@@ -138,9 +137,17 @@ func menuOnKeyDown(cfg MenubarCfg,
 		if sel == "" {
 			return
 		}
-		idMap := mapper(cfg.Items)
+		idMap := mapper(items)
 		node, ok := idMap[sel]
 		if !ok {
+			// The selected item became disabled or went away since the
+			// last frame. Move to the first item the keyboard may stop on,
+			// so the arrows do not stay dead.
+			if first, okFirst := firstSelectable(items); okFirst {
+				sm.Set(cfg.ID, first.ID)
+				w.viewState.menuKeyNav = true
+			}
+			e.IsHandled = true
 			return
 		}
 		var target string
@@ -284,6 +291,64 @@ func makeMenuAmendLayout(focusID string) func(EventCtx) {
 				sm.Delete(focusID)
 			}
 		}
+	}
+}
+
+// menuItemsResolved returns items with each item whose registered command
+// cannot run now marked disabled: the rule menuBuild draws with. It returns
+// items itself, with no allocation, when no item changes.
+func menuItemsResolved(w *Window, items []MenuItemCfg) []MenuItemCfg {
+	var out []MenuItemCfg
+	for i := range items {
+		item := items[i]
+		changed := false
+		if !item.disabled && item.CommandID != "" {
+			if cmd, ok := w.CommandByID(item.CommandID); ok && !cmd.canExecute(w) {
+				item.disabled = true
+				changed = true
+			}
+		}
+		if len(item.Submenu) > 0 {
+			sub := menuItemsResolved(w, item.Submenu)
+			// A new slice means an item in the submenu changed.
+			if &sub[0] != &item.Submenu[0] {
+				item.Submenu = sub
+				changed = true
+			}
+		}
+		if changed && out == nil {
+			// Items before i are unchanged, so the copy holds them.
+			out = slices.Clone(items)
+		}
+		if out != nil {
+			out[i] = item
+		}
+	}
+	if out == nil {
+		return items
+	}
+	return out
+}
+
+// menuFocusSelection gives a focused menu a selection the keyboard may
+// stop on. It selects the first such item when there is no selection, or
+// when the selected item became disabled or went away.
+func menuFocusSelection(w *Window, id string, cfgItems []MenuItemCfg) {
+	if !w.IsFocus(id) {
+		return
+	}
+	sel := StateReadOr(w, nsMenu, id, "")
+	items := menuItemsResolved(w, cfgItems)
+	if sel != "" {
+		if item, ok := findMenuItemCfg(items, sel); ok && selectableMenuItem(item) {
+			return
+		}
+	}
+	sm := StateMap[string, string](w, nsMenu, capModerate)
+	if first, ok := firstSelectable(items); ok {
+		sm.Set(id, first.ID)
+	} else if sel != "" {
+		sm.Delete(id)
 	}
 }
 
