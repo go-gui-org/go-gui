@@ -108,7 +108,7 @@ func menuOnKeyDown(cfg MenubarCfg,
 			return
 		}
 		item, found := findMenuItemCfg(cfg.Items, sel)
-		if !found {
+		if !found || item.disabled {
 			return
 		}
 		// Keyboard activation reaches the item's Action directly,

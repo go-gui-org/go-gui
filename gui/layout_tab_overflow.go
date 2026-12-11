@@ -14,6 +14,15 @@ type tabOverflowState struct {
 	measured bool
 	// filler is set when a baseline filler follows the tabs.
 	filler bool
+	// capID is the tab the pass narrowed, and capWidth its width.
+	capID    string
+	capWidth float32
+}
+
+// tabCap is a narrowed tab, held for a drag, which does not measure.
+type tabCap struct {
+	id    string
+	width float32
 }
 
 // layoutTabOverflow is the TabMenu form of layoutOverflow (#1472). It differs
@@ -76,7 +85,10 @@ func layoutTabOverflow(layout *Layout, w *Window) {
 		// A selected tab that is too wide gives the trigger its room, and
 		// its label gets an ellipsis.
 		if keep >= 0 {
-			capTabWidth(&layout.Children[keep], budget-spacing, w)
+			tab := &layout.Children[keep]
+			if capTabWidth(tab, budget-spacing, w) {
+				st.capID, st.capWidth = tab.Shape.idKey(), budget-spacing
+			}
 		}
 		// The selected tab keeps its room until the walk reaches it.
 		var reserved float32
@@ -122,10 +134,17 @@ func commitTabOverflow(ctx EventCtx) {
 	}
 	visible := shape.tab.visible
 	w := ctx.Window
+	caps := StateMap[string, tabCap](w, nsTabCap, capModerate)
+	caps.Set(shape.idKey(), tabCap{shape.tab.capID, shape.tab.capWidth})
 	om := w.overflow()
 	id := shape.idKey()
 	if old, ok := om.Get(id); !ok || old != visible {
 		om.Set(id, visible)
+		// The menu closes. If it has focus, the strip takes it back, or
+		// focus repair would give it to the first control of the window.
+		if w.IsFocus(ScopeID(id, "menu")) {
+			w.QueueCommand(func(w *Window) { w.SetFocus(id) })
+		}
 		StateMap[string, bool](w, nsSelect, capModerate).Delete(id)
 		w.markLayoutRefresh(refreshOverflow)
 	}
@@ -136,27 +155,29 @@ func hideTabChild(layout *Layout, st *tabOverflowState, i int) {
 	st.hidden = append(st.hidden, i)
 }
 
-// restoreTabChildren undoes hideTabChild. Strip tabs and the trigger take no
+// restoreTabChildren undoes hideTabChild. The width pass before this one has
+// measured the child again, and a second measure would add to that. Strip tabs and the trigger take no
 // focus and do not clip, so there is nothing more to put back.
 func restoreTabChildren(layout *Layout, st *tabOverflowState) {
 	for _, i := range st.hidden {
 		child := &layout.Children[i]
 		child.Shape.shapeType = shapeRectangle
 		child.Shape.Clip = false
-		layoutWidths(child)
 	}
 	st.hidden = st.hidden[:0]
+	st.capID, st.capWidth = "", 0
 }
 
 // capTabWidth narrows a tab to limit and sizes its content again.
-func capTabWidth(tab *Layout, limit float32, w *Window) {
+func capTabWidth(tab *Layout, limit float32, w *Window) bool {
 	if limit <= 0 || tab.Shape.Width <= limit+f32Tolerance {
-		return
+		return false
 	}
 	tab.Shape.Width = limit
 	tab.Shape.MinWidth = min(tab.Shape.MinWidth, limit)
 	w.scratch.beginFillPass()
 	layoutFillWidths(tab, &w.scratch)
+	return true
 }
 
 // prevFlowChild returns the index of the last child before i that takes room

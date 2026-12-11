@@ -3,6 +3,8 @@ package gui
 import (
 	"strings"
 	"unicode"
+
+	"github.com/rivo/uniseg"
 )
 
 const ellipsis = "…"
@@ -13,9 +15,13 @@ const ellipsis = "…"
 // the full text is not lost.
 func ellipsizeText(shape *Shape, tc *ShapeTextConfig, w *Window) {
 	// MaxWidth is the width of the whole text (textView.GenerateLayout).
+	if tc.whole != "" {
+		tc.Text, tc.shown, tc.whole = tc.whole, "", ""
+	}
 	if tc.TextStyle == nil || shape.Width >= shape.MaxWidth-f32Tolerance {
 		return
 	}
+	tc.whole = tc.Text
 	tc.Text = ellipsize(
 		singleLineDisplayText(tc.Text), *tc.TextStyle, shape.Width, w)
 	tc.shown = ""
@@ -24,14 +30,14 @@ func ellipsizeText(shape *Shape, tc *ShapeTextConfig, w *Window) {
 // ellipsize returns the longest start of text that fits in width together
 // with an ellipsis, or the ellipsis alone.
 func ellipsize(text string, style TextStyle, width float32, w *Window) string {
-	// lo is a byte length that fits, hi the longest that may.
+	// lo is a cluster boundary that fits, hi the longest length that may.
 	lo, hi := 0, len(text)
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
-		cut := prevGraphemeBoundary(text, mid)
+		cut, next := clusterAround(text, mid)
 		if cut <= lo {
 			// No boundary in (lo, mid]: look above mid.
-			cut = nextGraphemeBoundary(text, mid)
+			cut = next
 			if cut > hi {
 				break
 			}
@@ -43,4 +49,20 @@ func ellipsize(text string, style TextStyle, width float32, w *Window) string {
 		}
 	}
 	return strings.TrimRightFunc(text[:lo], unicode.IsSpace) + ellipsis
+}
+
+// clusterAround returns the last grapheme boundary at or before byte i and
+// the first one at or after it. It segments from the start, so a cluster of
+// any length stays whole, and it allocates nothing: this runs in each frame.
+func clusterAround(text string, i int) (before, after int) {
+	rest, state := text, -1
+	for len(rest) > 0 && after < i {
+		var cluster string
+		cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+		before, after = after, after+len(cluster)
+	}
+	if after == i {
+		before = i
+	}
+	return before, after
 }

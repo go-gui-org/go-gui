@@ -919,3 +919,255 @@ func TestTabBarDisabledFill(t *testing.T) {
 		}
 	}
 }
+
+// A tab wider than the window does not widen the strip.
+func TestTabBarMenuStripFitsViewport(t *testing.T) {
+	w := tabBarWindow(&TabBarCfg{
+		ID: "bar", Overflow: TabMenu,
+		Items: []TabBarItem{
+			{ID: "long", Label: strings.Repeat("A long label ", 8)},
+			{ID: "b", Label: "B"},
+		},
+	})
+	bar, trigger := barAndTrigger(t, w)
+	if got := bar.Shape.Width; got > 400 {
+		t.Errorf("strip %v wide in a 400 window", got)
+	}
+	if end := trigger.Shape.X + trigger.Shape.Width; end > 400.5 {
+		t.Errorf("trigger ends at %v", end)
+	}
+}
+
+// The second sizing pass of a Splitter measures a restored view once.
+func TestTabBarMenuSizedTwiceWidths(t *testing.T) {
+	widths := func(items int) (tab, trigger float32) {
+		w := newTestWindow()
+		w.windowWidth, w.windowHeight = 400, 300
+		w.TestRender(func(*Window) View {
+			return Splitter(SplitterCfg{
+				ID: "split",
+				First: SplitterPaneCfg{Content: []View{TabBar(TabBarCfg{
+					ID: "bar", Items: manyTabs()[:items],
+					Overflow: TabMenu, Variant: TabBoxed,
+				})}},
+			})
+		})
+		w.TestRender(nil)
+		bar := w.ResolveID("bar")[0]
+		a, _ := w.layout.FindByID(tabButtonID(bar, "a"))
+		l, _ := w.layout.FindByID(ScopeID(bar, "overflow"))
+		return a.Shape.Width, l.Shape.Width
+	}
+	plain := tabBarWindow(&TabBarCfg{
+		ID: "bar", Items: manyTabs(), Overflow: TabMenu, Variant: TabBoxed,
+	})
+	a, _ := plain.layout.FindByID(tabButtonID("bar", "a"))
+	l, _ := plain.layout.FindByID(ScopeID("bar", "overflow"))
+	tab, trigger := widths(8)
+	if tab != a.Shape.Width || trigger != l.Shape.Width {
+		t.Errorf("tab %v trigger %v, want %v %v",
+			tab, trigger, a.Shape.Width, l.Shape.Width)
+	}
+}
+
+// With every tab in the strip, a drop keeps the gap it showed, also next to a
+// disabled tab.
+func TestTabBarMenuDropAllFit(t *testing.T) {
+	var before string
+	items := tabBarTestItems()[:0]
+	for _, id := range []string{"a", "b", "c", "d"} {
+		items = append(items, TabBarItem{ID: id, Label: id, Disabled: id == "b"})
+	}
+	w := tabBarWindow(&TabBarCfg{
+		ID: "bar", Items: items, Overflow: TabMenu, Reorderable: true,
+		OnReorder: func(_, beforeID string, _ EventCtx) { before = beforeID },
+	})
+	w.TestRender(nil)
+	dragTab(t, w, "d", "c")
+	if before != "c" {
+		t.Errorf("before %q, want c", before)
+	}
+}
+
+// dragTab drags the tab "from" onto the left half of the tab "to".
+func dragTab(t *testing.T, w *Window, from, to string) {
+	t.Helper()
+	bar, _ := w.layout.FindByID("bar")
+	src, _ := bar.FindByID(tabButtonID("bar", from))
+	dst, _ := bar.FindByID(tabButtonID("bar", to))
+	x := dst.Shape.X + dst.Shape.Width/4
+	y := src.Shape.Y + src.Shape.Height/2
+	src.Shape.events.OnClick(EventCtx{src, &Event{
+		MouseX: src.Shape.Width / 2, MouseY: src.Shape.Height / 2,
+	}, w})
+	w.TestRender(nil)
+	w.viewState.mouseLock.MouseMove(EventCtx{
+		nil, &Event{MouseX: x, MouseY: y}, w,
+	})
+	w.TestRender(nil)
+	w.viewState.mouseLock.MouseUp(EventCtx{nil, &Event{}, w})
+}
+
+// A drop goes against the order of the tabs at the release, not at the press.
+func TestTabBarMenuDropAfterItemsChange(t *testing.T) {
+	var before string
+	cfg := &TabBarCfg{
+		ID: "bar", Items: manyTabs(), Overflow: TabMenu, Reorderable: true,
+	}
+	cfg.OnReorder = func(_, beforeID string, _ EventCtx) { before = beforeID }
+	w := tabBarWindow(cfg)
+	w.TestRender(nil)
+	count, _ := w.overflow().Get("bar")
+	bar, _ := w.layout.FindByID("bar")
+	tab, _ := bar.FindByID(tabButtonID("bar", "a"))
+	startX := tab.Shape.X + tab.Shape.Width/2
+	y := tab.Shape.Y + tab.Shape.Height/2
+	tab.Shape.events.OnClick(EventCtx{tab, &Event{
+		MouseX: tab.Shape.Width / 2, MouseY: tab.Shape.Height / 2,
+	}, w})
+	w.TestRender(nil)
+	w.viewState.mouseLock.MouseMove(EventCtx{
+		nil, &Event{MouseX: startX + 1000, MouseY: y}, w,
+	})
+	cfg.Items = manyTabs()
+	cfg.Items[count].ID = "x"
+	w.TestRender(nil)
+	w.viewState.mouseLock.MouseUp(EventCtx{nil, &Event{}, w})
+	if before != "x" {
+		t.Errorf("before %q, want x", before)
+	}
+}
+
+// A drag keeps a narrowed tab narrow.
+func TestTabBarMenuDragKeepsCap(t *testing.T) {
+	w := tabBarWindow(&TabBarCfg{
+		ID: "bar", Overflow: TabMenu, Reorderable: true, Selected: "long",
+		Items: []TabBarItem{
+			{ID: "a", Label: "A"},
+			{ID: "long", Label: strings.Repeat("A long label ", 8)},
+			{ID: "c", Label: strings.Repeat("Another one ", 8)},
+		},
+	})
+	w.TestRender(nil)
+	bar, _ := w.layout.FindByID("bar")
+	tab, _ := bar.FindByID(tabButtonID("bar", "a"))
+	tab.Shape.events.OnClick(EventCtx{tab, &Event{}, w})
+	w.TestRender(nil)
+	bar, trigger := barAndTrigger(t, w)
+	if trigger.Shape.shapeType == shapeNone {
+		t.Fatal("no trigger mid-drag")
+	}
+	if end := trigger.Shape.X + trigger.Shape.Width; end >
+		bar.Shape.X+bar.Shape.Width+0.5 {
+		t.Errorf("trigger ends at %v mid-drag", end)
+	}
+}
+
+// A label that is one long cluster is not cut inside it.
+func TestEllipsizeLongCluster(t *testing.T) {
+	w := &Window{}
+	in := "e" + strings.Repeat("́", 100)
+	if got := ellipsize(in, TextStyle{Size: 10}, 120, w); got != ellipsis {
+		t.Errorf("got %d bytes", len(got))
+	}
+}
+
+// The keyboard does not reach a disabled tab in the overflow menu.
+func TestTabBarMenuKeyboardSkipsDisabled(t *testing.T) {
+	items := manyTabs()
+	for i := 1; i < len(items)-1; i++ {
+		items[i].Disabled = true
+	}
+	items[0].ID = "a"
+	got := ""
+	cfg := &TabBarCfg{
+		ID: "bar", Items: items, Overflow: TabMenu,
+		OnSelect: func(id string, _ EventCtx) { got = id },
+	}
+	w := tabBarWindow(cfg)
+	if err := w.TestKey("bar", KeyDown, ModAlt); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeyEnter})
+	if got != "h" {
+		t.Errorf("selected %q, want h", got)
+	}
+}
+
+// A resize that moves tabs closes the menu and keeps focus on the strip.
+func TestTabBarMenuResizeKeepsFocus(t *testing.T) {
+	w := tabBarWindow(&TabBarCfg{ID: "bar", Items: manyTabs(), Overflow: TabMenu})
+	if err := w.TestKey("bar", KeyDown, ModAlt); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	w.windowWidth = 250
+	w.TestRender(nil)
+	w.flushCommands()
+	w.TestRender(nil)
+	if !w.IsFocus("bar") {
+		t.Errorf("focus = %q", w.FocusID())
+	}
+}
+
+// Menu row IDs stay distinct for any tab IDs.
+func TestTabBarMenuRowIDsDistinct(t *testing.T) {
+	items := manyTabs()
+	items[6].ID = menuSeparatorID
+	items[7].ID = "\x00" + menuSeparatorID
+	w := tabBarWindow(&TabBarCfg{ID: "bar", Items: items, Overflow: TabMenu})
+	if err := w.TestClick(ScopeID("bar", "overflow")); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+}
+
+// The selected lifted tab of a disabled bar takes the configured fill.
+func TestTabBarDisabledFillSelectedLifted(t *testing.T) {
+	fill := RGB(200, 10, 10)
+	l := tabBarLayout(t, TabBarCfg{
+		ID: "bar", Variant: TabLifted, Disabled: true, Items: manyTabs(),
+		ColorsTab: ColorSet{Disabled: fill},
+	})
+	tab, _ := l.FindByID(tabButtonID("bar", "a"))
+	if tab.Shape.Color != fill {
+		t.Errorf("fill %v", tab.Shape.Color)
+	}
+}
+
+// A shrunk label in a Splitter is cut from its full text by the second pass,
+// not from what the first pass left.
+func TestTabBarShrinkSizedTwice(t *testing.T) {
+	w := newTestWindow()
+	w.windowWidth, w.windowHeight = 400, 300
+	w.TestRender(func(*Window) View {
+		return Splitter(SplitterCfg{
+			ID: "split",
+			First: SplitterPaneCfg{Content: []View{TabBar(TabBarCfg{
+				ID: "bar", Items: tabWidthItems(), Overflow: TabShrink,
+				Variant: TabBoxed,
+			})}},
+		})
+	})
+	w.TestRender(nil)
+	bar := w.ResolveID("bar")[0]
+	tab, _ := w.layout.FindByID(tabButtonID(bar, tabWidthItems()[0].ID))
+	if got := tabText(tab).TC.Text; got != tabWidthItems()[0].Label {
+		t.Errorf("label %q, want %q", got, tabWidthItems()[0].Label)
+	}
+}
+
+// barAndTrigger returns the strip "bar" and its overflow trigger. A test that
+// measures the trigger must not pass because there is none.
+func barAndTrigger(t *testing.T, w *Window) (bar, trigger *Layout) {
+	t.Helper()
+	bar, ok := w.layout.FindByID("bar")
+	if !ok {
+		t.Fatal("bar not found")
+	}
+	if trigger, ok = bar.FindByID(ScopeID("bar", "overflow")); !ok {
+		t.Fatal("trigger not found")
+	}
+	return bar, trigger
+}

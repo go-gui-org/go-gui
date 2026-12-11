@@ -255,6 +255,10 @@ func (tv *tabBarView) GenerateLayout(w *Window) Layout {
 	if cfg.Variant == TabBoxed {
 		spacing = s.spacingHeader
 	}
+	if dragging {
+		strip.cap, _ = StateMap[string, tabCap](w, nsTabCap, capModerate).
+			Get(effID)
+	}
 	tabs, selectedIdx, onKeyDown := strip.build(w)
 	if cfg.Overflow == TabMenu && focusID != "" && !cfg.Disabled {
 		onKeyDown = openTabMenuOnKey(effID, len(cfg.Items), onKeyDown)

@@ -34,6 +34,8 @@ type tabStrip struct {
 	sound      SoundCue
 
 	minTabWidth float32
+	// cap is the narrowed tab that a drag holds.
+	cap tabCap
 
 	soundDisabled bool
 	// holdStrip is set while a TabMenu drag runs: build leaves out the tabs
@@ -108,16 +110,8 @@ func (ts *tabStrip) build(w *Window) ([]View, int, func(EventCtx)) {
 				di++
 			}
 		}
-		// A drop after the last tab of a cut strip belongs before the first
-		// hidden one.
-		if ts.inStrip > 0 {
-			onReorderStrip = fullListReorder(ts.onReorder, tabNavIDs, tabIDs)
-		}
-		drag = dragReorderGet(w, ts.id)
+		drag, onReorderStrip = ts.dragState(w, tabNavIDs, tabIDs)
 		dragging = drag.active && !drag.cancelled
-		if drag.started || drag.active {
-			dragReorderIDsMetaSet(w, ts.id, tabIDs)
-		}
 	}
 
 	viewCap := ts.count + 1
@@ -208,6 +202,11 @@ func (ts *tabStrip) build(w *Window) ([]View, int, func(EventCtx)) {
 		}
 		if ts.width == TabWidthStretch {
 			bc.Sizing = FillFit
+		}
+		// A drag does not measure, so the narrowed tab keeps its width here.
+		// The cap holds the effective ID, which is what tabButtonID gives.
+		if ts.holdStrip && ts.cap.width > 0 && ts.cap.id == bc.ID {
+			bc.MaxWidth = ts.cap.width
 		}
 		if ts.shrink {
 			ts.shrinkTab(w, &bc, item.Label, equalWidth)
@@ -301,12 +300,19 @@ func (ts *tabStrip) build(w *Window) ([]View, int, func(EventCtx)) {
 // list: the gap after a strip tab is before the tab that follows it there,
 // hidden or not.
 func fullListReorder(
-	onReorder func(string, string, EventCtx), all, strip []string,
+	id string, onReorder func(string, string, EventCtx), atPress, strip []string,
 ) func(string, string, EventCtx) {
 	if onReorder == nil {
 		return nil
 	}
 	return func(movedID, beforeID string, ctx EventCtx) {
+		all := atPress
+		if ctx.Window != nil {
+			if now, ok := StateMap[string, []string](
+				ctx.Window, nsTabOrder, capModerate).Get(id); ok {
+				all = now
+			}
+		}
 		prev := ""
 		for _, id := range strip {
 			if id == beforeID {
@@ -316,7 +322,7 @@ func fullListReorder(
 				prev = id
 			}
 		}
-		if prev != "" {
+		if prev != "" && slices.Contains(all, prev) {
 			beforeID = ""
 			for _, id := range all[slices.Index(all, prev)+1:] {
 				if id != movedID {
@@ -327,6 +333,30 @@ func fullListReorder(
 		}
 		onReorder(movedID, beforeID, ctx)
 	}
+}
+
+// dragState reads the drag of a reorderable strip and returns the handler
+// that a press on this frame gives to it.
+func (ts *tabStrip) dragState(
+	w *Window, all, strip []string,
+) (dragReorderState, func(string, string, EventCtx)) {
+	onReorder := ts.onReorder
+	// A drop after the last tab of a cut strip belongs before the first
+	// hidden one.
+	if ts.inStrip > 0 && ts.inStrip-1 < ts.count {
+		onReorder = fullListReorder(ts.id, ts.onReorder, all, strip)
+	}
+	drag := dragReorderGet(w, ts.id)
+	if drag.started || drag.active {
+		// The drop handler is from the press. It reads the order of the
+		// latest frame here.
+		if ts.inStrip > 0 {
+			StateMap[string, []string](w, nsTabOrder, capModerate).
+				Set(ts.id, all)
+		}
+		dragReorderIDsMetaSet(w, ts.id, strip)
+	}
+	return drag, onReorder
 }
 
 // hasFiller reports whether a view after the tabs carries the baseline on.
@@ -435,7 +465,12 @@ func (ts *tabStrip) lineTab(bc *ButtonCfg, label View, selected bool) {
 			bc.Color = ts.colors.Selected
 			bc.Colors = Flat(ts.colors.Selected)
 			bc.Colors.Border = ts.colors.Border
-			bc.Colors.Disabled = ts.colors.Selected
+			// A caller's disabled fill wins over the selection.
+			if ts.colors.Disabled.A == 0 {
+				bc.Colors.Disabled = ts.colors.Selected
+			} else {
+				bc.Colors.Disabled = ts.colors.Disabled
+			}
 			bc.SizeBorder = BorderPx(ts.sizeBorder)
 			// The renderer has one radius for a rect. So the tab reaches
 			// past the strip by its radius and border, and the strip

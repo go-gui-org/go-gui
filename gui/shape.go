@@ -541,6 +541,9 @@ type ShapeTextConfig struct {
 	wrapSizingDefault bool
 	// ellipsis is TextCfg.ellipsis.
 	ellipsis bool
+	// whole is Text before ellipsizeText cut it, so a second sizing pass
+	// cuts the full text again.
+	whole string
 }
 
 // shapeRichText is the part of shapeTextConfig only an RTF shape uses.

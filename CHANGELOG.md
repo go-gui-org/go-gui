@@ -141,6 +141,8 @@ and this project adheres to
 
 ### Fixed
 
+- **The keyboard no longer stops on a disabled menu item (#1472).** The arrow
+  keys skip it, and Enter or Space does not run it.
 - **Alt+arrow moves a tab when `Selected` names no usable tab (#1472).** A
   reorderable `TabControl` with an empty, unknown or disabled `Selected` shows
   the first enabled tab as selected, but Alt+arrow did nothing. Now it moves

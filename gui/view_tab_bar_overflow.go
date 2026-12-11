@@ -1,5 +1,7 @@
 package gui
 
+import "strings"
+
 // TabOverflow selects what a TabBar does when its tabs do not fit.
 type TabOverflow uint8
 
@@ -23,6 +25,8 @@ const defaultMinTabWidth = 48
 const (
 	nsTabReveal = "gui.tabbar.reveal"
 	nsTabKeep   = "gui.tabbar.keep"
+	nsTabCap    = "gui.tabbar.cap"
+	nsTabOrder  = "gui.tabbar.order"
 )
 
 // tabRevealKey is what a TabScroll strip last scrolled into view. A change of
@@ -129,8 +133,9 @@ func (tv *tabBarView) tabOverflowViews(
 		}
 		item := cfg.Items[i]
 		rowID := item.ID
-		if !isSelectableMenuID(rowID) {
-			// A tab may carry an ID that the menu reserves for itself.
+		// Prefixed IDs start with NUL and no other row ID does, so two tabs
+		// never share a row ID.
+		if !isSelectableMenuID(rowID) || strings.HasPrefix(rowID, "\x00") {
 			rowID = "\x00" + rowID
 		}
 		items = append(items, MenuItemCfg{

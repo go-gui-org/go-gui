@@ -255,6 +255,11 @@ func layoutWidthsDepth(layout *Layout, depth int) {
 	if overMaxDepth(depth) {
 		return
 	}
+	// A label that ends in an ellipsis has no minimum, so an earlier sizing
+	// pass may have left it narrow. Measure it again from its full width.
+	if tc := layout.Shape.TC; tc != nil && tc.ellipsis {
+		layout.Shape.Width = layout.Shape.MaxWidth
+	}
 	padding := layout.Shape.paddingWidth()
 	if layout.Shape.Axis == axisLeftToRight {
 		sp := layout.spacing()
@@ -291,6 +296,11 @@ func layoutWidthsDepth(layout *Layout, depth int) {
 					continue
 				}
 				layout.Shape.Width += layout.Children[i].Shape.Width
+				if layout.Shape.tab != nil {
+					// A TabMenu strip hides tabs and narrows the selected
+					// one, so no tab sets its minimum.
+					continue
+				}
 				if wrapOrOverflow {
 					minWidths = f32Max(minWidths, layout.Children[i].Shape.Width+padding)
 				} else if !sizingClips(layout.Shape, distributeHorizontal) {
