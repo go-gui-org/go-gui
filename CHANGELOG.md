@@ -62,6 +62,20 @@ and this project adheres to
 
 ### Changed
 
+- **A data grid's column resize handle sits on the border it moves, and shows
+  only as a cursor (#1474).** Before, the handle was a 6 px strip inside the
+  column's padding, a few pixels left of the border, and it was there only while
+  that column was hovered. It painted a strip, and the strip stayed after a
+  drag: the drag focused the header cell, and a focused header cell keeps its
+  controls shown. Now the handle covers the border and 4 px on each side of it,
+  so the pointer finds it from either column and on the line itself. The 4 px
+  take the place of the header padding there: wider padding stays where it was,
+  and on a side with a handle the label keeps at least 4 px from the border,
+  also with a smaller `PaddingHeader`. The theme leaves `ColorsResize`
+  transparent, and a resize leaves the focus where it was. To keep a visible
+  strip, set `DataGridCfg.ColorsResize`: it shows on the column's side of the
+  border while the pointer is on the handle or the column is being resized.
+
 - **An open data grid detail row ends where the data rows end (#1457).** Its
   content is as wide as a data row less the detail padding, in every grid.
   Before, without pinned columns, the content was as wide as the columns, so the

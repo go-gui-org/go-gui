@@ -58,6 +58,21 @@ type dataGridPins struct {
 	on                  bool
 }
 
+// dataGridPinPart is 0, 1 or 2 for the column at display index idx in
+// the left-pinned, scrolling or right-pinned part. Without pins every
+// column is in the scrolling part.
+func dataGridPinPart(p *dataGridPins, idx int) int {
+	switch {
+	case !p.on:
+		return 1
+	case idx < p.left:
+		return 0
+	case idx < p.left+p.center:
+		return 1
+	}
+	return 2
+}
+
 // newDataGridPins derives the pins for a frame. columns is in display
 // order. Pinning every column leaves nothing to scroll past the pinned
 // ones, so it is the same as pinning none: the grid scrolls as a whole.

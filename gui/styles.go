@@ -402,7 +402,8 @@ type DataGridStyle struct {
 	ColorRowAlt Color
 	// ColorsResize themes the column-resize handles: Base is the
 	// resting handle, Click the active drag. The grid reads no
-	// other slot (issue #720).
+	// other slot (issue #720). Both are transparent by default:
+	// only the cursor shows the handle (#1474).
 	ColorsResize ColorSet
 }
 

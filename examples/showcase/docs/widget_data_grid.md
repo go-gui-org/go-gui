@@ -211,7 +211,7 @@ The app stores the new value and sets it as `Pin` on the next frame.
 | ColorQuickFilter | Color             | Search input fill                                   |
 | ColorsRow        | ColorSet          | Rows: Hover, Selected wash, Border                  |
 | ColorRowAlt      | Color             | Alternating row background                          |
-| ColorsResize     | ColorSet          | Resize handle: Base, Click on drag                  |
+| ColorsResize     | ColorSet          | Resize strip: Base, Click on drag; default none     |
 | PaddingCell      | Padding           | Cell padding                                        |
 | PaddingHeader    | Padding           | Header cell padding                                 |
 | PaddingFilter    | Padding           | Filter row padding                                  |

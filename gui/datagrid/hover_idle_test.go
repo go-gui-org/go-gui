@@ -89,21 +89,41 @@ func TestGridIdleMoveInsideRowSkips(t *testing.T) {
 	}
 }
 
+// hoverCols are hoverGrid's columns, as dataGridHoveredColID reads them.
+var hoverCols = []GridColumnCfg{{ID: "c1"}, {ID: "c2"}}
+
+// hoverStrip reports whether the zone with effective ID id paints the
+// strip color hoverGrid sets.
+func hoverStrip(t *testing.T, root *gg.Layout, id string) bool {
+	t.Helper()
+	ly, ok := root.FindByID(id)
+	if !ok {
+		t.Fatalf("no resize zone %q", id)
+	}
+	return ly.Shape.Color == gg.RGB(180, 180, 180)
+}
+
 // Hovering a header cell shows its controls; moving onto the resize
-// handle keeps them; leaving the header hides them.
+// handle keeps them; leaving the header hides them. The strip paints
+// only for the handle under the pointer, not for a hovered cell (#1474).
 func TestGridHeaderControlsFollowHover(t *testing.T) {
 	gens := 0
 	w, root := hoverGrid(t, &gens)
-	if _, ok := root.FindByID("g1:resize:c1"); ok {
-		t.Fatal("resize handle shown before any hover")
+	hovered := func() string {
+		t.Helper()
+		col, _ := dataGridHoveredColID(w, "g1", hoverCols, "", "")
+		return col
+	}
+	if got := hovered(); got != "" {
+		t.Fatalf("hovered column %q before any hover", got)
 	}
 	x, y := center(t, root, "g1:header:c1")
 	move(w, &gens, x, y)
-	if _, ok := root.FindByID("g1:resize:c1"); !ok {
-		t.Fatal("hovering the header cell did not show its resize handle")
+	if got := hovered(); got != "c1" {
+		t.Fatalf("hovering c1's cell: hovered column %q, want c1", got)
 	}
-	if _, ok := root.FindByID("g1:resize:c2"); ok {
-		t.Fatal("hovering c1 showed c2's resize handle")
+	if hoverStrip(t, root, "g1:resize:c1") || hoverStrip(t, root, "g1:resize:c2") {
+		t.Fatal("hovering a cell painted a strip")
 	}
 
 	// The handle's ID is absolute, so the hover target there is not
@@ -113,15 +133,49 @@ func TestGridHeaderControlsFollowHover(t *testing.T) {
 	hx, hy := center(t, root, "g1:resize:c1")
 	for i := range 2 {
 		move(w, &gens, hx, hy)
-		if _, ok := root.FindByID("g1:resize:c1"); !ok {
-			t.Fatalf("move %d onto the resize handle hid the controls", i)
+		if got := hovered(); got != "c1" {
+			t.Fatalf("move %d onto the resize handle: hovered column %q, want c1", i, got)
+		}
+		if !hoverStrip(t, root, "g1:resize:c1") {
+			t.Fatalf("move %d onto the resize handle: no strip", i)
 		}
 	}
 
 	rx, ry := center(t, root, "g1:row:r3")
 	move(w, &gens, rx, ry)
-	if _, ok := root.FindByID("g1:resize:c1"); ok {
-		t.Fatal("leaving the header left the controls shown")
+	if got := hovered(); got != "" {
+		t.Fatalf("leaving the header: hovered column %q, want none", got)
+	}
+	if hoverStrip(t, root, "g1:resize:c1") {
+		t.Fatal("leaving the header left the strip")
+	}
+}
+
+// The zone of c1's handle in c2's cell counts as c2's cell, as the
+// padding it took the place of did: a pointer on it keeps c2's controls
+// shown, whether it came from c2 or crossed the border from c1. c1's
+// strip shows, since the pointer is on c1's handle, and only that one
+// (#1474).
+func TestGridLeadZoneHoverKeepsItsCell(t *testing.T) {
+	for _, from := range []string{"c2", "c1"} {
+		gens := 0
+		w, root := hoverGrid(t, &gens)
+		x, y := center(t, root, "g1:header:"+from)
+		move(w, &gens, x, y)
+		lx, ly := center(t, root, "g1:resize_lead:c1")
+		for i := range 2 {
+			move(w, &gens, lx, ly)
+			if col, handle := dataGridHoveredColID(w, "g1", hoverCols, "", ""); col != "c2" || handle != "c1" {
+				t.Fatalf("from %s, move %d onto c1's zone in c2: hovered column %q, handle %q; want c2 and c1",
+					from, i, col, handle)
+			}
+		}
+		if !hoverStrip(t, root, "g1:resize:c1") {
+			t.Errorf("from %s: no strip for c1 with the pointer on its handle", from)
+		}
+		if hoverStrip(t, root, "g1:resize:c2") || hoverStrip(t, root, "g1:resize_lead:c1") {
+			t.Errorf("from %s: a second strip", from)
+		}
 	}
 }
 
