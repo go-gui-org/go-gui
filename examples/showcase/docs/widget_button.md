@@ -15,10 +15,14 @@ gui.Button(gui.ButtonCfg{
 
 ## Icon
 
-`Icon` draws an icon before the label. With no `Label` the button is icon-only;
-set `A11YLabel` then, because an icon font glyph gives a screen reader no name.
-A glyph icon takes the label's size and color, so it follows a filled variant.
-An SVG icon takes the label's size but keeps its own colors unless
+`Icon` draws an icon before the label, and before `Content` when that is set
+too. With no `Label` and no `Content` the button is icon-only; set `A11YLabel`
+then, because an icon font glyph gives a screen reader no name. The icon itself
+is hidden from assistive technology.
+
+By default the icon takes the label's size, and a glyph icon also takes the
+label's color, so it follows a filled variant. `IconCfg.Size` and
+`IconCfg.Color` override those defaults. An SVG icon keeps its own colors unless
 `IconCfg.Color` is set.
 
 ```go

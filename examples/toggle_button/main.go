@@ -105,9 +105,10 @@ func formatToolbar(app *App) gui.View {
 		})
 	}
 	return gui.Row(gui.ContainerCfg{
-		ID:      "format",
-		Padding: gui.NoPadding,
-		Spacing: gui.SpacingSmall,
+		ID:         "format",
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Spacing:    gui.SpacingSmall,
 		Content: []gui.View{
 			toggle("bold", "Bold", gui.IconBold, app.Bold, func(s *App) { s.Bold = !s.Bold }),
 			toggle("italic", "Italic", gui.IconItalic, app.Italic, func(s *App) { s.Italic = !s.Italic }),

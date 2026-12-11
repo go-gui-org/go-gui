@@ -48,14 +48,22 @@ and this project adheres to
   that stays pressed while `Selected` is true, for toolbar toggles such as Bold
   and Italic where each button keeps its own state. The app owns the state, as
   with `Checkbox` and `Switch`. A selected toggle button paints
-  `Colors.Selected` (unset takes the theme's `ColorAccentSubtle`), reports
-  `AccessRoleButton` with `AccessStateChecked`, and plays the theme's `ToggleOn`
-  / `ToggleOff` cue in place of `Click`. `ButtonCfg.Icon` and
-  `ToggleButtonCfg.Icon` draw an `IconCfg` before the label in the label's size
-  (a glyph icon also takes the label's color, so it follows a filled variant; an
-  SVG keeps its own colors unless `IconCfg.Color` is set). With no `Label` the
-  button is icon-only; set `A11YLabel` on it. The new `examples/toggle_button/`
-  shows a format toolbar, and the showcase adds a Toggle Button page.
+  `Colors.Selected` (unset takes the theme's `ColorAccentSubtle`) and plays the
+  theme's `ToggleOn` / `ToggleOff` cue in place of `Click`. It reports the new
+  `AccessRoleToggleButton`, with `AccessStateChecked` while pressed, and each
+  backend maps that role to its native toggle button: `role=button` with
+  `aria-pressed` on the web, a Button with the Toggle pattern on Windows, a
+  checkbox with the toggle subrole on macOS, and `ROLE_TOGGLE_BUTTON` on Linux.
+  An off toggle button is therefore not read as a plain button. `ButtonCfg.Icon`
+  and `ToggleButtonCfg.Icon` draw an `IconCfg` before the label (and before a
+  button's `Content`). By default the icon takes the label's size, and a glyph
+  icon also takes the label's color, so it follows a filled variant;
+  `IconCfg.Size` and `IconCfg.Color` override those defaults, and an SVG keeps
+  its own colors unless `IconCfg.Color` is set. The icon is hidden from
+  assistive technology, so it does not join the button's name. With no `Label`
+  (and, on a `Button`, no `Content`) the button is icon-only; set `A11YLabel` on
+  it. The new `examples/toggle_button/` shows a format toolbar, and the showcase
+  adds a Toggle Button page.
 
 ### Deprecated
 

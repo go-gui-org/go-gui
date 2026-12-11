@@ -46,6 +46,9 @@ type a11yElem struct {
 	vMax        float32
 	state       gui.AccessState
 	parent      int
+	// toggle says the element was last written as a toggle button,
+	// whose checked bit is aria-pressed and not aria-checked.
+	toggle bool
 }
 
 // ariaRole maps AccessRole to ARIA role strings.
@@ -85,6 +88,8 @@ var ariaRole = [...]string{
 	gui.AccessRoleToolbar:      "toolbar",
 	gui.AccessRoleTree:         "tree",
 	gui.AccessRoleTreeItem:     "treeitem",
+	// A toggle button is a button with aria-pressed (applyAttrs).
+	gui.AccessRoleToggleButton: "button",
 }
 
 func (a *a11yState) init(doc js.Value, callback func(action, index int)) {
@@ -228,22 +233,7 @@ func (a *a11yState) applyAttrs(i int, e *a11yElem, node *gui.A11yNode) {
 		e.vNow, e.vMin, e.vMax = node.ValueNum, node.ValueMin, node.ValueMax
 	}
 
-	// State flags: only the bits that changed.
-	if changed := node.State ^ e.state; first || changed != 0 {
-		for _, f := range a11yStateAttrs {
-			if first || changed.Has(f.state) {
-				setBoolAttr(el, f.attr, node.State.Has(f.state))
-			}
-		}
-		if first || changed.Has(gui.AccessStateLive) {
-			if node.State.Has(gui.AccessStateLive) {
-				el.Call("setAttribute", "aria-live", "polite")
-			} else {
-				el.Call("removeAttribute", "aria-live")
-			}
-		}
-		e.state = node.State
-	}
+	applyStateAttrs(el, e, node, first)
 
 	// Click handler for actionable roles.
 	want := a.actionCb != nil && isActionable(node.Role)
@@ -263,6 +253,59 @@ func (a *a11yState) applyAttrs(i int, e *a11yElem, node *gui.A11yNode) {
 		e.listening = want
 	}
 	e.written = true
+}
+
+// applyStateAttrs writes the state flags of node that differ from what
+// e last wrote. Split from applyAttrs to keep each function readable.
+//
+// A toggle button carries its checked bit as aria-pressed, in both
+// states, so a screen reader tells an off toggle from a plain button.
+// ARIA does not allow aria-checked on role=button (#1483).
+func applyStateAttrs(el js.Value, e *a11yElem, node *gui.A11yNode, first bool) {
+	toggle := node.Role == gui.AccessRoleToggleButton
+	applyPressedAttr(el, e, node, first, toggle)
+
+	// State flags: only the bits that changed.
+	if changed := node.State ^ e.state; first || changed != 0 {
+		for _, f := range a11yStateAttrs {
+			if f.state == gui.AccessStateChecked && (toggle || e.toggle != toggle) {
+				// Written by applyPressedAttr, as aria-pressed or by the
+				// role switch.
+				continue
+			}
+			if first || changed.Has(f.state) {
+				setBoolAttr(el, f.attr, node.State.Has(f.state))
+			}
+		}
+		if first || changed.Has(gui.AccessStateLive) {
+			if node.State.Has(gui.AccessStateLive) {
+				el.Call("setAttribute", "aria-live", "polite")
+			} else {
+				el.Call("removeAttribute", "aria-live")
+			}
+		}
+		e.state = node.State
+	}
+	e.toggle = toggle
+}
+
+// applyPressedAttr writes aria-pressed for a toggle button, removes it
+// when the element stops being one, and moves the checked bit between
+// aria-pressed and aria-checked on a role switch.
+func applyPressedAttr(el js.Value, e *a11yElem, node *gui.A11yNode, first, toggle bool) {
+	pressed := node.State.Has(gui.AccessStateChecked)
+	if first || toggle != e.toggle {
+		if toggle {
+			el.Call("setAttribute", "aria-pressed", boolAttr(pressed))
+		} else if e.toggle {
+			el.Call("removeAttribute", "aria-pressed")
+		}
+		if !first {
+			setBoolAttr(el, "aria-checked", !toggle && pressed)
+		}
+	} else if toggle && (node.State ^ e.state).Has(gui.AccessStateChecked) {
+		el.Call("setAttribute", "aria-pressed", boolAttr(pressed))
+	}
 }
 
 // a11yStateAttrs maps the boolean state flags to their ARIA attribute.
@@ -329,6 +372,15 @@ func setOrRemoveAttr(el js.Value, attr, value string) {
 	}
 }
 
+// boolAttr is the ARIA spelling of b, for an attribute such as
+// aria-pressed whose "false" differs from its absence.
+func boolAttr(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
+}
+
 func setBoolAttr(el js.Value, attr string, set bool) {
 	if set {
 		el.Call("setAttribute", attr, "true")
@@ -343,7 +395,7 @@ func isActionable(role gui.AccessRole) bool {
 		gui.AccessRoleLink, gui.AccessRoleMenuItem,
 		gui.AccessRoleSwitchToggle, gui.AccessRoleTab,
 		gui.AccessRoleTabItem, gui.AccessRoleRadioButton,
-		gui.AccessRoleDisclosure:
+		gui.AccessRoleDisclosure, gui.AccessRoleToggleButton:
 		return true
 	}
 	return false

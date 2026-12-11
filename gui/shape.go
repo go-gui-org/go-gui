@@ -435,6 +435,13 @@ const (
 	AccessRoleToolbar
 	AccessRoleTree
 	AccessRoleTreeItem
+	// AccessRoleToggleButton is a button that stays pressed while on
+	// (ToggleButton, #1483). AccessStateChecked is its pressed state.
+	// Backends map it to their toggle-button form: aria-pressed on the
+	// web, the Toggle pattern on Windows, the toggle subrole on macOS,
+	// ROLE_TOGGLE_BUTTON on Linux. Appended, so the values before it do
+	// not move.
+	AccessRoleToggleButton
 )
 
 // AccessState is a bitmask of dynamic accessibility states.

@@ -59,5 +59,7 @@ selected. `Sound` overrides it; `SoundDisabled` silences it.
 | -------- | ------- | ------------------------------------ |
 | A11YCfg  | A11YCfg | Embedded: A11YLabel, A11YDescription |
 
-The button reports `AccessRoleButton`. While selected it adds
-`AccessStateChecked`, the pressed state of a toggle button.
+The button reports `AccessRoleToggleButton`. While selected it adds
+`AccessStateChecked`, its pressed state. Each platform reads it as a toggle
+button: `aria-pressed` on the web, the Toggle pattern on Windows, the toggle
+subrole on macOS and `ROLE_TOGGLE_BUTTON` on Linux.

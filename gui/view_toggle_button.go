@@ -46,10 +46,10 @@ type ToggleButtonCfg struct {
 	Selected      bool
 }
 
-// ToggleButton creates a button that shows an on/off state (#1483). A
-// selected button paints Colors.Selected and reports AccessRoleButton
-// with AccessStateChecked, the "pressed" state of an ARIA toggle
-// button. The click plays the theme's ToggleOn or ToggleOff cue, not the
+// ToggleButton creates a button that shows an on/off state (#1483). It
+// reports AccessRoleToggleButton, so assistive technology tells it from
+// a plain button in both states. A selected button paints
+// Colors.Selected and adds AccessStateChecked, its pressed state. The click plays the theme's ToggleOn or ToggleOff cue, not the
 // Click cue.
 func ToggleButton(cfg ToggleButtonCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
@@ -90,7 +90,7 @@ func ToggleButton(cfg ToggleButtonCfg) View {
 		Colors:    colors,
 		Disabled:  cfg.Disabled,
 		A11YCfg:   cfg.A11YCfg,
-		A11YRole:  AccessRoleButton,
+		A11YRole:  AccessRoleToggleButton,
 		A11YState: a11yState,
 		Sound:     soundCue,
 		// Button falls back to the theme's Click cue when Sound is

@@ -43,14 +43,17 @@ type ButtonCfg struct {
 	// should use — see TextButton. When empty, Content is used as-is.
 	Label string
 
-	// Icon, when set, draws an icon before the label (#1483). With no
-	// Label it is an icon-only button: set A11YLabel then, because a
-	// glyph from an icon font gives a screen reader no name. A glyph
-	// icon takes the label's size and color unless IconCfg sets its
-	// own, so it follows a filled variant's on-accent label color too.
-	// An SVG icon takes the label's size but keeps its own colors
-	// unless IconCfg.Color is set (see IconCfg). Content, when also
-	// set, comes after the icon and the label.
+	// Icon, when set, draws an icon before the label (#1483). Content,
+	// when also set, comes after the icon and the label. With no Label
+	// and no Content it is an icon-only button: set A11YLabel then,
+	// because a glyph from an icon font gives a screen reader no name.
+	// The icon is hidden from assistive technology.
+	//
+	// By default the icon takes the label's size, and a glyph icon the
+	// label's color too, so it follows a filled variant's on-accent
+	// label color. IconCfg.Size and IconCfg.Color override those
+	// defaults. An SVG icon keeps its own colors unless IconCfg.Color
+	// is set (see IconCfg).
 	Icon IconCfg
 
 	// Variant picks the button's hierarchy position. Zero value
@@ -584,7 +587,7 @@ func buttonLabelContent(cfg ButtonCfg, labelColor Color) []View {
 		if labelColor.IsSet() {
 			base.Color = labelColor
 		}
-		content = append(content, iconSlot(cfg.Icon, base, 0))
+		content = append(content, decorativeIcon(cfg.Icon, base))
 	}
 	if cfg.Label != "" {
 		labelStyle := DefaultTextStyle

@@ -42,14 +42,16 @@ func demoCheckbox(w *gui.Window) gui.View {
 func demoToggleButton(w *gui.Window) gui.View {
 	app := appState(w)
 	return gui.Column(gui.ContainerCfg{
-		Sizing:  gui.FillFit,
-		Spacing: gui.SpacingMedium,
-		Padding: gui.NoPadding,
+		Sizing:     gui.FillFit,
+		Spacing:    gui.SpacingMedium,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
 		Content: []gui.View{
 			gui.Row(gui.ContainerCfg{
-				ID:      "toggle-button-toolbar",
-				Padding: gui.NoPadding,
-				Spacing: gui.SpacingSmall,
+				ID:         "toggle-button-toolbar",
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+				Spacing:    gui.SpacingSmall,
 				Content: []gui.View{
 					gui.ToggleButton(gui.ToggleButtonCfg{
 						ID:       "bold",

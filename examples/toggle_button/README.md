@@ -25,8 +25,9 @@ go run ./examples/toggle_button/
 - The app owns the state. `OnClick` flips a field, and the next frame draws the
   button from it.
 - A selected toggle button paints `Colors.Selected`. Unset, that is the theme's
-  `ColorAccentSubtle`. It reports `AccessRoleButton` with `AccessStateChecked`
-  and plays the theme's `ToggleOn` / `ToggleOff` cue.
+  `ColorAccentSubtle`. It reports `AccessRoleToggleButton`, with
+  `AccessStateChecked` while pressed, and plays the theme's `ToggleOn` /
+  `ToggleOff` cue.
 - `ButtonCfg.Icon` and `ToggleButtonCfg.Icon` draw an icon before the label.
   With no label the button is icon-only. Set `A11YLabel` on an icon-only button.
 
@@ -51,9 +52,10 @@ func formatToolbar(app *App) gui.View {
 		})
 	}
 	return gui.Row(gui.ContainerCfg{
-		ID:      "format",
-		Padding: gui.NoPadding,
-		Spacing: gui.SpacingSmall,
+		ID:         "format",
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Spacing:    gui.SpacingSmall,
 		Content: []gui.View{
 			toggle("bold", "Bold", gui.IconBold, app.Bold, func(s *App) { s.Bold = !s.Bold }),
 			toggle("italic", "Italic", gui.IconItalic, app.Italic, func(s *App) { s.Italic = !s.Italic }),

@@ -8,8 +8,8 @@ func TestToggleButtonA11YState(t *testing.T) {
 	w := &Window{}
 	off := generateViewLayout(ToggleButton(ToggleButtonCfg{
 		ID: "bold", Label: "Bold", OnClick: noop}), w)
-	if off.Shape.A11YRole != AccessRoleButton {
-		t.Errorf("role = %d, want AccessRoleButton", off.Shape.A11YRole)
+	if off.Shape.A11YRole != AccessRoleToggleButton {
+		t.Errorf("role = %d, want AccessRoleToggleButton", off.Shape.A11YRole)
 	}
 	if off.Shape.A11YState&AccessStateChecked != 0 {
 		t.Error("unselected toggle button reports checked")
@@ -283,4 +283,31 @@ func buildToggleButtonStates(_ *Window) View {
 				OnClick: func(EventCtx) {}}),
 		},
 	})
+}
+
+// A button's icon is decoration: the a11y tree must not hold it as
+// static text. Windows joins a button's static-text children into its
+// name (uiaNameFromContent), so "Save" would read as "<glyph> Save".
+func TestButtonIconHiddenFromA11Y(t *testing.T) {
+	w := &Window{}
+	l := generateViewLayout(Button(ButtonCfg{
+		ID: "save", Label: "Save", Icon: IconCfg{Glyph: IconCheck},
+		OnClick: noop}), w)
+	var nodes []A11yNode
+	var live []liveNode
+	a11yCollect(&l, -1, &nodes, "", &live)
+	for _, n := range nodes {
+		if n.Role == AccessRoleStaticText && n.Label == IconCheck {
+			t.Fatal("icon glyph is in the a11y tree as static text")
+		}
+	}
+	var sawLabel bool
+	for _, n := range nodes {
+		if n.Role == AccessRoleStaticText && n.Label == "Save" {
+			sawLabel = true
+		}
+	}
+	if !sawLabel {
+		t.Error("label text is missing from the a11y tree")
+	}
 }
