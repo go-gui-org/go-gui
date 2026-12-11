@@ -197,8 +197,10 @@ and this project adheres to
   theme (#1476).** Keyboard scroll in an open Select dropdown left out the row
   borders. In `ThemeDark` each row was 4 pixels taller than it counted, so after
   a few presses the highlighted option could be partly hidden. Keyboard scroll
-  now reads the rows from the last drawn frame, so section headings, option
-  icons and a `Themed` subtree with a different border also scroll correctly.
+  now reads the rows from the last drawn frame when the dropdown has one, so
+  section headings, option icons and a `Themed` subtree with a different border
+  also scroll correctly; before the first drawn frame it falls back to an
+  estimate that counts headings as plain rows.
 - **The keyboard no longer stops on a disabled menu item (#1472).** The arrow
   keys skip it, and Enter or Space does not run it. This includes an item whose
   command cannot run now (`CommandID` with `CanExecute` false). When the
