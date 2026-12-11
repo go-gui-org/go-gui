@@ -1,7 +1,7 @@
 A strip of tabs with keyboard navigation (Left/Right/Home/End). The bar draws
 the tabs only: the app builds the content for the selected tab. Controlled
-component: Selected is owned by app state and updated through OnSelect. The
-whole bar is one tab stop. Supports drag-reorder.
+component: Selected is owned by app state and updated through OnSelect. The tab
+strip is one tab stop; side views keep their own focus. Supports drag-reorder.
 
 ## Usage
 
@@ -63,6 +63,30 @@ mouse wheel, or select tabs with the arrow keys.
 
 With `TabShrink`, tabs that still do not fit at `MinTabWidth` are cut off.
 
+## Leading and Trailing Views
+
+Put views at the two ends of the bar, such as a "new tab" button or a menu.
+
+```go
+gui.TabBar(gui.TabBarCfg{
+    ID:       "tabs",
+    Selected: app.Tab,
+    Items:    items,
+    OnSelect: onSelect,
+    Trailing: []gui.View{
+        gui.Button(gui.ButtonCfg{
+            ID:      "new-tab",
+            Content: []gui.View{gui.Text(gui.TextCfg{Text: "+"})},
+            OnClick: onNewTab,
+        }),
+    },
+})
+```
+
+The views stay in place when the tabs scroll or overflow. Each takes the width
+it needs, and the tabs take the rest. Their IDs are not scoped by the bar, so
+the button above is `new-tab`. A disabled bar disables them.
+
 ## Reorderable Tabs
 
 ```go
@@ -92,6 +116,8 @@ gui.TabBar(gui.TabBarCfg{
 | ------------- | ------------ | --------------------------------------------- |
 | ID            | string       | Identifier; empty takes a generated one       |
 | Items         | []TabBarItem | Tab definitions                               |
+| Leading       | []View       | Views at the start of the bar                 |
+| Trailing      | []View       | Views at the end of the bar                   |
 | Variant       | TabVariant   | Look (default TabUnderline)                   |
 | TabWidth      | TabWidth     | Tab widths (default TabWidthContent)          |
 | Overflow      | TabOverflow  | Overflow policy (default TabScroll)           |

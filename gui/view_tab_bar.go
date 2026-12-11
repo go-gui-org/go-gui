@@ -48,8 +48,8 @@ type TabBarItem struct {
 // OnSelect. The app places the bar where it wants it and builds the content
 // for the selected tab itself.
 //
-// The whole bar is one tab stop. The arrow keys, Home and End move the
-// selection.
+// The strip is one tab stop; side views keep their own focus. The arrow
+// keys, Home and End move the selection.
 type TabBarCfg struct {
 	// TextStyle styles the tab labels. Zero takes the theme default.
 	TextStyle TextStyle
@@ -85,6 +85,12 @@ type TabBarCfg struct {
 
 	A11YCfg
 	Items []TabBarItem
+	// Leading and Trailing are views at the start and the end of the bar: a
+	// "new tab" button, a menu. They stay in place when the tabs scroll or
+	// overflow. Each takes the width it needs, and the tabs take the rest.
+	// Their IDs are not scoped by the bar. A disabled bar disables them.
+	Leading  []View
+	Trailing []View
 	// Padding insets the strip around the tabs.
 	// TabLifted ignores the bottom value: padding there would part the tabs
 	// from the content, and would show the part of the tab that the strip
@@ -288,6 +294,11 @@ func (tv *tabBarView) GenerateLayout(w *Window) Layout {
 		OnKeyDown:   onKeyDown,
 		Content:     tabs,
 	}
+	framed := len(cfg.Leading) > 0 || len(cfg.Trailing) > 0
+	if framed {
+		// The frame carries the ring. The hooks below still chain.
+		row.AmendLayout = func(EventCtx) {}
+	}
 	switch cfg.Overflow {
 	case TabScroll:
 		// Without a selection there is nothing revealed, so the next
@@ -331,6 +342,9 @@ func (tv *tabBarView) GenerateLayout(w *Window) Layout {
 		row.Content = tabs
 	case TabShrink:
 		row.Clip = true
+	}
+	if framed {
+		row = tv.frame(row, &strip, cfg.Spacing.Or(spacing))
 	}
 	return generateViewLayout(Row(row), w)
 }

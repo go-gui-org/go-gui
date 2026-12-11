@@ -26,7 +26,9 @@ and this project adheres to
   selected one, and `TabShrink` narrows the tabs down to `MinTabWidth`, with an
   ellipsis on a label that no longer fits. With `TabMenu`, Alt+Down opens the
   menu and Escape closes it, and a selected tab that is wider than the strip is
-  cut with an ellipsis.
+  cut with an ellipsis. `Leading` and `Trailing` put views of the app at the two
+  ends of the bar, such as a "new tab" button. They stay in place when the tabs
+  scroll or overflow.
 
 ### Deprecated
 

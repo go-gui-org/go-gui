@@ -79,6 +79,46 @@ func demoTabBar(w *gui.Window) gui.View {
 			tabOverflowDemo(app, "tab-scroll", "TabScroll", gui.TabScroll),
 			tabOverflowDemo(app, "tab-menu", "TabMenu", gui.TabMenu),
 			tabOverflowDemo(app, "tab-shrink", "TabShrink", gui.TabShrink),
+			tabSidesDemo(app),
+		},
+	})
+}
+
+// tabSidesDemo shows views at the two ends of a bar. They stay in place while
+// the tabs scroll between them.
+func tabSidesDemo(app *ShowcaseApp) gui.View {
+	t := gui.CurrentTheme()
+	side := func(id, label string) gui.View {
+		return gui.Button(gui.ButtonCfg{
+			ID: id,
+			Content: []gui.View{
+				gui.Text(gui.TextCfg{Text: label, TextStyle: t.TextStyleBody}),
+			},
+		})
+	}
+	bar := gui.TabBar(gui.TabBarCfg{
+		ID: "tab-sides",
+		Items: []gui.TabBarItem{
+			{ID: "tab1", Label: "Overview"},
+			{ID: "tab2", Label: "Details"},
+			{ID: "tab3", Label: "Settings"},
+		},
+		Selected: app.TabSelected,
+		OnSelect: func(id string, ctx gui.EventCtx) {
+			appState(ctx.Window).TabSelected = id
+		},
+		Leading:  []gui.View{side("tab-sides-home", "Home")},
+		Trailing: []gui.View{side("tab-sides-new", "+")},
+	})
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{
+				Text: "Leading and Trailing", TextStyle: t.TextStyleBody,
+			}),
+			bar,
 		},
 	})
 }

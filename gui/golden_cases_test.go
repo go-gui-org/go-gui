@@ -513,6 +513,15 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			name:    "tab_bar_sides",
+			build:   func(_ *Window) View { return goldenSideTabs(TabUnderline) },
+			focusID: "tabs",
+		},
+		{
+			name:  "tab_bar_sides_lifted",
+			build: func(_ *Window) View { return goldenSideTabs(TabLifted) },
+		},
+		{
 			name: "tab_bar_boxed",
 			build: func(_ *Window) View {
 				return goldenVariantTabs(TabBoxed)
@@ -3000,6 +3009,24 @@ func goldenVariantTabs(v TabVariant) View {
 			{ID: "b", Label: "Second"},
 			{ID: "c", Label: "Third", Disabled: true},
 		},
+	})
+}
+
+// goldenSideTabs has a view at each end of the bar.
+func goldenSideTabs(v TabVariant) View {
+	return TabBar(TabBarCfg{
+		ID:       "tabs",
+		Variant:  v,
+		Selected: "a",
+		Items: []TabBarItem{
+			{ID: "a", Label: "First"},
+			{ID: "b", Label: "Second"},
+		},
+		Leading: []View{Text(TextCfg{Text: "Lead"})},
+		Trailing: []View{Button(ButtonCfg{
+			ID:      "add",
+			Content: []View{Text(TextCfg{Text: "+"})},
+		})},
 	})
 }
 
