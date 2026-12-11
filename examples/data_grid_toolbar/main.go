@@ -147,7 +147,7 @@ func toolbar(app *App) gui.View {
 		}),
 	}
 	for _, col := range columns() {
-		content = append(content, gui.Toggle(gui.ToggleCfg{
+		content = append(content, gui.Checkbox(gui.CheckboxCfg{
 			ID:       gui.ScopeID("columns", col.ID),
 			Label:    col.Title,
 			Selected: !app.Hidden[col.ID],
@@ -157,7 +157,7 @@ func toolbar(app *App) gui.View {
 			},
 		}))
 	}
-	content = append(content, gui.Toggle(gui.ToggleCfg{
+	content = append(content, gui.Checkbox(gui.CheckboxCfg{
 		ID:       "freeze-header",
 		Label:    "Fixed header",
 		Selected: app.FreezeHeader,

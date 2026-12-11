@@ -1,9 +1,11 @@
-Checkbox-style toggle with optional label.
+Checkbox with an optional label. `Checkbox` was called `Toggle` before #1483;
+`Toggle`, `ToggleCfg` and `LabeledToggle` still compile as deprecated aliases
+for one release.
 
 ## Usage
 
 ```go
-gui.Toggle(gui.ToggleCfg{
+gui.Checkbox(gui.CheckboxCfg{
     ID:       "accept",
     Label:    "Accept terms",
     Selected: app.Accepted,
@@ -17,7 +19,7 @@ gui.Toggle(gui.ToggleCfg{
 ## Custom Check Text
 
 ```go
-gui.Toggle(gui.ToggleCfg{
+gui.Checkbox(gui.CheckboxCfg{
     ID:           "star",
     TextSelect:   "★",
     TextUnselect: "☆",
@@ -52,9 +54,9 @@ gui.Toggle(gui.ToggleCfg{
 
 ## Events
 
-| Callback | Signature      | Fired when     |
-| -------- | -------------- | -------------- |
-| OnClick  | func(EventCtx) | Toggle clicked |
+| Callback | Signature      | Fired when       |
+| -------- | -------------- | ---------------- |
+| OnClick  | func(EventCtx) | Checkbox clicked |
 
 ## Accessibility
 

@@ -502,7 +502,7 @@ var demoEntries = []DemoEntry{
 	{ID: "combobox", Label: "Combobox", Group: groupChoices, Summary: "Single-select with typeahead filtering.", Tags: []string{"dropdown", "filter", "typeahead", "autocomplete"}},
 	{ID: "select", Label: "Select", Group: groupChoices, Summary: "Dropdown with optional multi-select.", Tags: []string{"dropdown", "pick", "options"}},
 	{ID: "switch", Label: "Switch", Group: groupChoices, Summary: "On/off switch control.", Tags: []string{"toggle", "boolean", "control"}},
-	{ID: "toggle", Label: "Toggle", Group: groupChoices, Summary: "Checkbox-style and icon toggles.", Tags: []string{"checkbox", "boolean", "control"}},
+	{ID: "checkbox", Label: "Checkbox", Group: groupChoices, Summary: "Checkbox with optional label and custom check text.", Tags: []string{"toggle", "check", "boolean", "control"}},
 
 	{ID: "image", Label: "Image", Group: groupDrawing, Summary: "Render local image assets.", Tags: []string{"photo", "asset", "media"}},
 	{ID: "rectangle", Label: "Rectangle", Group: groupDrawing, Summary: "Draw colored shapes with border and radius.", Tags: []string{"shape", "primitive", "box"}},

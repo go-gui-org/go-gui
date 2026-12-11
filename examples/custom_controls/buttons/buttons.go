@@ -144,7 +144,7 @@ func toggleRow(id, label string, selected bool, onClick func(gui.EventCtx), targ
 		Spacing:    gui.SpacingMedium,
 		SizeBorder: gui.NoBorder,
 		Content: []gui.View{
-			gui.Toggle(gui.ToggleCfg{ID: "disable", Label: label, Selected: selected, OnClick: onClick}),
+			gui.Checkbox(gui.CheckboxCfg{ID: "disable", Label: label, Selected: selected, OnClick: onClick}),
 			target,
 		},
 	})

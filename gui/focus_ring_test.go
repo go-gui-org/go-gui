@@ -245,7 +245,7 @@ func TestWiredFocusablesEmitRingWhenFocused(t *testing.T) {
 			return Switch(SwitchCfg{ID: "swt"})
 		}},
 		{"toggle", "tg", func() View {
-			return Toggle(ToggleCfg{ID: "tg"})
+			return Checkbox(CheckboxCfg{ID: "tg"})
 		}},
 		{"slider", "sld", func() View {
 			return Slider(SliderCfg{ID: "sld"})

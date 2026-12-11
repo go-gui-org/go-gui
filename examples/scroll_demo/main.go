@@ -167,7 +167,7 @@ func topRow(app *App) gui.View {
 func themeButton(app *App) gui.View {
 	textSel := gui.IconMoon
 	textUnsel := gui.IconSunnyO
-	return gui.Toggle(gui.ToggleCfg{
+	return gui.Checkbox(gui.CheckboxCfg{
 		ID:           "scroll_theme_toggle",
 		TextSelect:   textSel,
 		TextUnselect: textUnsel,

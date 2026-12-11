@@ -150,9 +150,9 @@ func TestRadioCustomTextStyleLabelMerged(t *testing.T) {
 
 // --- Toggle / Checkbox ---
 
-func TestToggleGeneratesLayout(t *testing.T) {
+func TestCheckboxGeneratesLayout(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{
+	v := Checkbox(CheckboxCfg{
 		Label:   "Accept",
 		OnClick: noop,
 		ID:      "f2",
@@ -167,27 +167,46 @@ func TestToggleGeneratesLayout(t *testing.T) {
 	}
 }
 
-func TestCheckboxIsToggleAlias(t *testing.T) {
+// The deprecated Toggle names must keep building the same checkbox
+// until they are removed (#1483).
+func TestDeprecatedToggleNamesBuildCheckbox(t *testing.T) {
 	w := newTestWindow()
-	v := Checkbox(ToggleCfg{ID: "widget_test_test_checkbox_is_toggle_alias", OnClick: noop})
-	layout := generateViewLayout(v, w)
-	if layout.Shape.A11YRole != AccessRoleCheckbox {
-		t.Fatalf("got role %d, want Checkbox", layout.Shape.A11YRole)
+	cases := map[string]struct {
+		view  View
+		state AccessState
+	}{
+		"Toggle selected": {Toggle(ToggleCfg{
+			ID: "old_toggle", OnClick: noop, Selected: true}), AccessStateChecked},
+		"Toggle unselected": {Toggle(ToggleCfg{
+			ID: "old_toggle_off", OnClick: noop}), AccessStateNone},
+		"LabeledToggle selected": {
+			LabeledToggle("old_labeled", "Accept", true, noop), AccessStateChecked},
+		"LabeledToggle unselected": {
+			LabeledToggle("old_unlabeled", "Accept", false, noop), AccessStateNone},
+	}
+	for name, tc := range cases {
+		layout := generateViewLayout(tc.view, w)
+		if layout.Shape.A11YRole != AccessRoleCheckbox {
+			t.Errorf("%s: got role %d, want Checkbox", name, layout.Shape.A11YRole)
+		}
+		if layout.Shape.A11YState != tc.state {
+			t.Errorf("%s: got state %d, want %d", name, layout.Shape.A11YState, tc.state)
+		}
 	}
 }
 
-func TestToggleCheckedState(t *testing.T) {
+func TestCheckboxCheckedState(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_checked_state", OnClick: noop, Selected: true})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_checked_state", OnClick: noop, Selected: true})
 	layout := generateViewLayout(v, w)
 	if layout.Shape.A11YState != AccessStateChecked {
 		t.Fatalf("got state %d, want Checked", layout.Shape.A11YState)
 	}
 }
 
-func TestToggleDisabledSuppressesHover(t *testing.T) {
+func TestCheckboxDisabledSuppressesHover(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_disabled_suppresses_hover", OnClick: noop, Disabled: true})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_disabled_suppresses_hover", OnClick: noop, Disabled: true})
 	layout := generateViewLayout(v, w)
 	if !layout.Shape.Disabled {
 		t.Fatal("outer row should be disabled")
@@ -200,9 +219,9 @@ func TestToggleDisabledSuppressesHover(t *testing.T) {
 	}
 }
 
-func TestToggleNilOnClickSuppressesHover(t *testing.T) {
+func TestCheckboxNilOnClickSuppressesHover(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_nil_on_click_suppresses_hover"})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_nil_on_click_suppresses_hover"})
 	layout := generateViewLayout(v, w)
 	origColor := layout.Children[0].Shape.Color
 	e := &Event{MouseButton: MouseInvalid}
@@ -212,9 +231,9 @@ func TestToggleNilOnClickSuppressesHover(t *testing.T) {
 	}
 }
 
-func TestToggleHoverChangesColor(t *testing.T) {
+func TestCheckboxHoverChangesColor(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_hover_changes_color", OnClick: noop})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_hover_changes_color", OnClick: noop})
 	layout := generateViewLayout(v, w)
 	origColor := layout.Children[0].Shape.Color
 	e := &Event{MouseButton: MouseInvalid}
@@ -224,9 +243,9 @@ func TestToggleHoverChangesColor(t *testing.T) {
 	}
 }
 
-func TestToggleClickHoverChangesColor(t *testing.T) {
+func TestCheckboxClickHoverChangesColor(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_click_hover_changes_color", OnClick: noop})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_click_hover_changes_color", OnClick: noop})
 	layout := generateViewLayout(v, w)
 	clickColor := defaultToggleStyle.Colors.Click
 	// The press landed on this widget: the pressed look follows the
@@ -240,10 +259,10 @@ func TestToggleClickHoverChangesColor(t *testing.T) {
 	}
 }
 
-func TestToggleFocusBorder(t *testing.T) {
+func TestCheckboxFocusBorder(t *testing.T) {
 	w := newTestWindow()
 	w.viewState.focusID.Store("f5")
-	v := Toggle(ToggleCfg{OnClick: noop, ID: "f5"})
+	v := Checkbox(CheckboxCfg{OnClick: noop, ID: "f5"})
 	layout := generateViewLayout(v, w)
 	layout.Shape.events.AmendLayout(EventCtx{&layout, nil, w})
 	if layout.Children[0].Shape.ColorBorder != defaultToggleStyle.Colors.BorderFocus {
@@ -253,9 +272,9 @@ func TestToggleFocusBorder(t *testing.T) {
 	}
 }
 
-func TestToggleDefaultStyles(t *testing.T) {
+func TestCheckboxDefaultStyles(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_default_styles", OnClick: noop})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_default_styles", OnClick: noop})
 	layout := generateViewLayout(v, w)
 	d := &defaultToggleStyle
 	box := layout.Children[0].Shape
@@ -267,27 +286,27 @@ func TestToggleDefaultStyles(t *testing.T) {
 	}
 }
 
-func TestToggleOuterRowNoBorder(t *testing.T) {
+func TestCheckboxOuterRowNoBorder(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_outer_row_no_border", OnClick: noop})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_outer_row_no_border", OnClick: noop})
 	layout := generateViewLayout(v, w)
 	if layout.Shape.SizeBorder != 0 {
 		t.Errorf("outer row SizeBorder: got %v, want 0", layout.Shape.SizeBorder)
 	}
 }
 
-func TestToggleInvisibleHidesWidget(t *testing.T) {
+func TestCheckboxInvisibleHidesWidget(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_invisible_hides_widget", OnClick: noop, Invisible: true})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_invisible_hides_widget", OnClick: noop, Invisible: true})
 	layout := generateViewLayout(v, w)
 	if !layout.Shape.Disabled || !layout.Shape.OverDraw {
 		t.Error("invisible toggle should be disabled+overdraw")
 	}
 }
 
-func TestToggleUnselectedText(t *testing.T) {
+func TestCheckboxUnselectedText(t *testing.T) {
 	w := newTestWindow()
-	v := Toggle(ToggleCfg{ID: "widget_test_test_toggle_unselected_text", OnClick: noop, Selected: false})
+	v := Checkbox(CheckboxCfg{ID: "widget_test_test_toggle_unselected_text", OnClick: noop, Selected: false})
 	layout := generateViewLayout(v, w)
 	// Unselected with default TextUnselect=" " → transparent text color.
 	box := layout.Children[0]
@@ -813,8 +832,8 @@ func TestPhase2WidgetsFocusableByDefault(t *testing.T) {
 	}{
 		{
 			name:     "Toggle",
-			withID:   Toggle(ToggleCfg{ID: "fc-t", OnClick: noop}),
-			disabled: Toggle(ToggleCfg{ID: "fc-t", OnClick: noop, FocusDisabled: true}),
+			withID:   Checkbox(CheckboxCfg{ID: "fc-t", OnClick: noop}),
+			disabled: Checkbox(CheckboxCfg{ID: "fc-t", OnClick: noop, FocusDisabled: true}),
 		},
 		{
 			name:     "Switch",
@@ -892,8 +911,8 @@ func TestFocusWidgetsWithoutIDTakeAutoLeaf(t *testing.T) {
 			func() View { return Switch(SwitchCfg{}) },
 			func() View { return Switch(SwitchCfg{FocusDisabled: true}) }},
 		{"Toggle",
-			func() View { return Toggle(ToggleCfg{}) },
-			func() View { return Toggle(ToggleCfg{FocusDisabled: true}) }},
+			func() View { return Checkbox(CheckboxCfg{}) },
+			func() View { return Checkbox(CheckboxCfg{FocusDisabled: true}) }},
 	}
 	render := func(t *testing.T, v func() View) []*Shape {
 		t.Helper()

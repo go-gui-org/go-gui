@@ -301,7 +301,7 @@ func (app *App) optionState(g group, i int, tabStop string) optionState {
 	}
 }
 
-// lockRow pairs a default gui.Toggle that locks a group with that group.
+// lockRow pairs a default gui.Checkbox that locks a group with that group.
 func lockRow(id, label string, locked bool, onClick func(gui.EventCtx), target gui.View) gui.View {
 	return gui.Row(gui.ContainerCfg{
 		ID:         id,
@@ -310,7 +310,7 @@ func lockRow(id, label string, locked bool, onClick func(gui.EventCtx), target g
 		SizeBorder: gui.NoBorder,
 		VAlign:     gui.VAlignMiddle,
 		Content: []gui.View{
-			gui.Toggle(gui.ToggleCfg{ID: "lock", Label: label, Selected: locked, OnClick: onClick}),
+			gui.Checkbox(gui.CheckboxCfg{ID: "lock", Label: label, Selected: locked, OnClick: onClick}),
 			target,
 		},
 	})

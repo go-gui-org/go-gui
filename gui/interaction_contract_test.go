@@ -383,7 +383,7 @@ func contractButton(ctl *contractCtl, id string) View {
 }
 
 func contractToggle(ctl *contractCtl, id string) View {
-	return Toggle(ToggleCfg{
+	return Checkbox(CheckboxCfg{
 		ID: id, Disabled: ctl.disabled, Invisible: ctl.invisible,
 		OnClick: func(EventCtx) {},
 	})

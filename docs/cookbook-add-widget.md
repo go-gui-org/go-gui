@@ -1,7 +1,7 @@
 # Adding a new widget
 
-Step-by-step guide for adding a widget to the `gui` package. It uses `Toggle` as
-the running example. `Toggle` is a checkbox-style widget with focus, keyboard
+Step-by-step guide for adding a widget to the `gui` package. It uses `Checkbox`
+as the running example. `Checkbox` is a checkbox widget with focus, keyboard
 handling, accessibility, and theme defaults.
 
 ## 1. Create the Cfg struct
@@ -9,7 +9,7 @@ handling, accessibility, and theme defaults.
 Every widget has a `*Cfg` struct. Conventions:
 
 - **Zero-initializable** — all fields have usable zero values. Users omit what
-  they do not need: `ToggleCfg{Label: "Accept"}`
+  they do not need: `CheckboxCfg{Label: "Accept"}`
 - **Opt[T] for optional overrides** — `Opt[float32]` distinguishes "not set"
   from an explicit zero for primitives. Owned structs self-flag instead.
   `Padding`, `Color`, `Sizing`, `Spacing`, `Radius` and `Border` carry a `set`
@@ -21,7 +21,7 @@ Every widget has a `*Cfg` struct. Conventions:
 - **Common fields** — every interactive widget includes `ID string`,
   `Disabled bool`, `Invisible bool`, and a focus field. The focus field is
   either `Focusable bool` (opt-in, for example Table) or `FocusDisabled bool`
-  (opt-out, for controls focusable by default, for example Input, Toggle,
+  (opt-out, for controls focusable by default, for example Input, Checkbox,
   Slider, Select). Focus needs `Focusable` and an `ID`; a stateful widget tags
   its `ID` with `gui:"auto"` and gives an empty one a generated leaf (see step
   2), so the control still joins the tab order. An opt-in `Focusable` without an
@@ -52,10 +52,10 @@ Every widget has a `*Cfg` struct. Conventions:
 Minimal example:
 
 ```go
-// file: gui/view_toggle.go
+// file: gui/view_checkbox.go
 
-// ToggleCfg configures a toggle/checkbox button.
-type ToggleCfg struct {
+// CheckboxCfg configures a checkbox.
+type CheckboxCfg struct {
     TextStyle      TextStyle
     TextStyleLabel TextStyle
     OnClick        func(EventCtx)
@@ -113,11 +113,11 @@ Sig: `func WidgetName(cfg WidgetCfg) View`. The function:
 6. **Wires events** — OnClick, OnHover, OnChar, AmendLayout
 
 ```go
-func Toggle(cfg ToggleCfg) View {
+func Checkbox(cfg CheckboxCfg) View {
     if cfg.ID == "" && !cfg.FocusDisabled {
         return ViewFunc(func(vw *Window) View {
             cfg.ID = vw.autoLeaf("toggle")
-            return Toggle(cfg)
+            return Checkbox(cfg)
         })
     }
     applyToggleDefaults(&cfg)
@@ -268,7 +268,7 @@ not set. The per-state colors resolve through `ColorSet`, with the flat `Color`
 field as the `Base` shorthand:
 
 ```go
-func applyToggleDefaults(cfg *ToggleCfg) {
+func applyToggleDefaults(cfg *CheckboxCfg) {
     d := &defaultToggleStyle
     cfg.Colors = cfg.Colors.resolved(cfg.Color, d.Colors)
     if cfg.TextSelect == "" {
@@ -291,7 +291,7 @@ widgets can use `guiTheme` colors directly.
 
 ## 4. Write tests
 
-Test file: `gui/view_toggle_test.go`. Test at minimum:
+Test file: `gui/view_checkbox_test.go`. Test at minimum:
 
 1. **Layout structure** — assert the generated Layout has the expected shape,
    axis, and children
@@ -304,18 +304,18 @@ Use `generateViewLayout(view, &Window{})` to build a Layout tree headlessly (no
 backend needed):
 
 ```go
-func TestToggleIDPassthrough(t *testing.T) {
+func TestCheckboxIDPassthrough(t *testing.T) {
     w := &Window{}
     layout := generateViewLayout(
-        Toggle(ToggleCfg{ID: "tg1", OnClick: noop}), w)
+        Checkbox(CheckboxCfg{ID: "tg1", OnClick: noop}), w)
     if layout.Shape.ID != "tg1" {
         t.Errorf("ID: got %s", layout.Shape.ID)
     }
 }
 
-func TestToggleSelectedTextContent(t *testing.T) {
+func TestCheckboxSelectedTextContent(t *testing.T) {
     w := &Window{}
-    layout := generateViewLayout(Toggle(ToggleCfg{
+    layout := generateViewLayout(Checkbox(CheckboxCfg{
         OnClick:      noop,
         Selected:     true,
         TextSelect:   "YES",
@@ -347,21 +347,21 @@ In `examples/showcase/`, create a demo function and register it:
 
 ```go
 // examples/showcase/demo_selection.go
-func demoToggle(_ *gui.Window) gui.View {
+func demoCheckbox(_ *gui.Window) gui.View {
     return gui.Column(gui.ContainerCfg{
         Padding: gui.PadAll(8),
         Spacing: gui.SpacingSmall,
         Content: []gui.View{
-            gui.Toggle(gui.ToggleCfg{
-                Label:    "Basic toggle",
+            gui.Checkbox(gui.CheckboxCfg{
+                Label:    "Basic checkbox",
                 OnClick:  func(ctx gui.EventCtx) {},
             }),
-            gui.Toggle(gui.ToggleCfg{
+            gui.Checkbox(gui.CheckboxCfg{
                 Label:    "Pre-selected",
                 Selected: true,
                 OnClick:  func(ctx gui.EventCtx) {},
             }),
-            gui.Toggle(gui.ToggleCfg{
+            gui.Checkbox(gui.CheckboxCfg{
                 Label:    "Disabled",
                 Disabled: true,
                 OnClick:  func(ctx gui.EventCtx) {},
@@ -376,7 +376,7 @@ Register in `examples/showcase/detail.go`:
 ```go
 var componentDemos = map[string]func(*gui.Window) gui.View{
     // ...
-    "toggle": demoToggle,
+    "checkbox": demoCheckbox,
     // ...
 }
 ```

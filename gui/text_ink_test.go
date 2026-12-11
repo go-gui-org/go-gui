@@ -177,7 +177,7 @@ func TestToggleCheckCentersOnInk(t *testing.T) {
 		left:             2, top: 6, right: 4, bottom: 2,
 	})
 
-	root := Toggle(ToggleCfg{
+	root := Checkbox(CheckboxCfg{
 		ID: "t", Selected: true, Size: SomeF(40),
 	}).GenerateLayout(w)
 	layoutArrange(&root, w)
@@ -206,7 +206,7 @@ func TestToggleCheckFallsBackWithoutInk(t *testing.T) {
 	w := &Window{windowWidth: 200, windowHeight: 100}
 	w.SetTextMeasurer(&stubTextMeasurer{charWidth: 10, fontHeight: 20})
 
-	root := Toggle(ToggleCfg{
+	root := Checkbox(CheckboxCfg{
 		ID: "t", Selected: true, Size: SomeF(40),
 	}).GenerateLayout(w)
 	layoutArrange(&root, w)

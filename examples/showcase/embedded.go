@@ -136,7 +136,7 @@ var relatedExampleMap = map[string][]string{
 	"sound":               {"examples/showcase/docs/widget_sound.md", "examples/showcase/sound_player.go", "examples/showcase/demo_audio.go"},
 	"button":              {"examples/showcase/demo_feedback.go"},
 	"input":               {"examples/showcase/demo_input.go", "examples/multiline_input/main.go"},
-	"toggle":              {"examples/showcase/demo_selection.go"},
+	"checkbox":            {"examples/showcase/demo_selection.go"},
 	"switch":              {"examples/showcase/demo_selection.go"},
 	"radio":               {"examples/showcase/demo_selection.go"},
 	"radio_group":         {"examples/showcase/demo_selection.go"},

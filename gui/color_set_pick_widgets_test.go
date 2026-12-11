@@ -221,7 +221,7 @@ func TestPickDisabledIgnoresPointer(t *testing.T) {
 			})
 		}, false},
 		{"toggle", func(*Window) View {
-			return Toggle(ToggleCfg{
+			return Checkbox(CheckboxCfg{
 				ID: "w", Label: "x", Disabled: true,
 				OnClick: func(EventCtx) {}, Colors: pickProbeColors,
 			})

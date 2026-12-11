@@ -521,7 +521,7 @@ func TestLeftClickWidgetsIgnoreOtherButtons(t *testing.T) {
 				Sizing: FixedFixed, OnClick: on})
 		}},
 		{"toggle", func(on func(EventCtx)) View {
-			return Toggle(ToggleCfg{ID: "w", OnClick: on})
+			return Checkbox(CheckboxCfg{ID: "w", OnClick: on})
 		}},
 		{"switch", func(on func(EventCtx)) View {
 			return Switch(SwitchCfg{ID: "w", OnClick: on})

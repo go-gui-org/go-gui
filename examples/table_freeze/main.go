@@ -87,7 +87,7 @@ func mainView(w *gui.Window) gui.View {
 					freezeButton("freeze-more", "More", 1),
 					gui.Label(fmt.Sprintf("FreezeColumns = %d", app.FreezeColumns),
 						gui.TextStyle{}),
-					gui.Toggle(gui.ToggleCfg{
+					gui.Checkbox(gui.CheckboxCfg{
 						ID: "freeze-row-header", Label: "FreezeRowHeader",
 						Selected: app.FreezeRowHeader,
 						OnClick: func(ctx gui.EventCtx) {
@@ -96,7 +96,7 @@ func mainView(w *gui.Window) gui.View {
 							ctx.Consume()
 						},
 					}),
-					gui.Toggle(gui.ToggleCfg{
+					gui.Checkbox(gui.CheckboxCfg{
 						ID: "freeze-header", Label: "FreezeHeader",
 						Selected: app.FreezeHeader,
 						OnClick: func(ctx gui.EventCtx) {

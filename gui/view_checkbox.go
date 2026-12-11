@@ -1,7 +1,14 @@
+// Checkbox widget. Before #1483 the primary names were Toggle,
+// ToggleCfg and LabeledToggle. Most toolkits use "toggle" for a switch
+// or a toggle button, so the checkbox names are now primary. The old
+// names stay as deprecated aliases for one minor release, then are removed.
+// Do not reuse the bare name Toggle later for another widget: old code
+// would compile against it with a different meaning.
+
 package gui
 
-// ToggleCfg configures a toggle/checkbox button.
-type ToggleCfg struct {
+// CheckboxCfg configures a checkbox.
+type CheckboxCfg struct {
 	TextStyle TextStyle
 	// TextStyleLabel styles the trailing label. Zero takes the
 	// theme default.
@@ -31,25 +38,31 @@ type ToggleCfg struct {
 	Invisible   bool
 	Selected    bool
 
-	// Sound overrides the theme's toggle cue for this instance.
+	// Sound overrides the theme's checkbox cue for this instance.
 	// SoundNone (the zero value) takes Theme.Sounds.ToggleOn or
 	// ToggleOff depending on what the next click will do (issue #446).
 	// exportaudit:keep — caller-facing config (issue #446)
 	Sound SoundCue
 
-	// SoundDisabled suppresses this toggle's sound regardless of the
+	// SoundDisabled suppresses this checkbox's sound regardless of the
 	// theme and of Sound above.
 	// exportaudit:keep — caller-facing config (issue #446)
 	SoundDisabled bool
 }
 
-// LabeledToggle is the thin form of Toggle for the common case: a
+// ToggleCfg is the old name of CheckboxCfg.
+//
+// Deprecated: use [CheckboxCfg]. Removed in the next minor release (#1483).
+// exportaudit:keep — deprecated alias, kept for one release (#1483)
+type ToggleCfg = CheckboxCfg
+
+// LabeledCheckbox is the thin form of Checkbox for the common case: a
 // label next to a checkbox in its initial selected state. Callers
-// needing TextStyle, Colors, Size, or the rest of ToggleCfg use
-// Toggle directly.
+// needing TextStyle, Colors, Size, or the rest of CheckboxCfg use
+// Checkbox directly.
 // exportaudit:keep — convenience form; no example uses it yet
-func LabeledToggle(id, label string, selected bool, onClick func(EventCtx)) View {
-	return Toggle(ToggleCfg{
+func LabeledCheckbox(id, label string, selected bool, onClick func(EventCtx)) View {
+	return Checkbox(CheckboxCfg{
 		ID:       id,
 		Label:    label,
 		Selected: selected,
@@ -57,21 +70,33 @@ func LabeledToggle(id, label string, selected bool, onClick func(EventCtx)) View
 	})
 }
 
-// Checkbox is an alias for Toggle. Keep it: callers use the
-// checkbox name, and Toggle stays for the generic name. Do not
-// remove in export-reduction passes.
-// exportaudit:keep — intentional alias for Toggle
-func Checkbox(cfg ToggleCfg) View { return Toggle(cfg) }
+// LabeledToggle is the old name of LabeledCheckbox.
+//
+// Deprecated: use [LabeledCheckbox]. Removed in the next minor release
+// (#1483).
+// exportaudit:keep — deprecated alias, kept for one release (#1483)
+func LabeledToggle(id, label string, selected bool, onClick func(EventCtx)) View {
+	return LabeledCheckbox(id, label, selected, onClick)
+}
 
-// Toggle creates a toggle/checkbox view.
-func Toggle(cfg ToggleCfg) View {
+// Toggle is the old name of Checkbox.
+//
+// Deprecated: use [Checkbox]. Removed in the next minor release (#1483).
+// exportaudit:keep — deprecated alias, kept for one release (#1483)
+func Toggle(cfg CheckboxCfg) View { return Checkbox(cfg) }
+
+// Checkbox creates a checkbox: a square box with a check mark and an
+// optional trailing label.
+func Checkbox(cfg CheckboxCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go.
+	// The leaf kind stays "toggle" so generated IDs (~toggle3) do not
+	// move under apps and goldens with the rename (#1483).
 	if cfg.ID == "" && !cfg.FocusDisabled {
 		autoCfg := cfg
 		return ViewFunc(func(vw *Window) View {
 			autoCfg.ID = vw.autoLeaf("toggle")
-			return Toggle(autoCfg)
+			return Checkbox(autoCfg)
 		})
 	}
 	applyToggleDefaults(&cfg)
@@ -80,6 +105,11 @@ func Toggle(cfg ToggleCfg) View {
 	sizeBorder := cfg.SizeBorder.Or(d.SizeBorder)
 	radius := cfg.Radius.Or(d.Radius)
 	size := cfg.Size.Get(d.Size)
+	// A NaN, infinite or negative size would give the box a bad rect,
+	// and a NaN rect poisons every later f32Max in arrange.
+	if !f32IsFinite(size) || size < 0 {
+		size = d.Size
+	}
 
 	boxColor := cfg.Colors.Base
 	if cfg.Selected {
@@ -97,7 +127,7 @@ func Toggle(cfg ToggleCfg) View {
 	}
 
 	// The box's own set: cfg.Colors, but resting on boxColor so a
-	// selected toggle keeps its accent fill at rest. ColorSet.pick
+	// selected checkbox keeps its accent fill at rest. ColorSet.pick
 	// assigns both channels outright, so the resting pair has to be in
 	// the set rather than left on the shape (#690).
 	boxColors := cfg.Colors
@@ -137,7 +167,7 @@ func Toggle(cfg ToggleCfg) View {
 	}
 
 	// The cue names what the click will do, not the current state: a
-	// selected toggle is about to turn off. Resolved at generation
+	// selected checkbox is about to turn off. Resolved at generation
 	// time, where the state is already known, so no runtime branch and
 	// no closure (issue #446).
 	themeCue := guiTheme.Sounds.ToggleOn
@@ -210,7 +240,7 @@ func Toggle(cfg ToggleCfg) View {
 	})
 }
 
-func applyToggleDefaults(cfg *ToggleCfg) {
+func applyToggleDefaults(cfg *CheckboxCfg) {
 	d := &defaultToggleStyle
 	cfg.Colors = cfg.Colors.resolved(cfg.Color, d.Colors)
 	if cfg.TextSelect == "" {

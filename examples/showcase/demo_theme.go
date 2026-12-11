@@ -146,7 +146,7 @@ func demoThemeGen(w *gui.Window) gui.View {
 								Padding: gui.NoPadding,
 								Content: strategyViews,
 							}),
-							gui.Toggle(gui.ToggleCfg{
+							gui.Checkbox(gui.CheckboxCfg{
 								ID:       "theme-gen-pick-text",
 								Label:    "Edit text color",
 								Selected: app.ThemeGenPickText,

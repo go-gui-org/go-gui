@@ -312,7 +312,7 @@ func makeWidget(typ string, i int, label string) gui.View {
 			Text: label,
 		})
 	case typeToggle:
-		return gui.Toggle(gui.ToggleCfg{
+		return gui.Checkbox(gui.CheckboxCfg{
 			ID:       gui.ScopeIDN("benchmark", "toggle", i),
 			Label:    label,
 			Selected: i%2 == 0,
@@ -331,7 +331,7 @@ func makeWidget(typ string, i int, label string) gui.View {
 				Text: label,
 			})
 		case 2:
-			return gui.Toggle(gui.ToggleCfg{
+			return gui.Checkbox(gui.CheckboxCfg{
 				ID:       gui.ScopeIDN("benchmark", "toggle", i),
 				Label:    label,
 				Selected: i%2 == 0,

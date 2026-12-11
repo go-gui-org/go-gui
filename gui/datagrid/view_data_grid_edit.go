@@ -81,7 +81,7 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		checked := dataGridEditorBoolValue(value)
 		editorTrueValue := cmp.Or(col.EditorTrueValue, "true")
 		editorFalseValue := cmp.Or(col.EditorFalseValue, "false")
-		editor = gg.Toggle(gg.ToggleCfg{
+		editor = gg.Checkbox(gg.CheckboxCfg{
 			ID:       editorID,
 			Selected: checked,
 			Padding:  gg.NoPadding,

@@ -20,14 +20,14 @@ gui.Button(gui.ButtonCfg{Label: "Save", OnClick: save})
 gui.Input(gui.InputCfg{ID: "name", FocusDisabled: true}) // not in the tab order
 ```
 
-Most input controls are focusable by default. They are `Button`,
+Most input controls are focusable by default. They are `Button`, `Checkbox`,
 `ColorChannelSlider`, `ColorPicker`, `ColorPlane`, `ColorWheel`, `Combobox`,
 `DataGrid`, `DatePicker`, `ExpandPanel`, `Input`, `InputDate`, `ListBox`,
 `NumericInput`, `RadioButtonGroup`, `Radio`, `Select`, `Slider`, `Switch`,
-`Toggle`, `Tree`, `VirtualList`. All of them take a generated ID when `ID` is
-empty (see "Auto IDs" below). Everything else opts in with `Focusable: true`,
-and an opt-in shape still needs an explicit `ID`. The `requiredid` analyzer and
-the `DebugMissingIDs` gate report one without it. See
+`Tree`, `VirtualList`. All of them take a generated ID when `ID` is empty (see
+"Auto IDs" below). Everything else opts in with `Focusable: true`, and an opt-in
+shape still needs an explicit `ID`. The `requiredid` analyzer and the
+`DebugMissingIDs` gate report one without it. See
 `docs/specs/focusable-default-input.md`.
 
 ## Soft keyboard
@@ -562,7 +562,7 @@ dialog opening (`Open`), a form submit accepted (`Success`) or blocked
 (`Error`), and a `datagrid` CRUD save failure (`Error`).
 `gui.NewSystemSoundPlayer(w)` renders every cue with the platform's own event
 sounds, no assets and no audio library; it ignores gain. Feeding a resolved cue
-into a nested `ButtonCfg` or `ToggleCfg` means passing `SoundDisabled` too —
+into a nested `ButtonCfg` or `CheckboxCfg` means passing `SoundDisabled` too —
 those resolve their own precedence, and a resolved `SoundNone` reads there as
 "unset". See `docs/widget-sound.md`.
 

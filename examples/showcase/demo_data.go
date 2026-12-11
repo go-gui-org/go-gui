@@ -133,7 +133,7 @@ func demoTable(w *gui.Window) gui.View {
 						SizeBorder: gui.NoBorder,
 						Spacing:    gui.SpacingSmall,
 						Content: []gui.View{
-							gui.Toggle(gui.ToggleCfg{
+							gui.Checkbox(gui.CheckboxCfg{
 								ID:       "showcase_table_multiselect",
 								Label:    "Multi-select",
 								Selected: app.TableMultiSelect,
@@ -143,7 +143,7 @@ func demoTable(w *gui.Window) gui.View {
 									a.TableSelected = nil
 								},
 							}),
-							gui.Toggle(gui.ToggleCfg{
+							gui.Checkbox(gui.CheckboxCfg{
 								ID:       "showcase_table_freeze_header",
 								Label:    "Freeze header",
 								Selected: app.TableFreezeHeader,
@@ -151,7 +151,7 @@ func demoTable(w *gui.Window) gui.View {
 									appState(ctx.Window).TableFreezeHeader = !app.TableFreezeHeader
 								},
 							}),
-							gui.Toggle(gui.ToggleCfg{
+							gui.Checkbox(gui.CheckboxCfg{
 								ID:       "showcase_table_row_header",
 								Label:    "Row header",
 								Selected: app.TableRowHeader,
@@ -159,7 +159,7 @@ func demoTable(w *gui.Window) gui.View {
 									appState(ctx.Window).TableRowHeader = !app.TableRowHeader
 								},
 							}),
-							gui.Toggle(gui.ToggleCfg{
+							gui.Checkbox(gui.CheckboxCfg{
 								ID:       "showcase_table_freeze_row_header",
 								Label:    "Freeze row header",
 								Selected: app.TableFreezeRowHeader,
@@ -167,7 +167,7 @@ func demoTable(w *gui.Window) gui.View {
 									appState(ctx.Window).TableFreezeRowHeader = !app.TableFreezeRowHeader
 								},
 							}),
-							gui.Toggle(gui.ToggleCfg{
+							gui.Checkbox(gui.CheckboxCfg{
 								ID:       "showcase_table_freeze_column",
 								Label:    "Freeze first column",
 								Selected: app.TableFreezeColumn,
@@ -175,7 +175,7 @@ func demoTable(w *gui.Window) gui.View {
 									appState(ctx.Window).TableFreezeColumn = !app.TableFreezeColumn
 								},
 							}),
-							gui.Toggle(gui.ToggleCfg{
+							gui.Checkbox(gui.CheckboxCfg{
 								ID:       "showcase_table_more_columns",
 								Label:    "10 columns",
 								Selected: app.TableMoreColumns,

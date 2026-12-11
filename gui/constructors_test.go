@@ -81,10 +81,10 @@ func TestLabelKeepsExplicitStyle(t *testing.T) {
 	}
 }
 
-func TestLabeledToggleForwards(t *testing.T) {
+func TestLabeledCheckboxForwards(t *testing.T) {
 	w := newTestWindow()
 
-	sel := generateViewLayout(LabeledToggle("t1", "Accept", true, noop), w)
+	sel := generateViewLayout(LabeledCheckbox("t1", "Accept", true, noop), w)
 	if sel.Shape.A11YRole != AccessRoleCheckbox {
 		t.Fatalf("role = %v, want checkbox", sel.Shape.A11YRole)
 	}
@@ -100,20 +100,20 @@ func TestLabeledToggleForwards(t *testing.T) {
 		t.Fatalf("label = %q, want %q", got, "Accept")
 	}
 
-	unsel := generateViewLayout(LabeledToggle("t2", "Accept", false, noop), w)
+	unsel := generateViewLayout(LabeledCheckbox("t2", "Accept", false, noop), w)
 	if unsel.Shape.A11YState != AccessStateNone {
 		t.Fatalf("state = %v, want none", unsel.Shape.A11YState)
 	}
 }
 
-func TestLabeledToggleClickFires(t *testing.T) {
+func TestLabeledCheckboxClickFires(t *testing.T) {
 	type state struct{ hits int }
 	w := NewTestWindow(t, WindowCfg{State: &state{}})
 	w.TestRender(func(w *Window) View {
 		return Column(ContainerCfg{
 			Sizing: FillFill,
 			Content: []View{
-				LabeledToggle("t1", "Accept", false, func(ctx EventCtx) {
+				LabeledCheckbox("t1", "Accept", false, func(ctx EventCtx) {
 					State[state](ctx.Window).hits++
 				}),
 			},
