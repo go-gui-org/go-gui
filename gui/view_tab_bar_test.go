@@ -369,7 +369,7 @@ func TestTabBarMenuReorderDrag(t *testing.T) {
 		dx             float32
 		before         string
 	}{
-		{"a", "a", 1000, ""},
+		{"a", "a", 1000, "first hidden"},
 		{"h", "a", 1000, ""},
 		{"h", "h", -1000, "a"},
 	} {
@@ -414,6 +414,11 @@ func TestTabBarMenuReorderDrag(t *testing.T) {
 		}
 
 		w.viewState.mouseLock.MouseUp(EventCtx{nil, &Event{}, w})
+		// A drop after the last strip tab goes before the hidden ones,
+		// not to the end of the whole list.
+		if tc.before == "first hidden" {
+			tc.before = cfg.Items[count].ID
+		}
 		if moved != tc.from || before != tc.before {
 			t.Errorf("%+v: moved %q before %q", tc, moved, before)
 		}
@@ -663,6 +668,254 @@ func TestEllipsize(t *testing.T) {
 		if got := ellipsize(tc.in, style, tc.width, w); got != tc.want {
 			t.Errorf("ellipsize(%q, %v) = %q, want %q",
 				tc.in, tc.width, got, tc.want)
+		}
+	}
+}
+
+func tabHidden(t *testing.T, w *Window, id string) bool {
+	t.Helper()
+	l, ok := w.layout.FindByID(id)
+	return !ok || l.Shape.shapeType == shapeNone
+}
+
+// A Splitter sizes its panes a second time, over the same shapes. The second
+// pass must start from the whole strip.
+func TestTabBarMenuSizedTwice(t *testing.T) {
+	w := newTestWindow()
+	w.windowWidth, w.windowHeight = 400, 300
+	w.TestRender(func(*Window) View {
+		return Splitter(SplitterCfg{
+			ID: "split",
+			First: SplitterPaneCfg{Content: []View{Column(ContainerCfg{
+				Sizing: FixedFit, Width: 150,
+				Content: []View{TabBar(TabBarCfg{
+					ID: "bar", Items: tabBarTestItems()[:1],
+					Overflow: TabMenu, Variant: TabBoxed,
+				})},
+			})}},
+		})
+	})
+	w.TestRender(nil)
+	bar := w.ResolveID("bar")[0]
+	tab := tabButtonID(bar, tabBarTestItems()[0].ID)
+	if tabHidden(t, w, tab) {
+		t.Error("the only tab is hidden")
+	}
+}
+
+// The filler is in the row, so its gap is part of the width.
+func TestTabBarMenuFillerGap(t *testing.T) {
+	for width := 120; width < 420; width += 3 {
+		w := newTestWindow()
+		w.windowWidth, w.windowHeight = width, 300
+		w.TestRender(func(*Window) View {
+			return Column(ContainerCfg{
+				Sizing: FillFill, Padding: NoPadding,
+				Content: []View{TabBar(TabBarCfg{
+					ID: "bar", Items: manyTabs()[:4], Overflow: TabMenu,
+					Spacing: SpacingPx(8), Padding: NoPadding,
+				})},
+			})
+		})
+		bar, _ := w.layout.FindByID("bar")
+		var sum float32
+		n := 0
+		for i := range bar.Children {
+			if s := bar.Children[i].Shape; !skipLayoutChild(s) {
+				sum += s.Width
+				n++
+			}
+		}
+		trigger, _ := bar.FindByID(ScopeID("bar", "overflow"))
+		if trigger.Shape.shapeType == shapeNone {
+			continue
+		}
+		room := bar.Shape.Width - bar.Shape.paddingWidth()
+		if got := sum + float32(n-1)*8; got > room+0.5 {
+			t.Fatalf("width %v: row %v wide, room %v", width, got, room)
+		}
+	}
+}
+
+// A selected tab that is too wide for the strip gives the trigger its room.
+func TestTabBarMenuWideSelected(t *testing.T) {
+	for _, v := range []TabVariant{TabUnderline, TabLifted, TabBoxed} {
+		w := tabBarWindow(&TabBarCfg{
+			ID: "bar", Overflow: TabMenu, Variant: v, Selected: "long",
+			Items: []TabBarItem{
+				{ID: "long", Label: strings.Repeat("A long label ", 8)},
+				{ID: "b", Label: "B"},
+			},
+		})
+		bar, _ := w.layout.FindByID("bar")
+		trigger, _ := bar.FindByID(ScopeID("bar", "overflow"))
+		end := trigger.Shape.X + trigger.Shape.Width
+		if trigger.Shape.shapeType == shapeNone ||
+			end > bar.Shape.X+bar.Shape.Width+0.5 {
+			t.Errorf("variant %d: trigger ends at %v", v, end)
+		}
+		tab, _ := bar.FindByID(tabButtonID("bar", "long"))
+		if got := tabText(tab).TC.Text; !strings.HasSuffix(got, ellipsis) {
+			t.Errorf("variant %d: label %q", v, got)
+		}
+	}
+}
+
+// With room for the selected tab alone, a drag keeps the others hidden.
+func TestTabBarMenuDragOnlySelected(t *testing.T) {
+	w := newTestWindow()
+	w.windowWidth, w.windowHeight = 130, 300
+	view := func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing: FillFill,
+			Content: []View{TabBar(TabBarCfg{
+				ID: "bar", Items: manyTabs(), Overflow: TabMenu,
+				Reorderable: true,
+			})},
+		})
+	}
+	w.TestRender(view)
+	w.TestRender(nil)
+	bar, _ := w.layout.FindByID("bar")
+	tab, _ := bar.FindByID(tabButtonID("bar", "a"))
+	tab.Shape.events.OnClick(EventCtx{tab, &Event{}, w})
+	w.TestRender(nil)
+	bar, _ = w.layout.FindByID("bar")
+	if _, ok := bar.FindByID(tabButtonID("bar", "b")); ok {
+		t.Error("a drag brought back a hidden tab")
+	}
+}
+
+// A drag in a strip where all tabs fit shows no trigger.
+func TestTabBarMenuDragAllFit(t *testing.T) {
+	w := tabBarWindow(&TabBarCfg{
+		ID: "bar", Items: tabWidthItems(), Overflow: TabMenu,
+		Reorderable: true,
+	})
+	w.TestRender(nil)
+	id := tabWidthItems()[0].ID
+	bar, _ := w.layout.FindByID("bar")
+	tab, _ := bar.FindByID(tabButtonID("bar", id))
+	tab.Shape.events.OnClick(EventCtx{tab, &Event{}, w})
+	w.TestRender(nil)
+	if !tabHidden(t, w, ScopeID("bar", "overflow")) {
+		t.Error("trigger shows mid-drag")
+	}
+}
+
+// Alt+Down opens the list of hidden tabs, and Escape closes it.
+func TestTabBarMenuKeyboardOpen(t *testing.T) {
+	cfg := &TabBarCfg{ID: "bar", Items: manyTabs(), Overflow: TabMenu}
+	w := tabBarWindow(cfg)
+	if err := w.TestKey("bar", KeyDown, ModAlt); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	menuID := ScopeID("bar", "menu")
+	if !w.IsFocus(menuID) {
+		t.Fatalf("focus = %q, want the menu", w.FocusID())
+	}
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeyEscape})
+	w.TestRender(nil)
+	if StateReadOr(w, nsSelect, "bar", false) || !w.IsFocus("bar") {
+		t.Errorf("after Escape: focus %q", w.FocusID())
+	}
+}
+
+// An ID that the menu reserves for itself is still a tab.
+func TestTabBarMenuReservedID(t *testing.T) {
+	items := manyTabs()
+	items[7].ID = menuSeparatorID
+	got := ""
+	cfg := &TabBarCfg{
+		ID: "bar", Items: items, Overflow: TabMenu,
+		OnSelect: func(id string, _ EventCtx) { got = id },
+	}
+	w := tabBarWindow(cfg)
+	if err := w.TestClick(ScopeID("bar", "overflow")); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	row := ScopeID("bar", "menu", "\x00"+menuSeparatorID)
+	if err := w.TestClick(row); err != nil {
+		t.Fatal(err)
+	}
+	if got != menuSeparatorID {
+		t.Errorf("selected = %q", got)
+	}
+}
+
+// A frame with no selected tab forgets the reveal, so the tab is revealed
+// again when it comes back.
+func TestTabBarRevealForgets(t *testing.T) {
+	cfg := &TabBarCfg{ID: "bar", Items: manyTabs(), Selected: "h"}
+	w := tabBarWindow(cfg)
+	cfg.Items = manyTabs()
+	for i := range cfg.Items {
+		cfg.Items[i].Disabled = true
+	}
+	w.TestRender(nil)
+	seen := StateMap[string, tabRevealKey](w, nsTabReveal, capModerate)
+	if _, ok := seen.Get("bar"); ok {
+		t.Error("the record stayed")
+	}
+}
+
+// The reveal is a position, so a scroll that runs first does not move it.
+func TestTabBarRevealAfterOtherScroll(t *testing.T) {
+	reveal := func(before float32) float32 {
+		cfg := &TabBarCfg{ID: "bar", Items: manyTabs(), Selected: "a"}
+		w := tabBarWindow(cfg)
+		cfg.Selected = "e"
+		w.TestRender(nil)
+		if before != 0 {
+			// A smooth scroll step that lands before the command.
+			w.scrollX().Set("bar", before)
+		}
+		w.flushCommands()
+		return w.scrollX().GetOr("bar", 0)
+	}
+	if want, got := reveal(0), reveal(-30); got != want {
+		t.Errorf("offset %v, want %v", got, want)
+	}
+}
+
+// A hidden pick on a muted bar is as silent as a visible one.
+func TestTabBarMenuMuted(t *testing.T) {
+	restoreTheme(t)
+	w, spy := soundWindow(t, func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing: FillFill,
+			Content: []View{TabBar(TabBarCfg{
+				ID: "bar", Items: manyTabs(), Overflow: TabMenu,
+				SoundDisabled: true,
+			})},
+		})
+	})
+	w.windowWidth, w.windowHeight = 400, 300
+	w.TestRender(nil)
+	if err := w.TestClick(ScopeID("bar", "overflow")); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	spy.cues = nil
+	if err := w.TestClick(ScopeID("bar", "menu", "h")); err != nil {
+		t.Fatal(err)
+	}
+	wantCues(t, spy)
+}
+
+// A custom disabled fill reaches underline and lifted tabs.
+func TestTabBarDisabledFill(t *testing.T) {
+	fill := RGB(200, 10, 10)
+	for _, v := range []TabVariant{TabUnderline, TabLifted} {
+		l := tabBarLayout(t, TabBarCfg{
+			ID: "bar", Variant: v, Disabled: true, Items: manyTabs(),
+			ColorsTab: ColorSet{Disabled: fill},
+		})
+		tab, _ := l.FindByID(tabButtonID("bar", "b"))
+		if tab.Shape.Color != fill {
+			t.Errorf("variant %d: fill %v", v, tab.Shape.Color)
 		}
 	}
 }

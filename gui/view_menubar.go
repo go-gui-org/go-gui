@@ -84,6 +84,10 @@ type MenubarCfg struct {
 	// and of Sound above.
 	// exportaudit:keep — caller-facing config (issue #467)
 	SoundDisabled bool
+
+	// onEscape replaces the default Escape, which clears focus. A popup
+	// that another widget owns closes itself and hands focus back.
+	onEscape func(*Window)
 }
 
 // Menubar creates a horizontal menubar with keyboard

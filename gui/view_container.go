@@ -317,10 +317,7 @@ type ContainerCfg struct {
 	TextDir  TextDirection
 	Wrap     bool
 	Overflow bool
-	// The Shape fields of the same names (layoutTabOverflow).
-	tabKeep   int16
-	tabMenu   bool
-	tabFiller bool
+	tab      *tabOverflowState
 
 	ScrollMode ScrollMode
 	Clip       bool
@@ -631,9 +628,7 @@ func buildContainerShape(cfg *ContainerCfg, w *Window) Shape {
 		snapAsRule:           cfg.SnapAsRule,
 		Wrap:                 cfg.Wrap,
 		Overflow:             cfg.Overflow,
-		tabKeep:              cfg.tabKeep,
-		tabMenu:              cfg.tabMenu,
-		tabFiller:            cfg.tabFiller,
+		tab:                  cfg.tab,
 		Opacity:              cfg.Opacity.Get(1.0),
 		A11YRole:             deriveContainerA11YRole(cfg),
 		A11YState:            cfg.A11YState,

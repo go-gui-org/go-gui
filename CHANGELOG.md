@@ -24,7 +24,9 @@ and this project adheres to
   happens when the tabs do not fit: `TabScroll` (the default) scrolls the strip
   and shows a newly selected tab, `TabMenu` moves tabs to a menu and keeps the
   selected one, and `TabShrink` narrows the tabs down to `MinTabWidth`, with an
-  ellipsis on a label that no longer fits.
+  ellipsis on a label that no longer fits. With `TabMenu`, Alt+Down opens the
+  menu and Escape closes it, and a selected tab that is wider than the strip is
+  cut with an ellipsis.
 
 ### Deprecated
 

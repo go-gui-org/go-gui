@@ -250,11 +250,9 @@ type Shape struct {
 	// bounds. When false (default), content is clipped. When
 	// true, scrollbars may appear if Scrollable is set.
 	Overflow bool
-	// tabKeep, tabMenu and tabFiller select layoutTabOverflow for a TabBar
-	// strip. See that function.
-	tabKeep   int16
-	tabMenu   bool
-	tabFiller bool
+	// tab selects layoutTabOverflow for a TabBar strip; nil for all others.
+	// A pointer, so that Shape stays in its size class.
+	tab *tabOverflowState
 
 	// snapAsRule is ContainerCfg.SnapAsRule.
 	snapAsRule SnapRule

@@ -56,6 +56,8 @@ Set `Overflow` to select what the bar does when its tabs do not fit.
 | TabMenu   | Tabs that do not fit move to a menu. The selected tab stays                  |
 | TabShrink | Tabs get narrower, down to `MinTabWidth`, and long labels end in an ellipsis |
 
+With `TabMenu`, Alt+Down on the focused bar opens the menu and Escape closes it.
+
 `TabScroll` has no scrollbar. Scroll it with a trackpad, with Shift and the
 mouse wheel, or select tabs with the arrow keys.
 

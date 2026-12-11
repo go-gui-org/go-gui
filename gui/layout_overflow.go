@@ -53,7 +53,7 @@ func layoutOverflowDepth(layout *Layout, w *Window, depth int) {
 
 	// Before the child count test: a tab strip with no tabs has only its
 	// trigger, and must hide it.
-	if layout.Shape.tabMenu {
+	if layout.Shape.tab != nil {
 		layoutTabOverflow(layout, w)
 		return
 	}

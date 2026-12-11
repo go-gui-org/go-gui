@@ -92,7 +92,11 @@ func menuOnKeyDown(cfg MenubarCfg,
 
 	switch e.KeyCode {
 	case KeyEscape:
-		w.ClearFocus()
+		if cfg.onEscape != nil {
+			cfg.onEscape(w)
+		} else {
+			w.ClearFocus()
+		}
 		sm.Delete(cfg.ID)
 		e.IsHandled = true
 

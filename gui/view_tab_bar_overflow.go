@@ -9,6 +9,7 @@ const (
 	TabScroll TabOverflow = iota
 	// TabMenu hides the tabs that do not fit and lists them in a menu at
 	// the end of the strip. The selected tab always stays in the strip.
+	// Alt+Down opens the menu from the keyboard.
 	TabMenu
 	// TabShrink narrows the tabs down to MinTabWidth and ends their labels
 	// with an ellipsis. Tabs that still do not fit are cut off with the
@@ -64,9 +65,11 @@ func revealTab(stripID, tabID string) func(EventCtx) {
 		if scrollMirrorsX(strip.Shape) {
 			shift = -shift
 		}
+		// A position, not a step: a smooth scroll can move the strip
+		// before the command runs.
+		target := ctx.Window.scrollX().GetOr(stripID, 0) + shift
 		ctx.Window.QueueCommand(func(w *Window) {
-			w.ScrollHorizontalTo(
-				stripID, w.scrollX().GetOr(stripID, 0)+shift)
+			w.ScrollHorizontalTo(stripID, target)
 			w.InvalidateLayout()
 		})
 	}
@@ -125,8 +128,13 @@ func (tv *tabBarView) tabOverflowViews(
 			continue
 		}
 		item := cfg.Items[i]
+		rowID := item.ID
+		if !isSelectableMenuID(rowID) {
+			// A tab may carry an ID that the menu reserves for itself.
+			rowID = "\x00" + rowID
+		}
 		items = append(items, MenuItemCfg{
-			ID:       item.ID,
+			ID:       rowID,
 			Text:     item.Label,
 			disabled: disabled || item.Disabled,
 			Action: func(_ *MenuItemCfg, ctx EventCtx) {
@@ -142,11 +150,46 @@ func (tv *tabBarView) tabOverflowViews(
 			},
 		})
 	}
-	return append(views, menu(w, MenubarCfg{
-		ID:          ScopeID(id, "menu"),
-		Items:       items,
-		Float:       true,
-		FloatAnchor: FloatBottomRight,
-		FloatTieOff: FloatTopRight,
-	}))
+	mc := tv.menuSound()
+	mc.ID = ScopeID(id, "menu")
+	mc.Items = items
+	mc.Float = true
+	// Opens above a strip at the bottom of the window.
+	mc.FloatAutoFlip = true
+	mc.FloatAnchor = FloatBottomRight
+	mc.FloatTieOff = FloatTopRight
+	mc.onEscape = func(w *Window) {
+		StateMap[string, bool](w, nsSelect, capModerate).Set(id, false)
+		if focusID != "" {
+			w.SetFocus(focusID)
+		}
+	}
+	return append(views, menu(w, mc))
+}
+
+// menuSound gives the overflow menu the cue of a visible tab, or its silence.
+func (tv *tabBarView) menuSound() MenubarCfg {
+	cue := resolveSoundCue(
+		guiTheme.Sounds.Selection, tv.cfg.Sound, tv.cfg.SoundDisabled)
+	return MenubarCfg{Sound: cue, SoundDisabled: cue == SoundNone}
+}
+
+// openTabMenuOnKey adds Alt+Down to the strip's keys: it opens the list of
+// hidden tabs and focuses it.
+func openTabMenuOnKey(
+	id string, count int, next func(EventCtx),
+) func(EventCtx) {
+	return func(ctx EventCtx) {
+		e := ctx.Event
+		if e.KeyCode != KeyDown || e.Modifiers != ModAlt {
+			next(ctx)
+			return
+		}
+		if visible, ok := ctx.Window.overflow().Get(id); !ok || visible >= count {
+			return
+		}
+		StateMap[string, bool](ctx.Window, nsSelect, capModerate).Set(id, true)
+		ctx.Window.SetFocus(ScopeID(id, "menu"))
+		ctx.Consume()
+	}
 }
