@@ -65,6 +65,24 @@ and this project adheres to
   it. The new `examples/toggle_button/` shows a format toolbar, and the showcase
   adds a Toggle Button page.
 
+- **`ToggleGroup`: one selection state for a set of options (#1483).**
+  `ToggleGroupRow` and `ToggleGroupColumn` take a `ToggleGroupCfg` and draw each
+  option as the control `Kind` names: `ToggleGroupRadio` (the zero value),
+  `ToggleGroupCheckbox`, `ToggleGroupSwitch` or `ToggleGroupButton`. The group
+  owns the option IDs (`ScopeIDN(id, "opt", i)`), the a11y group role
+  (`AccessRoleRadioGroup` for radios, `AccessRoleGroup` otherwise) and each
+  option's selected state, so a set of switches or a toolbar of toggle buttons
+  no longer needs that wiring at every call site. `OnSelect` reports the clicked
+  value. With `Multiple` the group reads `Values`, and the app adds or removes
+  the clicked value; a radio group stays single-select. `ToggleOption` adds an
+  `Icon` (Button kind), an `A11YCfg` and a per-option `Disabled`. `Layout`
+  arranges the option views (a grid, a wrapping row) inside the group box, which
+  keeps the group's ID scope, title and role. `RadioButtonGroupRow` and
+  `RadioButtonGroupColumn` keep their API and output, and are now a
+  `ToggleGroup` of kind `ToggleGroupRadio`. The new `examples/toggle_group/`
+  shows an alignment toolbar, a switch group and a checkbox group, and the
+  showcase adds a Toggle Group page.
+
 ### Deprecated
 
 - **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier

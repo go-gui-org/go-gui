@@ -237,8 +237,8 @@ func TestRadioButtonGroupBorderFollowsTheme(t *testing.T) {
 // the group box, so the default gap is the Medium tier — not Small,
 // which is for members of one visual group (issue #344, audit §4).
 func TestRadioButtonGroupDefaultSpacingMedium(t *testing.T) {
-	cfg := RadioButtonGroupCfg{}
-	applyRadioGroupDefaults(&cfg)
+	cfg := radioToToggleGroup(RadioButtonGroupCfg{})
+	applyToggleGroupDefaults(&cfg)
 	if cfg.Spacing != SpacingMedium {
 		t.Errorf("default Spacing = %+v, want the SpacingMedium role", cfg.Spacing)
 	}

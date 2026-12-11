@@ -78,52 +78,17 @@ func RadioButtonGroupRow(cfg RadioButtonGroupCfg) View {
 }
 
 // radioGroup builds the group at generation time; its callers defer
-// it with deferCfg.
+// it with deferCfg. Since #1483 it is a ToggleGroup of kind Radio: the
+// group semantics (IDs, a11y role, sound forwarding) live in one place.
+// The leaf kind stays "radiogroup" so generated IDs do not move.
 func radioGroup(vw *Window, cfg RadioButtonGroupCfg, axis func(ContainerCfg) View) View {
-	// No ID: take a generated leaf at generation time (#881); see
-	// id_auto.go. Also with FocusDisabled: the option IDs are scoped
-	// by this one, so every ID-less group would claim "opt:0".
-	// Inner option IDs compose from the resolved ID, not the leaf: an
-	// auto leaf opens no scope, and a leaf-built absolute would collide
-	// across panels. EffID needs the generation-time scope, so the whole
-	// build defers.
-	if cfg.ID == "" {
-		cfg.ID = vw.autoLeaf("radiogroup")
-	}
-	owner := vw.EffID(cfg.ID)
-	applyRadioGroupDefaults(&cfg)
-	if len(cfg.Items) > 0 {
-		n := min(len(cfg.Items), maxDataConvLen)
-		cfg.Options = make([]RadioOption, n)
-		for i := range n {
-			cfg.Options[i] = RadioOption{
-				Label: cfg.Items[i], Value: cfg.Items[i]}
-		}
-	}
-	// The group's border is the group box's, so pass the Opt through
-	// unresolved and let Container fall back to the themed container
-	// style. Resolving it here against a private literal was how this
-	// widget stayed at a 1.5px border under every theme (issue #300).
-	return axis(ContainerCfg{
-		A11YRole:    AccessRoleRadioGroup,
-		A11YCfg:     cfg.A11YCfg,
-		ColorBorder: cfg.ColorBorder,
-		SizeBorder:  cfg.SizeBorder,
-		Title:       cfg.Title,
-		TitleBG:     cfg.TitleBG,
-		Spacing:     cfg.Spacing,
-		Padding:     cfg.Padding,
-		MinWidth:    cfg.MinWidth,
-		MinHeight:   cfg.MinHeight,
-		Sizing:      cfg.Sizing,
-		Disabled:    cfg.Disabled,
-		Content:     buildRadioOptions(cfg, owner),
-	})
+	return toggleGroup(vw, radioToToggleGroup(cfg), axis, "radiogroup")
 }
 
-func buildRadioOptions(cfg RadioButtonGroupCfg, owner string) []View {
-	content := make([]View, 0, len(cfg.Options))
-	onSelect := cfg.OnSelect
+// radioToToggleGroup maps the radio group's Cfg onto ToggleGroupCfg.
+// Items pass through unconverted. Options cost one slice, bounded as
+// the Items conversion is.
+func radioToToggleGroup(cfg RadioButtonGroupCfg) ToggleGroupCfg {
 	// The group renamed its label style alongside Radio: an explicit
 	// TextStyleLabel wins, a legacy TextStyle still reaches the label
 	// so existing groups keep their look.
@@ -131,45 +96,36 @@ func buildRadioOptions(cfg RadioButtonGroupCfg, owner string) []View {
 	if labelStyle == (TextStyle{}) {
 		labelStyle = cfg.TextStyle
 	}
-	for i, opt := range cfg.Options {
-		optValue := opt.Value
-		content = append(content, Radio(RadioCfg{
-			ID:             ScopeIDN(owner, "opt", i),
-			Label:          opt.Label,
-			FocusDisabled:  cfg.FocusDisabled,
-			Selected:       cfg.Value == opt.Value,
-			Disabled:       cfg.Disabled,
-			TextStyle:      cfg.TextStyle,
-			TextStyleLabel: labelStyle,
-			// Forwarded, not resolved here: Radio owns the
-			// precedence, so the group only has to hand its own
-			// choice down to every option (issue #467).
-			Sound:         cfg.Sound,
-			SoundDisabled: cfg.SoundDisabled,
-			OnClick: func(ctx EventCtx) {
-				if onSelect != nil {
-					onSelect(optValue, ctx)
-				}
-			},
-		}))
+	var opts []ToggleOption
+	if len(cfg.Items) == 0 && len(cfg.Options) > 0 {
+		n := min(len(cfg.Options), maxDataConvLen)
+		opts = make([]ToggleOption, n)
+		for i := range n {
+			opts[i] = ToggleOption{
+				Label: cfg.Options[i].Label, Value: cfg.Options[i].Value}
+		}
 	}
-	return content
-}
-
-func applyRadioGroupDefaults(cfg *RadioButtonGroupCfg) {
-	// No ColorBorder fallback here: a titled group is a group box, and
-	// the container resolves the group-box ink for an unset border
-	// (gui/view_container.go). Resolving to guiTheme.ColorBorder here
-	// would pin the hairline wash, which reads as nothing on a
-	// transparent ground.
-	if !cfg.Padding.IsSet() {
-		cfg.Padding = guiTheme.PaddingLarge
-	}
-	if !cfg.Spacing.IsSet() {
-		// Sibling controls in a stack take the Medium tier (audit §4,
-		// issue #344), not the Small one — Small is for members of one
-		// visual group, and the options in a radio group are separate
-		// siblings stacked under the group box.
-		cfg.Spacing = SpacingMedium
+	return ToggleGroupCfg{
+		OnSelect:       cfg.OnSelect,
+		Value:          cfg.Value,
+		Title:          cfg.Title,
+		A11YCfg:        cfg.A11YCfg,
+		Items:          cfg.Items,
+		Options:        opts,
+		ID:             cfg.ID,
+		TextStyleLabel: labelStyle,
+		Padding:        cfg.Padding,
+		Spacing:        cfg.Spacing,
+		SizeBorder:     cfg.SizeBorder,
+		Sizing:         cfg.Sizing,
+		MinWidth:       cfg.MinWidth,
+		MinHeight:      cfg.MinHeight,
+		ColorBorder:    cfg.ColorBorder,
+		TitleBG:        cfg.TitleBG,
+		Kind:           ToggleGroupRadio,
+		Sound:          cfg.Sound,
+		SoundDisabled:  cfg.SoundDisabled,
+		FocusDisabled:  cfg.FocusDisabled,
+		Disabled:       cfg.Disabled,
 	}
 }

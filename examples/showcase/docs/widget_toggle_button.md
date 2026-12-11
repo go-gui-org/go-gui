@@ -1,6 +1,6 @@
 A button that stays pressed while it is on. Use it where each button keeps its
 own on/off state, such as Bold and Italic on a toolbar. For one choice out of
-several, use Segmented Control or a radio group.
+several, use Segmented Control or a Toggle Group.
 
 The app owns the state: `OnClick` flips a field, and the next frame draws the
 button from it.

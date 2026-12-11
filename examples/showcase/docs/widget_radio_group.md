@@ -89,3 +89,9 @@ When `Items` is set, `Options` is ignored.
 | A11YCfg  | A11YCfg | Embedded: A11YLabel, A11YDescription |
 
 Set the pair through the embed: `A11YCfg: gui.A11YCfg{A11YLabel: "Save"}`.
+
+## Toggle Group
+
+A radio button group is a Toggle Group of kind `ToggleGroupRadio`. Use
+`ToggleGroupRow` or `ToggleGroupColumn` for per-option `Disabled`, a custom
+`Layout`, or options drawn as toggle buttons, switches or checkboxes.

@@ -1856,6 +1856,30 @@ func goldenCases() []goldenCase {
 			build: buildToggleButtonStates,
 		},
 		{
+			// RadioButtonGroup with a title. Pins the group box and the
+			// option row output across the ToggleGroup rework (#1483).
+			name:    "radio_group_titled",
+			focusID: "rg:opt:1",
+			build:   buildRadioGroupTitled,
+		},
+		{
+			// ToggleGroup of icon-only toggle buttons (#1483): single
+			// select, middle selected, last disabled, Small gap.
+			name:  "toggle_group_buttons",
+			build: buildToggleGroupButtons,
+		},
+		{
+			// Focus ring on the selected option of a toggle group.
+			name:    "toggle_group_buttons_focus",
+			focusID: "align:opt:1",
+			build:   buildToggleGroupButtons,
+		},
+		{
+			// Titled multi-select checkbox group (#1483).
+			name:  "toggle_group_checkboxes",
+			build: buildToggleGroupCheckboxes,
+		},
+		{
 			// Focus ring over a selected toggle button.
 			name:    "toggle_button_selected_focus",
 			focusID: "tb_on",
