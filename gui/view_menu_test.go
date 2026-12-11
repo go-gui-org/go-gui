@@ -218,3 +218,71 @@ func TestMenuItemActionKeepsFocusItSet(t *testing.T) {
 		t.Errorf("Enter: focus = %q, want field", w.FocusID())
 	}
 }
+
+// A menu item whose command cannot run is drawn disabled, so the keyboard
+// neither stops on it nor runs it.
+func TestMenuKeyboardSkipsCommandThatCannotRun(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	if err := w.RegisterCommand(Command{
+		ID: "cmd", Label: "Cmd",
+		CanExecute: func(*Window) bool { return false },
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got := ""
+	w.TestRender(func(w *Window) View {
+		return Column(ContainerCfg{
+			Sizing: FillFill,
+			Content: []View{Menubar(w, MenubarCfg{
+				ID: "mb",
+				Items: []MenuItemCfg{
+					{ID: "a", CommandID: "cmd"},
+					{ID: "b", Text: "B"},
+				},
+				Action: func(id string, _ EventCtx) { got = id },
+			})},
+		})
+	})
+	w.SetFocus("mb")
+	w.TestRender(nil)
+	if sel := StateReadOr(w, nsMenu, "mb", ""); sel != "b" {
+		t.Errorf("focus selected %q, want b", sel)
+	}
+	StateMap[string, string](w, nsMenu, capModerate).Set("mb", "a")
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeyEnter})
+	if got != "" {
+		t.Errorf("Enter ran %q", got)
+	}
+}
+
+// A selection on an item that became disabled moves to an item the keyboard
+// may stop on: on the next frame, and on an arrow key before that frame.
+func TestMenuKeyboardLeavesDisabledSelection(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(w *Window) View {
+		return Column(ContainerCfg{
+			Sizing: FillFill,
+			Content: []View{Menubar(w, MenubarCfg{
+				ID: "mb",
+				Items: []MenuItemCfg{
+					{ID: "a", Text: "A", disabled: true},
+					{ID: "b", Text: "B"},
+					{ID: "c", Text: "C"},
+				},
+			})},
+		})
+	})
+	w.SetFocus("mb")
+	w.settle()
+	sm := StateMap[string, string](w, nsMenu, capModerate)
+	sm.Set("mb", "a")
+	w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeyRight})
+	if sel, _ := sm.Get("mb"); sel != "b" {
+		t.Errorf("arrow: selection %q, want b", sel)
+	}
+	sm.Set("mb", "a")
+	w.settle()
+	if sel, _ := sm.Get("mb"); sel != "b" {
+		t.Errorf("frame: selection %q, want b", sel)
+	}
+}

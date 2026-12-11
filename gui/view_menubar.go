@@ -127,18 +127,7 @@ func menubarBuild(w *Window, cfg MenubarCfg) View {
 	// One resolved identity for every key below; see (*Window).EffID.
 	cfg.ID = w.EffID(cfg.ID)
 
-	// On focus with no selection, select first item.
-	if w.IsFocus(cfg.ID) {
-		sel := StateReadOr(
-			w, nsMenu, cfg.ID, "")
-		if sel == "" {
-			if first, ok := firstSelectable(cfg.Items); ok {
-				sm := StateMap[string, string](
-					w, nsMenu, capModerate)
-				sm.Set(cfg.ID, first.ID)
-			}
-		}
-	}
+	menuFocusSelection(w, cfg.ID, cfg.Items)
 
 	return Row(ContainerCfg{
 		ID:            cfg.ID,

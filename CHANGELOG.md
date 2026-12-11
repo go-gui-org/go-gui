@@ -142,7 +142,16 @@ and this project adheres to
 ### Fixed
 
 - **The keyboard no longer stops on a disabled menu item (#1472).** The arrow
-  keys skip it, and Enter or Space does not run it.
+  keys skip it, and Enter or Space does not run it. This includes an item whose
+  command cannot run now (`CommandID` with `CanExecute` false). When the
+  selected item becomes disabled, the selection moves to the first item that is
+  not.
+- **A screen reader's activate no longer leaves a drag running (#1472).** The
+  press has no button held, so a drag it started (a reorderable tab, `ListBox`
+  or `Tree` row, a slider, a splitter handle, a dock tab, a color area) kept the
+  mouse lock and its pressed look until a later, unrelated release. Now a
+  reorderable item only selects, and any other drag ends at once through its
+  cancel path.
 - **Alt+arrow moves a tab when `Selected` names no usable tab (#1472).** A
   reorderable `TabControl` with an empty, unknown or disabled `Selected` shows
   the first enabled tab as selected, but Alt+arrow did nothing. Now it moves

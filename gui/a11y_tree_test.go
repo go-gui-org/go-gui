@@ -1330,3 +1330,27 @@ func TestContainerA11YValueReachesNode(t *testing.T) {
 		})
 	}
 }
+
+// An assistive press holds no button, so no release ends a drag its
+// handler starts. The callback cancels that drag, and the Cancel hook runs.
+func TestA11yActionPressEndsDragLock(t *testing.T) {
+	cancelled := false
+	w := newTestWindow()
+	w.layout = Layout{Shape: &Shape{
+		A11YRole: AccessRoleSlider,
+		events: &eventHandlers{OnClick: func(ctx EventCtx) {
+			ctx.Window.MouseLock(MouseLockCfg{
+				MouseMove: func(EventCtx) {},
+				Cancel:    func(*Window) { cancelled = true },
+			})
+		}},
+	}}
+	w.a11y.nodes = w.a11y.nodes[:0]
+	var live []liveNode
+	a11yCollect(&w.layout, -1, &w.a11y.nodes, "", &live)
+
+	a11yActionCallback(w, A11yActionPress, 0)
+	if w.mouseIsLocked() || !cancelled {
+		t.Errorf("locked = %v, cancelled = %v", w.mouseIsLocked(), cancelled)
+	}
+}

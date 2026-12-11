@@ -355,6 +355,11 @@ func (ts *tabStrip) dragState(
 				Set(ts.id, all)
 		}
 		dragReorderIDsMetaSet(w, ts.id, strip)
+	} else if m := StateMapRead[string, []string](w, nsTabOrder); m != nil {
+		// No drag: drop the record of an earlier one. The app may change
+		// the tabs between drags, and a release that comes before the next
+		// frame must read the order the press saw, not this old one.
+		m.Delete(ts.id)
 	}
 	return drag, onReorder
 }

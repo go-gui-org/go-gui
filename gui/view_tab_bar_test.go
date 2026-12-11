@@ -1171,3 +1171,37 @@ func barAndTrigger(t *testing.T, w *Window) (bar, trigger *Layout) {
 	}
 	return bar, trigger
 }
+
+// A screen reader's activate on a reorderable tab selects it and starts no
+// drag: the press has no button held, so a drag would keep the mouse lock.
+func TestTabBarA11yPressStartsNoDrag(t *testing.T) {
+	cfg := &TabBarCfg{ID: "bar", Items: tabBarTestItems(), Reorderable: true}
+	got := ""
+	cfg.OnSelect = func(id string, _ EventCtx) { got = id }
+	w := tabBarWindow(cfg)
+	bar, _ := w.layout.FindByID("bar")
+	tab, _ := bar.FindByID(tabButtonID("bar", "c"))
+	tab.Shape.events.OnClick(EventCtx{
+		tab, &Event{Type: EventMouseDown, a11yPress: true}, w})
+	if got != "c" {
+		t.Errorf("selected %q, want c", got)
+	}
+	if d := dragReorderGet(w, "bar"); d.started || d.active {
+		t.Error("a11y press started a drag")
+	}
+}
+
+// An idle frame drops the tab order an earlier drag stored, so a later
+// drag released before its next frame reads the order its press saw.
+func TestTabBarIdleDropsDragOrder(t *testing.T) {
+	w := tabBarWindow(&TabBarCfg{
+		ID: "bar", Items: manyTabs(), Overflow: TabMenu, Reorderable: true,
+	})
+	StateMap[string, []string](w, nsTabOrder, capModerate).
+		Set("bar", []string{"stale"})
+	w.TestRender(nil)
+	if _, ok := StateMap[string, []string](
+		w, nsTabOrder, capModerate).Get("bar"); ok {
+		t.Error("idle frame kept the order of an earlier drag")
+	}
+}
