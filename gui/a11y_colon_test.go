@@ -42,7 +42,7 @@ func TestA11YLabelKeepsColonPerWidget(t *testing.T) {
 		{"Slider", Slider(SliderCfg{ID: "sl", Label: want}), "sl"},
 		{"Radio", Radio(RadioCfg{ID: "ra", Label: want}), "ra"},
 		{"Switch", Switch(SwitchCfg{ID: "sw", Label: want}), "sw"},
-		{"Toggle", Toggle(ToggleCfg{ID: "tg", Label: want}), "tg"},
+		{"Toggle", Checkbox(CheckboxCfg{ID: "tg", Label: want}), "tg"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

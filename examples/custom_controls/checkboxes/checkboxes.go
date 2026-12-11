@@ -84,11 +84,11 @@ func View(app *App) gui.View {
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{Text: "Custom checkboxes with gui.Interactive", TextStyle: look.Light.Title}),
 
-			sectionTitle("Default gui.Toggle, for comparison"),
+			sectionTitle("Default gui.Checkbox, for comparison"),
 			group("default", gui.ColorTransparent, 8,
-				gui.Toggle(gui.ToggleCfg{ID: "a", Label: "Enable notifications",
+				gui.Checkbox(gui.CheckboxCfg{ID: "a", Label: "Enable notifications",
 					Selected: app.on["Default A"], OnClick: app.flip["Default A"]}),
-				gui.Toggle(gui.ToggleCfg{ID: "b", Label: "Play sound",
+				gui.Checkbox(gui.CheckboxCfg{ID: "b", Label: "Play sound",
 					Selected: app.on["Default B"], OnClick: app.flip["Default B"]}),
 			),
 
@@ -143,7 +143,7 @@ func group(id string, bg gui.Color, spacing float32, content ...gui.View) gui.Vi
 	})
 }
 
-// toggleRow pairs a default gui.Toggle that disables a target with that
+// toggleRow pairs a default gui.Checkbox that disables a target with that
 // target, to show a checkbox changing between enabled and disabled.
 func toggleRow(id, label, key string, app *App, target gui.View) gui.View {
 	return gui.Row(gui.ContainerCfg{
@@ -153,7 +153,7 @@ func toggleRow(id, label, key string, app *App, target gui.View) gui.View {
 		SizeBorder: gui.NoBorder,
 		VAlign:     gui.VAlignMiddle,
 		Content: []gui.View{
-			gui.Toggle(gui.ToggleCfg{ID: "disable", Label: label,
+			gui.Checkbox(gui.CheckboxCfg{ID: "disable", Label: label,
 				Selected: app.on[key], OnClick: app.flip[key]}),
 			target,
 		},

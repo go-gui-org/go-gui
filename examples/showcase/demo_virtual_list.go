@@ -187,7 +187,7 @@ func virtualListDemoEditRow(app *ShowcaseApp) gui.View {
 			virtualListDemoButton("vl-append", "Append 1", func(ctx gui.EventCtx) {
 				virtualListDemoAppend(ctx.Window)
 			}),
-			gui.Toggle(gui.ToggleCfg{
+			gui.Checkbox(gui.CheckboxCfg{
 				ID:       "vl-pin",
 				Label:    "Pin to bottom",
 				Selected: app.VLPinned,

@@ -161,7 +161,7 @@ func toggleTheme(app *App) gui.View {
 		Spacing: gui.SpacingSmall,
 		VAlign:  gui.VAlignMiddle,
 		Content: []gui.View{
-			gui.Toggle(gui.ToggleCfg{
+			gui.Checkbox(gui.CheckboxCfg{
 				ID:           "shadow_demo_toggle_theme",
 				TextSelect:   gui.IconMoon,
 				TextUnselect: gui.IconSunnyO,

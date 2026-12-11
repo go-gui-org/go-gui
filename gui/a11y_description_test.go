@@ -22,7 +22,7 @@ func TestA11YDescriptionForwarded(t *testing.T) {
 			return Button(ButtonCfg{ID: "b", A11YCfg: A11YCfg{A11YDescription: d}})
 		}},
 		{"toggle", func(d string) View {
-			return Toggle(ToggleCfg{ID: "t", A11YCfg: A11YCfg{A11YDescription: d}})
+			return Checkbox(CheckboxCfg{ID: "t", A11YCfg: A11YCfg{A11YDescription: d}})
 		}},
 		{"color picker", func(d string) View {
 			return ColorPicker(ColorPickerCfg{ID: "cp", A11YCfg: A11YCfg{A11YDescription: d}})

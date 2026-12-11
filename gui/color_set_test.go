@@ -153,7 +153,7 @@ func TestButtonWithoutAnyColorUsesTheme(t *testing.T) {
 func TestColorSetAdoptedByAllSixWidgets(t *testing.T) {
 	sw := SwitchCfg{ID: "s", Colors: Flat(Blue)}
 	applySwitchDefaults(&sw)
-	tg := ToggleCfg{ID: "t", Colors: Flat(Blue)}
+	tg := CheckboxCfg{ID: "t", Colors: Flat(Blue)}
 	applyToggleDefaults(&tg)
 	rd := RadioCfg{ID: "r", Colors: Flat(Blue)}
 	applyRadioDefaults(&rd)

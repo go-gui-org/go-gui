@@ -288,7 +288,7 @@ func widgetSoundPanel(t gui.Theme, app *ShowcaseApp) gui.View {
 							ctx.Consume()
 						},
 					}),
-					gui.Toggle(gui.ToggleCfg{
+					gui.Checkbox(gui.CheckboxCfg{
 						ID:       "widget-sound-toggle",
 						Label:    "Toggle me",
 						Selected: app.WidgetSoundDemoOn,

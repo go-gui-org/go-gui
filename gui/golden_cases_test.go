@@ -751,7 +751,7 @@ func goldenCases() []goldenCase {
 				return Column(ContainerCfg{
 					Content: []View{
 						Switch(SwitchCfg{ID: "sw", Label: "Enabled"}),
-						Toggle(ToggleCfg{ID: "tg", Label: "Enabled"}),
+						Checkbox(CheckboxCfg{ID: "tg", Label: "Enabled"}),
 						Radio(RadioCfg{ID: "rd", Label: "Enabled"}),
 					},
 				})
@@ -1007,7 +1007,7 @@ func goldenCases() []goldenCase {
 				return Column(ContainerCfg{
 					Content: []View{
 						Switch(SwitchCfg{ID: "sw", Label: "Enabled", Disabled: true}),
-						Toggle(ToggleCfg{ID: "tg", Label: "Enabled", Disabled: true}),
+						Checkbox(CheckboxCfg{ID: "tg", Label: "Enabled", Disabled: true}),
 						Radio(RadioCfg{ID: "rd", Label: "Enabled", Disabled: true}),
 					},
 				})
@@ -2464,12 +2464,12 @@ func buildStateInputDisabled(_ *Window) View {
 }
 
 func buildStateToggle(_ *Window) View {
-	return Toggle(ToggleCfg{ID: "tg", Label: "Enabled",
+	return Checkbox(CheckboxCfg{ID: "tg", Label: "Enabled",
 		OnClick: func(EventCtx) {}})
 }
 
 func buildStateToggleDisabled(_ *Window) View {
-	return Toggle(ToggleCfg{ID: "tg", Label: "Enabled", Disabled: true,
+	return Checkbox(CheckboxCfg{ID: "tg", Label: "Enabled", Disabled: true,
 		OnClick: func(EventCtx) {}})
 }
 

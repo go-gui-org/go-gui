@@ -204,7 +204,7 @@ func controls(app *App) gui.View {
 			gui.TextButton("End", func(ctx gui.EventCtx) {
 				ctx.Window.ScrollToEnd(listID)
 			}),
-			gui.Toggle(gui.ToggleCfg{
+			gui.Checkbox(gui.CheckboxCfg{
 				ID:       "pin",
 				Label:    "Pin to bottom",
 				Selected: app.Pinned,

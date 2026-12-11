@@ -109,7 +109,7 @@ not typography, and is not a finding.
   `ColorPicker`). It exists so the placement and the gap are decided once, not
   per widget.
 - `trailingLabel` — the label **beside** the control: boolean controls
-  (`Switch`, `Toggle`, `Radio`).
+  (`Switch`, `Checkbox`, `Radio`).
 
 The accessible name is separate: `A11YLabel`/`A11YDescription` feed the
 accessibility tree. A visual label and an accessible name are both expected, and

@@ -379,7 +379,7 @@ func dataGridColumnChooserPopup(cfg *DataGridCfg, w *gg.Window, buttonID, popupI
 			Radius:     gg.RadiusSmall,
 			SizeBorder: gg.NoBorder,
 			Padding:    gg.PaddingSmall,
-			Content: []gg.View{gg.Toggle(gg.ToggleCfg{
+			Content: []gg.View{gg.Checkbox(gg.CheckboxCfg{
 				ID:            gg.ScopeID(popupID, col.ID),
 				FocusDisabled: true,
 				Label:         col.Title,

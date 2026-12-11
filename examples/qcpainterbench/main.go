@@ -174,7 +174,7 @@ func controls(app *App) gui.View {
 	toggles := make([]gui.View, 0, len(testNames))
 	for i, name := range testNames {
 		bit := 1 << i
-		toggles = append(toggles, gui.Toggle(gui.ToggleCfg{
+		toggles = append(toggles, gui.Checkbox(gui.CheckboxCfg{
 			ID:       "qcpb-test-" + name,
 			Label:    name,
 			Selected: app.Tests&bit != 0,

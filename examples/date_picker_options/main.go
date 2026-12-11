@@ -232,7 +232,7 @@ func optionsGroup(app *App) gui.View {
 		Padding: gui.NoPadding,
 		Content: []gui.View{
 			borderedGroup("Options", []gui.View{
-				gui.Toggle(gui.ToggleCfg{
+				gui.Checkbox(gui.CheckboxCfg{
 					ID:       "date_picker_options_options_group",
 					Label:    "Monday first day of week",
 					Selected: app.MondayFirst,
@@ -241,7 +241,7 @@ func optionsGroup(app *App) gui.View {
 							!state(ctx.Window).MondayFirst
 					},
 				}),
-				gui.Toggle(gui.ToggleCfg{
+				gui.Checkbox(gui.CheckboxCfg{
 					ID:       "date_picker_options_options_group_2",
 					Label:    "Show adjacent months",
 					Selected: app.ShowAdjacentMonths,
@@ -250,7 +250,7 @@ func optionsGroup(app *App) gui.View {
 							!state(ctx.Window).ShowAdjacentMonths
 					},
 				}),
-				gui.Toggle(gui.ToggleCfg{
+				gui.Checkbox(gui.CheckboxCfg{
 					ID:       "date_picker_options_options_group_3",
 					Label:    "Hide today indicator",
 					Selected: app.HideTodayIndicator,
@@ -259,7 +259,7 @@ func optionsGroup(app *App) gui.View {
 							!state(ctx.Window).HideTodayIndicator
 					},
 				}),
-				gui.Toggle(gui.ToggleCfg{
+				gui.Checkbox(gui.CheckboxCfg{
 					ID:       "date_picker_options_options_group_4",
 					Label:    "Multiple select",
 					Selected: app.SelectMultiple,
@@ -323,7 +323,7 @@ func allowedWeekdaysGroup(app *App) gui.View {
 	content := make([]gui.View, len(days))
 	for i, d := range days {
 		toggle := d.toggle
-		content[i] = gui.Toggle(gui.ToggleCfg{
+		content[i] = gui.Checkbox(gui.CheckboxCfg{
 			ID:       d.id,
 			Label:    d.label,
 			Selected: d.selected,
@@ -361,7 +361,7 @@ func monthsGroup(app *App) gui.View {
 	content := make([]gui.View, len(months))
 	for i, m := range months {
 		toggle := m.toggle
-		content[i] = gui.Toggle(gui.ToggleCfg{
+		content[i] = gui.Checkbox(gui.CheckboxCfg{
 			ID:       m.id,
 			Label:    m.label,
 			Selected: m.selected,
@@ -440,7 +440,7 @@ func yearsDatesGroup(app *App, _ *gui.Window) gui.View {
 func allowedYearsGroup(app *App) gui.View {
 	return borderedGroup("Allowed years", []gui.View{
 		gui.Text(gui.TextCfg{Text: "Examples"}),
-		gui.Toggle(gui.ToggleCfg{
+		gui.Checkbox(gui.CheckboxCfg{
 			ID:       "year_now",
 			Label:    "This year",
 			Selected: app.AllowYearNow,
@@ -449,7 +449,7 @@ func allowedYearsGroup(app *App) gui.View {
 				year.AllowYearNow = !year.AllowYearNow
 			},
 		}),
-		gui.Toggle(gui.ToggleCfg{
+		gui.Checkbox(gui.CheckboxCfg{
 			ID:       "year_last",
 			Label:    "Last year",
 			Selected: app.AllowYearLast,
@@ -458,7 +458,7 @@ func allowedYearsGroup(app *App) gui.View {
 				year.AllowYearLast = !year.AllowYearLast
 			},
 		}),
-		gui.Toggle(gui.ToggleCfg{
+		gui.Checkbox(gui.CheckboxCfg{
 			ID:       "year_next",
 			Label:    "Next year",
 			Selected: app.AllowYearNext,
@@ -473,7 +473,7 @@ func allowedYearsGroup(app *App) gui.View {
 func allowedDatesGroup(app *App) gui.View {
 	return borderedGroup("Allowed dates", []gui.View{
 		gui.Text(gui.TextCfg{Text: "Examples"}),
-		gui.Toggle(gui.ToggleCfg{
+		gui.Checkbox(gui.CheckboxCfg{
 			ID:       "tdy",
 			Label:    "Today",
 			Selected: app.AllowToday,
@@ -482,7 +482,7 @@ func allowedDatesGroup(app *App) gui.View {
 				date.AllowToday = !date.AllowToday
 			},
 		}),
-		gui.Toggle(gui.ToggleCfg{
+		gui.Checkbox(gui.CheckboxCfg{
 			ID:       "ydy",
 			Label:    "Yesterday",
 			Selected: app.AllowYesterday,
@@ -491,7 +491,7 @@ func allowedDatesGroup(app *App) gui.View {
 				date.AllowYesterday = !date.AllowYesterday
 			},
 		}),
-		gui.Toggle(gui.ToggleCfg{
+		gui.Checkbox(gui.CheckboxCfg{
 			ID:       "fdy",
 			Label:    "First of month",
 			Selected: app.AllowFirstOfMonth,
@@ -504,7 +504,7 @@ func allowedDatesGroup(app *App) gui.View {
 }
 
 func toggleTheme(app *App) gui.View {
-	return gui.Toggle(gui.ToggleCfg{
+	return gui.Checkbox(gui.CheckboxCfg{
 		ID:           "date_picker_options_toggle_theme",
 		TextSelect:   gui.IconMoon,
 		TextUnselect: gui.IconSunnyO,

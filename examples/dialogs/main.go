@@ -367,7 +367,7 @@ func toggleTheme(app *App, theme gui.Theme) gui.View {
 		Sizing:  gui.FillFit,
 		Padding: gui.NoPadding,
 		Content: []gui.View{
-			gui.Toggle(gui.ToggleCfg{
+			gui.Checkbox(gui.CheckboxCfg{
 				ID:           "dialogs_toggle_theme",
 				TextSelect:   gui.IconMoon,
 				TextUnselect: gui.IconSunnyO,

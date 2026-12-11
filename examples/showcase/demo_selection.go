@@ -6,23 +6,25 @@ import (
 	"github.com/go-gui-org/go-gui/gui"
 )
 
-func demoToggle(w *gui.Window) gui.View {
+func demoCheckbox(w *gui.Window) gui.View {
 	app := appState(w)
 	return gui.Column(gui.ContainerCfg{
 		Sizing:  gui.FillFit,
 		Spacing: gui.SpacingMedium,
 		Padding: gui.NoPadding,
 		Content: []gui.View{
-			gui.Toggle(gui.ToggleCfg{
-				ID:       "toggle-a",
-				Label:    "Toggle",
-				Selected: app.ToggleA,
+			gui.Checkbox(gui.CheckboxCfg{
+				ID:           "toggle-a",
+				Label:        "Starred",
+				TextSelect:   "★",
+				TextUnselect: "☆",
+				Selected:     app.ToggleA,
 				OnClick: func(ctx gui.EventCtx) {
 					a := appState(ctx.Window)
 					a.ToggleA = !a.ToggleA
 				},
 			}),
-			gui.Toggle(gui.ToggleCfg{
+			gui.Checkbox(gui.CheckboxCfg{
 				ID:       "checkbox-a",
 				Label:    "Checkbox",
 				Selected: app.CheckboxA,

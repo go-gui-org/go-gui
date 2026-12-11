@@ -51,6 +51,15 @@ and this project adheres to
   before, except for the Alt+arrow fix below. Use `TabBar` instead: write each
   `TabItemCfg` as a `TabBarItem`, and put its `Content` in a view after the bar.
 
+- **`Toggle`, `ToggleCfg` and `LabeledToggle` are now `Checkbox`, `CheckboxCfg`
+  and `LabeledCheckbox` (#1483).** The widget draws a checkbox, and most
+  toolkits use "toggle" for a switch or a toggle button. The old names are
+  deprecated aliases and build the same widget. They will be removed in the next
+  minor release. To migrate, rename `gui.Toggle(gui.ToggleCfg{…})` to
+  `gui.Checkbox(gui.CheckboxCfg{…})` and `gui.LabeledToggle` to
+  `gui.LabeledCheckbox`. No field changes. Generated IDs keep the `~toggle`
+  prefix, so focus and test lookups do not move.
+
 ### Changed
 
 - **An open data grid detail row ends where the data rows end (#1457).** Its

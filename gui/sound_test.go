@@ -144,7 +144,7 @@ func TestSoundToggleStateDependentCue(t *testing.T) {
 
 	selected := false
 	w.TestRender(func(*Window) View {
-		return Toggle(ToggleCfg{
+		return Checkbox(CheckboxCfg{
 			ID:       "tgl",
 			Label:    "On",
 			Selected: selected,

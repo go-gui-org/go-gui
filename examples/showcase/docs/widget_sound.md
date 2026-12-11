@@ -305,8 +305,8 @@ gui.Button(gui.ButtonCfg{ID: "del", Label: "Delete", Sound: gui.SoundError})
 gui.Button(gui.ButtonCfg{ID: "tick", Label: "Tick", SoundDisabled: true})
 ```
 
-A `Toggle` picks its own cue from its state: a selected toggle is about to turn
-off, so it emits `SoundToggleOff`. You do not need an on/off field pair.
+A `Checkbox` picks its own cue from its state: a selected checkbox is about to
+turn off, so it emits `SoundToggleOff`. You do not need an on/off field pair.
 
 `SliderCfg` and `NumericInputCfg` take `SoundDisabled` alone. Neither has an
 activation moment to sound at, so their only cue is the `Error` a refused step
@@ -327,7 +327,7 @@ close emits `SoundToggleOff`.
 | `Button`, `MenuItem`, `Dialog` buttons     | `Click`                                   |
 | `Toast` buttons, `CommandPalette` backdrop | `Click`                                   |
 | `Image`, `Svg`                             | `Click`                                   |
-| `Toggle`, `Switch`, `ExpandPanel`          | `ToggleOn` / `ToggleOff`                  |
+| `Checkbox`, `Switch`, `ExpandPanel`        | `ToggleOn` / `ToggleOff`                  |
 | `Select`, `Combobox`, `ThemePicker`        | `ToggleOn` / `ToggleOff` (the field)      |
 | `Radio`, `RadioButtonGroup`                | `Selection`                               |
 | `ListBox` rows, `Select` options           | `Selection`                               |

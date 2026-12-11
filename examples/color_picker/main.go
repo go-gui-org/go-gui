@@ -307,7 +307,7 @@ func togglePacked(app *App) gui.View {
 
 func toggleTheme(app *App) gui.View {
 	t := gui.CurrentTheme()
-	return gui.Toggle(gui.ToggleCfg{
+	return gui.Checkbox(gui.CheckboxCfg{
 		ID:           "color_picker_toggle_theme",
 		TextSelect:   gui.IconMoon,
 		TextUnselect: gui.IconSunnyO,

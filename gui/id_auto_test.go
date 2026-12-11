@@ -311,7 +311,7 @@ func TestAutoIDEveryWidgetTwiceHasNoDuplicates(t *testing.T) {
 		"Table":            func(_ *Window) View { return Table(TableCfg{}) },
 		"ThinkingOrb":      func(_ *Window) View { return ThinkingOrb(ThinkingOrbCfg{}) },
 		"ThinkingOrbLabel": func(_ *Window) View { return ThinkingOrbLabel(ThinkingOrbLabelCfg{}) },
-		"Toggle":           func(_ *Window) View { return Toggle(ToggleCfg{}) },
+		"Toggle":           func(_ *Window) View { return Checkbox(CheckboxCfg{}) },
 		"Tree":             func(_ *Window) View { return Tree(TreeCfg{}) },
 		"VirtualList":      func(_ *Window) View { return VirtualList(VirtualListCfg{}) },
 		"ScrollContainer": func(_ *Window) View {
@@ -346,7 +346,7 @@ func TestAutoIDFocusDisabledTwiceHasNoDuplicates(t *testing.T) {
 		"Select":             func(_ *Window) View { return Select(SelectCfg{FocusDisabled: true}) },
 		"Slider":             func(_ *Window) View { return Slider(SliderCfg{FocusDisabled: true}) },
 		"Switch":             func(_ *Window) View { return Switch(SwitchCfg{FocusDisabled: true}) },
-		"Toggle":             func(_ *Window) View { return Toggle(ToggleCfg{FocusDisabled: true}) },
+		"Toggle":             func(_ *Window) View { return Checkbox(CheckboxCfg{FocusDisabled: true}) },
 		"Tree":               func(_ *Window) View { return Tree(TreeCfg{FocusDisabled: true}) },
 		"VirtualList":        func(_ *Window) View { return VirtualList(VirtualListCfg{FocusDisabled: true}) },
 	}
