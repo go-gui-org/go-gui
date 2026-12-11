@@ -151,9 +151,10 @@ func gridColumnCfgDefaults(c *GridColumnCfg) {
 		c.Flex = 0
 	}
 	c.Flex = min(c.Flex, dataGridMaxFlex)
-	if !c.MaxWidth.IsSet() && !(c.Flex > 0) {
-		c.MaxWidth = gg.SomeF(600)
-	}
+	// MaxWidth stays unset: dataGridClampWidth reads 600 for a column
+	// that is not a flex column. Written here, the 600 stayed in the
+	// app's Columns, which share their array with this copy, and capped
+	// the column after the app made it a flex column (#1457).
 	if c.EditorTrueValue == "" {
 		c.EditorTrueValue = "true"
 	}

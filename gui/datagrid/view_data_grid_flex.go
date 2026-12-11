@@ -138,9 +138,11 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 		}
 		room := float32(math.MaxFloat32)
 		if col.MaxWidth.IsSet() {
-			room = dataGridClampWidth(col, math.MaxFloat32) - dataGridColumnWidthFor(col, base)
+			// Whole pixels, so a column that fills takes a whole share.
+			room = float32(math.Floor(float64(
+				dataGridClampWidth(col, math.MaxFloat32) - dataGridColumnWidthFor(col, base))))
 		}
-		if room > 0 {
+		if room >= 1 {
 			flex = append(flex, dataGridFlexCol{id: col.ID, weight: col.Flex, room: room})
 		}
 	}
@@ -165,7 +167,9 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 		filled := false
 		for i := range flex {
 			f := &flex[i]
-			if !f.full && left*f.weight/total >= f.room {
+			// weight/total first: a tiny weight times left would lose
+			// its precision before the division.
+			if !f.full && left*(f.weight/total) >= f.room {
 				f.share, f.full, filled = f.room, true, true
 				left -= f.room
 			}
@@ -176,16 +180,29 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 		// Round the running sum down, not each share: the shares then add
 		// up to the free width less under a pixel. Never more: rows wider
 		// than the body would scroll sideways.
+		target := float32(math.Floor(float64(left)))
 		var sum, given float32
 		for i := range flex {
 			f := &flex[i]
 			if f.full {
 				continue
 			}
-			sum += left * f.weight / total
-			share := min(float32(math.Floor(float64(sum)))-given, f.room)
+			sum += left * (f.weight / total)
+			share := min(min(float32(math.Floor(float64(sum))), target)-given, f.room)
 			f.share = max(share, 0)
 			given += f.share
+		}
+		// Float rounding can leave the sum just under a whole pixel, such
+		// as 0.99999994 for three weights of 0.1. The last columns with
+		// room take what is left.
+		for i := len(flex) - 1; i >= 0 && given < target; i-- {
+			f := &flex[i]
+			if f.full {
+				continue
+			}
+			add := min(target-given, f.room-f.share)
+			f.share += add
+			given += add
 		}
 		break
 	}

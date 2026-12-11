@@ -561,7 +561,8 @@ func dataGridEndResize(gridID string, w *gg.Window) {
 
 func dataGridAutoFitWidth(rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, w *gg.Window) float32 {
 	if w.TextMeasurer() == nil {
-		return dataGridColumnWidthFor(col, nil)
+		// The same 600 as below: a flex column's Width has no cap (#1457).
+		return dataGridClampWidth(col, min(dataGridColumnWidthFor(col, nil), col.MaxWidth.Get(600)))
 	}
 	longest := w.TextMeasurer().TextWidth(dataGridOneLine(col.Title), textStyleHeader)
 	style := textStyle
