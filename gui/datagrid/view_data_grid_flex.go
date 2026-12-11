@@ -95,9 +95,20 @@ func dataGridFitWidth(cfg *DataGridCfg, pad gg.Padding) float32 {
 	return cfg.flexBase + pad.Width()
 }
 
+// dataGridFlexWeight is the Flex the grid uses for col: 0 when Flex is
+// not a finite number above 0, and at most dataGridMaxFlex. An Inf
+// weight made the shares NaN. Read here, not written into col: the
+// grid's Columns share their array with the app's (#1480).
+func dataGridFlexWeight(col *GridColumnCfg) float32 {
+	if !(col.Flex > 0) || math.IsInf(float64(col.Flex), 1) {
+		return 0
+	}
+	return min(col.Flex, dataGridMaxFlex)
+}
+
 func dataGridHasFlex(columns []GridColumnCfg) bool {
 	for i := range columns {
-		if columns[i].Flex > 0 && columns[i].ID != "" {
+		if dataGridFlexWeight(&columns[i]) > 0 && columns[i].ID != "" {
 			return true
 		}
 	}
@@ -133,7 +144,8 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 	fixed map[string]bool, free float32) map[string]float32 {
 	var flex []dataGridFlexCol
 	for _, col := range columns {
-		if !(col.Flex > 0) || col.ID == "" || fixed[col.ID] {
+		weight := dataGridFlexWeight(&col)
+		if weight == 0 || col.ID == "" || fixed[col.ID] {
 			continue
 		}
 		room := float32(math.MaxFloat32)
@@ -143,7 +155,7 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 				dataGridClampWidth(col, math.MaxFloat32) - dataGridColumnWidthFor(col, base))))
 		}
 		if room >= 1 {
-			flex = append(flex, dataGridFlexCol{id: col.ID, weight: col.Flex, room: room})
+			flex = append(flex, dataGridFlexCol{id: col.ID, weight: weight, room: room})
 		}
 	}
 	if len(flex) == 0 {
@@ -235,11 +247,12 @@ func dataGridFlexSignature(columns []GridColumnCfg, base map[string]float32,
 			h *= 1099511628211
 		}
 		word(math.Float32bits(dataGridColumnWidthFor(col, base)))
-		if !(col.Flex > 0) {
+		weight := dataGridFlexWeight(&col)
+		if weight == 0 {
 			word(0)
 			continue
 		}
-		word(math.Float32bits(col.Flex))
+		word(math.Float32bits(weight))
 		word(math.Float32bits(col.MaxWidth.Get(-1)))
 		if fixed[col.ID] {
 			word(1)

@@ -1,6 +1,7 @@
 package datagrid
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -78,8 +79,8 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		})
 	case GridCellEditorCheckbox:
 		checked := dataGridEditorBoolValue(value)
-		editorTrueValue := col.EditorTrueValue
-		editorFalseValue := col.EditorFalseValue
+		editorTrueValue := cmp.Or(col.EditorTrueValue, "true")
+		editorFalseValue := cmp.Or(col.EditorFalseValue, "false")
 		editor = gg.Toggle(gg.ToggleCfg{
 			ID:       editorID,
 			Selected: checked,

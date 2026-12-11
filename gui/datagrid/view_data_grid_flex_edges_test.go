@@ -99,7 +99,6 @@ func TestFlexColumnMadeFlexLater(t *testing.T) {
 func TestFlexAutoFitNoMeasurer(t *testing.T) {
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 200})
 	col := GridColumnCfg{ID: "c", Flex: 1, Width: gg.SomeF(1000)}
-	gridColumnCfgDefaults(&col)
 	if got := dataGridAutoFitWidth(nil, gg.TextStyle{}, gg.TextStyle{}, gg.PaddingNone, col, w); got != 600 {
 		t.Errorf("auto-fit width = %v, want 600", got)
 	}
