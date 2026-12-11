@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"strconv"
+	"testing"
+)
 
 // Review follow-ups for #1476 (PR #1478): icon slots and the row
 // heights that virtualized lists assume.
@@ -235,5 +238,79 @@ func TestSelectScrollRowHeightsMatchArrangedRows(t *testing.T) {
 			t.Errorf("row %d (%s) height = %v, scroll uses %v",
 				i, opt.Label, got, want)
 		}
+	}
+}
+
+// Keyboard scroll reads the rows the dropdown laid out. The row it moves
+// to ends at the bottom of the dropdown's inner area, also when a Themed
+// subtree draws the rows without the window theme's border and when
+// section headings are taller than options.
+func TestSelectScrollToUsesArrangedRows(t *testing.T) {
+	opts := []SelectOption{NewSelectSubheading("Group")}
+	for i := range 40 {
+		v := "o" + strconv.Itoa(i)
+		opts = append(opts, SelectOption{Label: v, Value: v})
+		if i%10 == 9 {
+			opts = append(opts, NewSelectSubheading("Group "+v))
+		}
+	}
+	build := func(view View) func(*Window) View {
+		return func(*Window) View {
+			return Column(ContainerCfg{
+				Sizing:     FillFill,
+				SizeBorder: NoBorder,
+				Content:    []View{view},
+			})
+		}
+	}
+	sel := func() View {
+		return Select(SelectCfg{ID: "s", Options: opts, OnSelect: func([]string, EventCtx) {}})
+	}
+	cases := []struct {
+		name string
+		view View
+	}{
+		{"window theme", sel()},
+		{"borderless Themed", Themed(ThemeDark.WithBorders(false),
+			func(*Window) View { return sel() })},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := NewTestWindow(t, WindowCfg{})
+			if w.Theme().containerStyle.SizeBorder == 0 {
+				t.Fatal("test needs a bordered window theme")
+			}
+			w.TestRender(build(tc.view))
+			w.SetFocus("s")
+			StateMap[string, bool](w, nsSelect, capModerate).Set("s", true)
+			w.TestRender(nil)
+			const idx = 30
+			scrollID := ScopeID("s", "dropdown")
+			// The text style the key handler sees after defaults, so the
+			// estimate the fix replaces is a fair one.
+			cfg := &SelectCfg{
+				Options:   opts,
+				TextStyle: w.Theme().selectStyle.textStyleNormal,
+			}
+			selectScrollTo(cfg, scrollID, idx, w)
+			root := w.TestRender(nil)
+			dd, ok := root.findByID(scrollID)
+			if !ok || idx >= len(dd.Children) {
+				t.Fatal("dropdown or row missing")
+			}
+			s := dd.Shape
+			innerBottom := s.Y + s.Height - s.Padding.Bottom - s.SizeBorder
+			row := dd.Children[idx].Shape
+			got := row.Y + row.Height
+			if !f32IsFinite(got) || !f32IsFinite(innerBottom) {
+				t.Fatalf("row %d bottom = %v, inner bottom = %v: not finite",
+					idx, got, innerBottom)
+			}
+			// Float sums of row heights round in the last digits.
+			if f32Abs(got-innerBottom) > 0.01 {
+				t.Errorf("row %d bottom = %v, dropdown inner bottom = %v",
+					idx, got, innerBottom)
+			}
+		})
 	}
 }
