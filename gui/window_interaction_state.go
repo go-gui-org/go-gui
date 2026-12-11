@@ -509,3 +509,19 @@ func (w *Window) takeDroppedRelease(btn MouseButton) bool {
 	w.viewState.droppedPresses &^= bit
 	return true
 }
+
+// cancelMouseLock unlocks the mouse and runs the lock's Cancel hook. Unlike
+// MouseCancel it keeps the held buttons: a caller whose drag never had a
+// button (an assistive press) must not erase a real press elsewhere.
+// No-op when the mouse is not locked.
+func (w *Window) cancelMouseLock() {
+	if !w.mouseIsLocked() {
+		return
+	}
+	cancel := w.viewState.mouseLock.Cancel
+	w.MouseUnlock()
+	if cancel != nil {
+		cancel(w)
+	}
+	w.InvalidateLayout()
+}

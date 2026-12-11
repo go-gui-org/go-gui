@@ -552,15 +552,7 @@ func (w *Window) MouseCancel() {
 	// button must be cleared here or the next hover pass would keep
 	// reporting a button nobody is holding.
 	w.clearHeldMouseButtons()
-	if !w.mouseIsLocked() {
-		return
-	}
-	cancel := w.viewState.mouseLock.Cancel
-	w.MouseUnlock()
-	if cancel != nil {
-		cancel(w)
-	}
-	w.InvalidateLayout()
+	w.cancelMouseLock()
 }
 
 // SetTextMeasurer sets the text measurement backend.

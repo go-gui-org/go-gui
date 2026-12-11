@@ -1346,11 +1346,17 @@ func TestA11yActionPressEndsDragLock(t *testing.T) {
 		}},
 	}}
 	w.a11y.nodes = w.a11y.nodes[:0]
+	// A physical button held on another control stays held.
+	w.viewState.mouseButtonsHeld = 1
+	w.viewState.pressTargetID = "other"
 	var live []liveNode
 	a11yCollect(&w.layout, -1, &w.a11y.nodes, "", &live)
 
 	a11yActionCallback(w, A11yActionPress, 0)
 	if w.mouseIsLocked() || !cancelled {
 		t.Errorf("locked = %v, cancelled = %v", w.mouseIsLocked(), cancelled)
+	}
+	if w.viewState.mouseButtonsHeld != 1 || w.viewState.pressTargetID != "other" {
+		t.Error("the cancel erased a physical press")
 	}
 }

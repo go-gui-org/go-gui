@@ -355,9 +355,10 @@ func a11yActionCallback(w *Window, action, index int) {
 			// the handler started (slider, splitter, dock tab, color area)
 			// would keep the mouse lock and its pressed look until some
 			// later, unrelated release. End it here, through its Cancel
-			// hook, which clears that look.
-			if !locked && w.mouseIsLocked() {
-				w.MouseCancel()
+			// hook, which clears that look. A physical button held on another
+			// control stays held.
+			if !locked {
+				w.cancelMouseLock()
 			}
 			ran = true
 		}
