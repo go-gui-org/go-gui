@@ -8,6 +8,31 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **`TabBar`, a tab strip with no content area (#1472).** The app places the bar
+  where it wants it and builds the content for the selected tab. It takes
+  `[]TabBarItem` and has the reorder, keyboard and sound behaviour of
+  `TabControl`. It takes the same theme colors. The whole bar is one tab stop,
+  with focus on by default (`FocusDisabled` turns it off). `Variant` selects the
+  look: `TabUnderline` (the default) draws labels on a baseline with an accent
+  line under the selected tab, `TabLifted` draws a folder tab that opens into
+  the content below, and `TabBoxed` draws the filled boxes of `TabControl`.
+  `TabWidth` sets the tab widths: `TabWidthContent` (the default) fits each
+  label, `TabWidthEqual` gives every tab the width of the widest one, and
+  `TabWidthStretch` shares the strip between the tabs. `Overflow` sets what
+  happens when the tabs do not fit: `TabScroll` (the default) scrolls the strip
+  and shows a newly selected tab, `TabMenu` moves tabs to a menu and keeps the
+  selected one, and `TabShrink` narrows the tabs down to `MinTabWidth`, with an
+  ellipsis on a label that no longer fits.
+
+### Deprecated
+
+- **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier
+  design and is not recommended. It is kept for compatibility and behaves as
+  before, except for the Alt+arrow fix below. Use `TabBar` instead: write each
+  `TabItemCfg` as a `TabBarItem`, and put its `Content` in a view after the bar.
+
 ### Changed
 
 - **BREAKING: a single-line `Text` shows a line break as a space (#1452).**
@@ -114,6 +139,10 @@ and this project adheres to
 
 ### Fixed
 
+- **Alt+arrow moves a tab when `Selected` names no usable tab (#1472).** A
+  reorderable `TabControl` with an empty, unknown or disabled `Selected` shows
+  the first enabled tab as selected, but Alt+arrow did nothing. Now it moves
+  that tab.
 - **InputDate: the keyboard opens the calendar on its day grid (#1470).**
   Before, a keyboard open left focus on the calendar button, where the arrow
   keys did nothing, and the text field had no key that opened the calendar. Now

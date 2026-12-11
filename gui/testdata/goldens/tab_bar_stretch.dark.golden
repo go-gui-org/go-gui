@@ -1,0 +1,7 @@
+# go-gui-golden v1
+Clip xy=15.00,15.00 wh=290.00,33.60
+Text xy=74.90,22.24 wh=0.00,0.00 color=#e6e8ebff text="One" size=14.00
+Rect xy=15.00,46.60 wh=145.00,2.00 color=#4d82f0ff fill
+Text xy=182.10,21.00 wh=0.00,0.00 color=#e6e8ebff text="Longer label" size=14.00
+Rect xy=160.00,46.60 wh=145.00,2.00 color=#ffffff2c fill
+Clip xy=0.00,0.00 wh=320.00,240.00

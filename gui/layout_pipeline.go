@@ -339,6 +339,9 @@ func layoutWrapTextWalkDepth(layout *Layout, w *Window, depth int) {
 		}
 		layoutWrapRTF(shape, tc, w)
 	case shapeText:
+		if tc.ellipsis {
+			ellipsizeText(shape, tc, w)
+		}
 		style := textStyleOrDefault(shape)
 		if !plainTextNeedsGlyphLayout(shape, tc, style) {
 			return

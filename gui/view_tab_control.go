@@ -1,5 +1,9 @@
 package gui
 
+// TabControl is the earlier tab design and is kept for compatibility.
+// Use TabBar (view_tab_bar.go). The two share the strip builder and the
+// keyboard helpers below.
+
 import "slices"
 
 // TabItemCfg configures one tab in a TabControl.
@@ -11,12 +15,17 @@ type TabItemCfg struct {
 }
 
 // NewTabItem creates a TabItemCfg.
+//
+// exportaudit:keep — part of TabControl, kept for compatibility
 func NewTabItem(id, label string, content []View) TabItemCfg {
 	return TabItemCfg{ID: id, Label: label, Content: content}
 }
 
 // TabControlCfg configures a tab control. Controlled component:
 // Selected is owned by app state and updated through OnSelect.
+//
+// Deprecated: TabControl was an earlier design and is not recommended.
+// It is kept for compatibility. Use [TabBar] instead.
 type TabControlCfg struct {
 	TextStyle TextStyle
 	// TextStyleSelected styles the selected tab label. Zero takes
@@ -168,6 +177,11 @@ func applyTabControlDefaults(cfg *TabControlCfg) {
 }
 
 // TabControl creates a tab control with header row and content.
+//
+// Deprecated: TabControl was an earlier design and is not recommended.
+// It is kept for compatibility. Use [TabBar] instead.
+//
+// exportaudit:keep — kept for compatibility (issue #1472)
 func TabControl(cfg TabControlCfg) View {
 	applyTabControlDefaults(&cfg)
 	return &tabControlView{cfg: cfg}
@@ -242,160 +256,37 @@ func (tv *tabControlView) GenerateLayout(w *Window) Layout {
 	spacing := cfg.Spacing.Or(s.Spacing)
 	spacingHeader := cfg.SpacingHeader.Or(s.spacingHeader)
 
-	// Build tab navigation arrays.
-	tabNavIDs := make([]string, len(cfg.Items))
-	tabNavDisabled := make([]bool, len(cfg.Items))
-	for i, item := range cfg.Items {
-		tabNavIDs[i] = item.ID
-		tabNavDisabled[i] = item.Disabled
+	strip := tabStrip{
+		id:      cfg.ID,
+		focusID: cfg.ID,
+		count:   len(cfg.Items),
+		item: func(i int) TabBarItem {
+			it := &cfg.Items[i]
+			return TabBarItem{ID: it.ID, Label: it.Label, Disabled: it.Disabled}
+		},
+		selected:          cfg.Selected,
+		textStyle:         cfg.TextStyle,
+		textStyleSelected: cfg.TextStyleSelected,
+		textStyleDisabled: cfg.TextStyleDisabled,
+		colors:            cfg.ColorsTab,
+		padding:           cfg.PaddingTab,
+		variant:           TabBoxed,
+		sizeBorder:        sizeTabBorder,
+		radius:            radiusTab,
+		onSelect:          cfg.OnSelect,
+		onReorder:         cfg.OnReorder,
+		sound:             cfg.Sound,
+		soundDisabled:     cfg.SoundDisabled,
+		disabled:          cfg.Disabled,
+		reorderable:       cfg.Reorderable,
 	}
-	selectedIdx := tabSelectedIndex(tabNavIDs, tabNavDisabled, cfg.Selected)
-
-	// Reorderable-specific state.
-	var tabIDs, tabLayoutIDs []string
-	var tabDragIdx map[int]int
-	var drag dragReorderState
-	var dragging bool
-
-	if cfg.Reorderable {
-		tabIDs = make([]string, 0, len(cfg.Items))
-		tabLayoutIDs = make([]string, 0, len(cfg.Items))
-		tabDragIdx = make(map[int]int)
-		di := 0
-		for i, item := range cfg.Items {
-			if !item.Disabled && !cfg.Disabled {
-				tabIDs = append(tabIDs, item.ID)
-				tabLayoutIDs = append(tabLayoutIDs,
-					tabButtonID(cfg.ID, item.ID))
-				tabDragIdx[i] = di
-				di++
-			}
-		}
-		drag = dragReorderGet(w, cfg.ID)
-		dragging = drag.active && !drag.cancelled
-		if drag.started || drag.active {
-			dragReorderIDsMetaSet(w, cfg.ID, tabIDs)
-		}
-	}
-
-	headerCap := len(cfg.Items)
-	if cfg.Reorderable {
-		headerCap += 3
-	}
-	headerItems := make([]View, 0, headerCap)
-	var ghostView View
-	onReorder := cfg.OnReorder
-
-	for i, item := range cfg.Items {
-		isSelected := i == selectedIdx
-		isDisabled := cfg.Disabled || item.Disabled
-
-		// Reorderable: insert gap before current drag position.
-		if cfg.Reorderable && dragging && !isDisabled &&
-			tabDragIdx[i] == drag.currentIndex {
-			headerItems = append(headerItems,
-				dragReorderGapView(drag, dragReorderHorizontal))
-		}
-
-		ts := cfg.TextStyle
-		if isDisabled {
-			ts = cfg.TextStyleDisabled
-		} else if isSelected {
-			ts = cfg.TextStyleSelected
-		}
-
-		a11yState := AccessStateNone
-		if isSelected {
-			a11yState = AccessStateSelected
-		}
-
-		// A disabled tab gets no handler, so it gets no cue either;
-		// picking a tab is choosing one of several, which is the
-		// selection role (issue #467).
-		tabSound := SoundNone
-		if !isDisabled {
-			tabSound = resolveSoundCue(
-				guiTheme.Sounds.Selection, cfg.Sound, cfg.SoundDisabled)
-		}
-
-		var onClick func(EventCtx)
-		if cfg.Reorderable && !isDisabled {
-			onClick = makeTabDragClick(cfg.ID, tabDragIdx[i],
-				item.ID, tabIDs, onReorder, tabLayoutIDs,
-				cfg.OnSelect, cfg.ID, tabSound)
-		} else if !isDisabled {
-			onClick = makeTabOnClick(
-				cfg.OnSelect, item.ID, cfg.ID)
-		}
-
-		tabBtn := Button(ButtonCfg{
-			ID:        tabButtonID(cfg.ID, item.ID),
-			A11YRole:  AccessRoleTabItem,
-			A11YState: a11yState,
-			A11YCfg:   A11YCfg{A11YLabel: item.Label},
-			Color:     cfg.ColorsTab.Base,
-			// Fully resolved in applyTabControlDefaults; Button
-			// fills anything still unset from its own theme. The
-			// selected and disabled fills come from the same set
-			// through pick (#741): a selected tab now reacts to
-			// hover and press, derived from ColorsTab.Selected.
-			Colors:     cfg.ColorsTab,
-			selected:   isSelected,
-			Padding:    cfg.PaddingTab,
-			SizeBorder: BorderPx(sizeTabBorder),
-			Radius:     RadiusPx(radiusTab),
-			Disabled:   isDisabled,
-			OnClick:    onClick,
-			// SoundDisabled as well as Sound: ButtonCfg resolves its
-			// own precedence, and a resolved SoundNone reads there as
-			// "unset" and falls back to the theme. Saying both makes
-			// silence stick.
-			Sound:         tabSound,
-			SoundDisabled: tabSound == SoundNone,
-			Content: []View{
-				Text(TextCfg{Text: item.Label, TextStyle: ts}),
-			},
-		})
-
-		// Reorderable: skip source item (becomes ghost).
-		if cfg.Reorderable && dragging && !isDisabled &&
-			tabDragIdx[i] == drag.sourceIndex {
-			ghostView = tabBtn
-			continue
-		}
-
-		headerItems = append(headerItems, tabBtn)
-	}
-
-	// Trailing reorderable elements.
-	if cfg.Reorderable && dragging {
-		if drag.currentIndex >= len(tabIDs) {
-			headerItems = append(headerItems,
-				dragReorderGapView(drag, dragReorderHorizontal))
-		}
-		if ghostView != nil {
-			headerItems = append(headerItems,
-				dragReorderGhostView(drag, ghostView))
-		}
-	}
+	headerItems, selectedIdx, onKeyDown := strip.build(w)
 
 	// Active content — direct assignment, no copy needed.
 	var activeContent []View
 	if selectedIdx >= 0 && selectedIdx < len(cfg.Items) {
 		activeContent = cfg.Items[selectedIdx].Content
 	}
-
-	// Closure captures.
-	disabled := cfg.Disabled
-	selected := cfg.Selected
-	onSelect := cfg.OnSelect
-	focusID := cfg.ID
-	reorderable := cfg.Reorderable
-	// Resolved at generation time: the Alt+arrow reorder commits with
-	// a nil Layout, so it carries its cue by value (issue #468).
-	tabDropCue := resolveSoundCue(
-		guiTheme.Sounds.Selection, cfg.Sound, cfg.SoundDisabled)
-	controlID := cfg.ID
 
 	return generateViewLayout(Column(ContainerCfg{
 		ID:        cfg.ID,
@@ -414,30 +305,7 @@ func (tv *tabControlView) GenerateLayout(w *Window) Layout {
 		Spacing:     SpacingPx(spacing),
 		Disabled:    cfg.Disabled,
 		Invisible:   cfg.Invisible,
-		OnKeyDown: func(ctx EventCtx) {
-			if reorderable {
-				if dragReorderEscape(
-					controlID, ctx.Event.KeyCode, ctx.Window) {
-					ctx.Consume()
-					return
-				}
-				for idx, id := range tabIDs {
-					if id == selected {
-						if dragReorderKeyboardMove(
-							tabArrowKey(ctx.Event.KeyCode), ctx.Event.Modifiers,
-							dragReorderHorizontal,
-							idx, tabIDs, onReorder, tabDropCue, ctx.Window) {
-							ctx.Consume()
-							return
-						}
-						break
-					}
-				}
-			}
-			tabControlOnKeydown(disabled, tabNavIDs,
-				tabNavDisabled, selected, onSelect,
-				focusID, ctx.Event, ctx.Window)
-		},
+		OnKeyDown:   onKeyDown,
 		Content: []View{
 			Row(ContainerCfg{
 				Color:       cfg.ColorHeader,

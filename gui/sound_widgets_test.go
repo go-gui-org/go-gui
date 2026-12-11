@@ -170,6 +170,20 @@ func TestSoundPhase2WidgetCues(t *testing.T) {
 		click: clickID(tabButtonID("tc", "two")),
 		want:  SoundSelection,
 	}, {
+		name: "tab_bar",
+		view: func(*Window) View {
+			return TabBar(TabBarCfg{
+				ID: "tb",
+				Items: []TabBarItem{
+					{ID: "one", Label: "One"},
+					{ID: "two", Label: "Two"}},
+				Selected: "one",
+				OnSelect: func(string, EventCtx) {},
+			})
+		},
+		click: clickID(tabButtonID("tb", "two")),
+		want:  SoundSelection,
+	}, {
 		name: "date_picker_day",
 		view: func(*Window) View {
 			return DatePicker(DatePickerCfg{
@@ -438,6 +452,23 @@ func TestSoundPhase2OverridesPerSiteKind(t *testing.T) {
 			}
 		},
 		id: tabButtonID("tc", "two"),
+	}, {
+		name: "tabbar_cfg",
+		view: func(cue SoundCue, off bool) func(*Window) View {
+			return func(*Window) View {
+				return TabBar(TabBarCfg{
+					ID: "tb",
+					Items: []TabBarItem{
+						{ID: "one", Label: "One"},
+						{ID: "two", Label: "Two"}},
+					Selected:      "one",
+					Sound:         cue,
+					SoundDisabled: off,
+					OnSelect:      func(string, EventCtx) {},
+				})
+			}
+		},
+		id: tabButtonID("tb", "two"),
 	}}
 
 	for _, tc := range cases {

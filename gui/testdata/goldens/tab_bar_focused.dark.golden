@@ -1,0 +1,11 @@
+# go-gui-golden v1
+Shadow xy=15.00,15.00 wh=290.00,33.60 color=#4d82f03f radius=4.00 blur=2.00 offset=0.00,0.00
+Clip xy=15.00,15.00 wh=290.00,33.60
+Text xy=21.00,22.24 wh=0.00,0.00 color=#e6e8ebff text="First" size=14.00
+Rect xy=15.00,46.60 wh=54.00,2.00 color=#4d82f0ff fill
+Text xy=75.00,22.24 wh=0.00,0.00 color=#e6e8ebff text="Second" size=14.00
+Rect xy=69.00,46.60 wh=62.40,2.00 color=#ffffff2c fill
+Text xy=137.40,22.24 wh=0.00,0.00 color=#e6e8eb80 text="Third" size=14.00
+Rect xy=131.40,46.60 wh=54.00,2.00 color=#ffffff2c fill
+Rect xy=185.40,46.60 wh=119.60,2.00 color=#ffffff2c fill
+Clip xy=0.00,0.00 wh=320.00,240.00

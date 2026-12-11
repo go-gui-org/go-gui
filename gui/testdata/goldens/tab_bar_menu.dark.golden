@@ -1,0 +1,14 @@
+# go-gui-golden v1
+Text xy=21.00,22.24 wh=0.00,0.00 color=#e6e8ebff text="First" size=14.00
+Rect xy=15.00,46.60 wh=54.00,2.00 color=#ffffff2c fill
+Text xy=75.00,22.24 wh=0.00,0.00 color=#e6e8ebff text="Second" size=14.00
+Rect xy=69.00,46.60 wh=62.40,2.00 color=#ffffff2c fill
+Clip xy=0.00,0.00 wh=0.00,0.00
+Clip xy=0.00,0.00 wh=320.00,240.00
+Text xy=137.40,22.24 wh=0.00,0.00 color=#e6e8ebff text="Fourth" size=14.00
+Rect xy=131.40,46.60 wh=62.40,2.00 color=#4d82f0ff fill
+Clip xy=0.00,0.00 wh=0.00,0.00
+Clip xy=0.00,0.00 wh=320.00,240.00
+Rect xy=193.80,46.60 wh=20.80,2.00 color=#ffffff2c fill
+Text xy=220.60,22.24 wh=0.00,0.00 color=#e6e8ebff text="⋮" size=14.00
+Rect xy=214.60,46.60 wh=20.40,2.00 color=#ffffff2c fill

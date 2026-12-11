@@ -150,7 +150,7 @@ type ShowcaseApp struct {
 	BCPath          []gui.BreadcrumbItemCfg
 
 	DragListItems []gui.ListBoxOption
-	DragTabItems  []gui.TabItemCfg
+	DragTabItems  []gui.TabBarItem
 	DragTreeNodes []gui.TreeNodeCfg
 
 	GesturePadMarkers    []GestureMarker
@@ -354,7 +354,7 @@ func newShowcaseApp() *ShowcaseApp {
 		ColorHSLA:             gui.HSLA{H: 205, S: 0.34, L: 0.3, A: 1},
 		BCSelected:            "page",
 		BCPath:                append([]gui.BreadcrumbItemCfg(nil), showcaseBreadcrumbPath...),
-		TabSelected:           "overview",
+		TabSelected:           "tab1",
 		AudioVolume:           0.8,
 		WidgetSoundVolume:     0.5,
 		SplitterMainState:     gui.SplitterState{Ratio: 0.30},
@@ -398,11 +398,11 @@ func newShowcaseApp() *ShowcaseApp {
 			gui.NewListBoxOption("elderberry", "Elderberry", ""),
 			gui.NewListBoxOption("fig", "Fig", ""),
 		},
-		DragTabItems: []gui.TabItemCfg{
-			gui.NewTabItem("alpha", "Alpha", nil),
-			gui.NewTabItem("beta", "Beta", nil),
-			gui.NewTabItem("gamma", "Gamma", nil),
-			gui.NewTabItem("delta", "Delta", nil),
+		DragTabItems: []gui.TabBarItem{
+			{ID: "alpha", Label: "Alpha"},
+			{ID: "beta", Label: "Beta"},
+			{ID: "gamma", Label: "Gamma"},
+			{ID: "delta", Label: "Delta"},
 		},
 		DragTabSel: "alpha",
 		DragTreeNodes: []gui.TreeNodeCfg{
@@ -523,7 +523,7 @@ var demoEntries = []DemoEntry{
 
 	{ID: "breadcrumb", Label: "Breadcrumb", Group: groupNav, Summary: "Trail navigation with optional content panels.", Tags: []string{"breadcrumb", "navigation", "trail", "path"}},
 	{ID: "menus", Label: "Menus + Menubar", Group: groupActions, Summary: "Nested menus, separators, and custom menu items.", Tags: []string{"menu", "menubar", "submenu"}},
-	{ID: "tab_control", Label: "Tab Control", Group: groupNav, Summary: "Switch content panels with keyboard-friendly tabs.", Tags: []string{"tabs", "navigation", "panes"}},
+	{ID: "tab_bar", Label: "Tab Bar", Group: groupNav, Summary: "Switch content panels with keyboard-friendly tabs.", Tags: []string{"tabs", "navigation", "panes"}},
 
 	{ID: "button", Label: "Button", Group: groupActions, Summary: "Trigger actions with click and keyboard focus.", Tags: []string{"action", "press", "click"}},
 	{ID: "command_button", Label: "Command Button", Group: groupActions, Summary: "Button wired to a registered command with auto-label, shortcut hint, and CanExecute.", Tags: []string{"command", "button", "shortcut", "action"}},

@@ -13,6 +13,10 @@ type TextCfg struct {
 	A11YCfg
 	Opacity   Opt[float32]
 	Focusable bool
+	// ellipsis lets a single-line text get narrower than its content, which
+	// then ends in an ellipsis (ellipsizeText). It sits here to use the
+	// padding before TabSize (TestTextViewSize).
+	ellipsis bool
 
 	// TabSize sets the tab stop width in spaces (default 4).
 	TabSize uint32
@@ -123,6 +127,7 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 		textKeyboard:      c.keyboard,
 		overflowScrollX:   c.scrollOverflowX,
 		wrapSizingDefault: c.wrapSizingDefault,
+		ellipsis:          c.ellipsis,
 	})
 
 	// The accessible name comes from the display prose, so a colon in
@@ -224,6 +229,14 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	// already merged as a floor above, so the pin below is a no-op
 	// and nothing is discarded.
 	applyFixedSizingConstraints(layout.Shape)
+
+	// A Fill text with the measured width as its maximum never grows, and
+	// the fill pass can take width from it.
+	if c.ellipsis {
+		layout.Shape.Sizing = FillFit
+		layout.Shape.MaxWidth = layout.Shape.Width
+		layout.Shape.MinWidth = 0
+	}
 
 	// The motion is recorded here and turned into a transform at
 	// render time, about the arranged box's center.

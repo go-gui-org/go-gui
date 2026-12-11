@@ -137,14 +137,9 @@ func (app *App) page(id string) gui.View {
 func mainView(w *gui.Window) gui.View {
 	app := gui.State[App](w)
 
-	// Only the selected tab gets content. The tab control shows only that
-	// one, so building the other pages would be work thrown away.
-	items := make([]gui.TabItemCfg, len(tabIDs))
+	items := make([]gui.TabBarItem, len(tabIDs))
 	for i, id := range tabIDs {
-		items[i] = gui.TabItemCfg{ID: id, Label: tabLabels[id]}
-		if id == app.tab {
-			items[i].Content = []gui.View{app.page(id)}
-		}
+		items[i] = gui.TabBarItem{ID: id, Label: tabLabels[id]}
 	}
 
 	// Read the theme once: a Theme is about 12 KB, and each call copies it.
@@ -157,13 +152,28 @@ func mainView(w *gui.Window) gui.View {
 		Spacing:    gui.SpacingMedium,
 		Content: []gui.View{
 			intro(&th),
-			gui.TabControl(gui.TabControlCfg{
-				ID:       "tabs",
-				Selected: app.tab,
-				OnSelect: app.onSelect,
-				Items:    items,
-				// The pages paint their own background edge to edge.
-				PaddingContent: gui.PaddingNone,
+			// No gap between the bar and the page below it.
+			gui.Column(gui.ContainerCfg{
+				Sizing:     gui.FillFill,
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+				Spacing:    gui.NoSpacing,
+				Content: []gui.View{
+					gui.TabBar(gui.TabBarCfg{
+						ID:       "tabs",
+						Selected: app.tab,
+						OnSelect: app.onSelect,
+						Items:    items,
+					}),
+					// Only the selected page is built. The pages paint
+					// their own background edge to edge.
+					gui.Column(gui.ContainerCfg{
+						Sizing:     gui.FillFill,
+						Padding:    gui.NoPadding,
+						SizeBorder: gui.NoBorder,
+						Content:    []gui.View{app.page(app.tab)},
+					}),
+				},
 			}),
 		},
 	})

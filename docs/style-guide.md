@@ -85,8 +85,8 @@ and value text stays `TextStyleBody` (visual-refresh §2.2):
 | Dialog                           | title              | `TextStyleTitle`      |
 | Toast                            | title              | `TextStyleTitleSmall` |
 | Group-box (`ContainerCfg.Title`) | title              | `TextStyleTitleSmall` |
-| TabControl                       | selected tab label | `TextStyleTitleSmall` |
-| TabControl                       | resting tab labels | `TextStyleDef`        |
+| TabBar                           | selected tab label | `TextStyleTitleSmall` |
+| TabBar                           | resting tab labels | `TextStyleDef`        |
 | Table                            | header             | `TextStyleTitleSmall` |
 | DataGrid                         | header             | bold (theme-owned)    |
 

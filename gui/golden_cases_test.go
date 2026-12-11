@@ -496,6 +496,53 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// TabBar is the strip alone, on the tab control's theme values.
+			name:  "tab_bar",
+			build: goldenTabBar,
+		},
+		{
+			// The bar is one tab stop, so the strip carries the focus ring.
+			name:    "tab_bar_focused",
+			build:   goldenTabBar,
+			focusID: "tabs",
+		},
+		{
+			name: "tab_bar_lifted",
+			build: func(_ *Window) View {
+				return goldenVariantTabs(TabLifted)
+			},
+		},
+		{
+			name: "tab_bar_boxed",
+			build: func(_ *Window) View {
+				return goldenVariantTabs(TabBoxed)
+			},
+		},
+		{
+			name: "tab_bar_equal",
+			build: func(_ *Window) View {
+				return goldenWidthTabs(TabWidthEqual)
+			},
+		},
+		{
+			name: "tab_bar_stretch",
+			build: func(_ *Window) View {
+				return goldenWidthTabs(TabWidthStretch)
+			},
+		},
+		{
+			name: "tab_bar_menu",
+			build: func(_ *Window) View {
+				return goldenOverflowTabs(TabMenu)
+			},
+		},
+		{
+			name: "tab_bar_shrink",
+			build: func(_ *Window) View {
+				return goldenOverflowTabs(TabShrink)
+			},
+		},
+		{
 			// The selected tab under the pointer. Before #741 a
 			// selected tab painted ColorsTab.Selected in every fill
 			// slot and showed no hover; pick now moves it one OKLCH
@@ -2935,6 +2982,57 @@ func goldenSelectedTabs(_ *Window) View {
 			{ID: "a", Label: "First"},
 			{ID: "b", Label: "Second"},
 		},
+	})
+}
+
+// goldenTabBar is the tab bar of the tab_bar goldens (#1472).
+func goldenTabBar(_ *Window) View {
+	return goldenVariantTabs(TabUnderline)
+}
+
+func goldenVariantTabs(v TabVariant) View {
+	return TabBar(TabBarCfg{
+		ID:       "tabs",
+		Variant:  v,
+		Selected: "a",
+		Items: []TabBarItem{
+			{ID: "a", Label: "First"},
+			{ID: "b", Label: "Second"},
+			{ID: "c", Label: "Third", Disabled: true},
+		},
+	})
+}
+
+// goldenWidthTabs has labels of different lengths, so the width mode shows.
+func goldenWidthTabs(m TabWidth) View {
+	return TabBar(TabBarCfg{
+		ID:       "tabs",
+		TabWidth: m,
+		Selected: "a",
+		Items: []TabBarItem{
+			{ID: "a", Label: "One"},
+			{ID: "b", Label: "Longer label"},
+		},
+	})
+}
+
+// goldenOverflowTabs has more tabs than its width holds. The selected tab
+// is past the edge, so TabMenu must keep it in the strip.
+func goldenOverflowTabs(o TabOverflow) View {
+	return Column(ContainerCfg{
+		Sizing: FixedFit, Width: 220, Padding: NoPadding, SizeBorder: NoBorder,
+		Content: []View{TabBar(TabBarCfg{
+			ID:       "tabs",
+			Overflow: o,
+			Selected: "d",
+			Items: []TabBarItem{
+				{ID: "a", Label: "First"},
+				{ID: "b", Label: "Second"},
+				{ID: "c", Label: "Third"},
+				{ID: "d", Label: "Fourth"},
+				{ID: "e", Label: "Fifth"},
+			},
+		})},
 	})
 }
 

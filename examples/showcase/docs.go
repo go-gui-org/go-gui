@@ -97,7 +97,7 @@ var widgetDocFiles = map[string]string{
 	"svg":                "docs/widget_svg.md",
 	"svg_spinner":        "docs/widget_svg_spinner.md",
 	"switch":             "docs/widget_switch.md",
-	"tab_control":        "docs/widget_tab_control.md",
+	"tab_bar":            "docs/widget_tab_bar.md",
 	"table":              "docs/widget_table.md",
 	"text":               "docs/widget_text.md",
 	"typography":         "docs/widget_typography.md",

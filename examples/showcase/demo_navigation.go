@@ -31,44 +31,151 @@ func demoBreadcrumb(w *gui.Window) gui.View {
 	})
 }
 
-func demoTabControl(w *gui.Window) gui.View {
+func demoTabBar(w *gui.Window) gui.View {
 	app := appState(w)
 	t := gui.CurrentTheme()
-	return gui.TabControl(gui.TabControlCfg{
-		ID:        "tab-demo",
-		Focusable: true,
-		Items: []gui.TabItemCfg{
-			gui.NewTabItem("tab1", "Overview", []gui.View{
-				gui.Column(gui.ContainerCfg{
-					Sizing:  gui.FillFit,
-					Padding: gui.PaddingMedium,
-					Content: []gui.View{
-						gui.Text(gui.TextCfg{Text: "Overview tab content.", TextStyle: t.TextStyleBody}),
-					},
-				}),
+
+	// The bar draws the tabs only. The app picks the content.
+	var content string
+	switch app.TabSelected {
+	case "tab2":
+		content = "Details tab content."
+	case "tab3":
+		content = "Settings tab content."
+	default:
+		content = "Overview tab content."
+	}
+
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			// TabUnderline is the default variant.
+			gui.TabBar(gui.TabBarCfg{
+				ID: "tab-demo",
+				Items: []gui.TabBarItem{
+					{ID: "tab1", Label: "Overview"},
+					{ID: "tab2", Label: "Details"},
+					{ID: "tab3", Label: "Settings"},
+				},
+				Selected: app.TabSelected,
+				OnSelect: func(id string, ctx gui.EventCtx) {
+					appState(ctx.Window).TabSelected = id
+				},
 			}),
-			gui.NewTabItem("tab2", "Details", []gui.View{
-				gui.Column(gui.ContainerCfg{
-					Sizing:  gui.FillFit,
-					Padding: gui.PaddingMedium,
-					Content: []gui.View{
-						gui.Text(gui.TextCfg{Text: "Details tab content.", TextStyle: t.TextStyleBody}),
-					},
-				}),
+			gui.Column(gui.ContainerCfg{
+				Sizing:  gui.FillFit,
+				Padding: gui.PaddingMedium,
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{Text: content, TextStyle: t.TextStyleBody}),
+				},
 			}),
-			gui.NewTabItem("tab3", "Settings", []gui.View{
-				gui.Column(gui.ContainerCfg{
-					Sizing:  gui.FillFit,
-					Padding: gui.PaddingMedium,
-					Content: []gui.View{
-						gui.Text(gui.TextCfg{Text: "Settings tab content.", TextStyle: t.TextStyleBody}),
-					},
-				}),
+			tabVariantDemo(app, "tab-lifted", "TabLifted", gui.TabLifted),
+			tabVariantDemo(app, "tab-boxed", "TabBoxed", gui.TabBoxed),
+			tabWidthDemo(app, "tab-equal", "TabWidthEqual", gui.TabWidthEqual),
+			tabWidthDemo(app, "tab-stretch", "TabWidthStretch",
+				gui.TabWidthStretch),
+			tabOverflowDemo(app, "tab-scroll", "TabScroll", gui.TabScroll),
+			tabOverflowDemo(app, "tab-menu", "TabMenu", gui.TabMenu),
+			tabOverflowDemo(app, "tab-shrink", "TabShrink", gui.TabShrink),
+		},
+	})
+}
+
+// tabWidthDemo shows one width mode. The labels differ in length, so the
+// modes look different.
+func tabWidthDemo(app *ShowcaseApp, id, name string, m gui.TabWidth) gui.View {
+	t := gui.CurrentTheme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{Text: name, TextStyle: t.TextStyleBody}),
+			gui.TabBar(gui.TabBarCfg{
+				ID:       id,
+				TabWidth: m,
+				Items: []gui.TabBarItem{
+					{ID: "tab1", Label: "Overview"},
+					{ID: "tab2", Label: "Details"},
+					{ID: "tab3", Label: "Account settings"},
+				},
+				Selected: app.TabSelected,
+				OnSelect: func(id string, ctx gui.EventCtx) {
+					appState(ctx.Window).TabSelected = id
+				},
 			}),
 		},
-		Selected: app.TabSelected,
-		OnSelect: func(id string, ctx gui.EventCtx) {
-			appState(ctx.Window).TabSelected = id
+	})
+}
+
+// tabOverflowDemo shows one overflow policy on a strip that is too narrow
+// for its tabs.
+func tabOverflowDemo(
+	app *ShowcaseApp, id, name string, o gui.TabOverflow,
+) gui.View {
+	t := gui.CurrentTheme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FixedFit,
+		Width:      320,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{Text: name, TextStyle: t.TextStyleBody}),
+			gui.TabBar(gui.TabBarCfg{
+				ID:       id,
+				Overflow: o,
+				Items: []gui.TabBarItem{
+					{ID: "tab1", Label: "Overview"},
+					{ID: "tab2", Label: "Details"},
+					{ID: "tab3", Label: "Settings"},
+					{ID: "tab4", Label: "Members"},
+					{ID: "tab5", Label: "Billing"},
+					{ID: "tab6", Label: "History"},
+				},
+				Selected: app.TabSelected,
+				OnSelect: func(id string, ctx gui.EventCtx) {
+					appState(ctx.Window).TabSelected = id
+				},
+			}),
+		},
+	})
+}
+
+// tabVariantDemo shows one variant above a panel. The bar and the panel have
+// no gap, so a lifted tab opens into the panel.
+func tabVariantDemo(app *ShowcaseApp, id, name string, v gui.TabVariant) gui.View {
+	t := gui.CurrentTheme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Spacing:    gui.NoSpacing,
+		Content: []gui.View{
+			gui.TabBar(gui.TabBarCfg{
+				ID:      id,
+				Variant: v,
+				Items: []gui.TabBarItem{
+					{ID: "tab1", Label: "Overview"},
+					{ID: "tab2", Label: "Details"},
+					{ID: "tab3", Label: "Settings"},
+				},
+				Selected: app.TabSelected,
+				OnSelect: func(id string, ctx gui.EventCtx) {
+					appState(ctx.Window).TabSelected = id
+				},
+			}),
+			gui.Column(gui.ContainerCfg{
+				Sizing:     gui.FillFit,
+				Padding:    gui.PaddingMedium,
+				SizeBorder: gui.NoBorder,
+				Radius:     gui.NoRadius,
+				Color:      t.ColorPanel,
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{Text: name, TextStyle: t.TextStyleBody}),
+				},
+			}),
 		},
 	})
 }

@@ -305,12 +305,15 @@ func TestAutoIDEveryWidgetTwiceHasNoDuplicates(t *testing.T) {
 		"SegmentedControl":   func(_ *Window) View { return SegmentedControl(SegmentedControlCfg{}) },
 		"Slider":             func(_ *Window) View { return Slider(SliderCfg{}) },
 		"Switch":             func(_ *Window) View { return Switch(SwitchCfg{}) },
-		"Table":              func(_ *Window) View { return Table(TableCfg{}) },
-		"ThinkingOrb":        func(_ *Window) View { return ThinkingOrb(ThinkingOrbCfg{}) },
-		"ThinkingOrbLabel":   func(_ *Window) View { return ThinkingOrbLabel(ThinkingOrbLabelCfg{}) },
-		"Toggle":             func(_ *Window) View { return Toggle(ToggleCfg{}) },
-		"Tree":               func(_ *Window) View { return Tree(TreeCfg{}) },
-		"VirtualList":        func(_ *Window) View { return VirtualList(VirtualListCfg{}) },
+		"TabBar": func(_ *Window) View {
+			return TabBar(TabBarCfg{Items: []TabBarItem{{ID: "a", Label: "A"}, {ID: "b", Label: "B"}}})
+		},
+		"Table":            func(_ *Window) View { return Table(TableCfg{}) },
+		"ThinkingOrb":      func(_ *Window) View { return ThinkingOrb(ThinkingOrbCfg{}) },
+		"ThinkingOrbLabel": func(_ *Window) View { return ThinkingOrbLabel(ThinkingOrbLabelCfg{}) },
+		"Toggle":           func(_ *Window) View { return Toggle(ToggleCfg{}) },
+		"Tree":             func(_ *Window) View { return Tree(TreeCfg{}) },
+		"VirtualList":      func(_ *Window) View { return VirtualList(VirtualListCfg{}) },
 		"ScrollContainer": func(_ *Window) View {
 			return Column(ContainerCfg{Scrollable: true, Height: 50, Sizing: FillFixed})
 		},
