@@ -402,6 +402,24 @@ func demoTree(w *gui.Window) gui.View {
 					},
 				},
 			}),
+			gui.Text(gui.TextCfg{Text: "Custom disclosure icons", TextStyle: gui.CurrentTheme().TextStyleTitleSmall}),
+			gui.Tree(gui.TreeCfg{
+				ID:     "showcase-tree-disclosure",
+				Sizing: gui.FillFit,
+				// Plus and minus in place of the arrows. Any IconCfg works:
+				// a glyph, a custom icon font, or an inline SVG.
+				DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
+				DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
+				OnSelect:         showcaseTreeOnSelect,
+				Nodes: []gui.TreeNodeCfg{
+					{Text: "Fruit", Nodes: []gui.TreeNodeCfg{
+						{Text: "Apple"}, {Text: "Pear"},
+					}},
+					{Text: "Vegetables", Nodes: []gui.TreeNodeCfg{
+						{Text: "Carrot"}, {Text: "Leek"},
+					}},
+				},
+			}),
 			gui.Text(gui.TextCfg{Text: "Virtualized tree (scroll)", TextStyle: gui.CurrentTheme().TextStyleTitleSmall}),
 			gui.Tree(gui.TreeCfg{
 				ID:        "showcase-tree-virtual",

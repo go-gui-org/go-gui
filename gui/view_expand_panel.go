@@ -39,6 +39,13 @@ type ExpandPanelCfg struct {
 	// and of Sound above.
 	// exportaudit:keep — caller-facing config (issue #467)
 	SoundDisabled bool
+	// DisclosureOpen and DisclosureClosed replace the triangle at the
+	// header's trailing edge. The zero value keeps the triangle. A set
+	// icon draws in the theme icon family at body size and color unless
+	// it names its own; Size, Color or Family alone restyle the
+	// IconDropUp / IconDropDown glyph (#1476).
+	DisclosureOpen   IconCfg
+	DisclosureClosed IconCfg
 }
 
 // ExpandPanel creates an expandable panel view.
@@ -57,6 +64,20 @@ func ExpandPanel(cfg ExpandPanelCfg) View {
 		}
 		return expandPanel(c, ScopeID(vw.EffID(c.ID), "head"))
 	})
+}
+
+// expandPanelArrow is the header's disclosure icon: the shared
+// triangle, or the custom icon for the panel's state.
+func expandPanelArrow(cfg *ExpandPanelCfg) View {
+	custom, glyph := cfg.DisclosureClosed, IconDropDown
+	if cfg.Open {
+		custom, glyph = cfg.DisclosureOpen, IconDropUp
+	}
+	if custom.isZero() {
+		return disclosureArrow(cfg.Open, guiTheme.TextStyleBody)
+	}
+	return iconSlot(custom.orGlyph(glyph),
+		textIconStyle(guiTheme.TextStyleBody), 0)
 }
 
 // expandPanel builds the panel. headID is the header row's ID.
@@ -177,7 +198,7 @@ func expandPanel(cfg ExpandPanelCfg, headID string) View {
 					Row(ContainerCfg{
 						Padding: NewPadding(0, PadMedium, 0, 0),
 						Content: []View{
-							disclosureArrow(cfg.Open, guiTheme.TextStyleBody),
+							expandPanelArrow(&cfg),
 						},
 					}),
 				},

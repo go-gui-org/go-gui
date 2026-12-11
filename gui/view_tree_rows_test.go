@@ -13,7 +13,7 @@ func TestTreeEstimateRowHeightNilWindow(t *testing.T) {
 	cfg := TreeCfg{Spacing: SpacingPx(4)}
 	got := treeEstimateRowHeight(cfg, nil)
 	want := defaultTreeStyle.TextStyle.Size +
-		PaddingTwoFive.Height() + 4
+		PaddingTwoFive.Height() + treeRowBorder() + 4
 	if got != want {
 		t.Fatalf("treeEstimateRowHeight() = %v, want %v", got, want)
 	}
@@ -24,7 +24,7 @@ func TestTreeEstimateRowHeightWithMeasurer(t *testing.T) {
 	w.textMeasurer = &stubTextMeasurer{fontHeight: 22}
 	cfg := TreeCfg{Spacing: NoSpacing}
 	got := treeEstimateRowHeight(cfg, w)
-	want := float32(22) + PaddingTwoFive.Height() + 0
+	want := float32(22) + PaddingTwoFive.Height() + treeRowBorder() + 0
 	if got != want {
 		t.Fatalf("treeEstimateRowHeight() = %v, want %v", got, want)
 	}
@@ -391,4 +391,85 @@ func TestTreeDragGhostIconAndTitleCentered(t *testing.T) {
 		t.Fatal("ghost row not found")
 	}
 	assertTreeRowCentered(t, "ghost", ghost)
+}
+
+// Custom disclosure icons replace the default arrows; DisclosureHidden
+// drops the arrow column (#1476).
+func TestTreeDisclosureIcons(t *testing.T) {
+	w := newTestWindow()
+	open := treeFlatRow{ID: "a", Text: "Alpha", HasChildren: true,
+		IsExpanded: true}
+	closed := treeFlatRow{ID: "b", Text: "Beta", HasChildren: true}
+
+	cfg := TreeCfg{
+		ID:               "tree",
+		DisclosureOpen:   IconCfg{Glyph: IconMinus},
+		DisclosureClosed: IconCfg{Glyph: IconPlus},
+	}
+	layout := generateViewLayout(treeRowContent(nil, cfg, open, 16, ""), w)
+	if _, ok := textStyleOf(layout, IconMinus); !ok {
+		t.Error("open row does not draw DisclosureOpen")
+	}
+	layout = generateViewLayout(treeRowContent(nil, cfg, closed, 16, ""), w)
+	style, ok := textStyleOf(layout, IconPlus)
+	if !ok {
+		t.Fatal("closed row does not draw DisclosureClosed")
+	}
+	if !style.glyphRole {
+		t.Error("custom arrow lacks glyphRole")
+	}
+	// The custom arrow keeps the arrow column width.
+	if got := layout.Children[0].Shape.MinWidth; got < 16 {
+		t.Errorf("arrow column min width = %v, want >= 16", got)
+	}
+
+	cfg = TreeCfg{ID: "tree", DisclosureHidden: true}
+	layout = generateViewLayout(treeRowContent(nil, cfg, closed, 16, ""), w)
+	// Icon + text, no arrow.
+	if got := len(layout.Children); got != 2 {
+		t.Errorf("hidden arrow row children = %d, want 2", got)
+	}
+	if _, ok := textStyleOf(layout, IconDropRight+" "); ok {
+		t.Error("hidden arrow still drawn")
+	}
+}
+
+// The default arrows keep their allocation-free constant strings.
+func TestTreeDefaultDisclosureUnchanged(t *testing.T) {
+	w := newTestWindow()
+	row := treeFlatRow{ID: "a", Text: "Alpha", HasChildren: true}
+	layout := generateViewLayout(
+		treeRowContent(nil, TreeCfg{ID: "tree"}, row, 16, ""), w)
+	if _, ok := textStyleOf(layout, IconDropRight+" "); !ok {
+		t.Error("default closed arrow not drawn")
+	}
+}
+
+// A custom disclosure icon wider than the default arrow widens the
+// arrow column.
+func TestTreeIconWidthCustomDisclosure(t *testing.T) {
+	base := treeIconWidth(&TreeCfg{}, nil)
+	wide := treeIconWidth(&TreeCfg{
+		DisclosureClosed: IconCfg{Glyph: IconPlus, Size: 60},
+	}, nil)
+	if wide <= base {
+		t.Errorf("custom width = %v, want > default %v", wide, base)
+	}
+}
+
+func TestTreeEstimateRowHeightCustomDisclosure(t *testing.T) {
+	base := treeEstimateRowHeight(TreeCfg{}, nil)
+	tall := treeEstimateRowHeight(TreeCfg{
+		DisclosureClosed: IconCfg{SvgData: "<svg/>", Size: 60},
+	}, nil)
+	if tall <= base {
+		t.Errorf("tall icon estimate = %v, want > %v", tall, base)
+	}
+	hidden := treeEstimateRowHeight(TreeCfg{
+		DisclosureClosed: IconCfg{SvgData: "<svg/>", Size: 60},
+		DisclosureHidden: true,
+	}, nil)
+	if hidden != base {
+		t.Errorf("hidden estimate = %v, want %v", hidden, base)
+	}
 }

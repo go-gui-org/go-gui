@@ -302,6 +302,25 @@ func demoCombobox(w *gui.Window) gui.View {
 					appState(ctx.Window).ComboboxValue = v
 				},
 			}),
+			gui.Text(gui.TextCfg{
+				Text:      "Options with icons",
+				TextStyle: t.TextStyleTitleSmall,
+			}),
+			gui.Combobox(gui.ComboboxCfg{
+				ID:          "combobox-icons-demo",
+				Placeholder: "Pick a place...",
+				Value:       app.ComboboxIconValue,
+				Options: []gui.SelectOption{
+					{Label: "Home", Value: "home", Icon: gui.IconCfg{Glyph: gui.IconHome}},
+					{Label: "Office", Value: "office", Icon: gui.IconCfg{Glyph: gui.IconBuilding}},
+					{Label: "Cloud", Value: "cloud", Icon: gui.IconCfg{Glyph: gui.IconCloud}},
+					{Label: "Laptop", Value: "laptop", Icon: gui.IconCfg{Glyph: gui.IconLaptop}},
+				},
+				Sizing: gui.FillFit,
+				OnSelect: func(v string, ctx gui.EventCtx) {
+					appState(ctx.Window).ComboboxIconValue = v
+				},
+			}),
 		},
 	})
 }

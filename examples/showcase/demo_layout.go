@@ -282,6 +282,44 @@ func demoExpandPanel(w *gui.Window) gui.View {
 					a.ExpandOpen = !a.ExpandOpen
 				},
 			}),
+			gui.Text(gui.TextCfg{
+				Text:      "Accordion: opening one panel closes the others",
+				TextStyle: t.TextStyleTitleSmall,
+			}),
+			accordionPanel(t, app, "acc-1", "Shipping", "Orders ship in two days."),
+			accordionPanel(t, app, "acc-2", "Returns", "Return any item within 30 days."),
+			accordionPanel(t, app, "acc-3", "Warranty", "Every item has a one-year warranty."),
+		},
+	})
+}
+
+// accordionPanel is one panel of an accordion. An accordion is not a
+// widget: it is one app-state field (the open panel's ID) shared by
+// plain ExpandPanels. The panels also show plus and minus icons in
+// place of the default triangles.
+func accordionPanel(t gui.Theme, app *ShowcaseApp, id, head, body string) gui.View {
+	return gui.ExpandPanel(gui.ExpandPanelCfg{
+		ID:               id,
+		FocusDisabled:    true,
+		Open:             app.AccordionOpen == id,
+		DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
+		DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
+		Head:             gui.Text(gui.TextCfg{Text: head, TextStyle: t.TextStyleBody}),
+		Content: gui.Column(gui.ContainerCfg{
+			Sizing:     gui.FillFit,
+			Padding:    gui.NewPadding(gui.PadSmall, 0, gui.PadSmall, 0),
+			SizeBorder: gui.NoBorder,
+			Content: []gui.View{
+				gui.Text(gui.TextCfg{Text: body, TextStyle: t.TextStyleBody, Mode: gui.TextModeWrap}),
+			},
+		}),
+		OnToggle: func(ctx gui.EventCtx) {
+			a := appState(ctx.Window)
+			if a.AccordionOpen == id {
+				a.AccordionOpen = ""
+			} else {
+				a.AccordionOpen = id
+			}
 		},
 	})
 }

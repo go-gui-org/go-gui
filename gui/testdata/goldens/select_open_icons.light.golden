@@ -1,0 +1,23 @@
+# go-gui-golden v1
+Rect xy=15.00,15.00 wh=160.00,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=15.00,15.00 wh=160.00,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=26.00,21.00 wh=116.96,20.22
+Text xy=26.00,21.62 wh=0.00,0.00 color=#1a1d21ff text="Code" size=14.00
+Clip xy=0.00,0.00 wh=320.00,240.00
+Text xy=157.96,25.76 wh=0.00,0.00 color=#1a1d21ff text="▲" size=8.40
+Shadow xy=15.00,45.60 wh=160.00,96.80 color=#10182828 radius=6.00 blur=12.00 offset=0.00,0.00
+Rect xy=15.00,45.60 wh=160.00,96.80 color=#ffffffff radius=6.00 fill
+StrokeRect xy=15.00,45.60 wh=160.00,96.80 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=22.00,52.60 wh=138.00,82.80
+Rect xy=22.00,52.60 wh=138.00,27.60 color=#2f6fe01e radius=6.00 fill
+Text xy=25.00,56.60 wh=0.00,0.00 color=#1a1d21ff text="✓" size=14.00
+Text xy=47.40,56.60 wh=0.00,0.00 color=#1a1d21ff text="\uf117" size=14.00
+Text xy=69.80,56.60 wh=0.00,0.00 color=#1a1d21ff text="Code" size=14.00
+Text xy=47.40,84.20 wh=0.00,0.00 color=#1a1d21ff text="\uf12f" size=14.00
+Text xy=69.80,84.20 wh=0.00,0.00 color=#1a1d21ff text="Home" size=14.00
+Text xy=47.40,111.80 wh=0.00,0.00 color=#1a1d21ff text="Plain" size=14.00
+Clip xy=22.00,132.40 wh=138.00,7.00
+Clip xy=22.00,52.60 wh=138.00,82.80
+Clip xy=165.00,52.60 wh=7.00,82.80
+Clip xy=22.00,52.60 wh=138.00,82.80
+Clip xy=0.00,0.00 wh=320.00,240.00

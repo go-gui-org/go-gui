@@ -19,6 +19,10 @@ const selectSubheaderPrefix = "---"
 type SelectOption struct {
 	Label string
 	Value string
+	// Icon draws before the label in the dropdown row of a Select or a
+	// Combobox. The zero value draws none. Unset fields take the row
+	// text's size and color in the theme icon family (#1476).
+	Icon IconCfg
 	// isSubheading marks a section header row. It is unexported so the
 	// only way to make one is NewSelectSubheading, the same rule as
 	// ListBoxOption.
@@ -487,19 +491,7 @@ func selectOptionView(
 		Content: []View{
 			Row(ContainerCfg{
 				Padding: PadVH(2, 0), // ergonomics-audit:spacing — checkmark optical nudge
-				Content: []View{
-					Text(TextCfg{
-						Text: "✓",
-						TextStyle: TextStyle{
-							Color: checkColor,
-							Size:  cfg.TextStyle.Size,
-						},
-					}),
-					Text(TextCfg{
-						Text:      option.Label,
-						TextStyle: cfg.TextStyle,
-					}),
-				},
+				Content: selectOptionContent(cfg, option, checkColor),
 			}),
 		},
 		OnClick: func(ctx EventCtx) {
@@ -540,6 +532,30 @@ func selectOptionView(
 			}
 		},
 	})
+}
+
+// selectOptionContent is an option row's check mark, optional icon
+// and label. The icon sits between the check and the label, in the
+// theme icon family at the label's size and color (#1476).
+func selectOptionContent(
+	cfg *SelectCfg, option SelectOption, checkColor Color,
+) []View {
+	check := Text(TextCfg{
+		Text: "✓",
+		TextStyle: TextStyle{
+			Color: checkColor,
+			Size:  cfg.TextStyle.Size,
+		},
+	})
+	label := Text(TextCfg{
+		Text:      option.Label,
+		TextStyle: cfg.TextStyle,
+	})
+	if option.Icon.isZero() {
+		return []View{check, label}
+	}
+	return []View{check,
+		iconSlot(option.Icon, textIconStyle(cfg.TextStyle), 0), label}
 }
 
 // selectSubHeaderView builds a section header row. The heading uses the
@@ -707,22 +723,6 @@ func selectNextSelectable(cfg *SelectCfg, start, dir int) int {
 		}
 	}
 	return -1
-}
-
-func selectScrollTo(cfg *SelectCfg, scrollID string, idx int, w *Window) {
-	// Mirror the dropdown row's vertical insets (inner PadVH(2, 0)):
-	// the laid-out row is text height + 4. Measure when possible so
-	// keyboard scroll tracks the laid-out rows under custom sizes;
-	// fall back to the nominal size with no measurer (tests).
-	rowH := cfg.TextStyle.Size + 4
-	if w != nil && w.textMeasurer != nil {
-		rowH = w.textMeasurer.FontHeight(cfg.TextStyle) + 4
-	}
-	// Called from the key handler, after generation: read the window's
-	// theme rather than the frame-scoped style mirror.
-	listH := selectDropdownMaxH - 2*cfg.SizeBorder.Or(
-		w.Theme().selectStyle.SizeBorder)
-	scrollEnsureVisible(scrollID, idx, rowH, listH, w)
 }
 
 func applySelectDefaults(cfg *SelectCfg) {

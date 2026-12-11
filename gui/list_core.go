@@ -16,7 +16,7 @@ type listCoreItem struct {
 	ID           string
 	Label        string
 	Detail       string
-	Icon         string
+	Icon         IconCfg
 	Group        string
 	Disabled     bool
 	isSubheading bool
@@ -36,6 +36,10 @@ type listCoreCfg struct {
 	Colors      ColorSet
 	ShowDetails bool
 	ShowIcons   bool
+	// rowMinHeight is the height floor of every item row. A list whose
+	// virtualizer assumes one row height sets it when an icon is
+	// taller than the text, so rows with and without one match (#1476).
+	rowMinHeight float32
 }
 
 // listCorePrepared holds pre-computed filter results for a frame.
@@ -416,6 +420,28 @@ func rowFill(colors ColorSet, base Color, selected, focused bool) (
 	return bg, bgHover
 }
 
+// textIconStyle is the base style of a row icon: the theme icon
+// role at the row text's size and color. A non-finite row size is
+// app error; the icon keeps the role size rather than spreading Inf
+// into the row width floor (#1476).
+func textIconStyle(ts TextStyle) TextStyle {
+	return textIconStyleFrom(guiTheme.TextStyleIconMedium, ts)
+}
+
+// textIconStyleFrom is textIconStyle with the icon role passed in.
+// Code outside generation passes w.Theme()'s role: there the
+// frame-scoped guiTheme may hold another window's theme.
+func textIconStyleFrom(role, ts TextStyle) TextStyle {
+	base := role
+	if ts.Size > 0 && f32IsFinite(ts.Size) {
+		base.Size = ts.Size
+	}
+	if ts.Color.IsSet() {
+		base.Color = ts.Color
+	}
+	return base
+}
+
 // listCoreItemView renders a single item row.
 // Highlight and selection both paint the subtle wash, never the
 // full accent slab (visual-refresh §4.3). A tint needs no paired
@@ -438,11 +464,11 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 
 	content := make([]View, 0, 4)
 
-	if cfg.ShowIcons && len(item.Icon) > 0 {
-		content = append(content, Text(TextCfg{
-			Text:      item.Icon,
-			TextStyle: ts,
-		}))
+	if cfg.ShowIcons && !item.Icon.isZero() {
+		// The icon draws in the theme icon family at the row's size and
+		// color. In the row's body face a Feather codepoint (Private Use
+		// Area) has no glyph and draws as tofu (#1476).
+		content = append(content, iconSlot(item.Icon, textIconStyle(ts), 0))
 	}
 
 	content = append(content, Text(TextCfg{
@@ -493,11 +519,19 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 		hover = HoverStyle{Color: bgHover, Cursor: CursorPointingHand}
 	}
 
+	// Rows with a height floor center their content, so a short label
+	// sits level with a tall icon in the next row.
+	vAlign := VAlignTop
+	if cfg.rowMinHeight > 0 {
+		vAlign = VAlignMiddle
+	}
 	return Row(ContainerCfg{
 		Color:      bg,
 		Padding:    cfg.PaddingItem,
 		SizeBorder: NoBorder,
 		Sizing:     FillFit,
+		MinHeight:  cfg.rowMinHeight,
+		VAlign:     vAlign,
 		Content:    content,
 		OnClick:    onClick,
 		rowClick:   click,

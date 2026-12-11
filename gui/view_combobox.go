@@ -17,6 +17,21 @@ type comboboxItemsCache struct {
 	widestHash  uint64
 	widest      float32
 	widestSet   bool
+	// widestTheme is the theme id the widest floor was measured
+	// under. Icon widths resolve through the theme icon role, so a
+	// theme change must remeasure even when options hash and text
+	// style match (#1476).
+	widestTheme uint64
+	// iconRowH is the tallest option icon plus row padding, measured
+	// under the same keys as widest. Zero when no option has an icon.
+	// Cached so an open dropdown does not remeasure every icon on
+	// every frame (#1476).
+	iconRowH     float32
+	iconRowHash  uint64
+	iconRowStyle TextStyle
+	iconRowPad   Padding
+	iconRowTheme uint64
+	iconRowSet   bool
 }
 
 type comboboxViewKey struct {
@@ -165,9 +180,26 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 	hl := prepared.HL
 
 	// Virtualization.
-	rowH := listCoreRowHeightEstimate(
-		cfg.TextStyle, cfg.Padding.Or(PaddingNone), w)
 	pad := cfg.Padding.Or(PaddingNone)
+	rowH := listCoreRowHeightEstimate(cfg.TextStyle, pad, w)
+	// An option icon can be taller than the label (IconCfg.Size).
+	if !cache.iconRowSet || cache.iconRowHash != optionsHash ||
+		cache.iconRowStyle != cfg.TextStyle || cache.iconRowPad != pad ||
+		cache.iconRowTheme != guiTheme.id {
+		cache.iconRowH = comboboxIconRowHeight(cache.items, cfg.TextStyle, pad, w)
+		cache.iconRowHash = optionsHash
+		cache.iconRowStyle = cfg.TextStyle
+		cache.iconRowPad = pad
+		cache.iconRowTheme = guiTheme.id
+		cache.iconRowSet = true
+	}
+	// Every row takes the icon row's height as a floor, so the rows the
+	// list draws match the one row height it virtualizes with.
+	var rowFloor float32
+	if cache.iconRowH > rowH {
+		rowH = cache.iconRowH
+		rowFloor = rowH
+	}
 	listH := cfg.MaxDropdownHeight - 2*sizeBorder - pad.Top - pad.Bottom
 	// The dropdown is a child of the container that claims cfg.ID, so
 	// its shape carries the plain leaf below and the framework joins it.
@@ -192,6 +224,9 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			Selected: cfg.ColorHighlightSubtle,
 		},
 		PaddingItem: cfg.Padding.Or(PaddingNone),
+		// Only an option with a set Icon draws one (#1476).
+		ShowIcons:    true,
+		rowMinHeight: rowFloor,
 		OnItemClick: func(itemID string, _ int, ctx EventCtx) {
 			// Consumed, as Select's option rows are: an unhandled row
 			// press blurs the widget that holds focus, the field
@@ -266,10 +301,11 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		// Floor it at the widest label of the whole list instead,
 		// measured once per options and style change (#1155).
 		if !cache.widestSet || cache.widestHash != optionsHash ||
-			cache.widestStyle != cfg.TextStyle {
+			cache.widestStyle != cfg.TextStyle || cache.widestTheme != guiTheme.id {
 			cache.widest = comboboxWidestLabel(cache.items, cfg.TextStyle, w)
 			cache.widestStyle = cfg.TextStyle
 			cache.widestHash = optionsHash
+			cache.widestTheme = guiTheme.id
 			cache.widestSet = true
 		}
 		// Row padding and dropdown padding are both pad (coreCfg
@@ -504,11 +540,16 @@ func comboboxOnKeyDown(cfgID string, onSelect func(string, EventCtx), focusID st
 func scrollEnsureVisible(
 	id string, idx int, rowH, listH float32, w *Window,
 ) {
+	top := float32(idx) * rowH
+	scrollEnsureSpanVisible(id, top, top+rowH, listH, w)
+}
+
+// scrollEnsureSpanVisible scrolls id so the span top..bottom (content
+// coordinates) is in view, for rows that do not share one height.
+func scrollEnsureSpanVisible(id string, top, bottom, listH float32, w *Window) {
 	sm := w.scrollY()
 	// Default 0: unscrolled list before first scroll event.
 	scrollY := sm.GetOr(id, 0)
-	top := float32(idx) * rowH
-	bottom := top + rowH
 	visible := -scrollY
 	if top < visible {
 		sm.Set(id, -top)
@@ -571,6 +612,8 @@ func comboboxOptionsHash(items []string, options []SelectOption) uint64 {
 		h = Fnv64Byte(h, fnvUnitSep)
 		h = Fnv64Str(h, opt.Value)
 		h = Fnv64Byte(h, fnvUnitSep)
+		h = fnvIconCfg(h, opt.Icon)
+		h = Fnv64Byte(h, fnvUnitSep)
 	}
 	return h
 }
@@ -593,7 +636,9 @@ func comboboxCoreItems(
 		if opt.isSubheading {
 			continue
 		}
-		dst = append(dst, listCoreItem{ID: opt.Value, Label: opt.Label})
+		dst = append(dst, listCoreItem{
+			ID: opt.Value, Label: opt.Label, Icon: opt.Icon,
+		})
 	}
 	return dst
 }
@@ -618,9 +663,35 @@ func comboboxWidestLabel(
 	items []listCoreItem, style TextStyle, w *Window,
 ) float32 {
 	var widest float32
+	iconBase := textIconStyle(style)
+	gap := defaultContainerStyle.Spacing
 	for i := range items {
 		// A row shows its line breaks as spaces (#1452).
-		widest = f32Max(widest, w.TextWidth(singleLineDisplayText(items[i].Label), style))
+		width := w.TextWidth(singleLineDisplayText(items[i].Label), style)
+		// A row with an icon is wider by the icon and the row's gap
+		// (#1476).
+		if !items[i].Icon.isZero() {
+			width += iconSlotWidth(items[i].Icon, iconBase, w) + gap
+		}
+		widest = f32Max(widest, width)
 	}
 	return widest
+}
+
+// comboboxIconRowHeight returns the height of the tallest option icon
+// plus the row padding, or 0 when no option has an icon. The row
+// height estimate takes the larger of this and the label row, so
+// virtualized rows match the drawn rows (#1476).
+func comboboxIconRowHeight(
+	items []listCoreItem, style TextStyle, pad Padding, w *Window,
+) float32 {
+	var tallest float32
+	iconBase := textIconStyle(style)
+	for i := range items {
+		if !items[i].Icon.isZero() {
+			tallest = max(tallest,
+				iconSlotHeight(items[i].Icon, iconBase, w)+pad.Height())
+		}
+	}
+	return tallest
 }

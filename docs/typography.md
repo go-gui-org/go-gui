@@ -65,6 +65,10 @@ the same face.
 the icon family and one rung each, from `SizeTextXLarge` down to `SizeTextTiny`.
 Centring treats a run in one of these roles as a glyph and centres its ink.
 
+`gui.Icon` and every `IconCfg` slot also mark their glyph this way, including a
+glyph from a custom `IconCfg.Family`. A `TextStyle` built by hand with an icon
+family is not marked, so prefer `IconCfg` for a custom icon font.
+
 ## De-emphasis roles
 
 Four roles cover every quiet text. Pick by what the text does.

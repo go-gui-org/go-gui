@@ -138,6 +138,10 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
   frame from any goroutine, for video frames, camera feeds or emulator screens.
   A new frame redraws without rebuilding layout, on every backend
   ([`examples/pixel_surface/`](examples/pixel_surface/))
+- **Icons** — `IconCfg` describes one icon: a glyph from the bundled Feather
+  font or a custom icon font, or an inline SVG. `Icon` draws one on its own, and
+  ThemePicker, Combobox and Select options, Tree and ExpandPanel take one in
+  place of their default icons ([`examples/icons/`](examples/icons/))
 - **Embedded raster images** — `RegisterEncodedImage` decodes PNG, JPEG or GIF
   bytes from `go:embed` (or any other source) into an image `Src`, without a
   temporary file ([`examples/embedded_image/`](examples/embedded_image/))

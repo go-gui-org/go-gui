@@ -311,6 +311,37 @@ func demoThemePicker(w *gui.Window) gui.View {
 				Text:      "Selected: " + result,
 				TextStyle: t.TextStyleBody,
 			}),
+			gui.Text(gui.TextCfg{
+				Text:      "Custom icon",
+				TextStyle: t.TextStyleTitleSmall,
+			}),
+			gui.ThemePicker(gui.ThemePickerCfg{
+				ID:          "theme-picker-icon-demo",
+				Icon:        gui.IconCfg{Glyph: gui.IconMoon, Color: t.ColorAccent},
+				FloatAnchor: gui.FloatBottomLeft,
+				FloatTieOff: gui.FloatTopLeft,
+			}),
+			gui.Text(gui.TextCfg{
+				Text:      "Theme switcher built from a plain Combobox",
+				TextStyle: t.TextStyleTitleSmall,
+			}),
+			themeCombobox(t),
+		},
+	})
+}
+
+// themeCombobox switches the window theme from a Combobox of the
+// registered theme names. No dedicated widget is needed: ThemeGet and
+// SetTheme do the work.
+func themeCombobox(t gui.Theme) gui.View {
+	return gui.Combobox(gui.ComboboxCfg{
+		ID:    "theme-combobox-demo",
+		Value: t.Name,
+		Items: gui.ThemeRegisteredNames(),
+		OnSelect: func(name string, ctx gui.EventCtx) {
+			if theme, ok := gui.ThemeGet(name); ok {
+				ctx.Window.SetTheme(theme)
+			}
 		},
 	})
 }

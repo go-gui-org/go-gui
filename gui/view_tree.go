@@ -68,6 +68,23 @@ type TreeCfg struct {
 	// theme and of Sound above.
 	// exportaudit:keep — caller-facing config (issue #467)
 	SoundDisabled bool
+	// DisclosureOpen and DisclosureClosed replace the expand arrows of
+	// rows with children. The zero value keeps the default arrow;
+	// Size, Color or Family alone restyle it. Unset fields take the
+	// row's icon style. DisclosureClosed is drawn as given in both
+	// text directions: the default closed arrow mirrors under RTL, a
+	// custom one does not (#1476).
+	DisclosureOpen   IconCfg
+	DisclosureClosed IconCfg
+	// DisclosureHidden drops the arrow column. A row with children
+	// still opens and closes on a click or a key.
+	DisclosureHidden bool
+
+	// rowMinHeight is the border-box height floor of every row, set
+	// during generation when a custom disclosure icon is taller than
+	// the text (treeRowFloor). It keeps rows with and without the icon
+	// at the one height the virtualizer assumes. Zero means no floor.
+	rowMinHeight float32
 }
 
 // TreeNodeCfg configures a single tree node.
@@ -208,6 +225,10 @@ func (tv *treeView) GenerateLayout(w *Window) Layout {
 		first, last = treeVisibleRange(
 			listHeight, rowHeight, len(flatRows), cfg.ID, w)
 	}
+
+	// A tall custom disclosure icon would make only its own rows
+	// taller. Every row takes the same floor instead (#1476).
+	cfg.rowMinHeight = treeRowFloor(cfg, w)
 
 	focusedID := StateReadOr(w, nsTreeFocus, cfg.ID, "")
 	iconWidth := treeIconWidth(cfg, w)

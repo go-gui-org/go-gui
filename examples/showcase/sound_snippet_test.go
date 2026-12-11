@@ -36,6 +36,66 @@ type snippetEntry struct {
 
 var snippetEntries = []snippetEntry{
 	{
+		sourceFile: "../icons/main.go",
+		beginMark:  "// doc:snippet-begin icon-cfg",
+		endMark:    "// doc:snippet-end icon-cfg",
+		anchor:     "gui.Icon(gui.IconCfg{SvgData: heartSvg",
+		heading:    "## How it works",
+		guides: []string{
+			"../icons/README.md",
+		},
+	},
+	{
+		sourceFile: "../icons/main.go",
+		beginMark:  "// doc:snippet-begin custom-icon-font",
+		endMark:    "// doc:snippet-end custom-icon-font",
+		anchor:     "gui.RegisterAppFontBytes(fontData)",
+		heading:    "## Custom icon font",
+		guides: []string{
+			"../icons/README.md",
+		},
+	},
+	{
+		sourceFile: "../../gui/icon_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin icon-cfg-guide",
+		endMark:    "// doc:snippet-end icon-cfg-guide",
+		anchor:     "func iconViews(",
+		heading:    "## IconCfg and Icon",
+		guides:     []string{"docs/widget_icons.md"},
+	},
+	{
+		sourceFile: "../../gui/icon_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin theme-picker-icon",
+		endMark:    "// doc:snippet-end theme-picker-icon",
+		anchor:     "func moonPicker(",
+		heading:    "## Custom Icon",
+		guides:     []string{"docs/widget_theme_picker.md"},
+	},
+	{
+		sourceFile: "../../gui/icon_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin combobox-option-icons",
+		endMark:    "// doc:snippet-end combobox-option-icons",
+		anchor:     "func placeOptions(",
+		heading:    "## Option Icons",
+		guides:     []string{"docs/widget_combobox.md"},
+	},
+	{
+		sourceFile: "../../gui/icon_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin tree-disclosure-icons",
+		endMark:    "// doc:snippet-end tree-disclosure-icons",
+		anchor:     "func filesTree(",
+		heading:    "## Disclosure Icons",
+		guides:     []string{"docs/widget_tree.md"},
+	},
+	{
+		sourceFile: "../../gui/icon_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin expand-panel-disclosure-icons",
+		endMark:    "// doc:snippet-end expand-panel-disclosure-icons",
+		anchor:     "func shippingPanel(",
+		heading:    "## Disclosure Icons",
+		guides:     []string{"docs/widget_expand_panel.md"},
+	},
+	{
 		sourceFile: "../html_preview/main.go",
 		beginMark:  "// doc:snippet-begin html-preview",
 		endMark:    "// doc:snippet-end html-preview",

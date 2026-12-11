@@ -26,6 +26,33 @@ gui.Button(gui.ButtonCfg{
 })
 ```
 
+## IconCfg and Icon
+
+`gui.IconCfg` describes one icon: a `Glyph` in the theme icon font or in
+`Family`, or an inline `SvgData` (which wins over `Glyph`). `Size` and `Color`
+override the slot's themed values. `gui.Icon(cfg)` draws one icon with the
+`TextStyleIconMedium` role as its default.
+
+```go
+// iconViews draws three icons: a themed glyph, a tinted SVG and a
+// glyph from a custom font.
+func iconViews(t gui.Theme, svg string) []gui.View {
+	return []gui.View{
+		gui.Icon(gui.IconCfg{Glyph: gui.IconStar, Size: 32, Color: t.ColorAccent}),
+		// An SVG keeps its own colors unless Color is set.
+		gui.Icon(gui.IconCfg{SvgData: svg, Size: 24, Color: t.TextStyleBody.Color}),
+		gui.Icon(gui.IconCfg{Glyph: "", Family: "myicons"}),
+	}
+}
+```
+
+Register a custom icon font with `gui.RegisterAppFontBytes` before the backend
+starts. On the web only the bundled Feather font loads.
+
+Widgets take an `IconCfg` in place of their default icon: `ThemePickerCfg.Icon`,
+`SelectOption.Icon`, `TreeCfg.DisclosureOpen` / `DisclosureClosed`, and
+`ExpandPanelCfg.DisclosureOpen` / `DisclosureClosed`. See `examples/icons/`.
+
 ## Icon Styles
 
 | Style                 | Size   | Maps to        |
