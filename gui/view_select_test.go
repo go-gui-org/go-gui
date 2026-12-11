@@ -716,7 +716,8 @@ func TestSelectHoverMovesHighlightInSameFrame(t *testing.T) {
 
 // Keyboard scroll must track the laid-out row height, not the nominal
 // text size: with a measurer the row is FontHeight + the dropdown's
-// vertical insets (inner 2+2), otherwise Size + 4.
+// vertical insets (inner 2+2, plus two 1 px borders on each of the two
+// nested Rows in the bordered default theme), otherwise Size + 8.
 func TestSelectScrollToUsesMeasuredRowHeight(t *testing.T) {
 	newCfg := func() *SelectCfg {
 		return &SelectCfg{
@@ -724,22 +725,22 @@ func TestSelectScrollToUsesMeasuredRowHeight(t *testing.T) {
 			SizeBorder: BorderPx(2),
 		}
 	}
-	// listH = 200 - 2*2 = 196. idx 10 with measured rowH 24
-	// (fontHeight 20 + 4): bottom = 264, scroll = -(264-196).
+	// listH = 200 - 2*2 = 196. idx 10 with measured rowH 28
+	// (fontHeight 20 + 8): bottom = 308, scroll = -(308-196).
 	w := &Window{}
 	w.textMeasurer = &stubTextMeasurer{fontHeight: 20}
 	selectScrollTo(newCfg(), "sel-scroll-measured", 10, w)
 	got, _ := w.scrollY().Get("sel-scroll-measured")
-	if want := float32(-68); got != want {
+	if want := float32(-112); got != want {
 		t.Errorf("measured scrollY = %v, want %v", got, want)
 	}
 
-	// No measurer: nominal rowH 18 (14 + 4): bottom = 198,
-	// scroll = -(198-196).
+	// No measurer: nominal rowH 22 (14 + 8): bottom = 242,
+	// scroll = -(242-196).
 	plain := &Window{}
 	selectScrollTo(newCfg(), "sel-scroll-nominal", 10, plain)
 	got, _ = plain.scrollY().Get("sel-scroll-nominal")
-	if want := float32(-2); got != want {
+	if want := float32(-46); got != want {
 		t.Errorf("nominal scrollY = %v, want %v", got, want)
 	}
 }

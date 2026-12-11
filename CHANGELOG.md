@@ -193,6 +193,11 @@ and this project adheres to
   rows left out the row border. In a bordered theme such as `ThemeDark` each row
   was 2 pixels taller than that height, so the visible rows and the scroll range
   drifted further down a long list. The height now counts the border.
+- **The arrow keys keep the highlighted Select option in view in a bordered
+  theme (#1476).** Keyboard scroll in an open Select dropdown left out the row
+  borders. In `ThemeDark` each row was 4 pixels taller than it counted, so after
+  a few presses the highlighted option could be partly hidden. Keyboard scroll
+  now uses the height of each row as it is drawn.
 - **The keyboard no longer stops on a disabled menu item (#1472).** The arrow
   keys skip it, and Enter or Space does not run it. This includes an item whose
   command cannot run now (`CommandID` with `CanExecute` false). When the

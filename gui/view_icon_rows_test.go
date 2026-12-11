@@ -173,13 +173,13 @@ func TestSelectScrollToUsesEachRowHeight(t *testing.T) {
 		SizeBorder: BorderPx(2),
 		Options:    opts,
 	}
-	// No measurer: row 0 is 44 (40 + 4), the rest 18 (14 + 4).
-	// idx 10: top = 44 + 9*18 = 206, bottom = 224, listH = 196,
-	// scroll = -(224-196).
+	// No measurer, bordered theme: row 0 is 48 (40 + 8), the rest 22
+	// (14 + 8). idx 10: top = 48 + 9*22 = 246, bottom = 268,
+	// listH = 196, scroll = -(268-196).
 	w := &Window{}
 	selectScrollTo(cfg, "sel-rows", 10, w)
 	got, _ := w.scrollY().Get("sel-rows")
-	if want := float32(-28); got != want {
+	if want := float32(-72); got != want {
 		t.Errorf("scrollY = %v, want %v", got, want)
 	}
 }
@@ -199,11 +199,41 @@ func TestSelectScrollToIgnoresShadowedOptions(t *testing.T) {
 			{Label: "a", Value: "a", Icon: IconCfg{SvgData: testIconSvg, Size: 80}},
 		},
 	}
-	// Plain rows 18: idx 10 bottom = 198, listH = 196, scroll = -2.
+	// Plain rows 22: idx 10 bottom = 242, listH = 196, scroll = -46.
 	w := &Window{}
 	selectScrollTo(cfg, "sel-items", 10, w)
 	got, _ := w.scrollY().Get("sel-items")
-	if want := float32(-2); got != want {
+	if want := float32(-46); got != want {
 		t.Errorf("scrollY = %v, want %v", got, want)
+	}
+}
+
+// Keyboard scroll adds up row heights. Each one must be the height of
+// the row the dropdown lays out, borders included, with and without an
+// option icon.
+func TestSelectScrollRowHeightsMatchArrangedRows(t *testing.T) {
+	w := &Window{windowWidth: 800, windowHeight: 600}
+	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
+	w.SetSvgParser(&mockSvgParser{width: 40, height: 40})
+	if w.Theme().containerStyle.SizeBorder == 0 {
+		t.Fatal("test needs a bordered theme")
+	}
+	cfg := &SelectCfg{
+		TextStyle: DefaultTextStyle,
+		Options: []SelectOption{
+			{Label: "tall", Value: "tall", Icon: IconCfg{SvgData: testIconSvg, Size: 40}},
+			{Label: "glyph", Value: "glyph", Icon: IconCfg{Glyph: IconCheck}},
+			{Label: "plain", Value: "plain"},
+		},
+	}
+	theme := w.Theme()
+	rows := newSelectRowHeights(cfg, &theme, w)
+	for i, opt := range cfg.Options {
+		layers := arrangedIn(t, w, selectOptionView(cfg, "s", opt, i, false))
+		got := layers[0].Children[0].Shape.Height
+		if want := rows.at(i); got != want {
+			t.Errorf("row %d (%s) height = %v, scroll uses %v",
+				i, opt.Label, got, want)
+		}
 	}
 }
