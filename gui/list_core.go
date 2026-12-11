@@ -36,6 +36,10 @@ type listCoreCfg struct {
 	Colors      ColorSet
 	ShowDetails bool
 	ShowIcons   bool
+	// rowMinHeight is the height floor of every item row. A list whose
+	// virtualizer assumes one row height sets it when an icon is
+	// taller than the text, so rows with and without one match (#1476).
+	rowMinHeight float32
 }
 
 // listCorePrepared holds pre-computed filter results for a frame.
@@ -421,7 +425,14 @@ func rowFill(colors ColorSet, base Color, selected, focused bool) (
 // app error; the icon keeps the role size rather than spreading Inf
 // into the row width floor (#1476).
 func textIconStyle(ts TextStyle) TextStyle {
-	base := guiTheme.TextStyleIconMedium
+	return textIconStyleFrom(guiTheme.TextStyleIconMedium, ts)
+}
+
+// textIconStyleFrom is textIconStyle with the icon role passed in.
+// Code outside generation passes w.Theme()'s role: there the
+// frame-scoped guiTheme may hold another window's theme.
+func textIconStyleFrom(role, ts TextStyle) TextStyle {
+	base := role
 	if ts.Size > 0 && f32IsFinite(ts.Size) {
 		base.Size = ts.Size
 	}
@@ -508,11 +519,19 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 		hover = HoverStyle{Color: bgHover, Cursor: CursorPointingHand}
 	}
 
+	// Rows with a height floor center their content, so a short label
+	// sits level with a tall icon in the next row.
+	vAlign := VAlignTop
+	if cfg.rowMinHeight > 0 {
+		vAlign = VAlignMiddle
+	}
 	return Row(ContainerCfg{
 		Color:      bg,
 		Padding:    cfg.PaddingItem,
 		SizeBorder: NoBorder,
 		Sizing:     FillFit,
+		MinHeight:  cfg.rowMinHeight,
+		VAlign:     vAlign,
 		Content:    content,
 		OnClick:    onClick,
 		rowClick:   click,

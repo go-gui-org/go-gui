@@ -102,12 +102,15 @@ The zero `IconCfg` keeps the default arrow. Under right-to-left text the default
 closed arrow points left; a custom `DisclosureClosed` is drawn as given.
 
 ```go
-gui.Tree(gui.TreeCfg{
-    ID:               "files",
-    DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
-    DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
-    Nodes:            nodes,
-})
+// filesTree shows plus and minus in place of the arrows.
+func filesTree(nodes []gui.TreeNodeCfg) gui.View {
+	return gui.Tree(gui.TreeCfg{
+		ID:               "files",
+		DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
+		DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
+		Nodes:            nodes,
+	})
+}
 ```
 
 ## TreeNodeCfg

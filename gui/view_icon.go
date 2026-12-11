@@ -76,18 +76,25 @@ func iconSlot(cfg IconCfg, base TextStyle, minWidth float32) View {
 		if !f32IsFinite(size) {
 			size = guiTheme.TextStyleIconMedium.Size
 		}
-		// The SVG is square at the slot size. Pad the trailing edge to
-		// fill the reserved column, the way MinWidth does for a glyph.
-		pad := PaddingNone
-		if minWidth > size {
-			pad = NewPadding(0, minWidth-size, 0, 0)
-		}
-		return Svg(SvgCfg{
+		svg := Svg(SvgCfg{
 			SvgData: cfg.SvgData,
 			Width:   size,
 			Height:  size,
 			Color:   cfg.Color,
-			Padding: pad,
+		})
+		if minWidth <= size {
+			return svg
+		}
+		// The SVG is square at the slot size. A fixed-size Svg keeps
+		// its width, padding included, so a borderless wrapper reserves
+		// the rest of the column, the way MinWidth does for a glyph.
+		return Row(ContainerCfg{
+			MinWidth:   minWidth,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Spacing:    NoSpacing,
+			VAlign:     VAlignMiddle,
+			Content:    []View{svg},
 		})
 	}
 	return Text(TextCfg{

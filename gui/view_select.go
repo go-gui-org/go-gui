@@ -725,32 +725,6 @@ func selectNextSelectable(cfg *SelectCfg, start, dir int) int {
 	return -1
 }
 
-func selectScrollTo(cfg *SelectCfg, scrollID string, idx int, w *Window) {
-	// Mirror the dropdown row's vertical insets (inner PadVH(2, 0)):
-	// the laid-out row is text height + 4. Measure when possible so
-	// keyboard scroll tracks the laid-out rows under custom sizes;
-	// fall back to the nominal size with no measurer (tests).
-	rowH := cfg.TextStyle.Size + 4
-	if w != nil && w.textMeasurer != nil {
-		rowH = w.textMeasurer.FontHeight(cfg.TextStyle) + 4
-	}
-	// An option icon can be taller than the label (IconCfg.Size), and
-	// its row grows to fit it (#1476). Rows share one height here, so
-	// take the tallest icon. Only Options carry icons; Items do not.
-	iconBase := textIconStyle(cfg.TextStyle)
-	for i := range cfg.Options {
-		if !cfg.Options[i].Icon.isZero() {
-			rowH = max(rowH,
-				iconSlotHeight(cfg.Options[i].Icon, iconBase, w)+4)
-		}
-	}
-	// Called from the key handler, after generation: read the window's
-	// theme rather than the frame-scoped style mirror.
-	listH := selectDropdownMaxH - 2*cfg.SizeBorder.Or(
-		w.Theme().selectStyle.SizeBorder)
-	scrollEnsureVisible(scrollID, idx, rowH, listH, w)
-}
-
 func applySelectDefaults(cfg *SelectCfg) {
 	d := &defaultSelectStyle
 	cfg.Colors = cfg.Colors.resolved(cfg.Color, d.Colors)

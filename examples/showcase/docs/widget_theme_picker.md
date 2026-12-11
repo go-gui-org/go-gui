@@ -34,10 +34,13 @@ gui.ThemePicker(gui.ThemePickerCfg{
 or `Color` alone restyles the palette glyph.
 
 ```go
-gui.ThemePicker(gui.ThemePickerCfg{
-    ID:   "theme",
-    Icon: gui.IconCfg{Glyph: gui.IconMoon},
-})
+// moonPicker is a ThemePicker with a moon glyph in place of the palette.
+func moonPicker() gui.View {
+	return gui.ThemePicker(gui.ThemePickerCfg{
+		ID:   "theme",
+		Icon: gui.IconCfg{Glyph: gui.IconMoon},
+	})
+}
 ```
 
 A plain `Combobox` also makes a theme switcher: set `Items` to

@@ -306,8 +306,9 @@ func accordionPanel(t gui.Theme, app *ShowcaseApp, id, head, body string) gui.Vi
 		DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
 		Head:             gui.Text(gui.TextCfg{Text: head, TextStyle: t.TextStyleBody}),
 		Content: gui.Column(gui.ContainerCfg{
-			Sizing:  gui.FillFit,
-			Padding: gui.NewPadding(gui.PadSmall, 0, gui.PadSmall, 0),
+			Sizing:     gui.FillFit,
+			Padding:    gui.NewPadding(gui.PadSmall, 0, gui.PadSmall, 0),
+			SizeBorder: gui.NoBorder,
 			Content: []gui.View{
 				gui.Text(gui.TextCfg{Text: body, TextStyle: t.TextStyleBody, Mode: gui.TextModeWrap}),
 			},

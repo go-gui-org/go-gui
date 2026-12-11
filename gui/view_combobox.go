@@ -193,7 +193,13 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		cache.iconRowTheme = guiTheme.id
 		cache.iconRowSet = true
 	}
-	rowH = max(rowH, cache.iconRowH)
+	// Every row takes the icon row's height as a floor, so the rows the
+	// list draws match the one row height it virtualizes with.
+	var rowFloor float32
+	if cache.iconRowH > rowH {
+		rowH = cache.iconRowH
+		rowFloor = rowH
+	}
 	listH := cfg.MaxDropdownHeight - 2*sizeBorder - pad.Top - pad.Bottom
 	// The dropdown is a child of the container that claims cfg.ID, so
 	// its shape carries the plain leaf below and the framework joins it.
@@ -219,7 +225,8 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		},
 		PaddingItem: cfg.Padding.Or(PaddingNone),
 		// Only an option with a set Icon draws one (#1476).
-		ShowIcons: true,
+		ShowIcons:    true,
+		rowMinHeight: rowFloor,
 		OnItemClick: func(itemID string, _ int, ctx EventCtx) {
 			// Consumed, as Select's option rows are: an unhandled row
 			// press blurs the widget that holds focus, the field
@@ -533,11 +540,16 @@ func comboboxOnKeyDown(cfgID string, onSelect func(string, EventCtx), focusID st
 func scrollEnsureVisible(
 	id string, idx int, rowH, listH float32, w *Window,
 ) {
+	top := float32(idx) * rowH
+	scrollEnsureSpanVisible(id, top, top+rowH, listH, w)
+}
+
+// scrollEnsureSpanVisible scrolls id so the span top..bottom (content
+// coordinates) is in view, for rows that do not share one height.
+func scrollEnsureSpanVisible(id string, top, bottom, listH float32, w *Window) {
 	sm := w.scrollY()
 	// Default 0: unscrolled list before first scroll event.
 	scrollY := sm.GetOr(id, 0)
-	top := float32(idx) * rowH
-	bottom := top + rowH
 	visible := -scrollY
 	if top < visible {
 		sm.Set(id, -top)

@@ -37,14 +37,18 @@ gui.ExpandPanel(gui.ExpandPanelCfg{
 header's trailing edge. The zero value keeps the triangle.
 
 ```go
-gui.ExpandPanel(gui.ExpandPanelCfg{
-    ID:               "shipping",
-    Open:             app.Open == "shipping",
-    DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
-    DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
-    Head:             gui.Text(gui.TextCfg{Text: "Shipping"}),
-    Content:          body,
-})
+// shippingPanel shows plus and minus in place of the triangle.
+func shippingPanel(open bool, body gui.View, onToggle func(gui.EventCtx)) gui.View {
+	return gui.ExpandPanel(gui.ExpandPanelCfg{
+		ID:               "shipping",
+		Open:             open,
+		DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
+		DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
+		Head:             gui.Text(gui.TextCfg{Text: "Shipping"}),
+		Content:          body,
+		OnToggle:         onToggle,
+	})
+}
 ```
 
 ## Accordion

@@ -86,9 +86,10 @@ func mainView(w *gui.Window) gui.View {
 	app := gui.State[App](w)
 	t := gui.CurrentTheme()
 	return gui.Column(gui.ContainerCfg{
-		Sizing:  gui.FillFill,
-		Padding: gui.PaddingLarge,
-		Spacing: gui.SpacingLarge,
+		Sizing:     gui.FillFill,
+		Padding:    gui.PaddingLarge,
+		Spacing:    gui.SpacingLarge,
+		SizeBorder: gui.NoBorder,
 		Content: []gui.View{
 			heading(t, "Icon"),
 			iconRow(t, app),
@@ -127,19 +128,21 @@ func iconRow(t gui.Theme, app *App) gui.View {
 		icons = append(icons, gui.Icon(app.Custom))
 	}
 	return gui.Row(gui.ContainerCfg{
-		Spacing: gui.SpacingLarge,
-		Padding: gui.NoPadding,
-		VAlign:  gui.VAlignMiddle,
-		Content: icons,
+		Spacing:    gui.SpacingLarge,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		VAlign:     gui.VAlignMiddle,
+		Content:    icons,
 	})
 }
 
 // widgetRow shows the IconCfg slots on widgets.
 func widgetRow(app *App) gui.View {
 	return gui.Column(gui.ContainerCfg{
-		Sizing:  gui.FillFit,
-		Padding: gui.NoPadding,
-		Spacing: gui.SpacingMedium,
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		Spacing:    gui.SpacingMedium,
+		SizeBorder: gui.NoBorder,
 		Content: []gui.View{
 			gui.ThemePicker(gui.ThemePickerCfg{
 				ID:   "picker",
@@ -156,6 +159,7 @@ func widgetRow(app *App) gui.View {
 				},
 				OnSelect: func(v string, ctx gui.EventCtx) {
 					gui.State[App](ctx.Window).Place = v
+					ctx.Consume()
 				},
 			}),
 			gui.Tree(gui.TreeCfg{
@@ -183,6 +187,7 @@ func widgetRow(app *App) gui.View {
 				OnToggle: func(ctx gui.EventCtx) {
 					a := gui.State[App](ctx.Window)
 					a.OpenHelp = !a.OpenHelp
+					ctx.Consume()
 				},
 			}),
 		},

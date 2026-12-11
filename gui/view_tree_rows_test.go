@@ -13,7 +13,7 @@ func TestTreeEstimateRowHeightNilWindow(t *testing.T) {
 	cfg := TreeCfg{Spacing: SpacingPx(4)}
 	got := treeEstimateRowHeight(cfg, nil)
 	want := defaultTreeStyle.TextStyle.Size +
-		PaddingTwoFive.Height() + 4
+		PaddingTwoFive.Height() + treeRowBorder() + 4
 	if got != want {
 		t.Fatalf("treeEstimateRowHeight() = %v, want %v", got, want)
 	}
@@ -24,7 +24,7 @@ func TestTreeEstimateRowHeightWithMeasurer(t *testing.T) {
 	w.textMeasurer = &stubTextMeasurer{fontHeight: 22}
 	cfg := TreeCfg{Spacing: NoSpacing}
 	got := treeEstimateRowHeight(cfg, w)
-	want := float32(22) + PaddingTwoFive.Height() + 0
+	want := float32(22) + PaddingTwoFive.Height() + treeRowBorder() + 0
 	if got != want {
 		t.Fatalf("treeEstimateRowHeight() = %v, want %v", got, want)
 	}

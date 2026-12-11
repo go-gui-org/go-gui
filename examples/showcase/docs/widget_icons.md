@@ -34,9 +34,16 @@ override the slot's themed values. `gui.Icon(cfg)` draws one icon with the
 `TextStyleIconMedium` role as its default.
 
 ```go
-gui.Icon(gui.IconCfg{Glyph: gui.IconStar, Size: 32, Color: t.ColorAccent})
-gui.Icon(gui.IconCfg{SvgData: heartSvg, Size: 24, Color: t.TextStyleBody.Color})
-gui.Icon(gui.IconCfg{Glyph: "\ue001", Family: "myicons"}) // custom font
+// iconViews draws three icons: a themed glyph, a tinted SVG and a
+// glyph from a custom font.
+func iconViews(t gui.Theme, svg string) []gui.View {
+	return []gui.View{
+		gui.Icon(gui.IconCfg{Glyph: gui.IconStar, Size: 32, Color: t.ColorAccent}),
+		// An SVG keeps its own colors unless Color is set.
+		gui.Icon(gui.IconCfg{SvgData: svg, Size: 24, Color: t.TextStyleBody.Color}),
+		gui.Icon(gui.IconCfg{Glyph: "", Family: "myicons"}),
+	}
+}
 ```
 
 Register a custom icon font with `gui.RegisterAppFontBytes` before the backend

@@ -188,6 +188,11 @@ and this project adheres to
   row's body font. Feather icons are in the Unicode Private Use Area, so the
   body font has no glyph for them and they drew as empty boxes. The icon now
   draws in the theme icon family, at the row's text size and color.
+- **A scrolling Tree keeps its rows in place in a bordered theme (#1476).** The
+  row height that a Tree with `Height` or `MaxHeight` uses to pick its visible
+  rows left out the row border. In a bordered theme such as `ThemeDark` each row
+  was 2 pixels taller than that height, so the visible rows and the scroll range
+  drifted further down a long list. The height now counts the border.
 - **The keyboard no longer stops on a disabled menu item (#1472).** The arrow
   keys skip it, and Enter or Space does not run it. This includes an item whose
   command cannot run now (`CommandID` with `CanExecute` false). When the
