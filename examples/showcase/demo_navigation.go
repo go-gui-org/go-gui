@@ -1,6 +1,10 @@
 package main
 
-import "github.com/go-gui-org/go-gui/gui"
+import (
+	"strconv"
+
+	"github.com/go-gui-org/go-gui/gui"
+)
 
 func demoBreadcrumb(w *gui.Window) gui.View {
 	app := appState(w)
@@ -84,34 +88,46 @@ func demoTabBar(w *gui.Window) gui.View {
 	})
 }
 
-// tabSidesDemo shows views at the two ends of a bar. They stay in place while
-// the tabs scroll between them.
+// tabSidesDemo shows views at the two ends of a bar. Home selects the first
+// tab and + adds a tab. They stay in place while the tabs scroll between them.
 func tabSidesDemo(app *ShowcaseApp) gui.View {
 	t := gui.CurrentTheme()
-	side := func(id, label string) gui.View {
+	side := func(id, label string, onClick func(gui.EventCtx)) gui.View {
 		return gui.Button(gui.ButtonCfg{
 			ID: id,
 			Content: []gui.View{
 				gui.Text(gui.TextCfg{Text: label, TextStyle: t.TextStyleBody}),
 			},
+			OnClick: onClick,
 		})
 	}
+	home := func(ctx gui.EventCtx) {
+		a := appState(ctx.Window)
+		a.SideTabSelected = a.SideTabs[0].ID
+		ctx.Consume()
+	}
+	add := func(ctx gui.EventCtx) {
+		a := appState(ctx.Window)
+		n := len(a.SideTabs) + 1
+		id := "tab" + strconv.Itoa(n)
+		a.SideTabs = append(a.SideTabs,
+			gui.TabBarItem{ID: id, Label: "Tab " + strconv.Itoa(n)})
+		a.SideTabSelected = id
+		ctx.Consume()
+	}
 	bar := gui.TabBar(gui.TabBarCfg{
-		ID: "tab-sides",
-		Items: []gui.TabBarItem{
-			{ID: "tab1", Label: "Overview"},
-			{ID: "tab2", Label: "Details"},
-			{ID: "tab3", Label: "Settings"},
-		},
-		Selected: app.TabSelected,
+		ID:       "tab-sides",
+		Items:    app.SideTabs,
+		Selected: app.SideTabSelected,
 		OnSelect: func(id string, ctx gui.EventCtx) {
-			appState(ctx.Window).TabSelected = id
+			appState(ctx.Window).SideTabSelected = id
 		},
-		Leading:  []gui.View{side("tab-sides-home", "Home")},
-		Trailing: []gui.View{side("tab-sides-new", "+")},
+		Leading:  []gui.View{side("tab-sides-home", "Home", home)},
+		Trailing: []gui.View{side("tab-sides-new", "+", add)},
 	})
 	return gui.Column(gui.ContainerCfg{
-		Sizing:     gui.FillFit,
+		Sizing:     gui.FixedFit,
+		Width:      320,
 		Padding:    gui.NoPadding,
 		SizeBorder: gui.NoBorder,
 		Content: []gui.View{

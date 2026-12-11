@@ -88,7 +88,9 @@ type TabBarCfg struct {
 	// Leading and Trailing are views at the start and the end of the bar: a
 	// "new tab" button, a menu. They stay in place when the tabs scroll or
 	// overflow. Each takes the width it needs, and the tabs take the rest.
-	// Their IDs are not scoped by the bar. A disabled bar disables them.
+	// The bar's ID does not scope their IDs; the scopes around the bar do.
+	// A focusable side view is a tab stop of its own. A disabled bar
+	// disables them.
 	Leading  []View
 	Trailing []View
 	// Padding insets the strip around the tabs.

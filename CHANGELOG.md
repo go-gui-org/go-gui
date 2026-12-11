@@ -13,7 +13,7 @@ and this project adheres to
 - **`TabBar`, a tab strip with no content area (#1472).** The app places the bar
   where it wants it and builds the content for the selected tab. It takes
   `[]TabBarItem` and has the reorder, keyboard and sound behaviour of
-  `TabControl`. It takes the same theme colors. The whole bar is one tab stop,
+  `TabControl`. It takes the same theme colors. The tab strip is one tab stop,
   with focus on by default (`FocusDisabled` turns it off). `Variant` selects the
   look: `TabUnderline` (the default) draws labels on a baseline with an accent
   line under the selected tab, `TabLifted` draws a folder tab that opens into
@@ -28,7 +28,7 @@ and this project adheres to
   menu and Escape closes it, and a selected tab that is wider than the strip is
   cut with an ellipsis. `Leading` and `Trailing` put views of the app at the two
   ends of the bar, such as a "new tab" button. They stay in place when the tabs
-  scroll or overflow.
+  scroll or overflow. A focusable side view is a tab stop of its own.
 
 ### Deprecated
 

@@ -100,3 +100,89 @@ func TestTabBarSidesFocusRing(t *testing.T) {
 		t.Error("an unfocused bar should paint no ring")
 	}
 }
+
+// sideBox is a side child of the given sizing, with a size to keep.
+func sideBox(id string, s Sizing) View {
+	return Column(ContainerCfg{
+		ID: id, Sizing: s, Width: 30, Height: 20, MinWidth: 30, MinHeight: 20,
+		Padding: NoPadding, SizeBorder: NoBorder,
+	})
+}
+
+// Every kind of side child is measured. Empty and nil sides take no room, and
+// the tabs keep the rest of the bar. Each side ends on the baseline.
+func TestTabBarSidesChildKinds(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		s    Sizing
+	}{
+		{"fit", FitFit}, {"fixed", FixedFixed}, {"fill", FillFill},
+		{"fill-width", FillFit}, {"fill-height", FitFill},
+	} {
+		w := tabBarWindow(&TabBarCfg{
+			ID: "bar", Items: manyTabs(), Overflow: TabMenu,
+			Leading:  []View{nil, sideBox("lead", tc.s)},
+			Trailing: []View{},
+		})
+		lead := mustShape(t, w, "lead")
+		if lead.Width < 30-f32Tolerance || lead.Height < 20-f32Tolerance {
+			t.Errorf("%s: side is %vx%v, want at least 30x20",
+				tc.name, lead.Width, lead.Height)
+		}
+		bar := mustShape(t, w, "bar")
+		if bar.Width <= 0 || bar.X < lead.X+lead.Width-f32Tolerance {
+			t.Errorf("%s: strip at %v wide %v, side ends at %v",
+				tc.name, bar.X, bar.Width, lead.X+lead.Width)
+		}
+		frame, _ := w.layout.FindByID("bar")
+		fr := frame.Parent
+		if len(fr.Children) != 2 {
+			t.Errorf("%s: frame has %d children, want the side and the strip",
+				tc.name, len(fr.Children))
+		}
+		side := fr.Children[0].Shape
+		if d := (side.Y + side.Height) - (bar.Y + bar.Height); d*d > 0.01 {
+			t.Errorf("%s: side bottom is %v off the strip bottom", tc.name, d)
+		}
+	}
+}
+
+// Sides that are all empty or nil build no frame: the bar is as before.
+func TestTabBarSidesEmpty(t *testing.T) {
+	w := tabBarWindow(&TabBarCfg{
+		ID: "bar", Items: manyTabs(), Leading: []View{}, Trailing: nil,
+	})
+	// Without a frame the strip is a child of the root column.
+	bar, _ := w.layout.FindByID("bar")
+	if bar.Parent == nil || bar.Parent.Parent != nil {
+		t.Errorf("empty sides built a frame")
+	}
+	w = tabBarWindow(&TabBarCfg{
+		ID: "bar", Items: manyTabs(), Trailing: []View{nil},
+	})
+	if mustShape(t, w, "bar").Width <= 0 {
+		t.Error("a nil side took the strip's room")
+	}
+}
+
+// A TabBar in a side of a TabBar is a bar of its own, with its own IDs.
+func TestTabBarSidesNested(t *testing.T) {
+	w := tabBarWindow(&TabBarCfg{
+		ID: "bar", Items: manyTabs()[:2], Selected: "a",
+		Trailing: []View{TabBar(TabBarCfg{
+			ID: "inner", Items: manyTabs()[:2], Selected: "b",
+			Leading: []View{sideButton("deep")},
+		})},
+	})
+	inner := mustShape(t, w, "inner")
+	outer := mustShape(t, w, "bar")
+	if inner.Width <= 0 || inner.X < outer.X+outer.Width-f32Tolerance {
+		t.Errorf("inner bar at %v wide %v, outer ends at %v",
+			inner.X, inner.Width, outer.X+outer.Width)
+	}
+	_ = mustShape(t, w, "deep")
+	_ = mustShape(t, w, tabButtonID("inner", "b"))
+	if found := w.TestDuplicateIDs(); len(found) != 0 {
+		t.Errorf("duplicate IDs: %v", found)
+	}
+}

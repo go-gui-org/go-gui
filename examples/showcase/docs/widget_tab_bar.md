@@ -84,8 +84,10 @@ gui.TabBar(gui.TabBarCfg{
 ```
 
 The views stay in place when the tabs scroll or overflow. Each takes the width
-it needs, and the tabs take the rest. Their IDs are not scoped by the bar, so
-the button above is `new-tab`. A disabled bar disables them.
+it needs, and the tabs take the rest. A focusable side view is a tab stop of its
+own. The bar's ID does not scope their IDs, but the scopes around the bar do:
+the button above is `new-tab`, or `panel:new-tab` when the bar is inside a
+container with the ID `panel`. A disabled bar disables them.
 
 ## Reorderable Tabs
 
