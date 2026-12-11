@@ -80,7 +80,7 @@ func recomputeFitWidth(layout *Layout) float32 {
 			if skipLayoutChild(layout.Children[i].Shape) {
 				continue
 			}
-			w += layout.Children[i].Shape.Width
+			w += fitMeasureW(layout.Children[i].Shape)
 		}
 		w += padding + sp
 	case axisTopToBottom, axisStack:
@@ -90,7 +90,7 @@ func recomputeFitWidth(layout *Layout) float32 {
 			if skipLayoutChild(layout.Children[i].Shape) {
 				continue
 			}
-			w = f32Max(w, layout.Children[i].Shape.Width+padding)
+			w = f32Max(w, fitMeasureW(layout.Children[i].Shape)+padding)
 		}
 	default:
 		// axisNone places each child at its own X, so the fit encloses

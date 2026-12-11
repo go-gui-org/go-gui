@@ -52,8 +52,10 @@ func dataGridDetailRowView(dctx dataGridCtx, rowData GridRow, rowIdx int) gg.Vie
 	overlap := dataGridRowOverlap(cfg, dctx.RowHeight)
 	padding.Top += overlap
 	padding.Bottom += overlap
-	contentWidth := cfg.pins.detailWidth(
-		dataGridColumnsTotalWidth(dctx.columns, dctx.columnWidths), padding)
+	// The row is as wide as a data row, its padding inside: a wider one
+	// would reach past the data rows and add to the scroll range, also
+	// in a grid whose flex columns fill it (#1457).
+	contentWidth := max(dctx.rowWidth-padding.Width(), 0)
 	// The row is as high as its content, and RowHeight at least. The
 	// amend hook records that height for the scroll math.
 	var amend func(gg.EventCtx)
@@ -665,6 +667,7 @@ func dataGridTopBand(cfg *DataGridCfg, height float32, linkX string, content gg.
 		Sizing:      gg.FillFixed,
 		Clip:        true,
 		ScrollLinkX: linkX,
+		FitWidth:    dataGridFitWidth(cfg, dataGridScrollPadding(cfg)),
 		Color:       cfg.ColorBackground,
 		ColorBorder: cfg.ColorsRow.Border,
 		SizeBorder:  gg.NoBorder,

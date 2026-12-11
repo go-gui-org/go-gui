@@ -399,7 +399,7 @@ func TestResizeHandleReturnsView(t *testing.T) {
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 	}
 	col := GridColumnCfg{ID: "c1"}
-	v := dataGridResizeHandle(cfg, col, "", "")
+	v := dataGridResizeHandle(cfg, col, 120, "", "")
 	if v == nil {
 		t.Fatal("resize handle should return a view")
 	}

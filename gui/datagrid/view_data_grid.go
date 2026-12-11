@@ -1,6 +1,7 @@
 package datagrid
 
 import (
+	"math"
 	"strconv"
 	"time"
 
@@ -106,6 +107,19 @@ type GridColumnCfg struct {
 	Width            gg.Opt[float32]
 	MinWidth         gg.Opt[float32]
 	MaxWidth         gg.Opt[float32]
+	// Flex lets the column grow into the width the columns leave free
+	// in the grid. Columns with a Flex above 0 share that width in
+	// proportion to it: a column with Flex 2 gets twice the share of one
+	// with Flex 1. Width is the narrowest the column gets: the grid
+	// scrolls sideways only when the Widths do not fit. A flex column
+	// with no MaxWidth grows without limit; a double-click auto-fit
+	// still stops at 600, as for other columns. When the user resizes a
+	// flex column by hand, it keeps that width and stops growing. A grid
+	// sized to its content (Fit width), or inside a container that is,
+	// shares the width its toolbar, a pager, MinWidth or a wider
+	// neighbour give it past its columns; the shares do not make it any
+	// wider (#1457).
+	Flex float32
 	// exportaudit:keep — caller-facing config (issue #372)
 	Resizable   bool
 	Reorderable bool
@@ -118,6 +132,10 @@ type GridColumnCfg struct {
 	Align gg.HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
 }
 
+// dataGridMaxFlex is the largest GridColumnCfg.Flex. A larger weight
+// changes no share a user can see.
+const dataGridMaxFlex = float32(1e6)
+
 // gridColumnCfgDefaults applies V-style defaults to a
 // GridColumnCfg zero value. Called once per cfg construction.
 func gridColumnCfgDefaults(c *GridColumnCfg) {
@@ -127,7 +145,13 @@ func gridColumnCfgDefaults(c *GridColumnCfg) {
 	if !c.MinWidth.IsSet() {
 		c.MinWidth = gg.SomeF(60)
 	}
-	if !c.MaxWidth.IsSet() {
+	// A weight that is not finite counts as none, and the cap keeps a
+	// sum of weights finite: an Inf weight made the shares NaN (#1457).
+	if !(c.Flex > 0) || math.IsInf(float64(c.Flex), 1) {
+		c.Flex = 0
+	}
+	c.Flex = min(c.Flex, dataGridMaxFlex)
+	if !c.MaxWidth.IsSet() && !(c.Flex > 0) {
 		c.MaxWidth = gg.SomeF(600)
 	}
 	if c.EditorTrueValue == "" {
@@ -366,6 +390,11 @@ type DataGridCfg struct {
 	// filterFit is what the filter row's inputs give up to keep their
 	// text in a short row, computed once per frame.
 	filterFit dataGridFilterFit
+
+	// flexBase is the width of a row before flex columns take their
+	// share, or 0 in a grid with no flex column. The body and the frozen
+	// bands give it to a parent of Fit width (dataGridFitWidth).
+	flexBase float32
 }
 
 // dataGridSounds holds the grid's cues after resolution. Two
@@ -633,8 +662,22 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	hoveredColID := dataGridHoveredColID(w, resolvedCfg.ID, columns,
 		focusedColID, resizingColID)
 
-	// Column widths and header.
+	// Column widths and header. Flex columns take the width the rows
+	// leave free in the body (#1457); with pinned columns that is the
+	// room past the pinned rows' extent.
 	columnWidths := dataGridColumnWidths(resolvedCfg.ID, resolvedCfg.Columns, w)
+	flexRoom, flexAmend := dataGridFlexRoom(w, &resolvedCfg, columns)
+	resolvedCfg.pins = newDataGridPins(&resolvedCfg, columns, columnWidths, rowDeleteEnabled, scrollID, w)
+	totalWidth := dataGridRowWidth(&resolvedCfg, columns, columnWidths, rowDeleteEnabled)
+	if flexAmend != nil {
+		resolvedCfg.flexBase = resolvedCfg.pins.rowMaxWidth(totalWidth)
+	}
+	if flexed, ok := dataGridFlexWidths(resolvedCfg.ID, columns, columnWidths,
+		flexRoom-resolvedCfg.pins.rowMaxWidth(totalWidth), w); ok {
+		columnWidths = flexed
+		resolvedCfg.pins = newDataGridPins(&resolvedCfg, columns, columnWidths, rowDeleteEnabled, scrollID, w)
+		totalWidth = dataGridRowWidth(&resolvedCfg, columns, columnWidths, rowDeleteEnabled)
+	}
 	dctx := dataGridCtx{
 		cfg:          &resolvedCfg,
 		columns:      columns,
@@ -650,9 +693,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		frozenExtra:   frozenExtra,
 	}
 	dctx.rowClick = newDataGridRowClickCtx(dctx)
-	resolvedCfg.pins = newDataGridPins(&resolvedCfg, columns, columnWidths, rowDeleteEnabled, scrollID, w)
 	resolvedCfg.filterFit = newDataGridFilterFit(&resolvedCfg, w)
-	totalWidth := dataGridRowWidth(&resolvedCfg, columns, columnWidths, rowDeleteEnabled)
 	dctx.rowWidth = resolvedCfg.pins.rowMaxWidth(totalWidth)
 	headerView := dataGridHeaderRow(&resolvedCfg, columns, columnWidths, focusID,
 		hoveredColID, resizingColID, focusedColID)
@@ -686,7 +727,8 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		Spacing:       gg.SpacingPx(-dataGridRowOverlap(&resolvedCfg, rowHeight)),
 		Sizing:        gg.FillFill,
 		Content:       rows,
-		AmendLayout:   bodyAmend,
+		AmendLayout:   dataGridJoinAmend(bodyAmend, flexAmend),
+		FitWidth:      dataGridFitWidth(&resolvedCfg, dataGridBodyPadding(&resolvedCfg)),
 		// 0 without pinned columns, which leaves the body as it is.
 		ScrollExtentX:   resolvedCfg.pins.extent,
 		ScrollExtentMin: resolvedCfg.pins.rowMin,

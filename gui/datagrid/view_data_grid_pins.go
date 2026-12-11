@@ -125,18 +125,6 @@ func newDataGridPins(cfg *DataGridCfg, columns []GridColumnCfg, columnWidths map
 	return p
 }
 
-// detailWidth is the width of a detail row's content. Without pinned
-// columns it is as wide as the columns, and the row reaches past the
-// data rows by its padding. With them it ends where the data rows do: a
-// longer scroll range would open a gap between the last scrolling column
-// and what follows it.
-func (p *dataGridPins) detailWidth(columnsWidth float32, pad gg.Padding) float32 {
-	if !p.on {
-		return columnsWidth
-	}
-	return max(p.extent-pad.Width(), 0)
-}
-
 // rowMaxWidth is the widest a data row gets: the width of its cells,
 // which is rowWidth without pinned columns. With them it also counts the
 // pin edges.

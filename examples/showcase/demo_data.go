@@ -457,8 +457,9 @@ func showcaseDataGridColumns() []datagrid.GridColumnCfg {
 		{ID: "team", Title: "Team", Width: gui.SomeF(140), Sortable: true, Filterable: true, Reorderable: true},
 		{ID: "status", Title: "Status", Width: gui.SomeF(120), Sortable: true, Filterable: true, Reorderable: true},
 		// More columns than the page is wide, so the grid scrolls
-		// sideways (#1293).
-		{ID: "email", Title: "Email", Width: gui.SomeF(220), Sortable: true, Filterable: true, Reorderable: true},
+		// sideways (#1293). On a wider page, Email takes the width the
+		// columns leave free (#1457).
+		{ID: "email", Title: "Email", Width: gui.SomeF(220), Flex: 1, Sortable: true, Filterable: true, Reorderable: true},
 		{ID: "city", Title: "City", Width: gui.SomeF(140), Sortable: true, Filterable: true, Reorderable: true},
 		{ID: "role", Title: "Role", Width: gui.SomeF(140), Sortable: true, Filterable: true, Reorderable: true},
 		{ID: "start", Title: "Start date", Width: gui.SomeF(120), Sortable: true, Filterable: true, Reorderable: true},
