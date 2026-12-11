@@ -342,7 +342,7 @@ func dataGridColumnWidths(gridID string, columns []GridColumnCfg, w *gg.Window) 
 // one. A flex column the user has not sized by hand takes its width from
 // the config, so a change to Width, MinWidth or MaxWidth shows (#1457).
 func dataGridBaseWidth(col GridColumnCfg, cached float32, fixed map[string]bool) float32 {
-	if col.Flex > 0 && !fixed[col.ID] {
+	if dataGridFlexWeight(&col) > 0 && !fixed[col.ID] {
 		return dataGridInitialWidth(col)
 	}
 	return dataGridClampWidth(col, cached)
@@ -385,7 +385,7 @@ func dataGridInitialWidth(col GridColumnCfg) float32 {
 func dataGridClampWidth(col GridColumnCfg, width float32) float32 {
 	minW := col.MinWidth.Get(60)
 	maxW := col.MaxWidth.Get(600)
-	if col.Flex > 0 && !col.MaxWidth.IsSet() {
+	if dataGridFlexWeight(&col) > 0 && !col.MaxWidth.IsSet() {
 		maxW = math.MaxFloat32 // no default cap on a flex column (#1457)
 	}
 	maxW = max(maxW, minW)
