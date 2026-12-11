@@ -31,6 +31,29 @@ gui.ExpandPanel(gui.ExpandPanelCfg{
 | MinHeight | float32 | Minimum height               |
 | MaxHeight | float32 | Maximum height               |
 
+## Disclosure Icons
+
+`DisclosureOpen` and `DisclosureClosed` (`IconCfg`) replace the triangle at the
+header's trailing edge. The zero value keeps the triangle.
+
+```go
+gui.ExpandPanel(gui.ExpandPanelCfg{
+    ID:               "shipping",
+    Open:             app.Open == "shipping",
+    DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
+    DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
+    Head:             gui.Text(gui.TextCfg{Text: "Shipping"}),
+    Content:          body,
+})
+```
+
+## Accordion
+
+An accordion is not a separate widget. Keep the ID of the open panel in app
+state, set each panel's `Open` to `app.Open == id`, and in `OnToggle` set
+`app.Open` to the panel's ID, or to `""` when it was already open. The showcase
+Expand Panel demo has three panels built this way.
+
 ## Appearance
 
 | Property    | Type    | Description                |

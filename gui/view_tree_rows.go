@@ -79,6 +79,15 @@ func treeEstimateRowHeight(cfg TreeCfg, w *Window) float32 {
 	if w != nil && w.textMeasurer != nil {
 		height = w.textMeasurer.FontHeight(style)
 	}
+	// A custom disclosure icon can be taller than the text.
+	if !cfg.DisclosureHidden {
+		for _, ic := range [2]IconCfg{cfg.DisclosureOpen, cfg.DisclosureClosed} {
+			if !ic.isZero() {
+				height = max(height,
+					iconSlotHeight(ic, defaultTreeStyle.textStyleIcon, w))
+			}
+		}
+	}
 	return height + PaddingTwoFive.Height() + cfg.Spacing.Or(defaultTreeStyle.Spacing)
 }
 
@@ -126,13 +135,21 @@ func treeIconWidth(cfg *TreeCfg, w *Window) float32 {
 	if len(cfg.Nodes) > 0 {
 		style = treeNodeTextStyleIcon(cfg.Nodes[0])
 	}
+	width := style.Size + 4
 	if w != nil && w.textMeasurer != nil {
-		return max(
-			w.textMeasurer.TextWidth(IconDropDown+" ", style),
-			style.Size+4,
-		)
+		width = max(w.textMeasurer.TextWidth(IconDropDown+" ", style), width)
 	}
-	return style.Size + 4
+	// A custom disclosure icon may be wider than the default arrow.
+	// It gets the same one-space gap the default arrow carries in its
+	// string (#1476).
+	for _, c := range [...]IconCfg{cfg.DisclosureOpen, cfg.DisclosureClosed} {
+		if c.isZero() {
+			continue
+		}
+		width = max(width, iconSlotWidth(c.orGlyph(IconDropDown), style, w)+
+			w.TextWidth(" ", style))
+	}
+	return width
 }
 
 // treeArrowIcon is the row's expand arrow, with the trailing space
@@ -276,7 +293,7 @@ func treeRowView(
 		// arrow, icon and label on one line (#1465).
 		VAlign:  VAlignMiddle,
 		Sound:   treeRowSound(&cfg, row),
-		Content: treeRowContentViews(w, row, iconWidth),
+		Content: treeRowContentViews(w, &cfg, row, iconWidth),
 		// The shared handler reads the row back through click
 		// (treeClick.rowClick).
 		OnClick:  rowOnClick,
@@ -330,7 +347,7 @@ func treeDragRowView(
 		// has no activation moment to sound at (issue #467). The drop
 		// cue is the same sound, carried on click.
 		Sound:   click.cue,
-		Content: treeRowContentViews(w, row, iconWidth),
+		Content: treeRowContentViews(w, &cfg, row, iconWidth),
 		// Arms the drag, then acts as a plain row
 		// (treeDragClick.rowClick).
 		OnClick:  rowOnClick,
@@ -362,19 +379,47 @@ func treeRowContent(
 		Sizing:  FillFit,
 		Spacing: NoSpacing,
 		VAlign:  VAlignMiddle, // same as the real row (#1465)
-		Content: treeRowContentViews(w, row, iconWidth),
+		Content: treeRowContentViews(w, &cfg, row, iconWidth),
 	})
 }
 
-// treeRowContentViews is a row's arrow, icon and label. The slice comes
-// from the frame arena (rowContent).
-func treeRowContentViews(w *Window, row treeFlatRow, iconWidth float32) []View {
-	return append(rowContent(w, 3),
-		Text(TextCfg{
+// treeArrowView is the row's arrow cell. With no custom disclosure
+// icon for the row's state it is the constant treeArrowIcon string,
+// which allocates nothing. A custom icon has no trailing space; the
+// cell's MinWidth gives the gap instead (#1476).
+func treeArrowView(cfg *TreeCfg, row treeFlatRow, iconWidth float32) View {
+	custom := IconCfg{}
+	defaultGlyph := IconDropRight
+	if row.HasChildren {
+		custom = cfg.DisclosureClosed
+		if row.IsExpanded {
+			custom = cfg.DisclosureOpen
+			defaultGlyph = IconDropDown
+		} else if activeLocaleShared().TextDir == TextDirRTL {
+			defaultGlyph = IconDropLeft
+		}
+	}
+	if custom.isZero() {
+		return Text(TextCfg{
 			Text:      treeArrowIcon(row),
 			MinWidth:  iconWidth,
 			TextStyle: row.textStyleIcon,
-		}),
+		})
+	}
+	return iconSlot(custom.orGlyph(defaultGlyph), row.textStyleIcon, iconWidth)
+}
+
+// treeRowContentViews is a row's arrow, icon and label. The slice comes
+// from the frame arena (rowContent). DisclosureHidden leaves the arrow
+// out.
+func treeRowContentViews(
+	w *Window, cfg *TreeCfg, row treeFlatRow, iconWidth float32,
+) []View {
+	content := rowContent(w, 3)
+	if !cfg.DisclosureHidden {
+		content = append(content, treeArrowView(cfg, row, iconWidth))
+	}
+	return append(content,
 		Text(TextCfg{
 			Text:      treeIconText(row.Icon),
 			MinWidth:  iconWidth,

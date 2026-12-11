@@ -16,7 +16,7 @@ type listCoreItem struct {
 	ID           string
 	Label        string
 	Detail       string
-	Icon         string
+	Icon         IconCfg
 	Group        string
 	Disabled     bool
 	isSubheading bool
@@ -416,6 +416,21 @@ func rowFill(colors ColorSet, base Color, selected, focused bool) (
 	return bg, bgHover
 }
 
+// textIconStyle is the base style of a row icon: the theme icon
+// role at the row text's size and color. A non-finite row size is
+// app error; the icon keeps the role size rather than spreading Inf
+// into the row width floor (#1476).
+func textIconStyle(ts TextStyle) TextStyle {
+	base := guiTheme.TextStyleIconMedium
+	if ts.Size > 0 && f32IsFinite(ts.Size) {
+		base.Size = ts.Size
+	}
+	if ts.Color.IsSet() {
+		base.Color = ts.Color
+	}
+	return base
+}
+
 // listCoreItemView renders a single item row.
 // Highlight and selection both paint the subtle wash, never the
 // full accent slab (visual-refresh §4.3). A tint needs no paired
@@ -438,11 +453,11 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 
 	content := make([]View, 0, 4)
 
-	if cfg.ShowIcons && len(item.Icon) > 0 {
-		content = append(content, Text(TextCfg{
-			Text:      item.Icon,
-			TextStyle: ts,
-		}))
+	if cfg.ShowIcons && !item.Icon.isZero() {
+		// The icon draws in the theme icon family at the row's size and
+		// color. In the row's body face a Feather codepoint (Private Use
+		// Area) has no glyph and draws as tofu (#1476).
+		content = append(content, iconSlot(item.Icon, textIconStyle(ts), 0))
 	}
 
 	content = append(content, Text(TextCfg{

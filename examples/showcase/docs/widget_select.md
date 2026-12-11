@@ -50,6 +50,9 @@ gui.Select(gui.SelectCfg{
 })
 ```
 
+`SelectOption.Icon` draws an icon between the check mark and the label in the
+dropdown row, as on a Combobox. The closed field shows the label only.
+
 ## Key Properties
 
 | Property       | Type           | Description                         |

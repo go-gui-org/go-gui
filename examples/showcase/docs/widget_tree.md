@@ -90,6 +90,26 @@ When `ItemPaths` is set, `Nodes` is ignored.
 | Sound         | SoundCue      | Row-activation cue                |
 | SoundDisabled | bool          | Suppress row sounds               |
 
+## Disclosure Icons
+
+| Property         | Type    | Description                               |
+| ---------------- | ------- | ----------------------------------------- |
+| DisclosureOpen   | IconCfg | Replaces the arrow of an open row         |
+| DisclosureClosed | IconCfg | Replaces the arrow of a closed row        |
+| DisclosureHidden | bool    | Drops the arrow column; rows still toggle |
+
+The zero `IconCfg` keeps the default arrow. Under right-to-left text the default
+closed arrow points left; a custom `DisclosureClosed` is drawn as given.
+
+```go
+gui.Tree(gui.TreeCfg{
+    ID:               "files",
+    DisclosureOpen:   gui.IconCfg{Glyph: gui.IconMinus},
+    DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
+    Nodes:            nodes,
+})
+```
+
 ## TreeNodeCfg
 
 | Property      | Type          | Description                          |

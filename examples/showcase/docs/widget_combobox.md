@@ -41,6 +41,17 @@ gui.Combobox(gui.ComboboxCfg{
 
 A Combobox has no subheadings. It leaves out any `NewSelectSubheading` option.
 
+`SelectOption.Icon` draws an icon before the label in the dropdown row. It uses
+the theme icon family at the row's text size and color, unless the `IconCfg`
+names its own. The closed field shows the label only.
+
+```go
+Options: []gui.SelectOption{
+    {Label: "Home", Value: "home", Icon: gui.IconCfg{Glyph: gui.IconHome}},
+    {Label: "Office", Value: "office", Icon: gui.IconCfg{Glyph: gui.IconBuilding}},
+},
+```
+
 ## Virtualization
 
 The dropdown always scrolls, and virtualizes its rows once

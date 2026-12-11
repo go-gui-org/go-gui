@@ -22,6 +22,11 @@ type ThemePickerCfg struct {
 	// and of Sound above.
 	// exportaudit:keep — caller-facing config (issue #467)
 	SoundDisabled bool
+
+	// Icon replaces the palette glyph the picker shows. The zero value
+	// keeps IconPalette; Size, Color or Family alone restyle it. Unset
+	// fields take the TextStyleIconMedium role (#1476).
+	Icon IconCfg
 }
 
 // ThemePicker creates a palette icon that opens a dropdown of
@@ -51,10 +56,8 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 	content := make([]View, 0, 2)
 
 	// Paint palette icon.
-	content = append(content, Text(TextCfg{
-		Text:      IconPalette,
-		TextStyle: guiTheme.TextStyleIconMedium,
-	}))
+	content = append(content, iconSlot(cfg.Icon.orGlyph(IconPalette),
+		guiTheme.TextStyleIconMedium, 0))
 
 	if isOpen {
 		names := ThemeRegisteredNames()

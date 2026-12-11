@@ -30,6 +30,20 @@ and this project adheres to
   ends of the bar, such as a "new tab" button. They stay in place when the tabs
   scroll or overflow. A focusable side view is a tab stop of its own.
 
+- **`IconCfg` and `Icon`: one icon type for glyphs, custom icon fonts and SVG
+  (#1476).** `IconCfg` names a `Glyph` (in the theme icon font, or in `Family`
+  for a custom font registered with `RegisterAppFontBytes`), or an inline
+  `SvgData`, with an optional `Size` and `Color`. `Icon(IconCfg)` draws one on
+  its own. A glyph drawn this way is centred on its own ink, also in a custom
+  family, which a hand-built `TextStyle` could not do. Widgets take an `IconCfg`
+  in place of their default icon: `ThemePickerCfg.Icon`, `SelectOption.Icon`
+  (drawn in Combobox and Select dropdown rows), `TreeCfg.DisclosureOpen` /
+  `DisclosureClosed` / `DisclosureHidden`, and `ExpandPanelCfg.DisclosureOpen` /
+  `DisclosureClosed`. The zero value keeps the widget's default icon, so
+  existing code is unchanged. The new `examples/icons/` shows each one, and the
+  showcase adds a theme switcher built from a Combobox and an accordion built
+  from ExpandPanels.
+
 ### Deprecated
 
 - **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier
@@ -170,6 +184,10 @@ and this project adheres to
 
 ### Fixed
 
+- **Command Palette icons draw again (#1476).** A list row drew its icon in the
+  row's body font. Feather icons are in the Unicode Private Use Area, so the
+  body font has no glyph for them and they drew as empty boxes. The icon now
+  draws in the theme icon family, at the row's text size and color.
 - **The keyboard no longer stops on a disabled menu item (#1472).** The arrow
   keys skip it, and Enter or Space does not run it. This includes an item whose
   command cannot run now (`CommandID` with `CanExecute` false). When the

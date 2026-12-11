@@ -372,7 +372,7 @@ func cmdPaletteItemToCore(item CommandPaletteItem) listCoreItem {
 		ID:       item.ID,
 		Label:    item.Label,
 		Detail:   item.Detail,
-		Icon:     item.Icon,
+		Icon:     IconCfg{Glyph: item.Icon},
 		Group:    item.Group,
 		Disabled: item.Disabled,
 	}

@@ -1036,3 +1036,23 @@ func TestSelectSubHeaderSpacingAndAlignment(t *testing.T) {
 		})
 	}
 }
+
+// A tall option icon makes its row taller than the label, so keyboard
+// scroll must use the icon height too (#1476).
+func TestSelectScrollToCountsIconHeight(t *testing.T) {
+	cfg := &SelectCfg{
+		TextStyle:  TextStyle{Size: 14},
+		SizeBorder: BorderPx(2),
+		Options: []SelectOption{
+			{Label: "a", Value: "a", Icon: IconCfg{SvgData: "<svg/>", Size: 40}},
+		},
+	}
+	// No measurer: icon row 44 (40 + 4). idx 10: bottom = 484,
+	// listH = 196, scroll = -(484-196).
+	w := &Window{}
+	selectScrollTo(cfg, "sel-scroll-icon", 10, w)
+	got, _ := w.scrollY().Get("sel-scroll-icon")
+	if want := float32(-288); got != want {
+		t.Errorf("icon scrollY = %v, want %v", got, want)
+	}
+}

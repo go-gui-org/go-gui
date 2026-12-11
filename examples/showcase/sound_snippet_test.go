@@ -36,6 +36,26 @@ type snippetEntry struct {
 
 var snippetEntries = []snippetEntry{
 	{
+		sourceFile: "../icons/main.go",
+		beginMark:  "// doc:snippet-begin icon-cfg",
+		endMark:    "// doc:snippet-end icon-cfg",
+		anchor:     "gui.Icon(gui.IconCfg{SvgData: heartSvg",
+		heading:    "## How it works",
+		guides: []string{
+			"../icons/README.md",
+		},
+	},
+	{
+		sourceFile: "../icons/main.go",
+		beginMark:  "// doc:snippet-begin custom-icon-font",
+		endMark:    "// doc:snippet-end custom-icon-font",
+		anchor:     "gui.RegisterAppFontBytes(fontData)",
+		heading:    "## Custom icon font",
+		guides: []string{
+			"../icons/README.md",
+		},
+	},
+	{
 		sourceFile: "../html_preview/main.go",
 		beginMark:  "// doc:snippet-begin html-preview",
 		endMark:    "// doc:snippet-end html-preview",

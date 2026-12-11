@@ -87,6 +87,7 @@ type ShowcaseApp struct {
 	SegmentView  string
 
 	ComboboxValue      string
+	ComboboxIconValue  string
 	SvgSpinnerCategory string
 
 	NumericENText       string
@@ -301,6 +302,8 @@ type ShowcaseApp struct {
 
 	SidebarOpen bool
 	ExpandOpen  bool
+	// AccordionOpen is the ID of the open accordion panel; "" is none.
+	AccordionOpen string
 
 	AudioReady        bool
 	TableMultiSelect  bool

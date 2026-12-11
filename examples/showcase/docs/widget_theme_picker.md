@@ -28,6 +28,22 @@ gui.ThemePicker(gui.ThemePickerCfg{
 })
 ```
 
+## Custom Icon
+
+`Icon` replaces the palette glyph. The zero value keeps `IconPalette`. A `Size`
+or `Color` alone restyles the palette glyph.
+
+```go
+gui.ThemePicker(gui.ThemePickerCfg{
+    ID:   "theme",
+    Icon: gui.IconCfg{Glyph: gui.IconMoon},
+})
+```
+
+A plain `Combobox` also makes a theme switcher: set `Items` to
+`gui.ThemeRegisteredNames()` and, in `OnSelect`, call `gui.ThemeGet` and
+`ctx.Window.SetTheme`.
+
 ## Key Properties
 
 | Property     | Type                   | Description                         |
@@ -39,6 +55,7 @@ gui.ThemePicker(gui.ThemePickerCfg{
 | FloatTieOff  | FloatAttach            | Dropdown tie-off point on dropdown  |
 | FloatOffsetX | float32                | Horizontal offset from anchor       |
 | FloatOffsetY | float32                | Vertical offset from anchor         |
+| Icon         | IconCfg                | Replaces the palette glyph          |
 
 ## Accessibility
 
