@@ -117,11 +117,15 @@ var a11yRoleNames = [...]string{
 	gui.AccessRoleToolbar:      "NSAccessibilityToolbarRole",
 	gui.AccessRoleTree:         "NSAccessibilityOutlineRole",
 	gui.AccessRoleTreeItem:     "NSAccessibilityRowRole",
+	// A toggle button is a checkbox with the toggle subrole
+	// (accessibilitySubrole below), as AppKit's own NSButton of
+	// type toggle reports it (#1483).
+	gui.AccessRoleToggleButton: "NSAccessibilityCheckBoxRole",
 }
 
 // The build fails when gui adds a role that the table above does not
 // give: the array index is then out of range.
-var _ = [1]struct{}{}[len(a11yRoleNames)-int(gui.AccessRoleTreeItem)-1]
+var _ = [1]struct{}{}[len(a11yRoleNames)-int(gui.AccessRoleToggleButton)-1]
 
 // a11ySyms holds the AppKit symbols. They are read on first use, not
 // at init, so an app that never starts the accessibility tree never
@@ -136,6 +140,7 @@ type a11ySyms struct {
 	announceRequested objc.ID // NSAccessibilityAnnouncementRequestedNotification
 	announceKey       objc.ID // NSAccessibilityAnnouncementKey
 	priorityKey       objc.ID // NSAccessibilityPriorityKey
+	toggleSubrole     objc.ID // NSAccessibilityToggleSubrole
 
 	// The values of a checkbox: "1" and "0". +1 CFStrings that live for
 	// the life of the process.
@@ -154,6 +159,7 @@ var a11ySymbols = sync.OnceValue(func() *a11ySyms {
 	s.announceRequested = objc.ID(darwinffi.Data(appkit, "NSAccessibilityAnnouncementRequestedNotification"))
 	s.announceKey = objc.ID(darwinffi.Data(appkit, "NSAccessibilityAnnouncementKey"))
 	s.priorityKey = objc.ID(darwinffi.Data(appkit, "NSAccessibilityPriorityKey"))
+	s.toggleSubrole = objc.ID(darwinffi.Data(appkit, "NSAccessibilityToggleSubrole"))
 	s.one = objc.ID(darwinffi.CFString("1"))
 	s.zero = objc.ID(darwinffi.CFString("0"))
 	return s
@@ -320,10 +326,20 @@ func a11yElementMethods() []objc.MethodDef {
 			}
 			return s.roles[gui.AccessRoleNone]
 		}},
+		{Cmd: sel("accessibilitySubrole"), Fn: func(self objc.ID, _ objc.SEL) objc.ID {
+			// Only a toggle button has a subrole; nil for the rest is
+			// what NSAccessibilityElement answers by default.
+			if _, e, _ := a11yLookup(self); e != nil && e.role == gui.AccessRoleToggleButton {
+				return a11ySymbols().toggleSubrole
+			}
+			return 0
+		}},
 		{Cmd: sel("accessibilityLabel"), Fn: text(func(e *a11yElem) objc.ID { return e.label.ns })},
 		{Cmd: sel("accessibilityValue"), Fn: text(func(e *a11yElem) objc.ID {
-			// A checkbox or a toggle gives its checked state as "1" or "0".
-			if e.role == gui.AccessRoleCheckbox || e.role == gui.AccessRoleSwitchToggle {
+			// A checkbox, a switch or a toggle button gives its checked
+			// (pressed) state as "1" or "0".
+			if e.role == gui.AccessRoleCheckbox || e.role == gui.AccessRoleSwitchToggle ||
+				e.role == gui.AccessRoleToggleButton {
 				if e.state&gui.AccessStateChecked != 0 {
 					return a11ySymbols().one
 				}

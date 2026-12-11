@@ -366,3 +366,39 @@ func TestA11yParentCycleGoesToRoot(t *testing.T) {
 		}
 	}
 }
+
+// A toggle button is a checkbox with the toggle subrole, which
+// VoiceOver reads as "toggle button", and gives its pressed state as
+// the value "1" or "0" in both states (#1483). A plain button has no
+// subrole.
+func TestA11yToggleButtonSubroleAndValue(t *testing.T) {
+	const token = 109
+	ctx := a11yTestTree(t, token)
+	nodes := []gui.A11yNode{
+		{Role: gui.AccessRoleToggleButton, State: gui.AccessStateChecked,
+			Label: "Bold", ParentIdx: -1},
+		{Role: gui.AccessRoleToggleButton, Label: "Italic", ParentIdx: -1},
+		{Role: gui.AccessRoleButton, Label: "Save", ParentIdx: -1},
+	}
+	a11ySyncBridge(token, nodes, len(nodes), -1, 600)
+	on, off, plain := ctx.elems[0].id, ctx.elems[1].id, ctx.elems[2].id
+
+	s := a11ySymbols()
+	if r := on.Send(darwinffi.Sel("accessibilityRole")); r != s.roles[gui.AccessRoleCheckbox] {
+		t.Errorf("toggle button role = %q, want AXCheckBox",
+			darwinffi.GoString(uintptr(r)))
+	}
+	if got := axString(on, "accessibilitySubrole"); got != "AXToggle" {
+		t.Errorf("toggle button subrole = %q, want AXToggle", got)
+	}
+	if got := axString(on, "accessibilityValue"); got != "1" {
+		t.Errorf("pressed value = %q, want \"1\"", got)
+	}
+	if got := axString(off, "accessibilityValue"); got != "0" {
+		t.Errorf("unpressed value = %q, want \"0\"", got)
+	}
+	if sr := plain.Send(darwinffi.Sel("accessibilitySubrole")); sr != 0 {
+		t.Errorf("plain button subrole = %q, want none",
+			darwinffi.GoString(uintptr(sr)))
+	}
+}

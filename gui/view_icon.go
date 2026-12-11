@@ -122,6 +122,39 @@ func (iv *iconView) GenerateLayout(w *Window) Layout {
 		iconSlot(iv.cfg, guiTheme.TextStyleIconMedium, 0), w)
 }
 
+// decorativeIcon draws an icon slot that assistive technology does not
+// see. Use it where the icon sits beside text that already names the
+// widget, as on a button: a glyph from an icon font is a private-use
+// codepoint, and Windows joins a button's static-text children into
+// its name, so "Save" would read as "<glyph> Save" (#1483).
+func decorativeIcon(cfg IconCfg, base TextStyle) View {
+	return &decorativeIconView{cfg: cfg, base: base}
+}
+
+type decorativeIconView struct {
+	cfg  IconCfg
+	base TextStyle
+}
+
+func (dv *decorativeIconView) GenerateLayout(w *Window) Layout {
+	l := generateViewLayout(iconSlot(dv.cfg, dv.base, 0), w)
+	hideFromA11Y(&l)
+	return l
+}
+
+// hideFromA11Y drops a subtree from the accessibility tree. a11yCollect
+// skips a shape with AccessRoleNone and walks on into its children, so
+// every shape in the subtree is cleared.
+func hideFromA11Y(l *Layout) {
+	if l.Shape != nil {
+		l.Shape.A11YRole = AccessRoleNone
+		l.Shape.a11Y = nil
+	}
+	for i := range l.Children {
+		hideFromA11Y(&l.Children[i])
+	}
+}
+
 // fnvIconCfg mixes every field of c into h, so a cache keyed on an
 // option list misses when only an option's icon changes.
 func fnvIconCfg(h uint64, c IconCfg) uint64 {

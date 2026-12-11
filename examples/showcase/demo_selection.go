@@ -37,6 +37,63 @@ func demoCheckbox(w *gui.Window) gui.View {
 	})
 }
 
+// demoToggleButton shows toggle buttons: an icon-only toolbar where each
+// button keeps its own state, and a toggle button with icon and label.
+func demoToggleButton(w *gui.Window) gui.View {
+	app := appState(w)
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Spacing:    gui.SpacingMedium,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Row(gui.ContainerCfg{
+				ID:         "toggle-button-toolbar",
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+				Spacing:    gui.SpacingSmall,
+				Content: []gui.View{
+					gui.ToggleButton(gui.ToggleButtonCfg{
+						ID:       "bold",
+						Icon:     gui.IconCfg{Glyph: gui.IconBold},
+						Variant:  gui.ButtonGhost,
+						Selected: app.ToggleBold,
+						A11YCfg:  gui.A11YCfg{A11YLabel: "Bold"},
+						OnClick: func(ctx gui.EventCtx) {
+							a := appState(ctx.Window)
+							a.ToggleBold = !a.ToggleBold
+							ctx.Consume()
+						},
+					}),
+					gui.ToggleButton(gui.ToggleButtonCfg{
+						ID:       "italic",
+						Icon:     gui.IconCfg{Glyph: gui.IconItalic},
+						Variant:  gui.ButtonGhost,
+						Selected: app.ToggleItalic,
+						A11YCfg:  gui.A11YCfg{A11YLabel: "Italic"},
+						OnClick: func(ctx gui.EventCtx) {
+							a := appState(ctx.Window)
+							a.ToggleItalic = !a.ToggleItalic
+							ctx.Consume()
+						},
+					}),
+				},
+			}),
+			gui.ToggleButton(gui.ToggleButtonCfg{
+				ID:       "toggle-button-wrap",
+				Label:    "Wrap lines",
+				Icon:     gui.IconCfg{Glyph: gui.IconAlignLeft},
+				Selected: app.ToggleWrap,
+				OnClick: func(ctx gui.EventCtx) {
+					a := appState(ctx.Window)
+					a.ToggleWrap = !a.ToggleWrap
+					ctx.Consume()
+				},
+			}),
+		},
+	})
+}
+
 func demoSwitch(w *gui.Window) gui.View {
 	app := appState(w)
 	return gui.Row(gui.ContainerCfg{

@@ -297,6 +297,9 @@ type ShowcaseApp struct {
 
 	ToggleA        bool
 	CheckboxA      bool
+	ToggleBold     bool
+	ToggleItalic   bool
+	ToggleWrap     bool
 	SwitchA        bool
 	ColorPickerHSL bool
 
@@ -503,6 +506,7 @@ var demoEntries = []DemoEntry{
 	{ID: "select", Label: "Select", Group: groupChoices, Summary: "Dropdown with optional multi-select.", Tags: []string{"dropdown", "pick", "options"}},
 	{ID: "switch", Label: "Switch", Group: groupChoices, Summary: "On/off switch control.", Tags: []string{"toggle", "boolean", "control"}},
 	{ID: "checkbox", Label: "Checkbox", Group: groupChoices, Summary: "Checkbox with optional label and custom check text.", Tags: []string{"toggle", "check", "boolean", "control"}},
+	{ID: "toggle_button", Label: "Toggle Button", Group: groupChoices, Summary: "Button that stays pressed while on, with an optional icon.", Tags: []string{"toggle", "toolbar", "pressed", "icon", "button"}},
 
 	{ID: "image", Label: "Image", Group: groupDrawing, Summary: "Render local image assets.", Tags: []string{"photo", "asset", "media"}},
 	{ID: "rectangle", Label: "Rectangle", Group: groupDrawing, Summary: "Draw colored shapes with border and radius.", Tags: []string{"shape", "primitive", "box"}},

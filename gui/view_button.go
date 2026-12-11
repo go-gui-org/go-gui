@@ -43,6 +43,19 @@ type ButtonCfg struct {
 	// should use — see TextButton. When empty, Content is used as-is.
 	Label string
 
+	// Icon, when set, draws an icon before the label (#1483). Content,
+	// when also set, comes after the icon and the label. With no Label
+	// and no Content it is an icon-only button: set A11YLabel then,
+	// because a glyph from an icon font gives a screen reader no name.
+	// The icon is hidden from assistive technology.
+	//
+	// By default the icon takes the label's size, and a glyph icon the
+	// label's color too, so it follows a filled variant's on-accent
+	// label color. IconCfg.Size and IconCfg.Color override those
+	// defaults. An SVG icon keeps its own colors unless IconCfg.Color
+	// is set (see IconCfg).
+	Icon IconCfg
+
 	// Variant picks the button's hierarchy position. Zero value
 	// ButtonSecondary is today's button. Colors set on this cfg keep
 	// precedence over the variant's fills, state by state.
@@ -399,6 +412,15 @@ func Button(cfg ButtonCfg) View {
 		labelColor = guiTheme.ColorTextOnAccent
 	}
 
+	// A selected button paints Colors.Selected, not the variant's fill,
+	// so the variant's on-accent label color would sit on the wrong
+	// background. The label keeps the default color instead. Only a
+	// selected ToggleButton can meet a filled variant; the in-package
+	// owners of selected (tabs, menus) use the secondary variant.
+	if cfg.selected {
+		labelColor = Color{}
+	}
+
 	applyButtonDefaults(&cfg, d)
 
 	sizeBorder := cfg.SizeBorder.Or(d.SizeBorder)
@@ -450,17 +472,7 @@ func Button(cfg ButtonCfg) View {
 	// The Label path builds the button's text here, so the variant's
 	// label color can be applied directly (the caller's own Text
 	// children cannot be recolored — see TextStyle.defaultedColor).
-	content := cfg.Content
-	if cfg.Label != "" {
-		labelStyle := DefaultTextStyle
-		if labelColor.IsSet() {
-			labelStyle.Color = labelColor
-		}
-		content = append(
-			[]View{Text(TextCfg{Text: cfg.Label, TextStyle: labelStyle})},
-			content...,
-		)
-	}
+	content := buttonLabelContent(cfg, labelColor)
 	if cfg.Loading {
 		content = buttonLoadingContent(content, labelColor, hAlign, vAlign)
 	}
@@ -542,6 +554,50 @@ func Button(cfg ButtonCfg) View {
 	}
 
 	return cv
+}
+
+// buttonLabelContent builds a button's children: the icon, then the
+// label, then the caller's Content. With no Icon and no Label it returns
+// Content as is, so a plain Content button allocates nothing here.
+//
+// The Label path builds the text here, so the variant's label color can
+// be applied directly (the caller's own Text children cannot be
+// recolored — see TextStyle.defaultedColor). The icon gets the same
+// color the same way: its style is explicit, so stampButtonLabelColor
+// would not reach it.
+func buttonLabelContent(cfg ButtonCfg, labelColor Color) []View {
+	hasIcon := !cfg.Icon.isZero()
+	if !hasIcon && cfg.Label == "" {
+		return cfg.Content
+	}
+	n := len(cfg.Content)
+	if hasIcon {
+		n++
+	}
+	if cfg.Label != "" {
+		n++
+	}
+	content := make([]View, 0, n)
+	if hasIcon {
+		// The label's size and color are the slot. The icon role gives
+		// the family and the glyph mark (iconStyle).
+		base := guiTheme.TextStyleIconMedium
+		base.Size = DefaultTextStyle.Size
+		base.Color = DefaultTextStyle.Color
+		if labelColor.IsSet() {
+			base.Color = labelColor
+		}
+		content = append(content, decorativeIcon(cfg.Icon, base))
+	}
+	if cfg.Label != "" {
+		labelStyle := DefaultTextStyle
+		if labelColor.IsSet() {
+			labelStyle.Color = labelColor
+		}
+		content = append(content,
+			Text(TextCfg{Text: cfg.Label, TextStyle: labelStyle}))
+	}
+	return append(content, cfg.Content...)
 }
 
 // buttonLoadingContent puts a loading button's content and its spinner

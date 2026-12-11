@@ -142,6 +142,10 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
   font or a custom icon font, or an inline SVG. `Icon` draws one on its own, and
   ThemePicker, Combobox and Select options, Tree and ExpandPanel take one in
   place of their default icons ([`examples/icons/`](examples/icons/))
+- **Toggle buttons** — `ToggleButton` stays pressed while on, for toolbar
+  toggles such as Bold and Italic; `ButtonCfg.Icon` puts an icon before a
+  button's label, or makes an icon-only button
+  ([`examples/toggle_button/`](examples/toggle_button/))
 - **Embedded raster images** — `RegisterEncodedImage` decodes PNG, JPEG or GIF
   bytes from `go:embed` (or any other source) into an image `Src`, without a
   temporary file ([`examples/embedded_image/`](examples/embedded_image/))

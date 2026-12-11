@@ -4,6 +4,7 @@ package web
 
 import (
 	"fmt"
+	"strings"
 	"syscall/js"
 	"testing"
 
@@ -166,5 +167,40 @@ func TestA11yClickSurvivesResync(t *testing.T) {
 	a.sync(nodes, len(nodes), -1)
 	if n := len(d.listeners["a11y-2"]); n != 0 {
 		t.Errorf("non-actionable node keeps %d listeners", n)
+	}
+}
+
+// A toggle button is role=button with aria-pressed in both states, never
+// aria-checked, which ARIA does not allow on a button (#1483).
+func TestA11yToggleButtonWritesAriaPressed(t *testing.T) {
+	a, d := newFakeA11y(t, func(int, int) {})
+	nodes := []gui.A11yNode{
+		{Role: gui.AccessRoleToggleButton, Label: "Bold", ParentIdx: -1},
+	}
+	a.sync(nodes, 1, -1)
+	log := fmt.Sprint(d.log)
+	for _, want := range []string{"a11y-0 set role=button", "a11y-0 set aria-pressed=false"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("first sync %v lacks %q", d.log, want)
+		}
+	}
+	if strings.Contains(log, "set aria-checked") {
+		t.Errorf("toggle button wrote aria-checked: %v", d.log)
+	}
+
+	d.log = d.log[:0]
+	nodes[0].State |= gui.AccessStateChecked
+	a.sync(nodes, 1, -1)
+	if want := []string{"a11y-0 set aria-pressed=true"}; fmt.Sprint(d.log) != fmt.Sprint(want) {
+		t.Errorf("press wrote %v, want %v", d.log, want)
+	}
+
+	// The same element reused for a plain button drops aria-pressed.
+	d.log = d.log[:0]
+	nodes[0].Role = gui.AccessRoleButton
+	nodes[0].State = gui.AccessStateNone
+	a.sync(nodes, 1, -1)
+	if !strings.Contains(fmt.Sprint(d.log), "a11y-0 rm aria-pressed") {
+		t.Errorf("plain button kept aria-pressed: %v", d.log)
 	}
 }
