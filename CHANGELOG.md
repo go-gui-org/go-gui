@@ -184,6 +184,14 @@ and this project adheres to
 
 ### Fixed
 
+- **An SVG with `Color: ColorTransparent` draws nothing (#1479).** The SVG
+  renderer read a tint with alpha 0 as "no tint", so `SvgCfg.Color`,
+  `IconCfg.Color` or `SvgSpinnerCfg.Color` set to `ColorTransparent` drew the
+  SVG in its own colors. The renderer now tests if the color is set, as the Cfg
+  rule says: `Color{}` keeps the SVG's own colors, and `ColorTransparent` hides
+  the SVG, its `<text>` too. A set tint that `Opacity` fades to alpha 0 also
+  draws nothing, and the render phase skips its parse and tessellate work for
+  that frame.
 - **Command Palette icons draw again (#1476).** A list row drew its icon in the
   row's body font. Feather icons are in the Unicode Private Use Area, so the
   body font has no glyph for them and they drew as empty boxes. The icon now

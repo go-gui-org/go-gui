@@ -45,7 +45,10 @@ type SvgCfg struct {
 	// = lower vertex count. Cached separately per value.
 	FlatnessTolerance float32
 
-	Color  Color // override fill (for monochrome icons)
+	// Color overrides the fill (for monochrome icons). Unset (Color{})
+	// keeps the SVG's own colors. ColorTransparent is a set color and
+	// hides the SVG: nothing is drawn (#1479).
+	Color  Color
 	Sizing Sizing
 	// NoAnimate disables SMIL animation (default: animated).
 	// exportaudit:keep — caller-facing config (issue #372)

@@ -25,7 +25,8 @@ type IconCfg struct {
 	Size float32 // ergonomics-audit:opt-plain — a zero-size icon is meaningless; 0 takes the slot size
 	// Color tints the icon. Unset takes the color of the slot. An SVG
 	// takes the tint only when Color is set, so a multicolor SVG keeps
-	// its own colors by default.
+	// its own colors by default. ColorTransparent is a set color and
+	// hides an SVG icon (#1479).
 	Color Color
 }
 

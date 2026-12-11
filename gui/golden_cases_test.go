@@ -2289,6 +2289,7 @@ func goldenCases() []goldenCase {
 	cases = append(cases, goldenDropdownCases()...)
 	cases = append(cases, goldenButtonLoadingCases()...)
 	cases = append(cases, goldenIconCases()...)
+	cases = append(cases, goldenSvgTintCases()...)
 	return append(cases, goldenHTMLCases()...)
 }
 

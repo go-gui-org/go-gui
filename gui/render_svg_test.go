@@ -133,6 +133,139 @@ func TestEmitSvgPathRendererVertexColors(t *testing.T) {
 	}
 }
 
+// TestEmitSvgPathRendererTransparentTint pins #1479: an explicit
+// ColorTransparent tint is a set color with alpha 0, so it overrides the
+// path color and draws nothing. Before the fix the renderer read alpha 0
+// as "no tint" and kept the path's own color.
+func TestEmitSvgPathRendererTransparentTint(t *testing.T) {
+	w := &Window{}
+	path := cachedSvgPath{
+		Triangles: []float32{0, 0, 10, 0, 5, 10, 5, 10, 10, 0, 10, 10},
+		Color:     RGBA(0, 0, 0, 255),
+	}
+	emitSvgPathRenderer(path, ColorTransparent, 0, 0, 1.0, 0, 0, false, nil, &Shape{Opacity: 1}, w)
+
+	if len(w.renderers) != 1 {
+		t.Fatalf("expected 1 renderer, got %d", len(w.renderers))
+	}
+	if got := w.renderers[0].Color.A; got != 0 {
+		t.Fatalf("transparent tint: want alpha 0, got %d", got)
+	}
+}
+
+// TestEmitSvgPathRendererTransparentTintVertexColors is the gradient
+// (vertex color) side of #1479: every vertex takes the tint alpha.
+func TestEmitSvgPathRendererTransparentTintVertexColors(t *testing.T) {
+	w := &Window{}
+	path := cachedSvgPath{
+		Triangles: []float32{0, 0, 10, 0, 5, 10, 5, 10, 10, 0, 10, 10},
+		Color:     RGBA(0, 0, 0, 255),
+		VertexColors: []Color{
+			{255, 0, 0, 255, true},
+			{0, 255, 0, 255, true},
+			{0, 0, 255, 255, true},
+			{255, 255, 0, 255, true},
+			{0, 255, 255, 255, true},
+			{255, 0, 255, 255, true},
+		},
+	}
+	emitSvgPathRenderer(path, ColorTransparent, 0, 0, 1.0, 0, 0, false, nil, &Shape{Opacity: 1}, w)
+
+	vcols := w.renderers[0].VertexColors
+	if len(vcols) != 6 {
+		t.Fatalf("expected 6 vertex colors, got %d", len(vcols))
+	}
+	for i, vc := range vcols {
+		if vc.A != 0 {
+			t.Fatalf("vertex %d: want alpha 0, got %d", i, vc.A)
+		}
+	}
+}
+
+// TestRenderSvgTransparentTintDrawsNothing pins the renderSvg side of
+// #1479: a shape whose set tint has alpha 0 emits no RenderSvg command,
+// while an unset tint (Color{}) still draws the SVG in its own colors.
+func TestRenderSvgTransparentTintDrawsNothing(t *testing.T) {
+	countSvg := func(c Color) int {
+		w := &Window{}
+		w.SetSvgParser(&mockSvgParser{width: 64, height: 64})
+		shape := &Shape{
+			shapeType: shapeSVG,
+			Width:     100,
+			Height:    100,
+			Resource:  "<svg></svg>",
+			Opacity:   1,
+			Color:     c,
+		}
+		renderSvg(shape, drawClip{Width: 500, Height: 500}, w)
+		n := 0
+		for _, r := range w.renderers {
+			if r.Kind == RenderSvg {
+				n++
+			}
+		}
+		return n
+	}
+	if n := countSvg(ColorTransparent); n != 0 {
+		t.Fatalf("ColorTransparent: want 0 RenderSvg, got %d", n)
+	}
+	if n := countSvg(Color{}); n == 0 {
+		t.Fatal("Color{}: want RenderSvg commands, got none")
+	}
+}
+
+// TestRenderSvgOpacityFadedTintDrawsNothing pins the second half of the
+// #1479 early return: an opaque tint faded to alpha 0 by Opacity draws
+// nothing. Opacity is folded into shape.Color by renderShape before
+// dispatch, so the test goes through renderShape, not renderSvg direct.
+func TestRenderSvgOpacityFadedTintDrawsNothing(t *testing.T) {
+	countSvg := func(opacity float32) int {
+		w := &Window{}
+		w.SetSvgParser(&mockSvgParser{width: 64, height: 64})
+		shape := &Shape{
+			shapeType: shapeSVG,
+			Width:     100,
+			Height:    100,
+			Resource:  "<svg></svg>",
+			Opacity:   opacity,
+			Color:     Red,
+		}
+		renderShape(shape, Color{}, drawClip{Width: 500, Height: 500}, w)
+		n := 0
+		for _, r := range w.renderers {
+			if r.Kind == RenderSvg {
+				n++
+			}
+		}
+		return n
+	}
+	if n := countSvg(0); n != 0 {
+		t.Fatalf("opacity 0: want 0 RenderSvg, got %d", n)
+	}
+	if n := countSvg(1); n == 0 {
+		t.Fatal("opacity 1: want RenderSvg commands, got none")
+	}
+}
+
+// TestRenderSvgTransparentTintHidesBrokenSource pins that a hidden SVG
+// stays hidden even when its source is broken: the early return sits
+// before LoadSvg, so no magenta error placeholder is emitted.
+func TestRenderSvgTransparentTintHidesBrokenSource(t *testing.T) {
+	w := &Window{}
+	shape := &Shape{
+		shapeType: shapeSVG,
+		Width:     100,
+		Height:    100,
+		Resource:  "<svg></svg>",
+		Opacity:   1,
+		Color:     ColorTransparent,
+	}
+	renderSvg(shape, drawClip{Width: 500, Height: 500}, w)
+	if len(w.renderers) != 0 {
+		t.Fatalf("transparent broken source: want 0 renderers, got %d", len(w.renderers))
+	}
+}
+
 func TestEmitSvgPathRendererAnimatedVertexAlphaNoCopy(t *testing.T) {
 	w := &Window{}
 	path := cachedSvgPath{
@@ -349,7 +482,8 @@ func TestRenderSvgDispatch(t *testing.T) {
 		Height:    100,
 		Resource:  "<svg></svg>",
 		Opacity:   1.0,
-		Color:     ColorTransparent,
+		// Color{} is "no tint". ColorTransparent would hide the SVG (#1479).
+		Color: Color{},
 	}
 	clip := drawClip{X: 0, Y: 0, Width: 500, Height: 500}
 
