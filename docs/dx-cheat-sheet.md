@@ -22,13 +22,13 @@ gui.Input(gui.InputCfg{ID: "name", FocusDisabled: true}) // not in the tab order
 
 Most input controls are focusable by default. They are `Button`, `Checkbox`,
 `ColorChannelSlider`, `ColorPicker`, `ColorPlane`, `ColorWheel`, `Combobox`,
-`DataGrid`, `DatePicker`, `ExpandPanel`, `Input`, `InputDate`, `ListBox`,
-`NumericInput`, `RadioButtonGroup`, `Radio`, `Select`, `Slider`, `Switch`,
-`Tree`, `VirtualList`. All of them take a generated ID when `ID` is empty (see
-"Auto IDs" below). Everything else opts in with `Focusable: true`, and an opt-in
-shape still needs an explicit `ID`. The `requiredid` analyzer and the
-`DebugMissingIDs` gate report one without it. See
-`docs/specs/focusable-default-input.md`.
+`DataGrid`, `DatePicker`, `ExpandPanel`, `FlipPanel`, `Input`, `InputDate`,
+`ListBox`, `NumericInput`, `RadioButtonGroup`, `Radio`, `SegmentedControl`,
+`Select`, `Slider`, `Switch`, `TabBar`, `ToggleButton`, `Tree`, `VirtualList`.
+All of them take a generated ID when `ID` is empty (see "Auto IDs" below).
+Everything else opts in with `Focusable: true`, and an opt-in shape still needs
+an explicit `ID`. The `requiredid` analyzer and the `DebugMissingIDs` gate
+report one without it. See `docs/specs/focusable-default-input.md`.
 
 ## Soft keyboard
 

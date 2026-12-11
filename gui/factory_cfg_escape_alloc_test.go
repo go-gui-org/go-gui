@@ -32,6 +32,7 @@ func TestFactoryCfgDoesNotEscape(t *testing.T) {
 		{"Select", 1, func() View { return Select(SelectCfg{ID: "s"}) }},
 		{"Switch", 10, func() View { return Switch(SwitchCfg{ID: "s"}) }},
 		{"Toggle", 11, func() View { return Checkbox(CheckboxCfg{ID: "t"}) }},
+		{"ToggleButton", 1, func() View { return ToggleButton(ToggleButtonCfg{ID: "tb"}) }},
 		{"Radio", 8, func() View { return Radio(RadioCfg{ID: "r"}) }},
 		{"ProgressBar", 7, func() View { return ProgressBar(ProgressBarCfg{ID: "p"}) }},
 		{"ListBox", 1, func() View { return ListBox(ListBoxCfg{ID: "l"}) }},

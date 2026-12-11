@@ -13,6 +13,26 @@ gui.Button(gui.ButtonCfg{
 })
 ```
 
+## Icon
+
+`Icon` draws an icon before the label. With no `Label` the button is icon-only;
+set `A11YLabel` then, because an icon font glyph gives a screen reader no name.
+A glyph icon takes the label's size and color, so it follows a filled variant.
+An SVG icon takes the label's size but keeps its own colors unless
+`IconCfg.Color` is set.
+
+```go
+gui.Button(gui.ButtonCfg{
+    ID:      "apply",
+    Label:   "Apply",
+    Icon:    gui.IconCfg{Glyph: gui.IconCheck},
+    Variant: gui.ButtonPrimary,
+    OnClick: apply,
+})
+```
+
+For a button that stays pressed while on, use `ToggleButton`.
+
 ## Disabled Button
 
 ```go
@@ -62,6 +82,8 @@ gui.Button(gui.ButtonCfg{
 | Property     | Type            | Description                       |
 | ------------ | --------------- | --------------------------------- |
 | Content      | []View          | Child views inside the button     |
+| Label        | string          | Button text                       |
+| Icon         | IconCfg         | Icon before the label             |
 | Float        | bool            | Float above siblings              |
 | HAlign       | HorizontalAlign | Horizontal content alignment      |
 | VAlign       | VerticalAlign   | Vertical content alignment        |

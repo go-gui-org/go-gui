@@ -221,6 +221,7 @@ var componentDemos = map[string]func(*gui.Window) gui.View{
 	"button":              demoButton,
 	"input":               demoInput,
 	"checkbox":            demoCheckbox,
+	"toggle_button":       demoToggleButton,
 	"switch":              demoSwitch,
 	"radio":               demoRadio,
 	"radio_group":         demoRadioGroup,

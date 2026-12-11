@@ -373,15 +373,15 @@ policy from code that drifts.
 
 ### Widget Cfg invariants
 
-- **Focusable defaults:** 23 Cfgs are focusable by default. They are `Button`,
+- **Focusable defaults:** 25 Cfgs are focusable by default. They are `Button`,
   `Checkbox`, `ColorChannelSlider`, `ColorPicker`, `ColorPlane`, `ColorWheel`,
   `Combobox`, `DataGrid`, `DatePicker`, `ExpandPanel`, `FlipPanel`, `Input`,
   `InputDate`, `ListBox`, `NumericInput`, `RadioButtonGroup`, `Radio`,
-  `SegmentedControl`, `Select`, `Slider`, `Switch`, `Tree`, `VirtualList`. Opt
-  out with `FocusDisabled`, never `Focusable: false`. A focusable-by-default
-  control with an empty `ID` takes a generated one and still joins the tab
-  order; an opt-in `Focusable` without an `ID` is a silent no-op — the widget
-  renders and clicks but never joins the tab order. Spec:
+  `SegmentedControl`, `Select`, `Slider`, `Switch`, `TabBar`, `ToggleButton`,
+  `Tree`, `VirtualList`. Opt out with `FocusDisabled`, never `Focusable: false`.
+  A focusable-by-default control with an empty `ID` takes a generated one and
+  still joins the tab order; an opt-in `Focusable` without an `ID` is a silent
+  no-op — the widget renders and clicks but never joins the tab order. Spec:
   `docs/specs/focusable-default-input.md`, `docs/specs/auto-widget-identity.md`.
 - **A11y fields:** `A11YLabel`/`A11YDescription` live on the embedded `A11YCfg`.
   Never redeclare them on a Cfg. Construction names the embed:

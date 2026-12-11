@@ -1849,6 +1849,19 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// Toggle buttons (#1483): ghost off, ghost on, icon and label
+			// on, icon only off. Records the selected fill (the subtle
+			// accent) and the icon slot ahead of the label.
+			name:  "toggle_button_states",
+			build: buildToggleButtonStates,
+		},
+		{
+			// Focus ring over a selected toggle button.
+			name:    "toggle_button_selected_focus",
+			focusID: "tb_on",
+			build:   buildToggleButtonStates,
+		},
+		{
 			// Selected disc and focus border are both accent; the ring
 			// outside the circle is what shows focus (#1430).
 			name:    "radio_selected_focus",

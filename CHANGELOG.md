@@ -44,6 +44,19 @@ and this project adheres to
   showcase adds a theme switcher built from a Combobox and an accordion built
   from ExpandPanels.
 
+- **`ToggleButton` and `ButtonCfg.Icon` (#1483).** `ToggleButton` is a button
+  that stays pressed while `Selected` is true, for toolbar toggles such as Bold
+  and Italic where each button keeps its own state. The app owns the state, as
+  with `Checkbox` and `Switch`. A selected toggle button paints
+  `Colors.Selected` (unset takes the theme's `ColorAccentSubtle`), reports
+  `AccessRoleButton` with `AccessStateChecked`, and plays the theme's `ToggleOn`
+  / `ToggleOff` cue in place of `Click`. `ButtonCfg.Icon` and
+  `ToggleButtonCfg.Icon` draw an `IconCfg` before the label in the label's size
+  (a glyph icon also takes the label's color, so it follows a filled variant; an
+  SVG keeps its own colors unless `IconCfg.Color` is set). With no `Label` the
+  button is icon-only; set `A11YLabel` on it. The new `examples/toggle_button/`
+  shows a format toolbar, and the showcase adds a Toggle Button page.
+
 ### Deprecated
 
 - **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier
