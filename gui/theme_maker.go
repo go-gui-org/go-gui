@@ -735,7 +735,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 				Border:   cfg.ColorBorder,
 			},
 			ColorRowAlt:   ColorTransparent,
-			ColorsResize:  ColorSet{Base: cfg.ColorBorder, Click: colorSelect},
+			ColorsResize:  ColorSet{Base: ColorTransparent, Click: ColorTransparent},
 			PaddingCell:   PaddingTwoFive,
 			PaddingHeader: PaddingTwoFive,
 			PaddingFilter: PaddingNone,

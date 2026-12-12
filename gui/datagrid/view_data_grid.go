@@ -12,7 +12,7 @@ const (
 	dataGridVirtualBufferRows       = 2
 	dataGridResizeDoubleClickFrames = uint64(24) // ~400ms at 60fps
 	dataGridEditDoubleClickFrames   = uint64(36) // ~600ms at 60fps
-	dataGridResizeHandleWidth       = float32(6)
+	dataGridResizeZone              = float32(4) // each side of a column border
 	dataGridAutofitPadding          = float32(18)
 	dataGridAutofitMaxRows          = 1000
 	dataGridHeaderControlWidth      = float32(12)
@@ -276,10 +276,14 @@ type DataGridCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	QuickFilterDebounce time.Duration
 	PaddingCell         gg.Padding
-	PaddingHeader       gg.Padding
-	PaddingFilter       gg.Padding
-	Radius              gg.Radius
-	SizeBorder          gg.Border
+	// PaddingHeader pads the header cells. On a side where a column
+	// resize handle sits, the label keeps at least 4 px from the
+	// border, also with less padding: the handle takes that room
+	// (#1474).
+	PaddingHeader gg.Padding
+	PaddingFilter gg.Padding
+	Radius        gg.Radius
+	SizeBorder    gg.Border
 	// SizeBorderFilter is the border of each input in the filter row.
 	// Unset takes the theme's, the border of its other inputs;
 	// gg.NoBorder shows the inputs as plain cells (issue #1451).
@@ -316,7 +320,10 @@ type DataGridCfg struct {
 	// ColorsResize themes the column-resize handles: Base is the
 	// resting handle, Click the active drag. The grid reads no
 	// other slot. There is no flat shorthand; spell the set
-	// (issue #720).
+	// (issue #720). The theme leaves both transparent, so only the
+	// cursor shows the handle; set them for a visible strip. It
+	// paints on the column's side of its end border, while the
+	// pointer is on the handle or the column is being resized (#1474).
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorsResize      gg.ColorSet
 	Sizing            gg.Sizing
@@ -634,7 +641,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		editingRowID = ""
 	}
 	focusedColID := dataGridHeaderFocusedColID(&resolvedCfg, columns, w.FocusID())
-	hoveredColID := dataGridHoveredColID(w, resolvedCfg.ID, columns,
+	hoveredColID, handleColID := dataGridHoveredColID(w, resolvedCfg.ID, columns,
 		focusedColID, resizingColID)
 
 	// Column widths and header. Flex columns take the width the rows
@@ -671,7 +678,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	resolvedCfg.filterFit = newDataGridFilterFit(&resolvedCfg, w)
 	dctx.rowWidth = resolvedCfg.pins.rowMaxWidth(totalWidth)
 	headerView := dataGridHeaderRow(&resolvedCfg, columns, columnWidths, focusID,
-		hoveredColID, resizingColID, focusedColID)
+		hoveredColID, handleColID, resizingColID, focusedColID)
 	headerHeight := dataGridHeaderHeight(&resolvedCfg)
 	frozenTopViews, frozenTopDisplayRows := dataGridFrozenTopViews(dctx,
 		frozenTopIndices, rowDeleteEnabled)

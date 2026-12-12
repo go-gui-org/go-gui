@@ -310,3 +310,27 @@ func TestWithColorsSemanticFanOut(t *testing.T) {
 			updated.ColorErrorSubtle, explicit)
 	}
 }
+
+// The data grid's resize handle paints nothing by default: only the
+// cursor shows it. WithColors keeps it transparent, and keeps a
+// handle color a theme set (#1474).
+func TestDataGridResizeHandleTransparent(t *testing.T) {
+	recolor := ColorOverrides{ColorBorder: Green, ColorSelect: Blue}
+	for name, theme := range map[string]Theme{
+		"dark":           ThemeDark,
+		"light":          ThemeLight,
+		"dark recolored": ThemeDark.WithColors(recolor),
+	} {
+		got := theme.dataGridStyle.ColorsResize
+		if got.Base != ColorTransparent || got.Click != ColorTransparent {
+			t.Errorf("%s: ColorsResize Base %v, Click %v, want transparent",
+				name, got.Base, got.Click)
+		}
+	}
+	custom := ThemeDark
+	custom.dataGridStyle.ColorsResize = ColorSet{Base: Red, Click: Blue}
+	got := custom.WithColors(recolor).dataGridStyle.ColorsResize
+	if got.Base != Red || got.Click != Blue {
+		t.Errorf("WithColors changed a theme's handle colors to Base %v, Click %v", got.Base, got.Click)
+	}
+}

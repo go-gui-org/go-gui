@@ -9,12 +9,30 @@ import (
 
 // dataGridHeaderRow builds the header row with all column
 // header cells.
-func dataGridHeaderRow(cfg *DataGridCfg, columns []GridColumnCfg, columnWidths map[string]float32, focusID string, hoveredColID, resizingColID, focusedColID string) gg.View {
+// handleColID is the column whose resize handle is under the pointer.
+func dataGridHeaderRow(cfg *DataGridCfg, columns []GridColumnCfg, columnWidths map[string]float32, focusID string, hoveredColID, handleColID, resizingColID, focusedColID string) gg.View {
 	cells := newDataGridRowCells(cfg, len(columns))
 	for idx, col := range columns {
 		width := dataGridColumnWidthFor(col, columnWidths)
 		showControls := dataGridShowHeaderControls(col.ID, hoveredColID, resizingColID, focusedColID)
-		cells.add(dataGridHeaderCell(cfg, col, idx, len(columns), width, focusID, showControls, resizingColID))
+		// The handle of a column's end border reaches into the next
+		// cell, when that cell sits next to it: a pinned part ends at
+		// the pin edge.
+		var lead dataGridResizeLead
+		if idx > 0 && columns[idx-1].Resizable &&
+			dataGridPinPart(&cfg.pins, idx-1) == dataGridPinPart(&cfg.pins, idx) {
+			prev := &columns[idx-1]
+			lead = dataGridResizeLead{
+				col:   prev,
+				width: dataGridColumnWidthFor(*prev, columnWidths),
+			}
+		}
+		// The strip paints only while the pointer is on either zone of
+		// the column's handle (and in the drag color while it is
+		// resized): a strip for a focused or hovered column stayed beside
+		// the one under the pointer, two strips at once.
+		stripShown := col.ID == handleColID
+		cells.add(dataGridHeaderCell(cfg, col, idx, len(columns), width, focusID, showControls, stripShown, resizingColID, lead))
 	}
 	cells.addTail()
 	return gg.Row(gg.ContainerCfg{
@@ -29,13 +47,41 @@ func dataGridHeaderRow(cfg *DataGridCfg, columns []GridColumnCfg, columnWidths m
 	})
 }
 
-func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount int, width float32, focusID string, showControls bool, resizingColID string) gg.View {
+// dataGridResizeLead is the column whose end border is a header cell's
+// start border, when the cell holds part of that column's resize
+// handle.
+type dataGridResizeLead struct {
+	col   *GridColumnCfg // nil: no handle at the cell's start
+	width float32
+}
+
+func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount int, width float32, focusID string, showControls, stripShown bool, resizingColID string, lead dataGridResizeLead) gg.View {
 	hasReorder := showControls && cfg.OnColumnOrderChange != nil && col.Reorderable
 	hasPin := showControls && cfg.OnColumnPinChange != nil
-	headerControls := dataGridHeaderControlState(width, cfg.PaddingHeader.Or(gg.PaddingNone), hasReorder, hasPin, showControls && col.Resizable)
 	headerFocusID := dataGridHeaderCellID(cfg.ID, col.ID)
 
-	content := make([]gg.View, 0, 5)
+	// A resize handle sits on the border between two cells: one zone at
+	// the end of the column it resizes, one at the start of the next
+	// cell. A zone takes the place of the padding on its side; padding
+	// wider than the zone stays as a gap, so the label does not move,
+	// and padding narrower than the zone gives up label room. On a side
+	// with a zone the cell's padding is minus its border: the content
+	// box, and with it the clip, then reaches the cell's edge, and the
+	// zone covers the border too. The divider is part of the handle.
+	pad := cfg.PaddingHeader.Or(gg.PaddingNone)
+	border := cfg.SizeBorder.Or(0)
+	zones := dataGridHeaderZoneLayout(width, border, pad, lead.col != nil, col.Resizable)
+	cellPad, contentPad := dataGridHeaderCellPads(pad, border, zones, lead.col != nil, col.Resizable)
+	headerControls := dataGridHeaderControlState(width, contentPad, hasReorder, hasPin)
+
+	content := make([]gg.View, 0, 7)
+	if lead.col != nil {
+		content = append(content, dataGridResizeHandle(cfg, *lead.col, lead.width, zones.zone,
+			gg.ScopeID(cfg.ID, dataGridResizeLeadScope, lead.col.ID), true, false, resizingColID))
+		if zones.leadGap > 0 {
+			content = append(content, dataGridHeaderGap(zones.leadGap))
+		}
+	}
 	indicator := dataGridHeaderIndicator(cfg.Query, col.ID)
 
 	labelContent := make([]gg.View, 0, 2)
@@ -64,8 +110,9 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 		}))
 	} else {
 		content = append(content, gg.Row(gg.ContainerCfg{
-			Sizing:  gg.FillFill,
-			Padding: gg.NoPadding,
+			Sizing:     gg.FillFill,
+			Padding:    gg.NoPadding,
+			SizeBorder: gg.NoBorder, // or it takes room from a resize zone in a narrow cell
 		}))
 	}
 	if headerControls.showReorder {
@@ -74,8 +121,12 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 	if headerControls.showPin {
 		content = append(content, dataGridPinControl(cfg, col))
 	}
-	if headerControls.showResize {
-		content = append(content, dataGridResizeHandle(cfg, col, width, headerFocusID, resizingColID))
+	if col.Resizable {
+		if zones.trailGap > 0 {
+			content = append(content, dataGridHeaderGap(zones.trailGap))
+		}
+		content = append(content, dataGridResizeHandle(cfg, col, width, zones.zone,
+			gg.ScopeID(cfg.ID, dataGridResizeScope, col.ID), false, stripShown, resizingColID))
 	}
 
 	onQueryChange := cfg.OnQueryChange
@@ -108,7 +159,7 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 		A11YState:   headerA11YState,
 		Width:       width,
 		Sizing:      gg.FixedFill,
-		Padding:     cfg.PaddingHeader,
+		Padding:     cellPad,
 		Clip:        true,
 		Color:       cfg.ColorsHeader.Base,
 		ColorBorder: cfg.ColorsRow.Border,
@@ -142,66 +193,6 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 	})
 }
 
-func dataGridResizeHandle(cfg *DataGridCfg, col GridColumnCfg, width float32, focusID string, resizingColID string) gg.View {
-	gridID := cfg.ID
-	rows := cfg.Rows
-	textStyleHeader := cfg.TextStyleHeader
-	textStyle := cfg.TextStyle
-	paddingCell := cfg.PaddingCell.Or(gg.PaddingNone)
-	resizeSet := cfg.ColorsResize
-
-	disabled := cfg.Disabled
-
-	// The handle's resting color follows the resize state, not hover:
-	// an active drag holds a mouse lock, so layoutHover bails
-	// (gui/layout_pipeline.go:64) and the OnHover active-color branch
-	// below cannot fire. dataGridActiveResizeColID is read at
-	// generation time each frame, so this paints the active color for
-	// the whole drag and reverts on release or cancel.
-	handleColor := resizeSet.Base
-	if resizingColID == col.ID {
-		handleColor = resizeSet.Click
-	}
-
-	return gg.Row(gg.ContainerCfg{
-		ID:      gg.ScopeID(gridID, dataGridResizeScope, col.ID),
-		Width:   dataGridResizeHandleWidth,
-		Sizing:  gg.FixedFill,
-		Padding: gg.NoPadding,
-		Color:   handleColor,
-		OnClick: func(ctx gg.EventCtx) {
-			if disabled {
-				// A disabled handle must not eat the click
-				return
-			}
-			startX := ctx.Layout.Shape.X + ctx.Event.MouseX
-			dataGridStartResize(gridID, width, rows, textStyleHeader, textStyle, paddingCell, col, focusID, startX, ctx.Event, ctx.Window)
-			// Starting a resize is the click; the header cell it sits
-			// on must not also sort.
-			ctx.Consume()
-		},
-		OnHover: func(ctx gg.EventCtx) {
-			if disabled {
-				return
-			}
-			ctx.Window.SetMouseCursorEW()
-			if ctx.Event.MouseButton == gg.MouseLeft {
-				ctx.Layout.Shape.Color = resizeSet.Click
-			} else {
-				ctx.Layout.Shape.Color = resizeSet.Base
-			}
-		},
-		Content: []gg.View{
-			gg.Rectangle(gg.RectangleCfg{
-				Width:  1,
-				Height: 1,
-				Sizing: gg.FillFill,
-				Color:  gg.ColorTransparent,
-			}),
-		},
-	})
-}
-
 func dataGridReorderControls(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	onColumnOrderChange := cfg.OnColumnOrderChange
 	baseOrder, _ := dataGridColumnOrderAndMap(cfg.Columns, cfg.ColumnOrder)
@@ -232,7 +223,7 @@ func dataGridReorderControls(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	return gg.Row(gg.ContainerCfg{
 		Padding: gg.NoPadding,
 		Spacing: gg.SpacingPx(dataGridHeaderReorderSpacing),
-		Width:   dataGridHeaderControlsWidth(true, false, false),
+		Width:   dataGridHeaderControlsWidth(true, false),
 		Sizing:  gg.FixedFill,
 		Content: []gg.View{
 			dataGridOrderButton(gg.ScopeID(cfg.ID, dataGridReorderLeftScope, colID), leftArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover, cfg.sounds.selection, reorderCB(-1)),
@@ -485,10 +476,12 @@ func newDataGridFilterFit(cfg *DataGridCfg, w *gg.Window) dataGridFilterFit {
 	}
 }
 
-func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, focusID string, startMouseX float32, e *gg.Event, w *gg.Window) {
-	if focusID != "" {
-		w.SetFocus(focusID)
-	}
+// dataGridStartResize leaves the focus where it is, at the start and on
+// release: a focused header cell keeps its controls shown, so a focus
+// move left the handle and the pin and reorder buttons up after the
+// drag, and a click on a column's edge does not select the column
+// (#1474).
+func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, startMouseX float32, e *gg.Event, w *gg.Window) {
 	dgRS := gg.StateMap[string, dataGridResizeState](w, nsDgResize, capModerate)
 	// Default zero state: absent entry means no resize in progress.
 	runtime := dgRS.GetOr(gridID, dataGridResizeState{})
@@ -521,15 +514,11 @@ func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyle
 		MouseUp: func(ctx gg.EventCtx) {
 			dataGridEndResize(gridID, ctx.Window)
 			ctx.Window.MouseUnlock()
-			if focusID != "" {
-				ctx.Window.SetFocus(focusID)
-			}
 		},
 		Cancel: func(w *gg.Window) {
 			// Clear the active flag so the header stops drawing the
 			// resize affordance. The column keeps its dragged width,
-			// as it would on release; focus is not moved, since that
-			// is a response to the user letting go.
+			// as it would on release.
 			dataGridEndResize(gridID, w)
 		},
 	})
@@ -655,7 +644,7 @@ func dataGridHeaderPrefix(gridID string) string {
 // for one more layout pass in the same frame, so the answer is never
 // a frame behind.
 //
-// The header controls (resize, pin, reorder) have absolute IDs, so a
+// The header controls (pin, reorder) have absolute IDs, so a
 // pointer over one does not make the cell hovered. Their column is
 // found from the control IDs instead; otherwise the controls would
 // hide under the pointer and show again on the next frame. Only the
@@ -665,16 +654,21 @@ func dataGridHeaderPrefix(gridID string) string {
 // Each check composes an ID, so the walk is gated on the grid being
 // hovered and the cells on the header scope being hovered: a frame
 // with the pointer elsewhere composes nothing.
+//
+// handleColID is the column whose resize handle is under the pointer. A
+// zone of the handle counts as hovering the cell that holds it, so the
+// zone in the next cell keeps that cell's controls shown (#1474). With
+// no cell hovered, dataGridHoveredZone composes its two scope IDs, and
+// a column's ID only with the pointer on a zone.
 func dataGridHoveredColID(w *gg.Window, gridID string, columns []GridColumnCfg,
-	focusedColID, resizingColID string) string {
+	focusedColID, resizingColID string) (colID, handleColID string) {
 	dgHH := gg.StateMap[string, string](w, nsDgHeaderHover, capModerate)
 	if !w.IsHovered(gridID) {
 		dgHH.Delete(gridID)
-		return ""
+		return "", ""
 	}
 	// Default "": absent entry means no column was hovered.
 	prev := dgHH.GetOr(gridID, "")
-	colID := ""
 	if w.IsHovered(gg.ScopeID(gridID, dataGridHeaderScope)) {
 		for i := range columns {
 			if w.IsHovered(dataGridHeaderCellID(gridID, columns[i].ID)) {
@@ -682,6 +676,9 @@ func dataGridHoveredColID(w *gg.Window, gridID string, columns []GridColumnCfg,
 				break
 			}
 		}
+	}
+	if colID == "" {
+		colID, handleColID = dataGridHoveredZone(w, gridID, columns)
 	}
 	if colID == "" {
 		for _, c := range [...]string{prev, focusedColID, resizingColID} {
@@ -696,7 +693,7 @@ func dataGridHoveredColID(w *gg.Window, gridID string, columns []GridColumnCfg,
 	} else {
 		dgHH.Set(gridID, colID)
 	}
-	return colID
+	return colID, handleColID
 }
 
 // Scopes of the header controls, whose IDs are gridID:<scope>:<colID>.
@@ -705,13 +702,16 @@ func dataGridHoveredColID(w *gg.Window, gridID string, columns []GridColumnCfg,
 // them, so the two cannot drift.
 const (
 	dataGridResizeScope       = "resize"
+	dataGridResizeLeadScope   = "resize_lead"
 	dataGridPinScope          = "pin"
 	dataGridReorderLeftScope  = "reorder_left"
 	dataGridReorderRightScope = "reorder_right"
 )
 
+// The resize zones are found by dataGridHoveredZone instead: the zone
+// of column X's handle in the next cell counts as that cell's.
 var dataGridHeaderControlScopes = [...]string{
-	dataGridResizeScope, dataGridPinScope,
+	dataGridPinScope,
 	dataGridReorderLeftScope, dataGridReorderRightScope,
 }
 
@@ -738,32 +738,28 @@ type dataGridHeaderControlResult struct {
 	showLabel   bool
 	showReorder bool
 	showPin     bool
-	showResize  bool
 }
 
 // dataGridHeaderControlState progressive disclosure:
 // controls shown only if they fit. Dropped in priority
-// order (pin, reorder, resize). Label hidden if controls
-// alone exceed width.
-func dataGridHeaderControlState(width float32, padding gg.Padding, hasReorder, hasPin, hasResize bool) dataGridHeaderControlResult {
+// order (pin, reorder). Label hidden if controls
+// alone exceed width. The resize handle is not a control: it sits in
+// the cell's padding, which padding counts.
+func dataGridHeaderControlState(width float32, padding gg.Padding, hasReorder, hasPin bool) dataGridHeaderControlResult {
 	available := f32Max(0, width-padding.Width())
-	var reorderW, pinW, resizeW float32
+	var reorderW, pinW float32
 	if hasReorder {
 		reorderW = dataGridHeaderControlWidth*2 + dataGridHeaderReorderSpacing
 	}
 	if hasPin {
 		pinW = dataGridHeaderControlWidth
 	}
-	if hasResize {
-		resizeW = dataGridResizeHandleWidth
-	}
 	state := dataGridHeaderControlResult{
 		showLabel:   true,
 		showReorder: hasReorder,
 		showPin:     hasPin,
-		showResize:  hasResize,
 	}
-	controlsWidth := reorderW + pinW + resizeW
+	controlsWidth := reorderW + pinW
 	if available < controlsWidth+dataGridHeaderLabelMinWidth {
 		state.showLabel = false
 	}
@@ -775,26 +771,19 @@ func dataGridHeaderControlState(width float32, padding gg.Padding, hasReorder, h
 		state.showReorder = false
 		controlsWidth -= reorderW
 	}
-	if state.showResize && available < controlsWidth {
-		state.showResize = false
-		controlsWidth -= resizeW
-	}
 	if available >= controlsWidth+dataGridHeaderLabelMinWidth {
 		state.showLabel = true
 	}
 	return state
 }
 
-func dataGridHeaderControlsWidth(showReorder, showPin, showResize bool) float32 {
+func dataGridHeaderControlsWidth(showReorder, showPin bool) float32 {
 	width := float32(0)
 	if showReorder {
 		width += dataGridHeaderControlWidth*2 + dataGridHeaderReorderSpacing
 	}
 	if showPin {
 		width += dataGridHeaderControlWidth
-	}
-	if showResize {
-		width += dataGridResizeHandleWidth
 	}
 	return width
 }

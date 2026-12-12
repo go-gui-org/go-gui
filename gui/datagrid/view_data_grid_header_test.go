@@ -114,24 +114,24 @@ func TestHeaderColIDFromLayoutIDShort(t *testing.T) {
 
 func TestHeaderControlStateAllFit(t *testing.T) {
 	// Wide column: everything fits.
-	r := dataGridHeaderControlState(500, gg.PaddingNone, true, true, true)
-	if !r.showLabel || !r.showReorder || !r.showPin || !r.showResize {
-		t.Errorf("wide: got label=%v reorder=%v pin=%v resize=%v",
-			r.showLabel, r.showReorder, r.showPin, r.showResize)
+	r := dataGridHeaderControlState(500, gg.PaddingNone, true, true)
+	if !r.showLabel || !r.showReorder || !r.showPin {
+		t.Errorf("wide: got label=%v reorder=%v pin=%v",
+			r.showLabel, r.showReorder, r.showPin)
 	}
 }
 
 func TestHeaderControlStateNarrowDropsAll(t *testing.T) {
 	// Very narrow column: nothing fits.
-	r := dataGridHeaderControlState(1, gg.PaddingNone, true, true, true)
+	r := dataGridHeaderControlState(1, gg.PaddingNone, true, true)
 	if r.showReorder || r.showPin {
 		t.Error("very narrow should drop reorder and pin")
 	}
 }
 
 func TestHeaderControlStateNoControls(t *testing.T) {
-	r := dataGridHeaderControlState(100, gg.PaddingNone, false, false, false)
-	if r.showReorder || r.showPin || r.showResize {
+	r := dataGridHeaderControlState(100, gg.PaddingNone, false, false)
+	if r.showReorder || r.showPin {
 		t.Error("no controls requested: none should show")
 	}
 	if !r.showLabel {
@@ -142,16 +142,16 @@ func TestHeaderControlStateNoControls(t *testing.T) {
 // --- dataGridHeaderControlsWidth ---
 
 func TestHeaderControlsWidthAll(t *testing.T) {
-	got := dataGridHeaderControlsWidth(true, true, true)
+	got := dataGridHeaderControlsWidth(true, true)
 	want := dataGridHeaderControlWidth*2 + dataGridHeaderReorderSpacing +
-		dataGridHeaderControlWidth + dataGridResizeHandleWidth
+		dataGridHeaderControlWidth
 	if got != want {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
 
 func TestHeaderControlsWidthNone(t *testing.T) {
-	got := dataGridHeaderControlsWidth(false, false, false)
+	got := dataGridHeaderControlsWidth(false, false)
 	if got != 0 {
 		t.Errorf("got %v, want 0", got)
 	}
@@ -190,27 +190,24 @@ func TestHeaderFocusedColIDEmpty(t *testing.T) {
 
 func TestHeaderControlStateMediumWidth(t *testing.T) {
 	// Medium width: label + some controls.
-	r := dataGridHeaderControlState(80, gg.PaddingNone, true, false, true)
+	r := dataGridHeaderControlState(80, gg.PaddingNone, true, false)
 	if !r.showLabel {
 		t.Error("medium: label should show")
 	}
 }
 
 func TestHeaderControlStateOnlyReorder(t *testing.T) {
-	r := dataGridHeaderControlState(200, gg.PaddingNone, true, false, false)
+	r := dataGridHeaderControlState(200, gg.PaddingNone, true, false)
 	if !r.showReorder {
 		t.Error("should show reorder")
 	}
 	if r.showPin {
 		t.Error("should not show pin when not requested")
 	}
-	if r.showResize {
-		t.Error("should not show resize when not requested")
-	}
 }
 
 func TestHeaderControlStateOnlyPin(t *testing.T) {
-	r := dataGridHeaderControlState(200, gg.PaddingNone, false, true, false)
+	r := dataGridHeaderControlState(200, gg.PaddingNone, false, true)
 	if !r.showPin {
 		t.Error("should show pin")
 	}
@@ -221,14 +218,14 @@ func TestHeaderControlStateOnlyPin(t *testing.T) {
 
 func TestHeaderControlStateProgressiveDisclosure(t *testing.T) {
 	// Progressively narrower: first lose label, then pin, then reorder.
-	w0 := dataGridHeaderControlState(500, gg.PaddingNone, true, true, true)
-	if !w0.showLabel || !w0.showPin || !w0.showReorder || !w0.showResize {
+	w0 := dataGridHeaderControlState(500, gg.PaddingNone, true, true)
+	if !w0.showLabel || !w0.showPin || !w0.showReorder {
 		t.Error("wide should show all")
 	}
 	// Narrow enough to drop label only.
-	w1 := dataGridHeaderControlState(150, gg.PaddingNone, true, true, true)
+	w1 := dataGridHeaderControlState(150, gg.PaddingNone, true, true)
 	// Label may or may not show depending on constants; controls hierarchy
-	// is what matters — reorder drops before resize in priority order.
+	// is what matters — pin drops before reorder in priority order.
 	_ = w1
 }
 
@@ -236,7 +233,7 @@ func TestHeaderControlStateProgressiveDisclosure(t *testing.T) {
 
 func TestHeaderControlStateWithPadding(t *testing.T) {
 	pad := gg.NewPadding(0, 10, 0, 10)
-	r := dataGridHeaderControlState(100, pad, true, true, true)
+	r := dataGridHeaderControlState(100, pad, true, true)
 	// Padding reduces available width.
 	_ = r
 }
@@ -399,7 +396,7 @@ func TestResizeHandleReturnsView(t *testing.T) {
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 	}
 	col := GridColumnCfg{ID: "c1"}
-	v := dataGridResizeHandle(cfg, col, 120, "", "")
+	v := dataGridResizeHandle(cfg, col, 120, dataGridResizeZone, "g1:resize:c1", false, true, "")
 	if v == nil {
 		t.Fatal("resize handle should return a view")
 	}
@@ -638,15 +635,17 @@ func TestResizeHandleRestingAfterCancel(t *testing.T) {
 	}
 
 	// Capture loss: the Cancel hook clears the resize state; the next
-	// generation paints the resting color, not a stale active one.
+	// generation paints a resting color, not a stale active one. With
+	// no pointer move since, the grid does not know the pointer is on
+	// the handle, so it paints no strip (#1474).
 	w.MouseCancel()
 	root = w.TestRender(nil)
 	ly, ok = root.FindByID("g1:resize:c1")
 	if !ok {
 		t.Fatal("resize handle left the tree")
 	}
-	if c := ly.Shape.Color; c != handle {
-		t.Fatalf("after cancel: color = %+v, want %+v", c, handle)
+	if c := ly.Shape.Color; c == active || (c != handle && c != gg.ColorTransparent) {
+		t.Fatalf("after cancel: color = %+v, want %+v or transparent", c, handle)
 	}
 }
 
@@ -721,7 +720,7 @@ func TestHeaderRowReturnsView(t *testing.T) {
 		TextStyleHeader: gg.DefaultTextStyle,
 	}
 	columns := []GridColumnCfg{{ID: "c1"}, {ID: "c2"}}
-	v := dataGridHeaderRow(cfg, columns, nil, "", "", "", "")
+	v := dataGridHeaderRow(cfg, columns, nil, "", "", "", "", "")
 	if v == nil {
 		t.Fatal("header row should return a view")
 	}
@@ -739,7 +738,7 @@ func TestHeaderCellReturnsView(t *testing.T) {
 		TextStyleHeader: gg.DefaultTextStyle,
 	}
 	col := GridColumnCfg{ID: "c1", Title: "Column 1"}
-	v := dataGridHeaderCell(cfg, col, 0, 2, 100, "", false, "")
+	v := dataGridHeaderCell(cfg, col, 0, 2, 100, "", false, false, "", dataGridResizeLead{})
 	if v == nil {
 		t.Fatal("header cell should return a view")
 	}
@@ -760,7 +759,7 @@ func TestHeaderCellWithControls(t *testing.T) {
 		ID: "c1", Title: "Column 1",
 		Reorderable: true, Resizable: true, Pin: GridColumnPinNone,
 	}
-	v := dataGridHeaderCell(cfg, col, 0, 2, 300, "", true, "")
+	v := dataGridHeaderCell(cfg, col, 0, 2, 300, "", true, true, "", dataGridResizeLead{})
 	if v == nil {
 		t.Fatal("header cell with controls should return a view")
 	}

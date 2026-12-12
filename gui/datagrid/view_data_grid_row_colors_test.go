@@ -15,7 +15,7 @@ func TestDataGridRowSelectedDefaults(t *testing.T) {
 	if !cfg.ColorsRow.Selected.IsSet() {
 		t.Error("ColorsRow.Selected unset after defaults, want the theme wash")
 	}
-	if cfg.ColorsRow.Selected == cfg.ColorsResize.Click {
+	if cfg.ColorsRow.Selected == gg.CurrentTheme().ColorSelect {
 		t.Errorf("ColorsRow.Selected = %v, the full accent, want the subtle wash",
 			cfg.ColorsRow.Selected)
 	}
