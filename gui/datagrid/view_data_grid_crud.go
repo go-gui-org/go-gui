@@ -142,7 +142,10 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 
 // dataGridCrudGroup is the CRUD part of the toolbar: the Add, Delete,
 // Save and Cancel buttons, the selection count and the save status.
-func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID string) gg.View {
+// Add puts the focus on addFocusID: the new row's first editor, which
+// keeps the row in edit mode (#1489), or the grid when it has none or
+// the new row is not on the page shown.
+func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID, addFocusID string) gg.View {
 	hasUnsaved := dataGridCrudHasUnsaved(state)
 	canCreate := boolDefault(cfg.AllowCreate, true) && (!hasSource || caps.SupportsCreate)
 	canDelete := boolDefault(cfg.AllowDelete, true) && (!hasSource || caps.SupportsDelete)
@@ -197,7 +200,7 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 		Content: []gg.View{
 			dataGridBarButton(gg.ScopeID(gridID, "crud_add"), loc.StrAdd, cfg.TextStyleFilter,
 				!canCreate || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
-					dataGridCrudAddRow(gridID, columns, onSelectionChange, focusID,
+					dataGridCrudAddRow(gridID, columns, onSelectionChange, addFocusID, focusID,
 						scrollID, pageSize, pageIndex, onPageChange, ctx.Event, ctx.Window)
 				}),
 			dataGridBarButton(gg.ScopeID(gridID, "crud_delete"), loc.StrDelete, cfg.TextStyleFilter,
@@ -249,7 +252,13 @@ func dataGridCrudDefaultCells(columns []GridColumnCfg) map[string]string {
 	return cells
 }
 
-func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, scrollID string, pageSize, pageIndex int, onPageChange func(int, gg.EventCtx), e *gg.Event, w *gg.Window) {
+// dataGridCrudAddRow adds a draft row at the top and focuses
+// editorFocusID, the row's first editor. The draft is shown only on
+// the first page: when the grid shows another one and cannot go there
+// (no OnPageChange), the editor is not drawn, and focus goes to
+// gridFocusID instead (an empty one leaves it where it is). The edit then ends, as with any focus
+// that leaves the row (#1489).
+func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChange func(GridSelection, gg.EventCtx), editorFocusID, gridFocusID string, scrollID string, pageSize, pageIndex int, onPageChange func(int, gg.EventCtx), e *gg.Event, w *gg.Window) {
 	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
 	// Default zero state: absent entry means no rows added yet.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
@@ -289,10 +298,17 @@ func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChang
 		}
 		onSelectionChange(next, gg.EventCtx{Layout: nil, Event: e, Window: w})
 	}
-	if pageSize > 0 && pageIndex > 0 && onPageChange != nil {
-		dgPJ := gg.StateMap[string, int](w, nsDgPendingJump, capModerate)
-		dgPJ.Set(gridID, 0)
-		onPageChange(0, gg.EventCtx{Layout: nil, Event: e, Window: w})
+	focusID := editorFocusID
+	if pageSize > 0 && pageIndex > 0 {
+		if onPageChange != nil {
+			dgPJ := gg.StateMap[string, int](w, nsDgPendingJump, capModerate)
+			dgPJ.Set(gridID, 0)
+			onPageChange(0, gg.EventCtx{Layout: nil, Event: e, Window: w})
+		} else if _, _, shown, _ := dataGridPageBounds(len(state.WorkingRows), pageSize, pageIndex); shown > 0 {
+			// A page past the end shows as the last page, which can
+			// be the first one, with the new row on it.
+			focusID = gridFocusID
+		}
 	}
 	w.ScrollVerticalTo(scrollID, 0)
 	if focusID != "" {

@@ -120,28 +120,54 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 	}
 
 	return gg.Row(gg.ContainerCfg{
-		ID:        gg.ScopeID(editorID, "wrap"),
-		Focusable: true,
-		FocusSkip: true,
-		Sizing:    gg.FillFill,
-		Padding:   gg.NoPadding,
-		Spacing:   gg.NoSpacing,
-		OnKeyDown: dataGridMakeEditorOnKeydown(cfg.ID, gridFocusID),
-		Content:   []gg.View{editor},
+		Sizing:  gg.FillFill,
+		Padding: gg.NoPadding,
+		Spacing: gg.NoSpacing,
+		Content: []gg.View{editor},
 	})
 }
 
-func dataGridMakeEditorOnKeydown(gridID string, gridFocusID string) func(gg.EventCtx) {
-	return func(ctx gg.EventCtx) {
-		if ctx.Event.Modifiers != 0 || ctx.Event.KeyCode != gg.KeyEscape {
-			return
+// dataGridEditFocusGone reports that the editing row's edit ends: the
+// focus is outside its editors, and was already in the last frame. The
+// editors stay for that one frame, because an editor that writes its
+// value on blur does so from its own layout hook: a date typed into a
+// date editor is written when the focus leaves it. The frame asks for
+// the next one, so the edit ends without waiting for an event.
+func dataGridEditFocusGone(gridID string, w *gg.Window) bool {
+	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
+	// Default zero state: absent entry means the focus has not left.
+	state := dgES.GetOr(gridID, dataGridEditState{})
+	if dataGridFocusKeepsEdit(gridID, w.FocusID()) {
+		if state.FocusLeft {
+			state.FocusLeft = false
+			dgES.Set(gridID, state)
 		}
-		dataGridClearEditingRow(gridID, ctx.Window)
-		if gridFocusID != "" {
-			ctx.Window.SetFocus(gridFocusID)
-		}
-		ctx.Consume()
+		return false
 	}
+	if !state.FocusLeft {
+		state.FocusLeft = true
+		dgES.Set(gridID, state)
+		w.InvalidateLayout()
+		return false
+	}
+	state.FocusLeft = false
+	dgES.Set(gridID, state)
+	return true
+}
+
+// dataGridFocusKeepsEdit reports whether the focus focus keeps a row in
+// edit mode: it is in one of the grid's editors, an editor's own popup
+// (a date picker) included. Anywhere else, the grid itself too, the
+// edit ends; the values stay, as each change is written at once
+// (#1489). It runs each frame a row is in edit mode, so it allocates
+// nothing.
+func dataGridFocusKeepsEdit(gridID, focus string) bool {
+	rest, ok := strings.CutPrefix(focus, gridID)
+	if !ok {
+		return false
+	}
+	rest, ok = strings.CutPrefix(rest, gg.IDSep+dataGridEditFocusScope+gg.IDSep)
+	return ok && rest != ""
 }
 
 // dataGridTrackRowEditClick starts editing a row on a double-click on
@@ -181,7 +207,8 @@ func dataGridTrackRowEditClick(gridID string, editEnabled bool, editorFocusBase 
 		}
 		state.EditingRowID = rowID
 		dgES.Set(gridID, state)
-		editorFocusID := dataGridEditorFocusIDFromBase(editorFocusBase, colCount, col)
+		editorFocusID := dataGridEditorFocusTarget(
+			dataGridEditorFocusIDFromBase(editorFocusBase, colCount, col), columns, col)
 		if editorFocusID != "" {
 			w.SetFocus(editorFocusID)
 		} else if gridFocusID != "" {
@@ -323,6 +350,18 @@ func dataGridEditorFocusIDFromBase(base string, colCount, colIdx int) string {
 		return ""
 	}
 	return base + strconv.Itoa(colIdx)
+}
+
+// dataGridEditorFocusTarget returns the ID to focus to edit in the
+// editor editorID of columns[col]. A date editor takes typing in its
+// text field, which InputDate scopes as "input" under its own ID;
+// focus on the date field itself takes no typing.
+func dataGridEditorFocusTarget(editorID string, columns []GridColumnCfg, col int) string {
+	if editorID == "" || col < 0 || col >= len(columns) ||
+		columns[col].Editor != GridCellEditorDate {
+		return editorID
+	}
+	return gg.ScopeID(editorID, "input")
 }
 
 func dataGridEditingRowID(gridID string, w *gg.Window) string {

@@ -634,9 +634,11 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	dataGridApplyPendingLocalJumpScroll(&resolvedCfg, gridHeight, geom,
 		staticTop, scrollID, presentation.DataToDisplay, w)
 
-	// Clear stale editing state.
+	// Clear stale editing state, and end the edit once the focus has
+	// left the row's editors (#1489).
 	editingRowID := dataGridEditingRowID(resolvedCfg.ID, w)
-	if editingRowID != "" && !dataGridHasRowID(resolvedCfg.Rows, editingRowID) {
+	if editingRowID != "" && (!dataGridHasRowID(resolvedCfg.Rows, editingRowID) ||
+		dataGridEditFocusGone(resolvedCfg.ID, w)) {
 		dataGridClearEditingRow(resolvedCfg.ID, w)
 		editingRowID = ""
 	}

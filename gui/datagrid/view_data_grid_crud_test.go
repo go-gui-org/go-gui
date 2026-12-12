@@ -490,7 +490,7 @@ func TestCrudToolbarRowReturnsView(t *testing.T) {
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 	}
 	state := dataGridCrudState{}
-	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "")
+	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "", "")
 	if v == nil {
 		t.Fatal("toolbar row should return a view")
 	}
@@ -508,7 +508,7 @@ func TestCrudToolbarRowWithUnsaved(t *testing.T) {
 	state := dataGridCrudState{
 		DirtyRowIDs: map[string]bool{"r1": true},
 	}
-	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "")
+	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "", "")
 	if v == nil {
 		t.Fatal("toolbar row with unsaved should return a view")
 	}
@@ -524,7 +524,7 @@ func TestCrudToolbarRowSaving(t *testing.T) {
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 	}
 	state := dataGridCrudState{Saving: true}
-	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "")
+	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "", "")
 	if v == nil {
 		t.Fatal("toolbar row while saving should return a view")
 	}
@@ -682,7 +682,7 @@ func TestCrudAddRow(t *testing.T) {
 	e := &gg.Event{}
 	dataGridCrudAddRow("g1", columns, func(s GridSelection, ctx gg.EventCtx) {
 		captured = s
-	}, "", "1", 0, 0, func(_ int, ctx gg.EventCtx) {}, e, w)
+	}, "", "", "1", 0, 0, func(_ int, ctx gg.EventCtx) {}, e, w)
 	if captured.ActiveRowID == "" {
 		t.Fatal("should have an active row")
 	}
@@ -860,7 +860,7 @@ func TestCrudAddRowSanitizesScopedGridID(t *testing.T) {
 	defer w.Close()
 	e := &gg.Event{}
 	dataGridCrudAddRow("detail:catalog", []GridColumnCfg{{ID: "a"}},
-		nil, "", "scroll", 0, 0, nil, e, w)
+		nil, "", "", "scroll", 0, 0, nil, e, w)
 	state, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, 4).Get("detail:catalog")
 	if len(state.WorkingRows) != 1 {
 		t.Fatalf("working rows: got %d, want 1", len(state.WorkingRows))
@@ -1114,7 +1114,7 @@ func TestCrudMutationsRefusedWhileSaving(t *testing.T) {
 	e := &gg.Event{}
 	dataGridCrudApplyCellEdit("g1", true, nil,
 		GridCellEdit{RowID: "r1", ColID: "a", Value: "new"}, e, w)
-	dataGridCrudAddRow("g1", nil, nil, "", "", 0, 0, nil, e, w)
+	dataGridCrudAddRow("g1", nil, nil, "", "", "", 0, 0, nil, e, w)
 	dataGridCrudDeleteRows("g1", GridSelection{}, nil, []string{"r1"}, "", e, w)
 	state, _ := dgCrud.Get("g1")
 	if dataGridCrudHasUnsaved(state) {
