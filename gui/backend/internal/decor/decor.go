@@ -109,8 +109,11 @@ func load() error {
 		{&fnConfigWindowState, "libdecor_configuration_get_window_state"},
 	} {
 		addr, symErr := purego.Dlsym(lib, s.name)
-		if symErr != nil || addr == 0 {
-			return fmt.Errorf("libdecor has no %s: %v", s.name, symErr)
+		if symErr != nil {
+			return fmt.Errorf("libdecor has no %s: %w", s.name, symErr)
+		}
+		if addr == 0 {
+			return fmt.Errorf("libdecor has no %s", s.name)
 		}
 		*s.fn = addr
 	}

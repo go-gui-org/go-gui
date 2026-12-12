@@ -105,8 +105,11 @@ func load() error {
 		{&fnKeysymToLower, "xkb_keysym_to_lower"},
 	} {
 		addr, symErr := purego.Dlsym(lib, s.name)
-		if symErr != nil || addr == 0 {
-			return fmt.Errorf("libxkbcommon has no %s: %v", s.name, symErr)
+		if symErr != nil {
+			return fmt.Errorf("libxkbcommon has no %s: %w", s.name, symErr)
+		}
+		if addr == 0 {
+			return fmt.Errorf("libxkbcommon has no %s", s.name)
 		}
 		*s.fn = addr
 	}

@@ -38,8 +38,12 @@ func LoadEGL() error {
 			{&fnEGLWindowDestroy, "wl_egl_window_destroy"},
 		} {
 			addr, symErr := purego.Dlsym(lib, s.name)
-			if symErr != nil || addr == 0 {
-				eglErr = fmt.Errorf("libwayland-egl has no %s: %v", s.name, symErr)
+			if symErr != nil {
+				eglErr = fmt.Errorf("libwayland-egl has no %s: %w", s.name, symErr)
+				return
+			}
+			if addr == 0 {
+				eglErr = fmt.Errorf("libwayland-egl has no %s", s.name)
 				return
 			}
 			*s.fn = addr
