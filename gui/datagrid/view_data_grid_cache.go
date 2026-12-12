@@ -535,7 +535,8 @@ func dataGridFinalContent(
 		if crudEnabled {
 			addFocusID := dctx.focusID
 			if col := dataGridFirstEditableColumnIndex(cfg, dctx.columns); col >= 0 {
-				addFocusID = dataGridCellEditorFocusID(cfg, len(dctx.columns), 0, col)
+				addFocusID = dataGridEditorFocusTarget(
+					dataGridCellEditorFocusID(cfg, len(dctx.columns), 0, col), dctx.columns, col)
 			}
 			crud = dataGridCrudGroup(cfg, crudState, sourceCaps, hasSource, dctx.focusID, addFocusID)
 		}

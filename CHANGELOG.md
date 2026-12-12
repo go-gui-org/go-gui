@@ -258,8 +258,11 @@ and this project adheres to
   included. What was typed stays: each change is written as it is made, and a
   date typed into a date cell is written as the focus leaves it, so nothing is
   undone when the edit ends. The CRUD Add button and the Insert key now put the
-  cursor in the new row's first editable cell, so the new row stays open. Escape
-  in an editor still does nothing; #1490 is about making it cancel.
+  cursor in the new row's first editable cell, so the new row stays open. On a
+  later page of a grid without `OnPageChange`, which cannot show the new row,
+  they leave the cursor on the grid. A date cell now gets the cursor in its text
+  field when editing starts; before, the keys typed into it were lost. Escape in
+  an editor still does nothing; #1490 is about making it cancel.
 - **A double-click on a data grid cell puts the cursor in that cell (#1488).**
   Before, it started editing the row with the cursor always in the first
   editable column: a double-click on an Email cell put it in the Name cell. Now

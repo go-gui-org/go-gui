@@ -187,10 +187,10 @@ func TestEditEndKeepsATypedDate(t *testing.T) {
 	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
 	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "start"))
 	input := gg.ScopeID(gg.ScopeIDN("g", dataGridEditFocusScope, 1), "input")
-	if err := w.TestFocus(input); err != nil {
-		t.Fatal(err)
-	}
 	w.TestRender(nil)
+	if got := w.FocusID(); got != input {
+		t.Fatalf("focus %q, want %q", got, input)
+	}
 	for range 12 {
 		if err := w.TestKey(input, gg.KeyBackspace, 0); err != nil {
 			t.Fatal(err)

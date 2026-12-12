@@ -174,9 +174,12 @@ func dataGridHandleCrudKeys(kc dataGridKeydownContext, e *gg.Event, w *gg.Window
 	switch e.KeyCode {
 	case gg.KeyInsert:
 		// The cursor goes to the new row's first editor, which keeps
-		// the row in edit mode (#1489), as with the Add button.
-		addFocusID := dataGridEditorFocusIDFromBase(kc.editorFocusBase, kc.colCount, kc.firstEditColIdx)
-		dataGridCrudAddRow(kc.gridID, kc.columns, kc.onSelectionChange, addFocusID, kc.scrollID, kc.pageSize, kc.pageIndex, kc.onPageChange, e, w)
+		// the row in edit mode (#1489), as with the Add button. When
+		// the new row is not shown, the focus stays on the grid.
+		addFocusID := dataGridEditorFocusTarget(
+			dataGridEditorFocusIDFromBase(kc.editorFocusBase, kc.colCount, kc.firstEditColIdx),
+			kc.columns, kc.firstEditColIdx)
+		dataGridCrudAddRow(kc.gridID, kc.columns, kc.onSelectionChange, addFocusID, "", kc.scrollID, kc.pageSize, kc.pageIndex, kc.onPageChange, e, w)
 		e.IsHandled = true
 		return true
 	case gg.KeyDelete:
@@ -200,7 +203,9 @@ func dataGridHandleEditStartKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Wi
 		if rowIdx >= 0 && rowIdx < len(kc.rows) {
 			rowID := dataGridRowID(kc.rows[rowIdx], rowIdx)
 			dataGridSetEditingRow(kc.gridID, rowID, w)
-			editorFocusID := dataGridEditorFocusIDFromBase(kc.editorFocusBase, kc.colCount, kc.firstEditColIdx)
+			editorFocusID := dataGridEditorFocusTarget(
+				dataGridEditorFocusIDFromBase(kc.editorFocusBase, kc.colCount, kc.firstEditColIdx),
+				kc.columns, kc.firstEditColIdx)
 			if editorFocusID != "" {
 				w.SetFocus(editorFocusID)
 			}

@@ -207,7 +207,8 @@ func dataGridTrackRowEditClick(gridID string, editEnabled bool, editorFocusBase 
 		}
 		state.EditingRowID = rowID
 		dgES.Set(gridID, state)
-		editorFocusID := dataGridEditorFocusIDFromBase(editorFocusBase, colCount, col)
+		editorFocusID := dataGridEditorFocusTarget(
+			dataGridEditorFocusIDFromBase(editorFocusBase, colCount, col), columns, col)
 		if editorFocusID != "" {
 			w.SetFocus(editorFocusID)
 		} else if gridFocusID != "" {
@@ -349,6 +350,18 @@ func dataGridEditorFocusIDFromBase(base string, colCount, colIdx int) string {
 		return ""
 	}
 	return base + strconv.Itoa(colIdx)
+}
+
+// dataGridEditorFocusTarget returns the ID to focus to edit in the
+// editor editorID of columns[col]. A date editor takes typing in its
+// text field, which InputDate scopes as "input" under its own ID;
+// focus on the date field itself takes no typing.
+func dataGridEditorFocusTarget(editorID string, columns []GridColumnCfg, col int) string {
+	if editorID == "" || col < 0 || col >= len(columns) ||
+		columns[col].Editor != GridCellEditorDate {
+		return editorID
+	}
+	return gg.ScopeID(editorID, "input")
 }
 
 func dataGridEditingRowID(gridID string, w *gg.Window) string {
