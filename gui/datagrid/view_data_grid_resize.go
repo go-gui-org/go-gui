@@ -60,6 +60,26 @@ func dataGridHeaderZoneLayout(width, border float32, pad gg.Padding, lead, trail
 	return z
 }
 
+// dataGridHeaderCellPads gives a header cell's padding and the room
+// each side takes from the cell's width, border included; the
+// controls fit in what is left.
+func dataGridHeaderCellPads(pad gg.Padding, border float32, z dataGridHeaderZones, lead, trail bool) (cellPad, contentPad gg.Padding) {
+	cellPad = pad
+	cellPad.Left, cellPad.Right = z.keepLeft, z.keepRight
+	contentPad = cellPad
+	contentPad.Left += border
+	contentPad.Right += border
+	if lead {
+		cellPad.Left = -border
+		contentPad.Left = z.zone + z.leadGap
+	}
+	if trail {
+		cellPad.Right = -border
+		contentPad.Right = z.zone + z.trailGap
+	}
+	return cellPad, contentPad
+}
+
 // dataGridFitPair scales a and b down, in whole pixels, so they fit in
 // room.
 func dataGridFitPair(a, b, room float32) (float32, float32) {

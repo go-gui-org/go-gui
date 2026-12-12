@@ -71,17 +71,7 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 	pad := cfg.PaddingHeader.Or(gg.PaddingNone)
 	border := cfg.SizeBorder.Or(0)
 	zones := dataGridHeaderZoneLayout(width, border, pad, lead.col != nil, col.Resizable)
-	cellPad := pad
-	cellPad.Left, cellPad.Right = zones.keepLeft, zones.keepRight
-	contentPad := cellPad
-	if lead.col != nil {
-		cellPad.Left = -border
-		contentPad.Left = zones.zone + zones.leadGap - border
-	}
-	if col.Resizable {
-		cellPad.Right = -border
-		contentPad.Right = zones.zone + zones.trailGap - border
-	}
+	cellPad, contentPad := dataGridHeaderCellPads(pad, border, zones, lead.col != nil, col.Resizable)
 	headerControls := dataGridHeaderControlState(width, contentPad, hasReorder, hasPin)
 
 	content := make([]gg.View, 0, 7)

@@ -68,13 +68,15 @@ and this project adheres to
   that column was hovered. It painted a strip, and the strip stayed after a
   drag: the drag focused the header cell, and a focused header cell keeps its
   controls shown. Now the handle covers the border and 4 px on each side of it,
-  so the pointer finds it from either column and on the line itself. The 4 px
-  take the place of the header padding there: wider padding stays where it was,
-  and on a side with a handle the label keeps at least 4 px from the border,
-  also with a smaller `PaddingHeader`. The theme leaves `ColorsResize`
-  transparent, and a resize leaves the focus where it was. To keep a visible
-  strip, set `DataGridCfg.ColorsResize`: it shows on the column's side of the
-  border while the pointer is on the handle or the column is being resized.
+  so the pointer finds it from either column and on the line itself. Where
+  pinned columns meet the scrolled ones, it sits only on the side of the column
+  it resizes. The 4 px take the place of the header padding there: wider padding
+  stays where it was while the column has room for it, and on a side with a
+  handle the label keeps at least 4 px from the border, also with a smaller
+  `PaddingHeader`. The theme leaves `ColorsResize` transparent, and a resize
+  leaves the focus where it was. To keep a visible strip, set
+  `DataGridCfg.ColorsResize`: it shows on the column's side of the border while
+  the pointer is on the handle or the column is being resized.
 
 - **An open data grid detail row ends where the data rows end (#1457).** Its
   content is as wide as a data row less the detail padding, in every grid.
