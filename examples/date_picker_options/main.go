@@ -1,6 +1,7 @@
-// This example demonstrates DatePicker configuration with toggleable options, weekday, month, and year filters, and theme switching.
+// This example demonstrates DatePicker configuration with toggleable options, weekday, month, and year filters, date bounds, and theme switching.
 // Date Picker Options example demonstrates DatePicker configuration
-// with toggleable options, weekday/month/year filters, and theme switching.
+// with toggleable options, weekday/month/year filters, MinDate/MaxDate
+// bounds, a DateDisabled predicate, and theme switching.
 package main
 
 import (
@@ -23,6 +24,11 @@ type App struct {
 	MondayFirst        bool
 	ShowAdjacentMonths bool
 	SelectMultiple     bool
+
+	// Date bounds and the disabled-day predicate (#1497).
+	DisablePast    bool
+	Next60Days     bool
+	BlockThirteens bool
 
 	AllowMonday    bool
 	AllowTuesday   bool
@@ -208,8 +214,13 @@ func datePicker(app *App, _ *gui.Window) gui.View {
 			time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.Local))
 	}
 
+	minDate, maxDate, dateDisabled := dateRules(app, today)
+
 	return gui.DatePicker(gui.DatePickerCfg{
 		ID:                   "example",
+		MinDate:              minDate,
+		MaxDate:              maxDate,
+		DateDisabled:         dateDisabled,
 		Dates:                app.Dates,
 		HideTodayIndicator:   app.HideTodayIndicator,
 		MondayFirstDayOfWeek: app.MondayFirst,
@@ -225,6 +236,26 @@ func datePicker(app *App, _ *gui.Window) gui.View {
 			ctx.Consume()
 		},
 	})
+}
+
+// dateRules builds the bounds and the predicate from the options.
+// MinDate and MaxDate are inclusive and compare the calendar day only,
+// so today's time of day does not matter. A zero value leaves that
+// side open. DateDisabled covers what a bound cannot, such as
+// holidays. It runs once per visible day each frame, so it stays cheap.
+func dateRules(app *App, today time.Time) (
+	minDate, maxDate time.Time, dateDisabled func(time.Time) bool,
+) {
+	if app.DisablePast {
+		minDate = today
+	}
+	if app.Next60Days {
+		maxDate = today.AddDate(0, 0, 60)
+	}
+	if app.BlockThirteens {
+		dateDisabled = func(d time.Time) bool { return d.Day() == 13 }
+	}
+	return minDate, maxDate, dateDisabled
 }
 
 func optionsGroup(app *App) gui.View {
@@ -266,6 +297,33 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).SelectMultiple =
 							!state(ctx.Window).SelectMultiple
+					},
+				}),
+				gui.Checkbox(gui.CheckboxCfg{
+					ID:       "date_picker_options_disable_past",
+					Label:    "Disable past dates",
+					Selected: app.DisablePast,
+					OnClick: func(ctx gui.EventCtx) {
+						state(ctx.Window).DisablePast =
+							!state(ctx.Window).DisablePast
+					},
+				}),
+				gui.Checkbox(gui.CheckboxCfg{
+					ID:       "date_picker_options_next_60_days",
+					Label:    "Up to 60 days ahead",
+					Selected: app.Next60Days,
+					OnClick: func(ctx gui.EventCtx) {
+						state(ctx.Window).Next60Days =
+							!state(ctx.Window).Next60Days
+					},
+				}),
+				gui.Checkbox(gui.CheckboxCfg{
+					ID:       "date_picker_options_block_13",
+					Label:    "Block every 13th",
+					Selected: app.BlockThirteens,
+					OnClick: func(ctx gui.EventCtx) {
+						state(ctx.Window).BlockThirteens =
+							!state(ctx.Window).BlockThirteens
 					},
 				}),
 			}),
@@ -403,6 +461,9 @@ func yearsDatesGroup(app *App, _ *gui.Window) gui.View {
 							app.ShowAdjacentMonths = false
 							app.HideTodayIndicator = false
 							app.SelectMultiple = false
+							app.DisablePast = false
+							app.Next60Days = false
+							app.BlockThirteens = false
 							app.AllowMonday = false
 							app.AllowTuesday = false
 							app.AllowWednesday = false

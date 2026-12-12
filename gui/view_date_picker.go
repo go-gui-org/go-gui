@@ -71,8 +71,26 @@ type DatePickerCfg struct {
 	AllowedMonths   []DatePickerMonths
 	AllowedYears    []int
 	AllowedDates    []time.Time
-	Padding         Padding
-	SizeBorder      Border
+	// MinDate and MaxDate bound the days that can be picked. Both are
+	// inclusive, only the calendar day counts (the time of day is
+	// ignored), and a zero value leaves that side open. The arrows,
+	// the month/year roller and the arrow keys stop at the bounds.
+	// MinDate after MaxDate disables every day (#1497).
+	// exportaudit:keep — caller-facing config (issue #1497)
+	MinDate time.Time
+	// exportaudit:keep — caller-facing config (issue #1497)
+	MaxDate time.Time
+	// DateDisabled disables each day for which it returns true, such
+	// as holidays or booked days. It gets the day at local midnight
+	// and runs once per visible cell each frame, so keep it cheap.
+	// It runs during layout under the frame lock: do not call Window
+	// APIs from it, and do not block.
+	// It adds to the Allowed* lists and the bounds: a day is disabled
+	// when any rule disables it (#1497).
+	// exportaudit:keep — caller-facing config (issue #1497)
+	DateDisabled func(time.Time) bool
+	Padding      Padding
+	SizeBorder   Border
 	// CellSpacing gaps the day cells. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	CellSpacing Spacing
@@ -215,7 +233,7 @@ func (dv *datePickerView) GenerateLayout(w *Window) Layout {
 			}
 			if s.ShowYearMonthPicker {
 				datePickerRollerKeyDown(
-					sm, cfgID, s, ctx.Event, ctx.Window)
+					sm, cfg, s, ctx.Event, ctx.Window)
 			} else {
 				datePickerOnKeyDown(cfg, ctx.Event, ctx.Window)
 			}
@@ -240,6 +258,12 @@ func datePickerGetState(w *Window, cfg *DatePickerCfg) datePickerState {
 			ViewYear:  now.Year(),
 			FocusDay:  now.Day(),
 		}
+	}
+	// Clamped on every read, not only at the seed: InputDate writes
+	// the state on open with no cfg in reach, and an app may move
+	// MinDate/MaxDate while the picker shows. Free when unbounded.
+	if c := datePickerClampState(cfg, s); !ok || c != s {
+		s = c
 		sm.Set(cfg.ID, s)
 	}
 	return s
@@ -291,7 +315,7 @@ func datePickerControls(
 		if focusID != "" {
 			ctx.Window.SetFocus(focusID)
 		}
-		datePickerNavMonth(cfgID, -1, ctx.Window)
+		datePickerNavMonth(cfg, -1, ctx.Window)
 		ctx.Consume()
 	}
 
@@ -299,7 +323,7 @@ func datePickerControls(
 		if focusID != "" {
 			ctx.Window.SetFocus(focusID)
 		}
-		datePickerNavMonth(cfgID, 1, ctx.Window)
+		datePickerNavMonth(cfg, 1, ctx.Window)
 		ctx.Consume()
 	}
 
@@ -343,11 +367,16 @@ func datePickerControls(
 			})},
 		}))
 	} else {
+		// An arrow disables at a MinDate/MaxDate edge, so the bound
+		// shows instead of a button that does nothing (#1497).
+		viewKey := datePickerMonthKey(state.ViewYear, state.ViewMonth)
+		prevKey, nextKey := viewKey-1, viewKey+1
 		header = append(header,
 			Button(ButtonCfg{
 				ID:            ScopeID(cfgID, "prev"),
 				FocusDisabled: cfg.FocusDisabled,
 				Variant:       ButtonGhost,
+				Disabled:      !datePickerMonthInRange(cfg, prevKey/12, prevKey%12+1),
 				OnClick:       onPrev,
 				Content: []View{Text(TextCfg{
 					Text:      IconArrowLeft,
@@ -358,6 +387,7 @@ func datePickerControls(
 				ID:            ScopeID(cfgID, "next"),
 				FocusDisabled: cfg.FocusDisabled,
 				Variant:       ButtonGhost,
+				Disabled:      !datePickerMonthInRange(cfg, nextKey/12, nextKey%12+1),
 				OnClick:       onNext,
 				Content: []View{Text(TextCfg{
 					Text:      IconArrowRight,
@@ -390,59 +420,29 @@ func datePickerOnKeyDown(cfg *DatePickerCfg, e *Event, w *Window) {
 		w.InvalidateLayout()
 		e.IsHandled = true
 	}
+	// moveTo puts focus on day, clamped into MinDate/MaxDate, and
+	// moves the view month with it. time.Date normalizes a day past
+	// either end of the month into the neighbor month.
+	moveTo := func(day int) {
+		d := datePickerClampDay(cfg, time.Date(s.ViewYear,
+			time.Month(s.ViewMonth), day, 0, 0, 0, 0, time.Local)) //nolint:gosmopolitan // calendar widget uses local timezone
+		s.ViewYear, s.ViewMonth, s.FocusDay = d.Year(), int(d.Month()), d.Day()
+		update()
+	}
 
 	switch e.KeyCode {
 	case KeyLeft:
-		s.FocusDay--
-		if s.FocusDay < 1 {
-			datePickerNavMonth(cfg.ID, -1, w)
-			s, ok = sm.Get(cfg.ID)
-			if !ok {
-				return
-			}
-			s.FocusDay = datePickerDaysInMonth(s.ViewMonth, s.ViewYear)
-		}
-		update()
+		moveTo(s.FocusDay - 1)
 	case KeyRight:
-		s.FocusDay++
-		if s.FocusDay > days {
-			datePickerNavMonth(cfg.ID, 1, w)
-			s, ok = sm.Get(cfg.ID)
-			if !ok {
-				return
-			}
-			s.FocusDay = 1
-		}
-		update()
+		moveTo(s.FocusDay + 1)
 	case KeyUp:
-		s.FocusDay -= 7
-		if s.FocusDay < 1 {
-			datePickerNavMonth(cfg.ID, -1, w)
-			s, ok = sm.Get(cfg.ID)
-			if !ok {
-				return
-			}
-			prevDays := datePickerDaysInMonth(s.ViewMonth, s.ViewYear)
-			s.FocusDay += prevDays
-		}
-		update()
+		moveTo(s.FocusDay - 7)
 	case KeyDown:
-		s.FocusDay += 7
-		if s.FocusDay > days {
-			datePickerNavMonth(cfg.ID, 1, w)
-			s, ok = sm.Get(cfg.ID)
-			if !ok {
-				return
-			}
-			s.FocusDay -= days
-		}
-		update()
+		moveTo(s.FocusDay + 7)
 	case KeyHome:
-		s.FocusDay = 1
-		update()
+		moveTo(1)
 	case KeyEnd:
-		s.FocusDay = days
-		update()
+		moveTo(days)
 	case KeyEnter, KeySpace:
 		// The day buttons refuse a disallowed date, so the grid's own
 		// keys must too. The key is still the grid's.

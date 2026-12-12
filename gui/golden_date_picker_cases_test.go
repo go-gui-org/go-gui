@@ -26,5 +26,22 @@ func goldenDatePickerCases() []goldenCase {
 				})
 			},
 		},
+		{
+			// MinDate/MaxDate and DateDisabled (#1497): days before the
+			// 10th and after the 24th, and the 15th, draw disabled; the
+			// prev and next arrows disable because both bounds sit in
+			// the view month.
+			name:   "datepicker_bounds",
+			height: 360,
+			build: func(_ *Window) View {
+				return DatePicker(DatePickerCfg{
+					ID:           "dp",
+					Dates:        []time.Time{time.Date(2026, 8, 12, 0, 0, 0, 0, time.UTC)},
+					MinDate:      time.Date(2026, 8, 10, 0, 0, 0, 0, time.UTC),
+					MaxDate:      time.Date(2026, 8, 24, 0, 0, 0, 0, time.UTC),
+					DateDisabled: func(d time.Time) bool { return d.Day() == 15 },
+				})
+			},
+		},
 	}
 }

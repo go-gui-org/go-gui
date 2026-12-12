@@ -37,8 +37,20 @@ type InputDateCfg struct {
 	AllowedMonths   []DatePickerMonths
 	AllowedYears    []int
 	AllowedDates    []time.Time
-	Padding         Padding
-	SizeBorder      Border
+	// MinDate and MaxDate bound the days that can be picked or typed,
+	// as on DatePickerCfg: inclusive, by calendar day, zero is open.
+	// exportaudit:keep — caller-facing config (issue #1497)
+	MinDate time.Time
+	// exportaudit:keep — caller-facing config (issue #1497)
+	MaxDate time.Time
+	// DateDisabled disables each day for which it returns true, as on
+	// DatePickerCfg. Typed text that names a disabled day is refused,
+	// as a malformed date is. It runs during layout under the frame
+	// lock: do not call Window APIs from it, and do not block.
+	// exportaudit:keep — caller-facing config (issue #1497)
+	DateDisabled func(time.Time) bool
+	Padding      Padding
+	SizeBorder   Border
 	// CellSpacing gaps the day cells. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	CellSpacing Spacing
@@ -266,6 +278,9 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 					AllowedMonths:        cfg.AllowedMonths,
 					AllowedYears:         cfg.AllowedYears,
 					AllowedDates:         cfg.AllowedDates,
+					MinDate:              cfg.MinDate,
+					MaxDate:              cfg.MaxDate,
+					DateDisabled:         cfg.DateDisabled,
 					WeekdaysLen:          cfg.WeekdaysLen,
 					TextStyle:            cfg.TextStyle,
 					Color:                cfg.Colors.Base,
@@ -385,7 +400,7 @@ func inputDateTextField(
 				return
 			}
 			t, err := localeParseDate(text, format)
-			if err != nil {
+			if err != nil || inputDateIsDisabled(t, cfg) {
 				return
 			}
 			if cfg.OnSelect != nil {
@@ -423,6 +438,24 @@ func inputDateTextField(
 			ctx.Window.SetFocus(ScopeID(cfgID, "picker"))
 			ctx.Consume()
 		},
+	})
+}
+
+// inputDateIsDisabled reports whether the calendar would refuse t:
+// typed text must not reach a day a click cannot (#1497). The rules
+// are copied into a DatePickerCfg so one function decides for both.
+// It runs on commit only, not per frame. localeParseDate returns UTC
+// midnight; the predicate is promised local midnight, as the grid's
+// cells pass it, so the day is moved to local first.
+func inputDateIsDisabled(t time.Time, cfg *InputDateCfg) bool {
+	return datePickerIsDisabled(datePickerLocalDay(t), &DatePickerCfg{
+		AllowedWeekdays: cfg.AllowedWeekdays,
+		AllowedMonths:   cfg.AllowedMonths,
+		AllowedYears:    cfg.AllowedYears,
+		AllowedDates:    cfg.AllowedDates,
+		MinDate:         cfg.MinDate,
+		MaxDate:         cfg.MaxDate,
+		DateDisabled:    cfg.DateDisabled,
 	})
 }
 

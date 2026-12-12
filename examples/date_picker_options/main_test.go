@@ -17,3 +17,17 @@ func TestMainViewNoPanic(t *testing.T) {
 	_ = mainView(w).GenerateLayout(w)
 
 }
+
+// The bound and predicate options build without a panic too. Not
+// parallel: both tests set the global theme and build against it, and
+// two at once race under -race.
+func TestMainViewBoundsNoPanic(t *testing.T) {
+	gui.SetTheme(gui.ThemeDark)
+	w := gui.NewWindow(gui.WindowCfg{
+		State: &App{WeekdaysLen: "one",
+			DisablePast: true, Next60Days: true, BlockThirteens: true},
+		Width:  1200,
+		Height: 950,
+	})
+	_ = mainView(w).GenerateLayout(w)
+}
