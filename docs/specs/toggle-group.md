@@ -41,9 +41,17 @@ gui.ToggleGroupRow(gui.ToggleGroupCfg{
 - A radio group is single-select whatever `Multiple` says: two selected radios
   in one group break the radio role's contract.
 - The group role is `AccessRoleRadioGroup` for radios and `AccessRoleGroup` for
-  the other kinds. Each option reports its own role and checked state.
+  the other kinds. Each option reports its own role and state: a radio reports
+  `AccessStateSelected`, the other kinds `AccessStateChecked`.
+- Option values must be unique. Selection compares values, so options that share
+  a value (two empty values, for example) all show as selected. The radio group
+  compared values the same way before the rework.
 - Option IDs are `ScopeIDN(owner, "opt", i)` from the resolved group ID, as the
-  radio group did. An ID-less group takes a `~togglegroup` leaf.
+  radio group did. An ID-less group takes a `~togglegroup` leaf. The container
+  carries the group's ID, so `FindByID` and `ResolveID` find the group. The
+  radio group did not before the rework.
+- Explicit `Options` are not capped. Only the `Items` shorthand is capped at
+  `maxDataConvLen`, as before the rework.
 - `Layout func([]View) View` arranges the option views inside the group box. The
   axis comes from the factory: `ToggleGroupRow` or `ToggleGroupColumn`, as
   `RadioButtonGroupRow`/`Column` already did. `Axis` constants are unexported,

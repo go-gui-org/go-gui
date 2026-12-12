@@ -115,5 +115,10 @@ Each option plays its own control's cue. `Sound` overrides it for every option;
 | A11YCfg  | A11YCfg | Embedded: A11YLabel, A11YDescription |
 
 A radio group reports `AccessRoleRadioGroup`; the other kinds report
-`AccessRoleGroup`, and each option reports its own role and checked state.
-Option IDs are `ScopeIDN(id, "opt", i)`. An icon-only option needs `A11YLabel`.
+`AccessRoleGroup`. Each option reports its own role and state: a selected radio
+reports `AccessStateSelected`, and a selected checkbox, switch or toggle button
+reports `AccessStateChecked`. The group's container carries `ID`, so `FindByID`
+finds the group. Option IDs are `ScopeIDN(groupID, "opt", i)`, where `groupID`
+is the resolved group ID: inside a parent scope it includes that scope, so read
+it with `w.ResolveID`. An icon-only option needs `A11YLabel`. Give each option a
+unique `Value`: options that share a value all show as selected.

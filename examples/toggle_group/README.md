@@ -18,9 +18,9 @@ go run ./examples/toggle_group/
 ## What it demonstrates
 
 - `gui.ToggleGroupRow` and `gui.ToggleGroupColumn` own the group: the option IDs
-  (`ScopeIDN(id, "opt", i)`), the a11y group role, and the selected state of
-  each option. `Kind` picks the control that each option draws:
-  `ToggleGroupRadio` (the zero value), `ToggleGroupCheckbox`,
+  (`ScopeIDN(groupID, "opt", i)` from the resolved group ID), the a11y group
+  role, and the selected state of each option. `Kind` picks the control that
+  each option draws: `ToggleGroupRadio` (the zero value), `ToggleGroupCheckbox`,
   `ToggleGroupSwitch` or `ToggleGroupButton`.
 - The app owns the selection. `OnSelect` reports the clicked option's value. For
   single selection the app stores it in `Value`.

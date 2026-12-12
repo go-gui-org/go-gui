@@ -349,3 +349,13 @@ func TestRadioButtonGroupLabelWinsOverLegacy(t *testing.T) {
 			tc.TextStyle.Color, label.Color)
 	}
 }
+
+// Explicit Options are the app's own data: none is dropped, however
+// many there are. Only the Items shorthand is capped (PR #1487 review).
+func TestRadioToToggleGroupKeepsEveryOption(t *testing.T) {
+	opts := make([]RadioOption, maxDataConvLen+1)
+	got := radioToToggleGroup(RadioButtonGroupCfg{Options: opts})
+	if len(got.Options) != len(opts) {
+		t.Fatalf("len(Options) = %d, want %d", len(got.Options), len(opts))
+	}
+}

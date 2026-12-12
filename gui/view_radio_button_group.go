@@ -86,8 +86,9 @@ func radioGroup(vw *Window, cfg RadioButtonGroupCfg, axis func(ContainerCfg) Vie
 }
 
 // radioToToggleGroup maps the radio group's Cfg onto ToggleGroupCfg.
-// Items pass through unconverted. Options cost one slice, bounded as
-// the Items conversion is.
+// Items pass through unconverted; toggleGroup caps that shorthand.
+// Options cost one slice and are not capped: they are the app's own
+// data, and the radio group drew every one before #1483.
 func radioToToggleGroup(cfg RadioButtonGroupCfg) ToggleGroupCfg {
 	// The group renamed its label style alongside Radio: an explicit
 	// TextStyleLabel wins, a legacy TextStyle still reaches the label
@@ -98,9 +99,8 @@ func radioToToggleGroup(cfg RadioButtonGroupCfg) ToggleGroupCfg {
 	}
 	var opts []ToggleOption
 	if len(cfg.Items) == 0 && len(cfg.Options) > 0 {
-		n := min(len(cfg.Options), maxDataConvLen)
-		opts = make([]ToggleOption, n)
-		for i := range n {
+		opts = make([]ToggleOption, len(cfg.Options))
+		for i := range cfg.Options {
 			opts[i] = ToggleOption{
 				Label: cfg.Options[i].Label, Value: cfg.Options[i].Value}
 		}

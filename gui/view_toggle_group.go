@@ -157,7 +157,11 @@ func toggleGroup(vw *Window, cfg ToggleGroupCfg,
 	// unresolved and let Container fall back to the themed container
 	// style. Resolving it here against a private literal was how the
 	// radio group stayed at a 1.5px border under every theme (issue #300).
+	// The container carries the group's ID so FindByID and ResolveID find
+	// the group. The option IDs hold a ':', so they are absolute and the
+	// scope this ID opens does not join them a second time.
 	return axis(ContainerCfg{
+		ID:          cfg.ID,
 		A11YRole:    role,
 		A11YCfg:     cfg.A11YCfg,
 		ColorBorder: cfg.ColorBorder,

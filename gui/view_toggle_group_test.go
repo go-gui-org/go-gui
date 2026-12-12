@@ -274,3 +274,36 @@ func TestToggleGroupNoFindings(t *testing.T) {
 		}
 	}
 }
+
+// The group's own ID reaches its container, so FindByID and ResolveID
+// find the group (PR #1487 review). Under a parent scope the group
+// answers with the joined ID, and the option IDs, built from that
+// resolved ID, do not take the scope a second time.
+func TestToggleGroupContainerCarriesID(t *testing.T) {
+	cases := []struct {
+		name  string
+		group View
+	}{
+		{"toggle", ToggleGroupRow(ToggleGroupCfg{ID: "tg", Items: []string{"a"}})},
+		{"radio", RadioButtonGroupRow(RadioButtonGroupCfg{ID: "tg", Items: []string{"a"}})},
+	}
+	for _, tc := range cases {
+		w := newTestWindow()
+		l := generateViewLayout(Column(ContainerCfg{
+			ID: "panel", Content: []View{tc.group}}), w)
+		w.layout = l
+		if got := w.ResolveID("tg"); len(got) != 1 || got[0] != "panel:tg" {
+			t.Errorf("%s: ResolveID(tg) = %v, want [panel:tg]", tc.name, got)
+		}
+		groupShape := l.Children[0].Shape
+		if got := groupShape.idKey(); got != "panel:tg" {
+			t.Errorf("%s: group key = %q, want panel:tg", tc.name, got)
+		}
+		if got := l.Children[0].Children[0].Shape.idKey(); got != "panel:tg:opt:0" {
+			t.Errorf("%s: option key = %q, want panel:tg:opt:0", tc.name, got)
+		}
+		if dups := w.TestDuplicateIDs(); len(dups) != 0 {
+			t.Errorf("%s: duplicate IDs %v", tc.name, dups)
+		}
+	}
+}
