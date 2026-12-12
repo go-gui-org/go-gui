@@ -463,7 +463,7 @@ func datePickerRollerDismissFor(cfg *DatePickerCfg, w *Window) {
 // A blur dismiss is not enough: a FocusDisabled picker never holds
 // focus, and a press consumed by a FocusDisabled button leaves focus
 // in the picker. The press itself decides focus, with one exception:
-// focus on the check button, which leaves the tree with the roller,
+// focus on the done button, which leaves the tree with the roller,
 // moves to the picker so the focus repair does not take it elsewhere.
 // Runs before the press walk, and at touch-down, like
 // inputDatePressOutside. x and y are window coordinates. Event path

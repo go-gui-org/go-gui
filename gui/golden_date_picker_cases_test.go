@@ -1,0 +1,30 @@
+package gui
+
+import "time"
+
+// goldenDatePickerCases records date picker states that the main case
+// list does not reach. Kept in its own file: golden_cases_test.go is
+// past the file size limit.
+func goldenDatePickerCases() []goldenCase {
+	return []goldenCase{
+		{
+			// Year/month roller open: the header shows the primary OK
+			// button in place of the prev/next arrows (#1497). No other
+			// golden records this state. State is seeded before the
+			// first frame, so the picker opens with the roller showing.
+			name:   "datepicker_roller_open",
+			height: 360,
+			build: func(w *Window) View {
+				sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
+				sm.Set("dp", datePickerState{
+					ViewMonth: 8, ViewYear: 2026, FocusDay: 15,
+					ShowYearMonthPicker: true,
+				})
+				return DatePicker(DatePickerCfg{
+					ID:    "dp",
+					Dates: []time.Time{time.Date(2026, 8, 15, 0, 0, 0, 0, time.UTC)},
+				})
+			},
+		},
+	}
+}
