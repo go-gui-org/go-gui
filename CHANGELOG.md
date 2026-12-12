@@ -250,6 +250,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A double-click on a data grid cell puts the cursor in that cell (#1488).**
+  Before, it started editing the row with the cursor always in the first
+  editable column: a double-click on an Email cell put it in the Name cell. Now
+  the cursor goes to the editor of the cell that was clicked, also with pinned
+  columns and a grid scrolled sideways. Both clicks must hit the same cell: two
+  quick clicks on two cells are not a double-click. A double-click on a cell
+  that cannot be edited, or on a divider between cells, starts nothing, and ends
+  the edit of its row if that row was open. F2 still puts the cursor in the
+  first editable column.
 - **An SVG with `Color: ColorTransparent` draws nothing (#1479).** The SVG
   renderer read a tint with alpha 0 as "no tint", so `SvgCfg.Color`,
   `IconCfg.Color` or `SvgSpinnerCfg.Color` set to `ColorTransparent` drew the
