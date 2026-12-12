@@ -65,7 +65,8 @@ const (
 func uiaControlType(r gui.AccessRole) int32 {
 	switch r {
 	case gui.AccessRoleButton, gui.AccessRoleColorWell,
-		gui.AccessRoleDisclosure, gui.AccessRoleSwitchToggle:
+		gui.AccessRoleDisclosure, gui.AccessRoleSwitchToggle,
+		gui.AccessRoleToggleButton:
 		return uiaCtlButton
 	case gui.AccessRoleCheckbox:
 		return uiaCtlCheckBox
@@ -132,6 +133,8 @@ func uiaLocalizedType(r gui.AccessRole) string {
 		return "heading"
 	case gui.AccessRoleSwitchToggle:
 		return "toggle switch"
+	case gui.AccessRoleToggleButton:
+		return "toggle button"
 	case gui.AccessRoleRadioGroup:
 		return "radio group"
 	case gui.AccessRoleGridCell:
@@ -158,7 +161,7 @@ func uiaFocusable(r gui.AccessRole) bool {
 		gui.AccessRoleSlider, gui.AccessRoleSwitchToggle,
 		gui.AccessRoleTabItem, gui.AccessRoleTextField,
 		gui.AccessRoleTextArea, gui.AccessRoleTree,
-		gui.AccessRoleTreeItem:
+		gui.AccessRoleTreeItem, gui.AccessRoleToggleButton:
 		return true
 	}
 	return false
@@ -172,7 +175,8 @@ func uiaSupports(r gui.AccessRole, iface int) bool {
 		return r == gui.AccessRoleButton || r == gui.AccessRoleLink ||
 			r == gui.AccessRoleMenuItem || r == gui.AccessRoleColorWell
 	case ifaceToggle:
-		return r == gui.AccessRoleCheckbox || r == gui.AccessRoleSwitchToggle
+		return r == gui.AccessRoleCheckbox || r == gui.AccessRoleSwitchToggle ||
+			r == gui.AccessRoleToggleButton
 	case ifaceSelectionItem:
 		return r == gui.AccessRoleRadioButton || r == gui.AccessRoleTabItem ||
 			r == gui.AccessRoleListItem || r == gui.AccessRoleTreeItem
@@ -289,7 +293,8 @@ func uiaNamedByContent(r gui.AccessRole) bool {
 		gui.AccessRoleHeading, gui.AccessRoleLink,
 		gui.AccessRoleListItem, gui.AccessRoleMenuItem,
 		gui.AccessRoleRadioButton, gui.AccessRoleSwitchToggle,
-		gui.AccessRoleTabItem, gui.AccessRoleTreeItem:
+		gui.AccessRoleTabItem, gui.AccessRoleTreeItem,
+		gui.AccessRoleToggleButton:
 		return true
 	}
 	return false

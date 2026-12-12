@@ -108,6 +108,8 @@ var widgetDocFiles = map[string]string{
 	"theme_picker":       "docs/widget_theme_picker.md",
 	"toast":              "docs/widget_toast.md",
 	"checkbox":           "docs/widget_checkbox.md",
+	"toggle_button":      "docs/widget_toggle_button.md",
+	"toggle_group":       "docs/widget_toggle_group.md",
 	"tooltip":            "docs/widget_tooltip.md",
 	"transform":          "docs/widget_transform.md",
 	"tree":               "docs/widget_tree.md",

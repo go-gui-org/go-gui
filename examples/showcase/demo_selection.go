@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -31,6 +32,117 @@ func demoCheckbox(w *gui.Window) gui.View {
 				OnClick: func(ctx gui.EventCtx) {
 					a := appState(ctx.Window)
 					a.CheckboxA = !a.CheckboxA
+				},
+			}),
+		},
+	})
+}
+
+// demoToggleButton shows toggle buttons: an icon-only toolbar where each
+// button keeps its own state, and a toggle button with icon and label.
+func demoToggleButton(w *gui.Window) gui.View {
+	app := appState(w)
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Spacing:    gui.SpacingMedium,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Row(gui.ContainerCfg{
+				ID:         "toggle-button-toolbar",
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+				Spacing:    gui.SpacingSmall,
+				Content: []gui.View{
+					gui.ToggleButton(gui.ToggleButtonCfg{
+						ID:       "bold",
+						Icon:     gui.IconCfg{Glyph: gui.IconBold},
+						Variant:  gui.ButtonGhost,
+						Selected: app.ToggleBold,
+						A11YCfg:  gui.A11YCfg{A11YLabel: "Bold"},
+						OnClick: func(ctx gui.EventCtx) {
+							a := appState(ctx.Window)
+							a.ToggleBold = !a.ToggleBold
+							ctx.Consume()
+						},
+					}),
+					gui.ToggleButton(gui.ToggleButtonCfg{
+						ID:       "italic",
+						Icon:     gui.IconCfg{Glyph: gui.IconItalic},
+						Variant:  gui.ButtonGhost,
+						Selected: app.ToggleItalic,
+						A11YCfg:  gui.A11YCfg{A11YLabel: "Italic"},
+						OnClick: func(ctx gui.EventCtx) {
+							a := appState(ctx.Window)
+							a.ToggleItalic = !a.ToggleItalic
+							ctx.Consume()
+						},
+					}),
+				},
+			}),
+			gui.ToggleButton(gui.ToggleButtonCfg{
+				ID:       "toggle-button-wrap",
+				Label:    "Wrap lines",
+				Icon:     gui.IconCfg{Glyph: gui.IconAlignLeft},
+				Selected: app.ToggleWrap,
+				OnClick: func(ctx gui.EventCtx) {
+					a := appState(ctx.Window)
+					a.ToggleWrap = !a.ToggleWrap
+					ctx.Consume()
+				},
+			}),
+		},
+	})
+}
+
+// demoToggleGroup shows ToggleGroup: a single-select toolbar of icon
+// toggle buttons, and a multi-select group of switches. The app owns
+// the selection; OnSelect reports the clicked value.
+func demoToggleGroup(w *gui.Window) gui.View {
+	app := appState(w)
+	t := gui.CurrentTheme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Spacing:    gui.SpacingMedium,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.ToggleGroupRow(gui.ToggleGroupCfg{
+				ID:         "toggle-group-align",
+				Kind:       gui.ToggleGroupButton,
+				Variant:    gui.ButtonGhost,
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+				Value:      app.GroupAlign,
+				Options: []gui.ToggleOption{
+					{Value: "left", Icon: gui.IconCfg{Glyph: gui.IconAlignLeft},
+						A11YCfg: gui.A11YCfg{A11YLabel: "Align left"}},
+					{Value: "center", Icon: gui.IconCfg{Glyph: gui.IconAlignCenter},
+						A11YCfg: gui.A11YCfg{A11YLabel: "Align center"}},
+					{Value: "right", Icon: gui.IconCfg{Glyph: gui.IconAlignRight},
+						A11YCfg: gui.A11YCfg{A11YLabel: "Align right"}},
+				},
+				OnSelect: func(v string, ctx gui.EventCtx) {
+					appState(ctx.Window).GroupAlign = v
+					ctx.Consume()
+				},
+			}),
+			gui.ToggleGroupColumn(gui.ToggleGroupCfg{
+				ID:       "toggle-group-notify",
+				Title:    "Notifications",
+				TitleBG:  t.ColorBackground,
+				Kind:     gui.ToggleGroupSwitch,
+				Multiple: true,
+				Values:   app.GroupNotify,
+				Items:    []string{"Email", "Push", "SMS"},
+				OnSelect: func(v string, ctx gui.EventCtx) {
+					a := appState(ctx.Window)
+					if i := slices.Index(a.GroupNotify, v); i >= 0 {
+						a.GroupNotify = slices.Delete(a.GroupNotify, i, i+1)
+					} else {
+						a.GroupNotify = append(a.GroupNotify, v)
+					}
+					ctx.Consume()
 				},
 			}),
 		},

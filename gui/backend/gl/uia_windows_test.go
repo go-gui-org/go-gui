@@ -87,6 +87,7 @@ func TestUIAControlTypes(t *testing.T) {
 		want int32
 	}{
 		{gui.AccessRoleButton, uiaCtlButton},
+		{gui.AccessRoleToggleButton, uiaCtlButton},
 		{gui.AccessRoleCheckbox, uiaCtlCheckBox},
 		{gui.AccessRoleTextField, uiaCtlEdit},
 		{gui.AccessRoleTextArea, uiaCtlEdit},
@@ -105,7 +106,7 @@ func TestUIAControlTypes(t *testing.T) {
 		}
 	}
 	// Every role maps to a known control type; Custom only where meant.
-	for r := gui.AccessRoleButton; r <= gui.AccessRoleTreeItem; r++ {
+	for r := gui.AccessRoleButton; r <= gui.AccessRoleToggleButton; r++ {
 		if uiaControlType(r) == uiaCtlCustom && r != gui.AccessRoleGridCell {
 			t.Errorf("role %d falls through to Custom", r)
 		}
@@ -123,6 +124,10 @@ func TestUIAPatterns(t *testing.T) {
 		{gui.AccessRoleCheckbox, ifaceToggle, true},
 		{gui.AccessRoleCheckbox, ifaceInvoke, false},
 		{gui.AccessRoleSwitchToggle, ifaceToggle, true},
+		// A toggle button is a Button with the Toggle pattern and no
+		// Invoke, as UIA specifies for a toggle button (#1483).
+		{gui.AccessRoleToggleButton, ifaceToggle, true},
+		{gui.AccessRoleToggleButton, ifaceInvoke, false},
 		{gui.AccessRoleSlider, ifaceRangeValue, true},
 		{gui.AccessRoleProgressBar, ifaceRangeValue, true},
 		{gui.AccessRoleTextField, ifaceValue, true},

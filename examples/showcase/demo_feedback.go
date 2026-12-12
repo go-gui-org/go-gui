@@ -51,6 +51,12 @@ func buttonFeatureRows(w *gui.Window) []gui.View {
 			Content:    []gui.View{gui.Text(gui.TextCfg{Text: buttonText})},
 			OnClick:    showcaseButtonClick,
 		})),
+		buttonFeatureRow("Icon and label", gui.Button(gui.ButtonCfg{
+			ID:      "showcase-button-icon",
+			Label:   "Apply",
+			Icon:    gui.IconCfg{Glyph: gui.IconCheck},
+			OnClick: showcaseButtonClick,
+		})),
 		buttonFeatureRow("Disabled button", gui.Button(gui.ButtonCfg{
 			ID:       "showcase-button-disabled",
 			MinWidth: buttonWidth,

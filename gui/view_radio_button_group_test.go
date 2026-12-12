@@ -237,8 +237,8 @@ func TestRadioButtonGroupBorderFollowsTheme(t *testing.T) {
 // the group box, so the default gap is the Medium tier — not Small,
 // which is for members of one visual group (issue #344, audit §4).
 func TestRadioButtonGroupDefaultSpacingMedium(t *testing.T) {
-	cfg := RadioButtonGroupCfg{}
-	applyRadioGroupDefaults(&cfg)
+	cfg := radioToToggleGroup(RadioButtonGroupCfg{})
+	applyToggleGroupDefaults(&cfg)
 	if cfg.Spacing != SpacingMedium {
 		t.Errorf("default Spacing = %+v, want the SpacingMedium role", cfg.Spacing)
 	}
@@ -347,5 +347,15 @@ func TestRadioButtonGroupLabelWinsOverLegacy(t *testing.T) {
 	if tc.TextStyle.Color != label.Color {
 		t.Errorf("label color = %+v, want %+v",
 			tc.TextStyle.Color, label.Color)
+	}
+}
+
+// Explicit Options are the app's own data: none is dropped, however
+// many there are. Only the Items shorthand is capped (PR #1487 review).
+func TestRadioToToggleGroupKeepsEveryOption(t *testing.T) {
+	opts := make([]RadioOption, maxDataConvLen+1)
+	got := radioToToggleGroup(RadioButtonGroupCfg{Options: opts})
+	if len(got.Options) != len(opts) {
+		t.Fatalf("len(Options) = %d, want %d", len(got.Options), len(opts))
 	}
 }

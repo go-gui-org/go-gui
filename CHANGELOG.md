@@ -44,6 +44,47 @@ and this project adheres to
   showcase adds a theme switcher built from a Combobox and an accordion built
   from ExpandPanels.
 
+- **`ToggleButton` and `ButtonCfg.Icon` (#1483).** `ToggleButton` is a button
+  that stays pressed while `Selected` is true, for toolbar toggles such as Bold
+  and Italic where each button keeps its own state. The app owns the state, as
+  with `Checkbox` and `Switch`. A selected toggle button paints
+  `Colors.Selected` (unset takes the theme's `ColorAccentSubtle`) and plays the
+  theme's `ToggleOn` / `ToggleOff` cue in place of `Click`. It reports the new
+  `AccessRoleToggleButton`, with `AccessStateChecked` while pressed, and each
+  backend maps that role to its native toggle button: `role=button` with
+  `aria-pressed` on the web, a Button with the Toggle pattern on Windows, a
+  checkbox with the toggle subrole on macOS, and `ROLE_TOGGLE_BUTTON` on Linux.
+  An off toggle button is therefore not read as a plain button. `ButtonCfg.Icon`
+  and `ToggleButtonCfg.Icon` draw an `IconCfg` before the label (and before a
+  button's `Content`). By default the icon takes the label's size, and a glyph
+  icon also takes the label's color, so it follows a filled variant;
+  `IconCfg.Size` and `IconCfg.Color` override those defaults, and an SVG keeps
+  its own colors unless `IconCfg.Color` is set. The icon is hidden from
+  assistive technology, so it does not join the button's name. With no `Label`
+  (and, on a `Button`, no `Content`) the button is icon-only; set `A11YLabel` on
+  it. The new `examples/toggle_button/` shows a format toolbar, and the showcase
+  adds a Toggle Button page.
+
+- **`ToggleGroup`: one selection state for a set of options (#1483).**
+  `ToggleGroupRow` and `ToggleGroupColumn` take a `ToggleGroupCfg` and draw each
+  option as the control `Kind` names: `ToggleGroupRadio` (the zero value),
+  `ToggleGroupCheckbox`, `ToggleGroupSwitch` or `ToggleGroupButton`. The group
+  owns the option IDs (`ScopeIDN(groupID, "opt", i)` from the resolved group
+  ID), the a11y group role (`AccessRoleRadioGroup` for radios, `AccessRoleGroup`
+  otherwise) and each option's selected state, so a set of switches or a toolbar
+  of toggle buttons no longer needs that wiring at every call site. `OnSelect`
+  reports the clicked value. With `Multiple` the group reads `Values`, and the
+  app adds or removes the clicked value; a radio group stays single-select.
+  `ToggleOption` adds an `Icon` (Button kind), an `A11YCfg` and a per-option
+  `Disabled`. `Layout` arranges the option views (a grid, a wrapping row) inside
+  the group box, which keeps the group's ID scope, title and role.
+  `RadioButtonGroupRow` and `RadioButtonGroupColumn` keep their API and output,
+  and are now a `ToggleGroup` of kind `ToggleGroupRadio`. The group's container
+  now carries its `ID`, so `FindByID` and `ResolveID` find a radio group, which
+  they did not before. The new `examples/toggle_group/` shows an alignment
+  toolbar, a switch group and a checkbox group, and the showcase adds a Toggle
+  Group page.
+
 ### Deprecated
 
 - **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier

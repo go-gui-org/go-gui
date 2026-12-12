@@ -1849,6 +1849,43 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// Toggle buttons (#1483): ghost off, ghost on, icon and label
+			// on, icon only off. Records the selected fill (the subtle
+			// accent) and the icon slot ahead of the label.
+			name:  "toggle_button_states",
+			build: buildToggleButtonStates,
+		},
+		{
+			// RadioButtonGroup with a title. Pins the group box and the
+			// option row output across the ToggleGroup rework (#1483).
+			name:    "radio_group_titled",
+			focusID: "rg:opt:1",
+			build:   buildRadioGroupTitled,
+		},
+		{
+			// ToggleGroup of icon-only toggle buttons (#1483): single
+			// select, middle selected, last disabled, Small gap.
+			name:  "toggle_group_buttons",
+			build: buildToggleGroupButtons,
+		},
+		{
+			// Focus ring on the selected option of a toggle group.
+			name:    "toggle_group_buttons_focus",
+			focusID: "align:opt:1",
+			build:   buildToggleGroupButtons,
+		},
+		{
+			// Titled multi-select checkbox group (#1483).
+			name:  "toggle_group_checkboxes",
+			build: buildToggleGroupCheckboxes,
+		},
+		{
+			// Focus ring over a selected toggle button.
+			name:    "toggle_button_selected_focus",
+			focusID: "tb_on",
+			build:   buildToggleButtonStates,
+		},
+		{
 			// Selected disc and focus border are both accent; the ring
 			// outside the circle is what shows focus (#1430).
 			name:    "radio_selected_focus",

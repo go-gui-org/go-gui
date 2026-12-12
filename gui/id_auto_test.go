@@ -308,8 +308,12 @@ func TestAutoIDEveryWidgetTwiceHasNoDuplicates(t *testing.T) {
 		"TabBar": func(_ *Window) View {
 			return TabBar(TabBarCfg{Items: []TabBarItem{{ID: "a", Label: "A"}, {ID: "b", Label: "B"}}})
 		},
-		"Table":            func(_ *Window) View { return Table(TableCfg{}) },
-		"ThinkingOrb":      func(_ *Window) View { return ThinkingOrb(ThinkingOrbCfg{}) },
+		"Table":        func(_ *Window) View { return Table(TableCfg{}) },
+		"ThinkingOrb":  func(_ *Window) View { return ThinkingOrb(ThinkingOrbCfg{}) },
+		"ToggleButton": func(_ *Window) View { return ToggleButton(ToggleButtonCfg{}) },
+		"ToggleGroup": func(_ *Window) View {
+			return ToggleGroupRow(ToggleGroupCfg{Kind: ToggleGroupButton, Items: []string{"a", "b"}})
+		},
 		"ThinkingOrbLabel": func(_ *Window) View { return ThinkingOrbLabel(ThinkingOrbLabelCfg{}) },
 		"Toggle":           func(_ *Window) View { return Checkbox(CheckboxCfg{}) },
 		"Tree":             func(_ *Window) View { return Tree(TreeCfg{}) },
@@ -347,8 +351,12 @@ func TestAutoIDFocusDisabledTwiceHasNoDuplicates(t *testing.T) {
 		"Slider":             func(_ *Window) View { return Slider(SliderCfg{FocusDisabled: true}) },
 		"Switch":             func(_ *Window) View { return Switch(SwitchCfg{FocusDisabled: true}) },
 		"Toggle":             func(_ *Window) View { return Checkbox(CheckboxCfg{FocusDisabled: true}) },
-		"Tree":               func(_ *Window) View { return Tree(TreeCfg{FocusDisabled: true}) },
-		"VirtualList":        func(_ *Window) View { return VirtualList(VirtualListCfg{FocusDisabled: true}) },
+		"ToggleButton":       func(_ *Window) View { return ToggleButton(ToggleButtonCfg{FocusDisabled: true}) },
+		"ToggleGroup": func(_ *Window) View {
+			return ToggleGroupRow(ToggleGroupCfg{FocusDisabled: true, Items: []string{"a", "b"}})
+		},
+		"Tree":        func(_ *Window) View { return Tree(TreeCfg{FocusDisabled: true}) },
+		"VirtualList": func(_ *Window) View { return VirtualList(VirtualListCfg{FocusDisabled: true}) },
 	}
 	assertAutoIDsNoDuplicates(t, widgets)
 }

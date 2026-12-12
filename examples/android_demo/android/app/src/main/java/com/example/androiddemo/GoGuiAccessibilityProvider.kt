@@ -54,6 +54,8 @@ class GoGuiAccessibilityProvider(
         private const val ROLE_TOOLBAR = 32
         private const val ROLE_TREE = 33
         private const val ROLE_TREE_ITEM = 34
+        // A button that stays pressed while on (ToggleButton, #1483).
+        private const val ROLE_TOGGLE_BUTTON = 35
 
         // AccessState bit flags matching gui/shape.go.
         private const val STATE_EXPANDED: Long = 1
@@ -190,6 +192,12 @@ class GoGuiAccessibilityProvider(
             }
             ROLE_SWITCH_TOGGLE -> {
                 node.className = "android.widget.Switch"
+                node.isCheckable = true
+                node.isClickable = true
+                node.addAction(AccessibilityNodeInfo.ACTION_CLICK)
+            }
+            ROLE_TOGGLE_BUTTON -> {
+                node.className = "android.widget.ToggleButton"
                 node.isCheckable = true
                 node.isClickable = true
                 node.addAction(AccessibilityNodeInfo.ACTION_CLICK)
