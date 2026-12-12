@@ -267,8 +267,9 @@ func demoExpandPanel(w *gui.Window) gui.View {
 				Open:          app.ExpandOpen,
 				Head:          gui.Text(gui.TextCfg{Text: "Click to expand", TextStyle: t.TextStyleTitleSmall}),
 				Content: gui.Column(gui.ContainerCfg{
-					Sizing:  gui.FillFit,
-					Padding: gui.NewPadding(gui.PadSmall, 0, gui.PadSmall, 0),
+					Sizing: gui.FillFit,
+					// The panel's PaddingContent insets the body (#1494).
+					Padding: gui.NoPadding,
 					Content: []gui.View{
 						gui.Text(gui.TextCfg{
 							Text:      expandPanelBody,
@@ -306,8 +307,9 @@ func accordionPanel(t gui.Theme, app *ShowcaseApp, id, head, body string) gui.Vi
 		DisclosureClosed: gui.IconCfg{Glyph: gui.IconPlus},
 		Head:             gui.Text(gui.TextCfg{Text: head, TextStyle: t.TextStyleBody}),
 		Content: gui.Column(gui.ContainerCfg{
-			Sizing:     gui.FillFit,
-			Padding:    gui.NewPadding(gui.PadSmall, 0, gui.PadSmall, 0),
+			Sizing: gui.FillFit,
+			// The panel's PaddingContent insets the body (#1494).
+			Padding:    gui.NoPadding,
 			SizeBorder: gui.NoBorder,
 			Content: []gui.View{
 				gui.Text(gui.TextCfg{Text: body, TextStyle: t.TextStyleBody, Mode: gui.TextModeWrap}),

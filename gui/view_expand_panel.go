@@ -10,13 +10,24 @@ type ExpandPanelCfg struct {
 
 	// Accessibility
 	A11YCfg
-	Padding    Padding
-	SizeBorder Border
-	Radius     Radius
-	MinWidth   float32
-	MaxWidth   float32
-	MinHeight  float32
-	MaxHeight  float32
+	// Padding is the outer frame between the border and the header
+	// and body. Unset takes the theme default.
+	Padding Padding
+	// PaddingHeader insets the head view and the disclosure arrow
+	// inside the header row, so the hover and press tint has room
+	// around them. Unset takes the theme default (#1494).
+	// exportaudit:keep — caller-facing config (issue #1494)
+	PaddingHeader Padding
+	// PaddingContent insets the body below the header. Unset takes
+	// the theme default (#1494).
+	// exportaudit:keep — caller-facing config (issue #1494)
+	PaddingContent Padding
+	SizeBorder     Border
+	Radius         Radius
+	MinWidth       float32
+	MaxWidth       float32
+	MinHeight      float32
+	MaxHeight      float32
 
 	Color Color
 	// Colors sets the per-state colors. Color above is the
@@ -177,7 +188,7 @@ func expandPanel(cfg ExpandPanelCfg, headID string) View {
 		Content: []View{
 			Row(ContainerCfg{
 				ID:           headID,
-				Padding:      NoPadding,
+				Padding:      cfg.PaddingHeader,
 				Sizing:       FillFit,
 				VAlign:       VAlignMiddle,
 				Focusable:    headFocusable,
@@ -195,8 +206,12 @@ func expandPanel(cfg ExpandPanelCfg, headID string) View {
 						Padding:    NoPadding,
 						SizeBorder: NoBorder, // structural wrapper
 					}),
+					// The header's own right inset spaces the arrow
+					// from the tint edge, matching the head view's left
+					// inset (#1494).
 					Row(ContainerCfg{
-						Padding: NewPadding(0, PadMedium, 0, 0),
+						Padding:    NoPadding,
+						SizeBorder: NoBorder, // structural wrapper
 						Content: []View{
 							expandPanelArrow(&cfg),
 						},
@@ -227,7 +242,7 @@ func expandPanel(cfg ExpandPanelCfg, headID string) View {
 			}),
 			Column(ContainerCfg{
 				Invisible: !cfg.Open,
-				Padding:   NoPadding,
+				Padding:   cfg.PaddingContent,
 				Sizing:    FillFit,
 				Spacing:   NoSpacing,
 				Content: []View{
@@ -245,6 +260,8 @@ func applyExpandPanelDefaults(cfg *ExpandPanelCfg) {
 	if !cfg.Padding.IsSet() {
 		cfg.Padding = d.Padding
 	}
+	cfg.PaddingHeader = cfg.PaddingHeader.Or(d.paddingHeader)
+	cfg.PaddingContent = cfg.PaddingContent.Or(d.paddingContent)
 	// A disclosure panel is a full-width block whose height follows
 	// its body. Left at the zero Sizing (FitFit) it widens to its
 	// longest unwrapped line — and since a container does not clip,

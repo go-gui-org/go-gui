@@ -310,3 +310,60 @@ func TestExpandPanelHeaderArrowTrails(t *testing.T) {
 		t.Errorf("spacer children = %d, want 0", len(spacer.Children))
 	}
 }
+
+// The header row and the body column take their own insets (#1494).
+// Unset fields fall to the theme; set fields win over it.
+func TestExpandPanelHeaderContentPadding(t *testing.T) {
+	d := &defaultExpandPanelStyle
+	layout := generateViewLayout(ExpandPanel(ExpandPanelCfg{
+		ID:      "ep",
+		Head:    Text(TextCfg{Text: "H"}),
+		Content: Text(TextCfg{Text: "C"}),
+		Open:    true,
+	}), &Window{})
+	if got := layout.Children[0].Shape.Padding; got != d.paddingHeader {
+		t.Errorf("default header padding = %+v, want %+v", got, d.paddingHeader)
+	}
+	if got := layout.Children[1].Shape.Padding; got != d.paddingContent {
+		t.Errorf("default content padding = %+v, want %+v", got, d.paddingContent)
+	}
+	// The theme default must give the header tint room around the
+	// head text; a zero inset is the bug the issue reports.
+	if d.paddingHeader.Left == 0 || d.paddingHeader.Right == 0 {
+		t.Errorf("theme header padding %+v has no horizontal inset",
+			d.paddingHeader)
+	}
+
+	head, body := PadAll(3), PadAll(9)
+	layout = generateViewLayout(ExpandPanel(ExpandPanelCfg{
+		ID:             "ep2",
+		Head:           Text(TextCfg{Text: "H"}),
+		Content:        Text(TextCfg{Text: "C"}),
+		Open:           true,
+		PaddingHeader:  head,
+		PaddingContent: body,
+	}), &Window{})
+	if got := layout.Children[0].Shape.Padding; got != head {
+		t.Errorf("header padding = %+v, want %+v", got, head)
+	}
+	if got := layout.Children[1].Shape.Padding; got != body {
+		t.Errorf("content padding = %+v, want %+v", got, body)
+	}
+
+	// An explicit NoPadding clears the inset instead of falling
+	// through to the theme; the other inset still takes its
+	// default (#1494).
+	layout = generateViewLayout(ExpandPanel(ExpandPanelCfg{
+		ID:             "ep3",
+		Head:           Text(TextCfg{Text: "H"}),
+		Content:        Text(TextCfg{Text: "C"}),
+		Open:           true,
+		PaddingContent: NoPadding,
+	}), &Window{})
+	if got := layout.Children[1].Shape.Padding; got != NoPadding {
+		t.Errorf("cleared content padding = %+v, want %+v", got, NoPadding)
+	}
+	if got := layout.Children[0].Shape.Padding; got != d.paddingHeader {
+		t.Errorf("header padding = %+v, want %+v", got, d.paddingHeader)
+	}
+}

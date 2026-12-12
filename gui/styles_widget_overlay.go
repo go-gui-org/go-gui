@@ -123,11 +123,17 @@ type badgeStyle struct {
 type expandPanelStyle struct {
 	// Colors.BorderFocus is the header's ring while the panel holds
 	// focus.
-	Colors       ColorSet
-	Padding      Padding
-	SizeBorder   float32
-	Radius       float32
-	radiusBorder float32
+	Colors ColorSet
+	// Padding is the outer frame between the border and the header
+	// and body. paddingHeader insets the head view and arrow inside
+	// the header row, so its hover tint clears them; paddingContent
+	// insets the body (#1494).
+	Padding        Padding
+	paddingHeader  Padding
+	paddingContent Padding
+	SizeBorder     float32
+	Radius         float32
+	radiusBorder   float32
 }
 
 // Widget style mirrors. See the note on the mirror block in styles.go:

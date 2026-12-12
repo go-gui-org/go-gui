@@ -60,15 +60,17 @@ Expand Panel demo has three panels built this way.
 
 ## Appearance
 
-| Property    | Type    | Description                |
-| ----------- | ------- | -------------------------- |
-| Color       | Color   | Background color           |
-| ColorHover  | Color   | Header background on hover |
-| ColorClick  | Color   | Header background on click |
-| ColorBorder | Color   | Border color               |
-| Padding     | Padding | Inner padding              |
-| SizeBorder  | Border  | Border width               |
-| Radius      | Radius  | Corner radius              |
+| Property       | Type    | Description                                     |
+| -------------- | ------- | ----------------------------------------------- |
+| Color          | Color   | Background color                                |
+| ColorHover     | Color   | Header background on hover                      |
+| ColorClick     | Color   | Header background on click                      |
+| ColorBorder    | Color   | Border color                                    |
+| Padding        | Padding | Outer frame between the border and the contents |
+| PaddingHeader  | Padding | Inset of the head view and arrow in the header  |
+| PaddingContent | Padding | Inset of the body below the header              |
+| SizeBorder     | Border  | Border width                                    |
+| Radius         | Radius  | Corner radius                                   |
 
 ## Events
 

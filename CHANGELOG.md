@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **`ExpandPanelCfg.PaddingHeader` and `PaddingContent` (#1494).** The header
+  row and the body now have their own insets, apart from `Padding`, which is the
+  outer frame. `PaddingHeader` gives the header's hover and press tint room
+  around the head view and the arrow. `PaddingContent` insets the body, so the
+  app does not have to pad the body view itself. Unset fields take the theme
+  default. The names match `TabControlCfg`.
+
 - **`TabBar`, a tab strip with no content area (#1472).** The app places the bar
   where it wants it and builds the content for the selected tab. It takes
   `[]TabBarItem` and has the reorder, keyboard and sound behaviour of
@@ -102,6 +109,17 @@ and this project adheres to
   prefix, so focus and test lookups do not move.
 
 ### Changed
+
+- **Expand panel default insets (#1494).** Before, the header tint touched the
+  head text (1 px), and the arrow had a 14 px right inset that the head did not
+  match. Now the outer frame is `PaddingSmall` (was `PaddingMedium`), widened
+  where the theme's `RadiusMedium` needs it so the tint stays inside rounded
+  corners, the header is inset `PaddingSmall` on all sides, and the body is
+  inset `PaddingSmall` on the left, right and bottom. The head text and the
+  arrow are the same distance from the tint edges, and the body lines up with
+  the head text. A body view that sets its own padding keeps it, and the body
+  inset is added to it. To remove the inset, set `PaddingContent` to
+  `gui.NoPadding`.
 
 - **A data grid's column resize handle sits on the border it moves, and shows
   only as a cursor (#1474).** Before, the handle was a 6 px strip inside the
