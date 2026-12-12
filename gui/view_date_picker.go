@@ -328,14 +328,18 @@ func datePickerControls(
 			// roller it dismisses.
 			ID:            ScopeID(cfgID, "done"),
 			FocusDisabled: cfg.FocusDisabled,
-			Variant:       ButtonGhost,
+			// A filled primary button with a localized OK label reads as
+			// the submit control. The ghost check glyph it replaces had no
+			// fill and read as decoration (#1497).
+			Variant: ButtonPrimary,
 			OnClick: func(ctx EventCtx) {
 				datePickerRollerDismissFor(cfg, ctx.Window)
 				ctx.Consume()
 			},
+			// No TextStyle: an unstyled label takes the default color,
+			// which the primary variant recolors to the on-accent color.
 			Content: []View{Text(TextCfg{
-				Text:      IconCheckCircleO,
-				TextStyle: CurrentTheme().TextStyleIconMedium,
+				Text: activeLocaleShared().StrOK,
 			})},
 		}))
 	} else {

@@ -798,15 +798,26 @@ func TestDatePickerControlsSwapArrowsForDone(t *testing.T) {
 
 	open := generateViewLayout(datePickerControls(&cfg,
 		datePickerState{ViewMonth: 6, ViewYear: 2025, ShowYearMonthPicker: true}, w), w)
-	if findShapeByID(&open, "dp-hdr:done") == nil {
+	done := findShapeByID(&open, "dp-hdr:done")
+	if done == nil {
 		t.Fatal("open header should carry the done button")
 	}
 	if findShapeByID(&open, "dp-hdr:prev") != nil ||
 		findShapeByID(&open, "dp-hdr:next") != nil {
 		t.Fatal("open header should not carry the prev/next arrows")
 	}
-	if !layoutContainsText(&open, IconCheckCircleO) {
-		t.Fatal("done button should carry the circle-check glyph")
+	// A filled primary button with the localized OK label reads as the
+	// submit control; the old ghost glyph read as decoration (#1497).
+	if !layoutContainsText(done, activeLocaleShared().StrOK) {
+		t.Fatalf("done button should carry the %q label",
+			activeLocaleShared().StrOK)
+	}
+	if layoutContainsText(&open, IconCheckCircleO) {
+		t.Fatal("done button should no longer carry the circle-check glyph")
+	}
+	if done.Shape.Color != guiTheme.buttonStylePrimary.Colors.Base {
+		t.Fatalf("done fill = %v, want primary %v",
+			done.Shape.Color, guiTheme.buttonStylePrimary.Colors.Base)
 	}
 
 	closed := generateViewLayout(datePickerControls(&cfg,
@@ -817,6 +828,32 @@ func TestDatePickerControlsSwapArrowsForDone(t *testing.T) {
 	}
 	if findShapeByID(&closed, "dp-hdr:done") != nil {
 		t.Fatal("closed header should not carry the done button")
+	}
+}
+
+// The done button reads its label from the active locale, so a
+// Spanish app shows a translated confirm instead of hard-coded
+// English (#1497).
+func TestDatePickerDoneButtonUsesLocaleString(t *testing.T) {
+	saved := CurrentLocale()
+	t.Cleanup(func() { SetLocale(saved) })
+	SetLocale(LocaleEsES)
+	want := CurrentLocale().StrOK
+	if want == "OK" {
+		t.Fatal("es-ES preset must translate OK for this test to mean anything")
+	}
+	cfg := DatePickerCfg{ID: "dp-loc"}
+	applyDatePickerDefaults(&cfg)
+	w := &Window{}
+
+	open := generateViewLayout(datePickerControls(&cfg,
+		datePickerState{ViewMonth: 6, ViewYear: 2025, ShowYearMonthPicker: true}, w), w)
+	done := findShapeByID(&open, "dp-loc:done")
+	if done == nil {
+		t.Fatal("open header should carry the done button")
+	}
+	if !layoutContainsText(done, want) {
+		t.Fatalf("done button should carry the %q label", want)
 	}
 }
 
@@ -946,13 +983,12 @@ func TestDatePickerRollerKeyDownIgnoresOtherKeys(t *testing.T) {
 	}
 }
 
-// The header buttons and the adjacent-month cells are ghost buttons
-// (#718): they take their resting fill and border from the theme's
-// ghost style rather than hand-building transparent colors. Dropping
-// the variant would give them the base button's interior fill, which
-// is visible but which no other test catches for the confirm button —
-// it only exists while the roller is open, and no golden records that
-// state.
+// The header navigation buttons and the adjacent-month cells are ghost
+// buttons (#718): they take their resting fill and border from the
+// theme's ghost style rather than hand-building transparent colors.
+// Dropping the variant would give them the base button's interior fill.
+// The roller's confirm button is a primary button since #1497;
+// TestDatePickerControlsSwapArrowsForDone checks its fill.
 func TestDatePickerGhostButtonsFollowTheme(t *testing.T) {
 	ghost := guiTheme.buttonStyleGhost.Colors
 	cfg := DatePickerCfg{ID: "dp-ghost", ShowAdjacentMonths: true}
@@ -960,12 +996,7 @@ func TestDatePickerGhostButtonsFollowTheme(t *testing.T) {
 	w := &Window{}
 	state := datePickerState{ViewMonth: 8, ViewYear: 2026}
 
-	// Both header shapes: closed carries prev/next, open carries the
-	// confirm button in their place.
 	closed := generateViewLayout(datePickerControls(&cfg, state, w), w)
-	openState := state
-	openState.ShowYearMonthPicker = true
-	open := generateViewLayout(datePickerControls(&cfg, openState, w), w)
 
 	// August 2026 starts on a Saturday, so the first row holds six
 	// trailing days of July, the last of which is the 31st.
@@ -979,7 +1010,6 @@ func TestDatePickerGhostButtonsFollowTheme(t *testing.T) {
 		{&closed, ScopeID(cfg.ID, "month")},
 		{&closed, ScopeID(cfg.ID, "prev")},
 		{&closed, ScopeID(cfg.ID, "next")},
-		{&open, ScopeID(cfg.ID, "done")},
 		{&grid, ScopeIDN(ScopeID(cfg.ID, "day", "prev"), "", 31)},
 	}
 	for _, c := range cases {
@@ -1101,7 +1131,7 @@ func TestDatePickerRollerPressOutsideLeavesOtherFocus(t *testing.T) {
 	}
 }
 
-// The check button leaves the tree with the roller. Focus on it moves to
+// The done button leaves the tree with the roller. Focus on it moves to
 // the picker, not to the window's first tab stop (#1467).
 func TestDatePickerRollerPressOutsideKeepsFocusInPicker(t *testing.T) {
 	clicks := 0
@@ -1207,7 +1237,7 @@ func TestDatePickerRollerClosesOnTouchOutside(t *testing.T) {
 
 // The month label toggles the roller. The hook must leave a press on it
 // alone: a close before the walk would let the toggle open it again.
-// The check button closes it too (#1467).
+// The done button closes it too (#1467).
 func TestDatePickerRollerHeaderButtonsClose(t *testing.T) {
 	for _, part := range []string{"month", "done"} {
 		t.Run(part, func(t *testing.T) {

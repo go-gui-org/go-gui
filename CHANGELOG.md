@@ -110,6 +110,13 @@ and this project adheres to
 
 ### Changed
 
+- **The date picker's year/month confirm is an OK button (#1497).** When the
+  year/month roller is open, the header now shows a filled primary button with
+  the locale's OK text (`Locale.StrOK`) where the prev/next arrows were. Before,
+  it was a small check icon with no fill, and it looked like decoration and not
+  like a control. The button keeps its ID (`<picker>:done`) and its action: it
+  closes the roller and keeps the month that it shows.
+
 - **Expand panel default insets (#1494).** Before, the header tint touched the
   head text (1 px), and the arrow had a 14 px right inset that the head did not
   match. Now the outer frame is `PaddingSmall` (was `PaddingMedium`), widened
