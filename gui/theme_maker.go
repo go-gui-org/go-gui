@@ -470,19 +470,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			Padding:      NewPadding(2, 6, 2, 6),
 			dotSize:      8,
 		},
-		expandPanelStyle: expandPanelStyle{
-			Colors: ColorSet{
-				Base:        cfg.ColorPanel,
-				Hover:       cfg.ColorHover,
-				Click:       cfg.ColorActive,
-				Border:      cfg.ColorBorder,
-				BorderFocus: borderFocus,
-			},
-			Padding:      cfg.PaddingMedium.withSet(),
-			SizeBorder:   cfg.SizeBorder,
-			Radius:       cfg.RadiusMedium,
-			radiusBorder: cfg.RadiusMedium,
-		},
+		expandPanelStyle: expandPanelStyleFor(cfg, borderFocus),
 		progressBarStyle: progressBarStyle{
 			Size:     cfg.SizeProgressBar,
 			Colors:   ColorSet{Base: cfg.ColorInterior, Border: cfg.ColorBorder},

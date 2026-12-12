@@ -861,3 +861,29 @@ func TestThemeMakerScrollbarGapsZero(t *testing.T) {
 		t.Errorf("GapEnd = %v, want 0", got)
 	}
 }
+
+// A theme whose corner radius is larger than its small padding still
+// keeps the expand panel's header tint inside the rounded border: each
+// side of the outer frame is at least RadiusMedium (#1494).
+func TestThemeMakerExpandPanelFrameCoversRadius(t *testing.T) {
+	cfg := baseCfg()
+	cfg.RadiusMedium = 10
+	cfg.PaddingSmall = PadAll(6)
+	p := ThemeMaker(cfg).expandPanelStyle.Padding
+	for _, side := range []float32{p.Top, p.Right, p.Bottom, p.Left} {
+		if side < cfg.RadiusMedium {
+			t.Fatalf("frame padding %+v has a side below radius %v",
+				p, cfg.RadiusMedium)
+		}
+	}
+	// The header inset is not widened: only the frame clears the corner.
+	if got := ThemeMaker(cfg).expandPanelStyle.paddingHeader; got != PadAll(6) {
+		t.Errorf("header padding = %+v, want PadAll(6)", got)
+	}
+	// The body has no top inset: the header's bottom inset already
+	// separates head and body, and the sides line up with the head
+	// text (#1494).
+	if got := ThemeMaker(cfg).expandPanelStyle.paddingContent; got != NewPadding(0, 6, 6, 6) {
+		t.Errorf("content padding = %+v, want NewPadding(0, 6, 6, 6)", got)
+	}
+}
