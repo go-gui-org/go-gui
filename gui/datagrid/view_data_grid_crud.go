@@ -254,9 +254,9 @@ func dataGridCrudDefaultCells(columns []GridColumnCfg) map[string]string {
 
 // dataGridCrudAddRow adds a draft row at the top and focuses
 // editorFocusID, the row's first editor. The draft is shown only on
-// the first page: when the grid cannot go there (no OnPageChange), the
-// editor is not drawn, and focus goes to gridFocusID instead (an empty
-// one leaves it where it is). The edit then ends, as with any focus
+// the first page: when the grid shows another one and cannot go there
+// (no OnPageChange), the editor is not drawn, and focus goes to
+// gridFocusID instead (an empty one leaves it where it is). The edit then ends, as with any focus
 // that leaves the row (#1489).
 func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChange func(GridSelection, gg.EventCtx), editorFocusID, gridFocusID string, scrollID string, pageSize, pageIndex int, onPageChange func(int, gg.EventCtx), e *gg.Event, w *gg.Window) {
 	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
@@ -304,7 +304,9 @@ func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChang
 			dgPJ := gg.StateMap[string, int](w, nsDgPendingJump, capModerate)
 			dgPJ.Set(gridID, 0)
 			onPageChange(0, gg.EventCtx{Layout: nil, Event: e, Window: w})
-		} else {
+		} else if _, _, shown, _ := dataGridPageBounds(len(state.WorkingRows), pageSize, pageIndex); shown > 0 {
+			// A page past the end shows as the last page, which can
+			// be the first one, with the new row on it.
 			focusID = gridFocusID
 		}
 	}

@@ -93,40 +93,60 @@ func TestDateEditorTakesTyping(t *testing.T) {
 // Add on a later page, in a grid that cannot change the page, adds a
 // row the page does not show. The cursor cannot go to its editor, so it
 // stays on the grid rather than jump to the first control in the
-// window, and the edit ends.
+// window, and the edit ends. A page past the end shows as the last
+// one, counted with the new row: with 2 rows and pages of 10, that is
+// the first page, which shows the new row, so the cursor goes to its
+// editor.
 func TestAddOnAnotherPageKeepsTheFocus(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		add  func(w *gg.Window) error
+	editor := gg.ScopeIDN("g", dataGridEditFocusScope, 1)
+	for _, page := range []struct {
+		name      string
+		size      int
+		wantFocus string
+		editing   bool
 	}{
-		{"Add button", func(w *gg.Window) error { return w.TestClick(gg.ScopeID("g", "crud_add")) }},
-		{"Insert key", func(w *gg.Window) error { return w.TestKey("g", gg.KeyInsert, 0) }},
+		{"page 2 of 3", 1, "g", false},
+		// The new row makes the second page: it is shown, not clamped.
+		{"page 2 of 2", 2, "g", false},
+		{"page 2 of 1", 10, editor, true},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			cfg := editClickCfg()
-			cfg.OnCellEdit = nil
-			cfg.ShowCRUDToolbar = true
-			cfg.PageSize = 1
-			cfg.PageIndex = 1
-			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
-			w.TestRender(func(w *gg.Window) gg.View {
-				return gg.Column(gg.ContainerCfg{
-					Sizing: gg.FillFill,
-					Content: []gg.View{
-						gg.Input(gg.InputCfg{ID: "before"}),
-						New(w, cfg),
-					},
+		for _, tc := range []struct {
+			name string
+			add  func(w *gg.Window) error
+		}{
+			{"Add button", func(w *gg.Window) error { return w.TestClick(gg.ScopeID("g", "crud_add")) }},
+			{"Insert key", func(w *gg.Window) error { return w.TestKey("g", gg.KeyInsert, 0) }},
+		} {
+			t.Run(page.name+"/"+tc.name, func(t *testing.T) {
+				cfg := editClickCfg()
+				cfg.OnCellEdit = nil
+				cfg.ShowCRUDToolbar = true
+				cfg.PageSize = page.size
+				cfg.PageIndex = 1
+				w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
+				w.TestRender(func(w *gg.Window) gg.View {
+					return gg.Column(gg.ContainerCfg{
+						Sizing: gg.FillFill,
+						Content: []gg.View{
+							gg.Input(gg.InputCfg{ID: "before"}),
+							New(w, cfg),
+						},
+					})
 				})
+				w.TestRender(nil)
+				if err := tc.add(w); err != nil {
+					t.Fatal(err)
+				}
+				draft := dataGridEditingRowID("g", w)
+				w.TestRender(nil)
+				if got := w.FocusID(); got != page.wantFocus {
+					t.Errorf("focus %q, want %q", got, page.wantFocus)
+				}
+				if !page.editing {
+					draft = ""
+				}
+				editBlurEditing(t, w, draft)
 			})
-			w.TestRender(nil)
-			if err := tc.add(w); err != nil {
-				t.Fatal(err)
-			}
-			w.TestRender(nil)
-			if got := w.FocusID(); got != "g" {
-				t.Errorf("focus %q, want g", got)
-			}
-			editBlurEditing(t, w, "")
-		})
+		}
 	}
 }
