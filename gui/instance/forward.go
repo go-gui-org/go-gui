@@ -16,8 +16,14 @@ func forward(conn io.ReadWriteCloser, args []string) error {
 		return fmt.Errorf("instance: forward: %w", err)
 	}
 	var ack [1]byte
-	if _, err := io.ReadFull(conn, ack[:]); err != nil || ack[0] != ackByte {
-		return fmt.Errorf("instance: forward: no acknowledgement: %v", err)
+	// A failed read and a wrong reply are two cases. Only the first has
+	// an error to wrap; formatting a nil error with %w prints "%!w(<nil>)".
+	if _, err := io.ReadFull(conn, ack[:]); err != nil {
+		return fmt.Errorf("instance: forward: no acknowledgement: %w", err)
+	}
+	if ack[0] != ackByte {
+		return fmt.Errorf("instance: forward: acknowledgement byte %#x, want %#x",
+			ack[0], ackByte)
 	}
 	return nil
 }

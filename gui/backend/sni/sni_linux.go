@@ -99,10 +99,17 @@ func (t *Tray) Create(
 		"org.kde.StatusNotifierItem-%d-%d", os.Getpid(), id)
 	reply, reqErr := conn.RequestName(busName,
 		dbus.NameFlagDoNotQueue)
-	if reqErr != nil || reply != dbus.RequestNameReplyPrimaryOwner {
+	// A failed call and a refusal are two cases. Only the first has an
+	// error to wrap; formatting a nil error with %w prints "%!w(<nil>)".
+	if reqErr != nil {
 		_ = conn.Close()
-		return 0, fmt.Errorf("sni: request name %s: %v",
+		return 0, fmt.Errorf("sni: request name %s: %w",
 			busName, reqErr)
+	}
+	if reply != dbus.RequestNameReplyPrimaryOwner {
+		_ = conn.Close()
+		return 0, fmt.Errorf("sni: request name %s: reply %d, not primary owner",
+			busName, reply)
 	}
 
 	e := &entry{

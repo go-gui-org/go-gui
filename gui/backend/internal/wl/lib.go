@@ -74,8 +74,11 @@ func load() error {
 	}
 	for _, s := range syms {
 		addr, symErr := purego.Dlsym(lib, s.name)
-		if symErr != nil || addr == 0 {
-			return fmt.Errorf("libwayland-client has no %s (needs libwayland 1.20 or later): %v", s.name, symErr)
+		if symErr != nil {
+			return fmt.Errorf("libwayland-client has no %s (needs libwayland 1.20 or later): %w", s.name, symErr)
+		}
+		if addr == 0 {
+			return fmt.Errorf("libwayland-client has no %s (needs libwayland 1.20 or later)", s.name)
 		}
 		*s.fn = addr
 	}

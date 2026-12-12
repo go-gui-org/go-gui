@@ -268,6 +268,17 @@ and this project adheres to
 
 ### Fixed
 
+- **Errors keep their cause, and none ends in `%!w(<nil>)`.** Seventeen errors
+  built with `fmt.Errorf` copied the cause as text with `%v`. They now wrap it
+  with `%w`, so `errors.Is` and `errors.As` find it: the single-instance
+  forward, the tray's D-Bus name request, the X11 shared-memory attach, the
+  Wayland, libdecor and xkbcommon symbol loads, and each tool step of
+  `cmd/buildapp`. Where a check had two causes, one with no error, the two now
+  give separate messages. A secondary instance that got a wrong reply from the
+  primary reported `no acknowledgement: <nil>`; it now names the byte it got. A
+  tray icon whose bus name is taken now says so, where before it reported a nil
+  error.
+
 - **A data grid row leaves edit mode when the focus leaves it (#1489).** Before,
   only a click on another row or Enter in a text cell ended it: after a click
   outside the grid, on the header, on the grid's empty space or on another

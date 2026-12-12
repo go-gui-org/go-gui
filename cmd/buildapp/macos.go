@@ -152,7 +152,7 @@ func pngToIcns(png, outIcns string) error {
 	}
 	b, err := runTool("iconutil", "-c", "icns", iconset, "-o", outIcns)
 	if err != nil {
-		return fmt.Errorf("iconutil: %v: %s", err, b)
+		return fmt.Errorf("iconutil: %w: %s", err, b)
 	}
 	return nil
 }
@@ -199,13 +199,13 @@ func bundleDeps(binary, contents, signID string) error {
 				copied[dep] = base
 				if out, err := runTool("install_name_tool",
 					"-id", "@rpath/"+base, dst); err != nil {
-					return fmt.Errorf("install_name_tool -id %s: %v: %s", dst, err, out)
+					return fmt.Errorf("install_name_tool -id %s: %w: %s", dst, err, out)
 				}
 				queue = append(queue, dst)
 			}
 			if out, err := runTool("install_name_tool",
 				"-change", dep, "@rpath/"+base, cur); err != nil {
-				return fmt.Errorf("install_name_tool -change %s: %v: %s", cur, err, out)
+				return fmt.Errorf("install_name_tool -change %s: %w: %s", cur, err, out)
 			}
 		}
 	}
@@ -213,7 +213,7 @@ func bundleDeps(binary, contents, signID string) error {
 	// rpath only on the executable; dylibs resolve via the same loader
 	if out, err := runTool("install_name_tool",
 		"-add_rpath", "@executable_path/../Frameworks", binary); err != nil {
-		return fmt.Errorf("add_rpath: %v: %s", err, out)
+		return fmt.Errorf("add_rpath: %w: %s", err, out)
 	}
 
 	// re-sign everything we touched: install_name_tool invalidates the
@@ -227,7 +227,7 @@ func bundleDeps(binary, contents, signID string) error {
 	}
 	for _, t := range signTargets {
 		if out, err := runTool("codesign", "-s", signID, "--force", t); err != nil {
-			return fmt.Errorf("codesign %s: %v: %s", t, err, out)
+			return fmt.Errorf("codesign %s: %w: %s", t, err, out)
 		}
 	}
 	return nil
@@ -238,7 +238,7 @@ func bundleDeps(binary, contents, signID string) error {
 func otoolDeps(path string) ([]string, error) {
 	out, err := runTool("otool", "-L", path)
 	if err != nil {
-		return nil, fmt.Errorf("otool -L %s: %v: %s", path, err, out)
+		return nil, fmt.Errorf("otool -L %s: %w: %s", path, err, out)
 	}
 	lines := strings.Split(string(out), "\n")
 	if len(lines) < 2 {
@@ -302,7 +302,7 @@ func signBundle(appDir, signID, entitlements string) error {
 	}
 	args = append(args, appDir)
 	if out, err := runTool("codesign", args...); err != nil {
-		return fmt.Errorf("%v: %s", err, out)
+		return fmt.Errorf("%w: %s", err, out)
 	}
 	return nil
 }
@@ -445,7 +445,7 @@ func makeDmg(appDir string, o bundleOpts) (string, error) {
 		"-volname", o.Name + " " + o.Version,
 		"-format", "UDZO", dst}
 	if out, runErr := runTool("hdiutil", args...); runErr != nil {
-		return "", fmt.Errorf("hdiutil: %v: %s", runErr, out)
+		return "", fmt.Errorf("hdiutil: %w: %s", runErr, out)
 	}
 	fmt.Println(dst)
 	return dst, nil
@@ -485,10 +485,10 @@ func notarize(artifact, profile string) error {
 	args := []string{"notarytool", "submit", artifact,
 		"--keychain-profile", profile, "--wait"}
 	if out, err := runTool("xcrun", args...); err != nil {
-		return fmt.Errorf("notarytool submit: %v: %s", err, out)
+		return fmt.Errorf("notarytool submit: %w: %s", err, out)
 	}
 	if out, err := runTool("xcrun", "stapler", "staple", artifact); err != nil {
-		return fmt.Errorf("stapler staple: %v: %s", err, out)
+		return fmt.Errorf("stapler staple: %w: %s", err, out)
 	}
 	return nil
 }

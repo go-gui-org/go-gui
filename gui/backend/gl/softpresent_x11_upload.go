@@ -83,7 +83,7 @@ func newShmSeg(conn *xgb.Conn, w, h int) (*x11ShmSeg, error) {
 	if err = shm.AttachChecked(conn, seg, uint32(id), true).Check(); err != nil {
 		_ = unix.SysvShmDetach(mem)
 		removeSeg()
-		return nil, fmt.Errorf("gl: soft: server cannot attach the shm segment: %v", err)
+		return nil, fmt.Errorf("gl: soft: server cannot attach the shm segment: %w", err)
 	}
 	removeSeg()
 	return &x11ShmSeg{seg: seg, mem: mem, w: w, h: h}, nil
