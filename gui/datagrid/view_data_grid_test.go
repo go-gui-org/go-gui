@@ -964,9 +964,10 @@ func TestDataGridLongCellTextRenderIsClippedAfterEditingEnds(t *testing.T) {
 	}
 
 	w.TestRender(view)
-	dataGridSetEditingRow("grid", "r1", w)
-	edited := w.TestRender(nil)
 	editorID := dataGridCellEditorFocusID(&DataGridCfg{ID: "grid"}, 2, 0, 0)
+	dataGridSetEditingRow("grid", "r1", w)
+	w.SetFocus(editorID) // as a double-click does; it keeps the edit (#1489)
+	edited := w.TestRender(nil)
 	if _, ok := edited.FindByID(editorID); !ok {
 		t.Fatalf("editing frame: editor %q not found", editorID)
 	}

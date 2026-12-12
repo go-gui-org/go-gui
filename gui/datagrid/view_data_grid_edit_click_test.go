@@ -172,16 +172,6 @@ func TestEditNotFromClicksOnTwoCells(t *testing.T) {
 			}
 		})
 	}
-	t.Run("an open edit stays", func(t *testing.T) {
-		w := editClickWindow(t)
-		editClickDouble(t, w, email)
-		// Team and Role are the open row's plain cells: two quick clicks
-		// on them are no double-click on a cell that cannot be edited.
-		editClickPair(t, w, team, gg.ScopeID("g", "cell", "2", "role"))
-		if got := dataGridEditingRowID("g", w); got != "2" {
-			t.Errorf("editing row %q, want 2", got)
-		}
-	})
 }
 
 // The cell lookup runs on every row click of an editable grid, so it

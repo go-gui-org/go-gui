@@ -173,7 +173,10 @@ func dataGridHandleCrudKeys(kc dataGridKeydownContext, e *gg.Event, w *gg.Window
 	}
 	switch e.KeyCode {
 	case gg.KeyInsert:
-		dataGridCrudAddRow(kc.gridID, kc.columns, kc.onSelectionChange, "", kc.scrollID, kc.pageSize, kc.pageIndex, kc.onPageChange, e, w)
+		// The cursor goes to the new row's first editor, which keeps
+		// the row in edit mode (#1489), as with the Add button.
+		addFocusID := dataGridEditorFocusIDFromBase(kc.editorFocusBase, kc.colCount, kc.firstEditColIdx)
+		dataGridCrudAddRow(kc.gridID, kc.columns, kc.onSelectionChange, addFocusID, kc.scrollID, kc.pageSize, kc.pageIndex, kc.onPageChange, e, w)
 		e.IsHandled = true
 		return true
 	case gg.KeyDelete:

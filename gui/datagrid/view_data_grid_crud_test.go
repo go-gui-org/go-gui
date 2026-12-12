@@ -490,7 +490,7 @@ func TestCrudToolbarRowReturnsView(t *testing.T) {
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 	}
 	state := dataGridCrudState{}
-	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "")
+	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "", "")
 	if v == nil {
 		t.Fatal("toolbar row should return a view")
 	}
@@ -508,7 +508,7 @@ func TestCrudToolbarRowWithUnsaved(t *testing.T) {
 	state := dataGridCrudState{
 		DirtyRowIDs: map[string]bool{"r1": true},
 	}
-	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "")
+	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "", "")
 	if v == nil {
 		t.Fatal("toolbar row with unsaved should return a view")
 	}
@@ -524,7 +524,7 @@ func TestCrudToolbarRowSaving(t *testing.T) {
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 	}
 	state := dataGridCrudState{Saving: true}
-	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "")
+	v := dataGridCrudGroup(cfg, state, GridDataCapabilities{}, false, "", "")
 	if v == nil {
 		t.Fatal("toolbar row while saving should return a view")
 	}

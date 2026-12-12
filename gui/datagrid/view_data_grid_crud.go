@@ -142,7 +142,9 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 
 // dataGridCrudGroup is the CRUD part of the toolbar: the Add, Delete,
 // Save and Cancel buttons, the selection count and the save status.
-func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID string) gg.View {
+// Add puts the focus on addFocusID: the new row's first editor, which
+// keeps the row in edit mode (#1489), or the grid when it has none.
+func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID, addFocusID string) gg.View {
 	hasUnsaved := dataGridCrudHasUnsaved(state)
 	canCreate := boolDefault(cfg.AllowCreate, true) && (!hasSource || caps.SupportsCreate)
 	canDelete := boolDefault(cfg.AllowDelete, true) && (!hasSource || caps.SupportsDelete)
@@ -197,7 +199,7 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 		Content: []gg.View{
 			dataGridBarButton(gg.ScopeID(gridID, "crud_add"), loc.StrAdd, cfg.TextStyleFilter,
 				!canCreate || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
-					dataGridCrudAddRow(gridID, columns, onSelectionChange, focusID,
+					dataGridCrudAddRow(gridID, columns, onSelectionChange, addFocusID,
 						scrollID, pageSize, pageIndex, onPageChange, ctx.Event, ctx.Window)
 				}),
 			dataGridBarButton(gg.ScopeID(gridID, "crud_delete"), loc.StrDelete, cfg.TextStyleFilter,

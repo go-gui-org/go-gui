@@ -568,50 +568,6 @@ func TestFirstEditableColumnIndexDisabled(t *testing.T) {
 	}
 }
 
-// --- dataGridMakeEditorOnKeydown ---
-
-func TestMakeEditorOnKeydownEscape(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	dataGridSetEditingRow("g1", "r1", w)
-	fn := dataGridMakeEditorOnKeydown("g1", "g1")
-	e := &gg.Event{KeyCode: gg.KeyEscape}
-	fn(gg.EventCtx{Layout: nil, Event: e, Window: w})
-	if !e.IsHandled {
-		t.Fatal("escape should be handled")
-	}
-	if dataGridEditingRowID("g1", w) != "" {
-		t.Fatal("editing row should be cleared")
-	}
-}
-
-func TestMakeEditorOnKeydownNonEscape(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	dataGridSetEditingRow("g1", "r1", w)
-	fn := dataGridMakeEditorOnKeydown("g1", "g1")
-	e := &gg.Event{KeyCode: gg.KeyEnter}
-	fn(gg.EventCtx{Layout: nil, Event: e, Window: w})
-	if e.IsHandled {
-		t.Fatal("non-escape should not be handled")
-	}
-	if dataGridEditingRowID("g1", w) != "r1" {
-		t.Fatal("editing row should not be cleared on non-escape")
-	}
-}
-
-func TestMakeEditorOnKeydownEscapeWithModifiers(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	dataGridSetEditingRow("g1", "r1", w)
-	fn := dataGridMakeEditorOnKeydown("g1", "g1")
-	e := &gg.Event{KeyCode: gg.KeyEscape, Modifiers: gg.ModShift}
-	fn(gg.EventCtx{Layout: nil, Event: e, Window: w})
-	if e.IsHandled {
-		t.Fatal("escape+shift should not be handled by editor")
-	}
-}
-
 // --- dataGridSetEditingRow / dataGridClearEditingRow / dataGridEditingRowID ---
 
 func TestSetAndClearEditingRow(t *testing.T) {

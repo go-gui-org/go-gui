@@ -40,9 +40,15 @@ func TestGridLeavesAppColumnsAlone(t *testing.T) {
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 900, Height: 300})
 	w.TestRender(view)
 	// After the first frame: TestRender(view) resets the window state.
+	// The focus in an editor keeps the row in edit mode (#1489).
 	dataGridSetEditingRow("g", "1", w)
+	w.SetFocus(gg.ScopeIDN("g", dataGridEditFocusScope, 1))
+	var root *gg.Layout
 	for range 3 {
-		w.TestRender(nil)
+		root = w.TestRender(nil)
+	}
+	if _, ok := root.FindByID(gg.ScopeIDN("g", dataGridEditFocusScope, 1)); !ok {
+		t.Fatal("the row's editors are not drawn, so their reads were not run")
 	}
 	if !reflect.DeepEqual(columns, want) {
 		for i := range columns {
@@ -76,9 +82,11 @@ func TestCheckboxEditorDefaultValues(t *testing.T) {
 		}
 		w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
 		w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+		editorID := dataGridCellEditorFocusID(&cfg, len(cfg.Columns), 0, 1)
 		dataGridSetEditingRow("g", "1", w)
+		w.SetFocus(editorID) // as a double-click does; it keeps the edit (#1489)
 		w.TestRender(nil)
-		if err := w.TestClick(dataGridCellEditorFocusID(&cfg, len(cfg.Columns), 0, 1)); err != nil {
+		if err := w.TestClick(editorID); err != nil {
 			t.Fatalf("cell %q: TestClick: %v", tc.cell, err)
 		}
 		if !slices.Equal(got, []string{tc.want}) {

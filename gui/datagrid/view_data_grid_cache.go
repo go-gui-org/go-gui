@@ -533,7 +533,11 @@ func dataGridFinalContent(
 	if toolbarLines > 0 {
 		var crud gg.View
 		if crudEnabled {
-			crud = dataGridCrudGroup(cfg, crudState, sourceCaps, hasSource, dctx.focusID)
+			addFocusID := dctx.focusID
+			if col := dataGridFirstEditableColumnIndex(cfg, dctx.columns); col >= 0 {
+				addFocusID = dataGridCellEditorFocusID(cfg, len(dctx.columns), 0, col)
+			}
+			crud = dataGridCrudGroup(cfg, crudState, sourceCaps, hasSource, dctx.focusID, addFocusID)
 		}
 		content = append(content, dataGridToolbar(cfg, dctx.w, toolbarLines, crud, dctx.focusID))
 	}

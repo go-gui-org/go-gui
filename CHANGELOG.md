@@ -250,6 +250,16 @@ and this project adheres to
 
 ### Fixed
 
+- **A data grid row leaves edit mode when the focus leaves it (#1489).** Before,
+  only a click on another row or Enter in a text cell ended it: after a click
+  outside the grid, on the header, on the grid's empty space or on another
+  control, or Tab out of the row, the editors stayed open. Now the edit ends as
+  soon as the focus is not in one of the row's editors, an editor's popup
+  included. What was typed stays: each change is written as it is made, and a
+  date typed into a date cell is written as the focus leaves it, so nothing is
+  undone when the edit ends. The CRUD Add button and the Insert key now put the
+  cursor in the new row's first editable cell, so the new row stays open. Escape
+  in an editor still does nothing; #1490 is about making it cancel.
 - **A double-click on a data grid cell puts the cursor in that cell (#1488).**
   Before, it started editing the row with the cursor always in the first
   editable column: a double-click on an Email cell put it in the Name cell. Now
