@@ -138,6 +138,7 @@ var relatedExampleMap = map[string][]string{
 	"input":               {"examples/showcase/demo_input.go", "examples/multiline_input/main.go"},
 	"checkbox":            {"examples/showcase/demo_selection.go"},
 	"toggle_button":       {"examples/showcase/demo_selection.go"},
+	"toggle_group":        {"examples/showcase/demo_selection.go"},
 	"switch":              {"examples/showcase/demo_selection.go"},
 	"radio":               {"examples/showcase/demo_selection.go"},
 	"radio_group":         {"examples/showcase/demo_selection.go"},

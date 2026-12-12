@@ -146,6 +146,10 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
   toggles such as Bold and Italic; `ButtonCfg.Icon` puts an icon before a
   button's label, or makes an icon-only button
   ([`examples/toggle_button/`](examples/toggle_button/))
+- **Toggle groups** — `ToggleGroup` gives a set of options one selection state,
+  single or multiple, drawn as toggle buttons, switches, checkboxes or radios,
+  with an optional custom layout
+  ([`examples/toggle_group/`](examples/toggle_group/))
 - **Embedded raster images** — `RegisterEncodedImage` decodes PNG, JPEG or GIF
   bytes from `go:embed` (or any other source) into an image `Src`, without a
   temporary file ([`examples/embedded_image/`](examples/embedded_image/))

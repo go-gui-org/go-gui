@@ -1,0 +1,15 @@
+# go-gui-golden v1
+StrokeRect xy=15.00,23.00 wh=107.20,132.80 color=#1a1d2199 radius=6.00 thickness=1.00
+Rect xy=38.00,46.80 wh=18.00,18.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=38.00,46.80 wh=18.00,18.00 color=#878b92ff radius=6.00 thickness=1.00
+Text xy=42.80,48.80 wh=0.00,0.00 color=#1a1d21ff text="✓" size=14.00
+Text xy=70.00,46.00 wh=0.00,0.00 color=#1a1d21ff text="mon" size=14.00
+Rect xy=38.00,80.40 wh=18.00,18.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=38.00,80.40 wh=18.00,18.00 color=#878b92ff radius=6.00 thickness=1.00
+Text xy=70.00,79.60 wh=0.00,0.00 color=#1a1d21ff text="tue" size=14.00
+Rect xy=38.00,114.00 wh=18.00,18.00 color=#ffffffff radius=6.00 fill
+StrokeRect xy=38.00,114.00 wh=18.00,18.00 color=#878b92ff radius=6.00 thickness=1.00
+Text xy=42.80,116.00 wh=0.00,0.00 color=#1a1d21ff text="✓" size=14.00
+Text xy=70.00,113.20 wh=0.00,0.00 color=#1a1d21ff text="wed" size=14.00
+Rect xy=35.00,22.50 wh=41.00,8.50 color=#f2f4f7ff fill
+Text xy=40.00,15.00 wh=0.00,0.00 color=#1a1d2199 text="Days" size=14.00

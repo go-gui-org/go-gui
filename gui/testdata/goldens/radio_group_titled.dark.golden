@@ -1,0 +1,16 @@
+# go-gui-golden v1
+StrokeRect xy=15.00,23.00 wh=97.40,162.80 color=#e6e8eb99 radius=6.00 thickness=1.00
+Circle xy=50.50,60.80 wh=0.00,0.00 color=#272729ff radius=7.50 fill
+StrokeRect xy=43.00,53.30 wh=15.00,15.00 color=#ffffff56 radius=7.50 thickness=1.00
+Text xy=72.00,51.00 wh=0.00,0.00 color=#e6e8ebff text="s" size=14.00
+Shadow xy=38.00,89.60 wh=51.40,29.60 color=#4d82f03f radius=6.00 blur=2.00 offset=0.00,0.00
+Circle xy=50.50,104.40 wh=0.00,0.00 color=#4d82f0ff radius=7.50 fill
+StrokeRect xy=43.00,96.90 wh=15.00,15.00 color=#4d82f0ff radius=7.50 thickness=1.00
+Circle xy=50.50,104.40 wh=0.00,0.00 color=#ffffffff radius=3.00 fill
+Text xy=72.00,94.60 wh=0.00,0.00 color=#e6e8ebff text="m" size=14.00
+StrokeRect xy=39.00,92.90 wh=23.00,23.00 color=#4d82f0ff radius=11.50 thickness=2.00
+Circle xy=50.50,148.00 wh=0.00,0.00 color=#272729ff radius=7.50 fill
+StrokeRect xy=43.00,140.50 wh=15.00,15.00 color=#ffffff56 radius=7.50 thickness=1.00
+Text xy=72.00,138.20 wh=0.00,0.00 color=#e6e8ebff text="l" size=14.00
+Rect xy=35.00,22.50 wh=41.00,8.50 color=#1d1d1fff fill
+Text xy=40.00,15.00 wh=0.00,0.00 color=#e6e8eb99 text="Size" size=14.00

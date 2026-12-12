@@ -20,8 +20,8 @@ go run ./examples/toggle_button/
 
 - `gui.ToggleButton` is a button that stays pressed while `Selected` is true.
   Use it where each button keeps its own on/off state, such as Bold and Italic
-  on a toolbar. For one choice out of several, use `SegmentedControl` or a radio
-  group.
+  on a toolbar. For one choice out of several, use `SegmentedControl` or a
+  `ToggleGroup`.
 - The app owns the state. `OnClick` flips a field, and the next frame draws the
   button from it.
 - A selected toggle button paints `Colors.Selected`. Unset, that is the theme's

@@ -4,7 +4,7 @@ package gui
 // pressed while Selected is true (#1483). Use it for toolbar toggles
 // such as Bold or Italic, or an activity-bar entry, where each button
 // keeps its own on/off state. For one choice out of several, use
-// SegmentedControl or a radio group.
+// SegmentedControl or a ToggleGroup.
 //
 // The app owns the state, as with Checkbox and Switch: OnClick fires and
 // the app flips Selected for the next frame.

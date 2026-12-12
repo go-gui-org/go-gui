@@ -300,6 +300,8 @@ type ShowcaseApp struct {
 	ToggleBold     bool
 	ToggleItalic   bool
 	ToggleWrap     bool
+	GroupAlign     string
+	GroupNotify    []string
 	SwitchA        bool
 	ColorPickerHSL bool
 
@@ -344,6 +346,7 @@ func newShowcaseApp() *ShowcaseApp {
 		HTMLSource:           htmlDemoSource,
 		InputMultiline:       "Now is the time for all good men to come to the aid of their country",
 		RadioValue:           "go",
+		GroupAlign:           "left",
 		SegmentValue:         "week",
 		SegmentView:          "list",
 		RangeValue:           50,
@@ -507,6 +510,7 @@ var demoEntries = []DemoEntry{
 	{ID: "switch", Label: "Switch", Group: groupChoices, Summary: "On/off switch control.", Tags: []string{"toggle", "boolean", "control"}},
 	{ID: "checkbox", Label: "Checkbox", Group: groupChoices, Summary: "Checkbox with optional label and custom check text.", Tags: []string{"toggle", "check", "boolean", "control"}},
 	{ID: "toggle_button", Label: "Toggle Button", Group: groupChoices, Summary: "Button that stays pressed while on, with an optional icon.", Tags: []string{"toggle", "toolbar", "pressed", "icon", "button"}},
+	{ID: "toggle_group", Label: "Toggle Group", Group: groupChoices, Summary: "Options that share one selection, as toggle buttons, switches, checkboxes or radios.", Tags: []string{"toggle", "group", "toolbar", "options", "multi-select"}},
 
 	{ID: "image", Label: "Image", Group: groupDrawing, Summary: "Render local image assets.", Tags: []string{"photo", "asset", "media"}},
 	{ID: "rectangle", Label: "Rectangle", Group: groupDrawing, Summary: "Draw colored shapes with border and radius.", Tags: []string{"shape", "primitive", "box"}},

@@ -24,11 +24,12 @@ Most input controls are focusable by default. They are `Button`, `Checkbox`,
 `ColorChannelSlider`, `ColorPicker`, `ColorPlane`, `ColorWheel`, `Combobox`,
 `DataGrid`, `DatePicker`, `ExpandPanel`, `FlipPanel`, `Input`, `InputDate`,
 `ListBox`, `NumericInput`, `RadioButtonGroup`, `Radio`, `SegmentedControl`,
-`Select`, `Slider`, `Switch`, `TabBar`, `ToggleButton`, `Tree`, `VirtualList`.
-All of them take a generated ID when `ID` is empty (see "Auto IDs" below).
-Everything else opts in with `Focusable: true`, and an opt-in shape still needs
-an explicit `ID`. The `requiredid` analyzer and the `DebugMissingIDs` gate
-report one without it. See `docs/specs/focusable-default-input.md`.
+`Select`, `Slider`, `Switch`, `TabBar`, `ToggleButton`, `ToggleGroup`, `Tree`,
+`VirtualList`. All of them take a generated ID when `ID` is empty (see "Auto
+IDs" below). Everything else opts in with `Focusable: true`, and an opt-in shape
+still needs an explicit `ID`. The `requiredid` analyzer and the
+`DebugMissingIDs` gate report one without it. See
+`docs/specs/focusable-default-input.md`.
 
 ## Soft keyboard
 

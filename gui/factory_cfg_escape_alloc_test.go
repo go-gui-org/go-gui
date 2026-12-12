@@ -59,6 +59,12 @@ func TestFactoryCfgDoesNotEscape(t *testing.T) {
 		{"RadioButtonGroupRow", 1, func() View {
 			return RadioButtonGroupRow(RadioButtonGroupCfg{ID: "g"})
 		}},
+		{"ToggleGroupColumn", 1, func() View {
+			return ToggleGroupColumn(ToggleGroupCfg{ID: "g"})
+		}},
+		{"ToggleGroupRow", 1, func() View {
+			return ToggleGroupRow(ToggleGroupCfg{ID: "g"})
+		}},
 		{"Table", 1, func() View { return Table(TableCfg{ID: "t"}) }},
 		{"WindowTable", 1, func() View { return w.Table(TableCfg{ID: "t"}) }},
 		{"ColorChannelSlider", 1, func() View {
