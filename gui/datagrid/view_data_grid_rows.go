@@ -182,7 +182,7 @@ func dataGridRowView(dctx dataGridCtx, rowData GridRow, rowIdx int, showDeleteAc
 			dataGridRowClick(rc.rows, rc.selection, rc.gridID, rc.multiSelect,
 				rc.rangeSelect, rc.onSelectionChange, rc.editEnabled,
 				rc.editorFocusBase, len(rc.columns), rowIdx, rowID, rc.focusID,
-				rc.columns, ctx.Event, ctx.Window)
+				rc.columns, ctx.Layout, ctx.Event, ctx.Window)
 			ctx.Consume()
 		},
 		// Painted by gui, not an OnHover closure: a pointer move inside
@@ -399,7 +399,7 @@ func dataGridResolveCellFormat(base gg.TextStyle, format GridCellFormat) (gg.Tex
 	return textStyle, bgColor
 }
 
-func dataGridRowClick(rows []GridRow, selection GridSelection, gridID string, multiSelect, rangeSelect bool, onSelectionChange func(GridSelection, gg.EventCtx), editEnabled bool, editorFocusBase string, colCount, rowIdx int, rowID string, focusID string, columns []GridColumnCfg, e *gg.Event, w *gg.Window) {
+func dataGridRowClick(rows []GridRow, selection GridSelection, gridID string, multiSelect, rangeSelect bool, onSelectionChange func(GridSelection, gg.EventCtx), editEnabled bool, editorFocusBase string, colCount, rowIdx int, rowID string, focusID string, columns []GridColumnCfg, row *gg.Layout, e *gg.Event, w *gg.Window) {
 	if focusID != "" {
 		w.SetFocus(focusID)
 	}
@@ -410,7 +410,7 @@ func dataGridRowClick(rows []GridRow, selection GridSelection, gridID string, mu
 		next := dataGridComputeRowSelection(rows, selection, gridID, multiSelect, rangeSelect, rowID, e, w)
 		onSelectionChange(next, gg.EventCtx{Layout: nil, Event: e, Window: w})
 	}
-	dataGridTrackRowEditClick(gridID, editEnabled, editorFocusBase, colCount, columns, rowIdx, rowID, focusID, e, w)
+	dataGridTrackRowEditClick(gridID, editEnabled, editorFocusBase, colCount, columns, row, rowID, focusID, e, w)
 	e.IsHandled = true
 }
 

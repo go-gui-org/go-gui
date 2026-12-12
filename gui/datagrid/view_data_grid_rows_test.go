@@ -416,53 +416,69 @@ func TestScrollPaddingVisible(t *testing.T) {
 
 // --- dataGridTrackRowEditClick (double-click to edit) ---
 
+// trackGrid renders a grid with rows row1 and row2 and one editable
+// column 100 px wide. click sends one click on rowID at the frame and
+// x given, with the pointer relative to the row, as in its OnClick.
+func trackGrid(t *testing.T, editEnabled bool) (w *gg.Window, click func(rowID string, frame uint64, x float32)) {
+	t.Helper()
+	cols := []GridColumnCfg{{ID: "name", Editable: true, Width: gg.SomeF(100)}}
+	w = gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 200})
+	root := w.TestRender(func(w *gg.Window) gg.View {
+		return New(w, DataGridCfg{ID: "g1", Columns: cols, OnCellEdit: func(GridCellEdit, gg.EventCtx) {},
+			Rows: []GridRow{
+				{ID: "row1", Cells: map[string]string{"name": "Alex"}},
+				{ID: "row2", Cells: map[string]string{"name": "Mina"}},
+			}})
+	})
+	rows := map[string]*gg.Layout{}
+	for _, id := range []string{"row1", "row2"} {
+		row, ok := root.FindByID(gg.ScopeID("g1", "row", id))
+		if !ok {
+			t.Fatalf("no row %q", id)
+		}
+		rows[id] = row
+	}
+	click = func(rowID string, frame uint64, x float32) {
+		row := rows[rowID]
+		e := &gg.Event{FrameCount: frame, MouseX: x, MouseY: row.Shape.Height / 2}
+		dataGridTrackRowEditClick("g1", editEnabled, "g1:efocus:", 1, cols, row, rowID, "g1", e, w)
+	}
+	return w, click
+}
+
 func TestTrackRowEditClickDoubleClick(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	cols := []GridColumnCfg{{ID: "name", Editable: true}}
+	w, click := trackGrid(t, true)
 
 	// First click at frame 5.
-	e1 := &gg.Event{FrameCount: 5}
-	dataGridTrackRowEditClick("g1", true, "g1:efocus:", 1, cols, 0, "row1", "g1", e1, w)
+	click("row1", 5, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("after first click: editing=%q, want empty", got)
 	}
 
 	// Second click within threshold → double-click.
-	e2 := &gg.Event{FrameCount: 10}
-	dataGridTrackRowEditClick("g1", true, "g1:efocus:", 1, cols, 0, "row1", "g1", e2, w)
+	click("row1", 10, 50)
 	if got := dataGridEditingRowID("g1", w); got != "row1" {
 		t.Fatalf("after double click: editing=%q, want row1", got)
 	}
 }
 
 func TestTrackRowEditClickTooSlow(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	cols := []GridColumnCfg{{ID: "name", Editable: true}}
-
-	e1 := &gg.Event{FrameCount: 5}
-	dataGridTrackRowEditClick("g1", true, "g1:efocus:", 1, cols, 0, "row1", "g1", e1, w)
+	w, click := trackGrid(t, true)
+	click("row1", 5, 50)
 
 	// Second click beyond threshold.
-	e2 := &gg.Event{FrameCount: 5 + dataGridEditDoubleClickFrames + 1}
-	dataGridTrackRowEditClick("g1", true, "g1:efocus:", 1, cols, 0, "row1", "g1", e2, w)
+	click("row1", 5+dataGridEditDoubleClickFrames+1, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("slow double click: editing=%q, want empty", got)
 	}
 }
 
 func TestTrackRowEditClickDifferentRow(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	cols := []GridColumnCfg{{ID: "name", Editable: true}}
-
-	e1 := &gg.Event{FrameCount: 5}
-	dataGridTrackRowEditClick("g1", true, "g1:efocus:", 1, cols, 0, "row1", "g1", e1, w)
+	w, click := trackGrid(t, true)
+	click("row1", 5, 50)
 
 	// Second click on different row — not a double click.
-	e2 := &gg.Event{FrameCount: 10}
-	dataGridTrackRowEditClick("g1", true, "g1:efocus:", 1, cols, 0, "row2", "g1", e2, w)
+	click("row2", 10, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("different row: editing=%q, want empty", got)
 	}
@@ -737,7 +753,7 @@ func TestRowClickWithCallback(t *testing.T) {
 	dataGridRowClick(rows, sel, "g1", true, true,
 		func(s GridSelection, ctx gg.EventCtx) { selected = s },
 		false, "", 0, 0, "a", "g1",
-		[]GridColumnCfg{}, e, w)
+		[]GridColumnCfg{}, nil, e, w)
 	if selected.ActiveRowID != "a" {
 		t.Errorf("active: got %q, want a", selected.ActiveRowID)
 	}
@@ -753,7 +769,7 @@ func TestRowClickOutOfRange(t *testing.T) {
 	e := &gg.Event{}
 	// Should not panic for out-of-range index.
 	dataGridRowClick(rows, GridSelection{}, "g1", true, true, nil,
-		false, "", 0, -1, "x", "", nil, e, w)
+		false, "", 0, -1, "x", "", nil, nil, e, w)
 }
 
 // --- dataGridDetailToggleControl ---
@@ -862,15 +878,27 @@ func TestScrollGutter(t *testing.T) {
 	}
 }
 
-func TestTrackRowEditClickDisabled(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	cols := []GridColumnCfg{{ID: "name", Editable: true}}
+// Two quick clicks that hit no cell end an open edit, as on a cell that
+// cannot be edited: a divider between cells belongs to neither (#1488).
+func TestTrackRowEditClickOnNoCellEndsTheEdit(t *testing.T) {
+	w, click := trackGrid(t, true)
+	click("row1", 5, 50)
+	click("row1", 10, 50)
+	if got := dataGridEditingRowID("g1", w); got != "row1" {
+		t.Fatalf("editing=%q, want row1", got)
+	}
+	// Past the only cell, which is 100 px wide.
+	click("row1", 20, 150)
+	click("row1", 25, 150)
+	if got := dataGridEditingRowID("g1", w); got != "" {
+		t.Errorf("editing=%q, want none", got)
+	}
+}
 
-	e1 := &gg.Event{FrameCount: 5}
-	dataGridTrackRowEditClick("g1", false, "g1:efocus:", 1, cols, 0, "row1", "g1", e1, w)
-	e2 := &gg.Event{FrameCount: 10}
-	dataGridTrackRowEditClick("g1", false, "g1:efocus:", 1, cols, 0, "row1", "g1", e2, w)
+func TestTrackRowEditClickDisabled(t *testing.T) {
+	w, click := trackGrid(t, false)
+	click("row1", 5, 50)
+	click("row1", 10, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("edit disabled: editing=%q, want empty", got)
 	}

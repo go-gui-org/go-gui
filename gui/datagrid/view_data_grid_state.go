@@ -37,6 +37,7 @@ type dataGridRangeState struct {
 type dataGridEditState struct {
 	EditingRowID   string
 	LastClickRowID string
+	LastClickColID string // "" when the click hit no cell
 	LastClickFrame uint64
 }
 
