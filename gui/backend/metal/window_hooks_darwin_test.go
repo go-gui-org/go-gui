@@ -331,6 +331,15 @@ func testWindowVisible(w *macWindow) bool {
 	return objc.Send[bool](w.ns, darwinffi.Sel("isVisible"))
 }
 
+// nsWindowCollectionBehaviorMoveToActiveSpace is the flag a window must not
+// carry (issue #1502). The backend no longer names it.
+const nsWindowCollectionBehaviorMoveToActiveSpace = 1 << 1
+
+// testCollectionBehavior reads back the NSWindow collection behavior.
+func testCollectionBehavior(w *macWindow) uint {
+	return objc.Send[uint](w.ns, darwinffi.Sel("collectionBehavior"))
+}
+
 // testStartLiveResize and testEndLiveResize call the live-resize
 // delegate methods as AppKit's resize loop does. The window is its own
 // delegate, so a notification posted to NSNotificationCenter would not
