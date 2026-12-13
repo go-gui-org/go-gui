@@ -417,6 +417,14 @@ func dataGridCrudApplyCellEdit(gridID string, crudEnabled bool, onCellEdit func(
 	// Bound unbounded editor input (e.g. a pasted megabyte) before
 	// it fans out into working-copy clones and signature hashes.
 	edit.Value = dataGridTruncateRunes(edit.Value, dataGridMaxCellValueLen)
+	dataGridCrudWriteCell(gridID, crudEnabled, onCellEdit, edit, e, w)
+}
+
+// dataGridCrudWriteCell writes edit.Value as given, with no length
+// limit, to the CRUD working copy and sends it to OnCellEdit. Escape
+// uses it to put back a value the row already had, which may be
+// longer than the limit for new input (#1490).
+func dataGridCrudWriteCell(gridID string, crudEnabled bool, onCellEdit func(GridCellEdit, gg.EventCtx), edit GridCellEdit, e *gg.Event, w *gg.Window) {
 	if crudEnabled {
 		dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
 		// Default zero state: absent entry means no edit has been applied.

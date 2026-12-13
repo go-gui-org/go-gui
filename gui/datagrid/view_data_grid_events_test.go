@@ -443,15 +443,20 @@ func TestHandleEscapeKeyNoopUnhandled(t *testing.T) {
 	}
 }
 
-func TestHandleEscapeKeyCancelsDirtyCrud(t *testing.T) {
+// Escape on the grid discards no unsaved change: only the Cancel
+// button does (#1490). The key stays unhandled for a parent dialog.
+func TestHandleEscapeKeyKeepsDirtyCrud(t *testing.T) {
 	w := gg.NewWindow(gg.WindowCfg{})
 	defer w.Close()
 	gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Set("g1",
 		dataGridCrudState{DirtyRowIDs: map[string]bool{"a": true}})
 	kc := dataGridKeydownContext{gridID: "g1", crudEnabled: true}
 	e := &gg.Event{KeyCode: gg.KeyEscape}
-	if handled := dataGridHandleEscapeKey(kc, e, w); !handled {
-		t.Fatal("escape should cancel dirty CRUD state")
+	if handled := dataGridHandleEscapeKey(kc, e, w); handled || e.IsHandled {
+		t.Fatal("escape on the grid should stay unhandled")
+	}
+	if !dataGridCrudHasUnsavedFor("g1", w) {
+		t.Fatal("escape on the grid discarded the unsaved change")
 	}
 }
 

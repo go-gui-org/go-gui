@@ -166,7 +166,7 @@ func dataGridNextPageIndexForKey(pageIndex, pageCount int, e *gg.Event) (int, bo
 	if pageCount <= 1 || pageIndex < 0 || pageIndex >= pageCount {
 		return 0, false
 	}
-	if e.Modifiers == gg.ModAlt {
+	if e.Modifiers&dataGridKeyboardMods == gg.ModAlt {
 		switch e.KeyCode {
 		case gg.KeyHome:
 			return 0, true

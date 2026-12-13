@@ -56,7 +56,7 @@ func TestEditEndsWhenTheFocusLeaves(t *testing.T) {
 }
 
 // The edit stays while the focus moves between the row's editors or
-// into an editor's own popup. Escape in an editor does nothing (#1489).
+// into an editor's own popup (#1489).
 func TestEditStaysWhileTheFocusIsInTheRow(t *testing.T) {
 	email := gg.ScopeIDN("g", dataGridEditFocusScope, 3)
 	for _, tc := range []struct {
@@ -68,11 +68,6 @@ func TestEditStaysWhileTheFocusIsInTheRow(t *testing.T) {
 		}},
 		{"an editor's popup", func(_ *testing.T, w *gg.Window) {
 			w.SetFocus(gg.ScopeID(email, "picker"))
-		}},
-		{"Escape", func(t *testing.T, w *gg.Window) {
-			if err := w.TestKey(email, gg.KeyEscape, 0); err != nil {
-				t.Fatal(err)
-			}
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

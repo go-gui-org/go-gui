@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Added
 
+- **`OnKeyDown` on `CheckboxCfg`, `SelectCfg` and `InputDateCfg`, and
+  `InputDateCfg.OnEnter` (#1490).** Each `OnKeyDown` gets the keys the widget
+  does not use itself, as `InputCfg.OnKeyDown` does. A checkbox keeps Space. A
+  select keeps Space and Enter, which open its list and pick from it, and the
+  first Escape, which closes an open list. A date field keeps Down and the first
+  Escape, which open and close its calendar; its `OnKeyDown` runs in its text
+  field. Enter in that text field goes to `OnEnter`, after a typed date is
+  committed through `OnSelect`. The data grid uses these hooks for Escape and
+  Enter in its editors.
+
 - **Date bounds and a disabled-day predicate on `DatePicker` and `InputDate`
   (#1497).** `MinDate` and `MaxDate` limit the days that can be picked. Both are
   inclusive, compare the calendar day only, and a zero value leaves that side
@@ -123,6 +133,23 @@ and this project adheres to
   prefix, so focus and test lookups do not move.
 
 ### Changed
+
+- **Escape in a data grid takes back only the cell being edited (#1490).** In a
+  cell's editor (text, select, date or checkbox), Escape puts back the value the
+  cell had when the row's edit started, ends the edit and gives the focus to the
+  grid. The row's other cells keep their changes, and a row that is back to what
+  it was no longer counts as changed. A cell whose editor wrote nothing sends
+  nothing to `OnCellEdit`. An open list or calendar closes on the first Escape,
+  and the edit stays. Before, Escape in an editor did nothing, and Escape on the
+  grid itself threw away every unsaved CRUD change without asking. Now Escape on
+  the grid discards nothing: the Cancel button drops all unsaved changes. Enter
+  now ends the edit in a date or checkbox cell, as it does in a text cell, and
+  keeps what was entered.
+
+- **Escape in an `InputDate` drops a date typed but not yet committed (#1490).**
+  With the calendar closed, Escape puts the field's own date back in its text
+  field, then goes on to the app. Before, the typed text stayed and was
+  committed when the field lost focus.
 
 - **The date picker's year/month confirm is an OK button (#1497).** When the
   year/month roller is open, the header now shows a filled primary button with
@@ -299,6 +326,26 @@ and this project adheres to
   window is on another Space now takes you to that Space, where before the
   window moved to the Space you were on.
 
+- **Clicking into a data grid date cell no longer marks its row as changed
+  (#1490).** Leaving a date editor without typing committed the same date back,
+  and a CRUD grid counted the row as changed. Now the same day writes nothing,
+  however the cell spells it (`1/2/2024`, `2024-01-02`).
+
+- **Data grid keys work while a mouse button is held (#1490).** On Linux, the
+  X11 and Wayland backends report a held mouse button as a modifier on key
+  events, so F2, Insert, Delete, Escape, the arrow keys and Alt+Home/End did
+  nothing while a button was down. Only keyboard modifiers count now, also for
+  Down in an `InputDate`, which opens its calendar.
+
+- **Two quick Spaces in a data grid checkbox cell toggle it back (#1490).** Keys
+  that arrive before the next frame now see what the keys before them wrote.
+  Before, each toggle started from the value the frame showed, so a double press
+  left the cell on.
+
+- **An `InputDate` whose date the app clears clears its text (#1490).** Before,
+  the text field kept showing the old date, and a blur committed it again. A
+  field whose date was never set still keeps what is typed into it.
+
 - **The date picker keeps the day where a clock change skips midnight (#1497).**
   In a zone whose clocks jump forward at 00:00, such as America/Santiago on 8
   September 2024, local midnight does not exist and Go answers 23:00 the day
@@ -332,7 +379,7 @@ and this project adheres to
   later page of a grid without `OnPageChange`, which cannot show the new row,
   they leave the cursor on the grid. A date cell now gets the cursor in its text
   field when editing starts; before, the keys typed into it were lost. Escape in
-  an editor still does nothing; #1490 is about making it cancel.
+  an editor takes back that cell (#1490).
 - **A double-click on a data grid cell puts the cursor in that cell (#1488).**
   Before, it started editing the row with the cursor always in the first
   editable column: a double-click on an Email cell put it in the Name cell. Now

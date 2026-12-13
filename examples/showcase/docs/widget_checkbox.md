@@ -54,9 +54,10 @@ gui.Checkbox(gui.CheckboxCfg{
 
 ## Events
 
-| Callback | Signature      | Fired when       |
-| -------- | -------------- | ---------------- |
-| OnClick  | func(EventCtx) | Checkbox clicked |
+| Callback  | Signature      | Fired when                        |
+| --------- | -------------- | --------------------------------- |
+| OnClick   | func(EventCtx) | Checkbox clicked                  |
+| OnKeyDown | func(EventCtx) | A key other than Space is pressed |
 
 ## Accessibility
 

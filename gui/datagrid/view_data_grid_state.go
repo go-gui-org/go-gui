@@ -42,6 +42,39 @@ type dataGridEditState struct {
 	// FocusLeft: the focus was outside the editing row's editors in
 	// the last frame, which kept them for their blur commits (#1489).
 	FocusLeft bool
+	// OrigRowID and OrigCells keep the editing row's cells as they
+	// were when its edit started, for Escape to put back (#1490).
+	OrigRowID string
+	OrigCells map[string]string
+	// OrigDirty: the CRUD working copy had the row as changed already
+	// when its edit started.
+	OrigDirty bool
+	// OrigCarried: the copy was kept when an edit ended, for a restart
+	// before the next frame, and no build has checked it since. It can
+	// hold writes the app has not taken yet.
+	OrigCarried bool
+	// CarriedBefore holds, for each cell of a carried copy that has a
+	// write no build showed yet, the cell as the last build showed it.
+	CarriedBefore map[string]string
+	// Written holds the last value each column's editor wrote since
+	// the edit started. Escape in an untouched cell writes nothing.
+	Written map[string]string
+	// BuiltRowID and BuiltCells are the editing row as the last build
+	// saw it: what the app holds, or the CRUD working copy. BuiltCRUD:
+	// that build used CRUD. A working copy stays stored after an app
+	// turns CRUD off, so only this says whether it counts.
+	BuiltRowID string
+	BuiltCells map[string]string
+	BuiltCRUD  bool
+	// Build counts the grid's builds. Batch holds what editors wrote
+	// to row BatchRowID after build BatchBuild, before the next build
+	// shows it (dataGridLatestCellValue). The row matters: a blur
+	// commit from the row an edit just left runs after the build that
+	// shows the next row's editors.
+	Build      uint64
+	BatchBuild uint64
+	BatchRowID string
+	Batch      map[string]string
 }
 
 type dataGridCrudState struct {
