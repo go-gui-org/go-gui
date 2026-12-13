@@ -232,7 +232,7 @@ func TestSelectScrollRowHeightsMatchArrangedRows(t *testing.T) {
 	theme := w.Theme()
 	rows := newSelectRowHeights(cfg, &theme, w)
 	for i, opt := range cfg.Options {
-		layers := arrangedIn(t, w, selectOptionView(cfg, "s", opt, i, false))
+		layers := arrangedIn(t, w, selectOptionView(cfg, "s", opt, i, false, 0))
 		got := layers[0].Children[0].Shape.Height
 		if want := rows.at(i); got != want {
 			t.Errorf("row %d (%s) height = %v, scroll uses %v",

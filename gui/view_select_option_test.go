@@ -74,7 +74,7 @@ func TestSelectOptionRowShowsLabelAndEmitsValue(t *testing.T) {
 	applySelectDefaults(cfg)
 	w := &Window{}
 	layout := generateViewLayout(
-		selectOptionView(cfg, cfg.ID, cfg.Options[2], 2, false), w)
+		selectOptionView(cfg, cfg.ID, cfg.Options[2], 2, false, 0), w)
 	label := layout.Children[0].Children[1].Shape.TC
 	if label == nil || label.Text != "TypeScript (Node.js)" {
 		t.Fatalf("option row text = %v, want the label", label)
@@ -97,7 +97,7 @@ func TestSelectCheckMarkKeysOnValue(t *testing.T) {
 	w := &Window{}
 	checkColor := func(opt SelectOption) Color {
 		layout := generateViewLayout(
-			selectOptionView(cfg, cfg.ID, opt, 0, false), w)
+			selectOptionView(cfg, cfg.ID, opt, 0, false, 0), w)
 		return layout.Children[0].Children[0].Shape.TC.TextStyle.Color
 	}
 	if c := checkColor(NewSelectOption("Go", "go")); c == ColorTransparent {
@@ -123,7 +123,7 @@ func TestSelectMultipleClickTogglesValue(t *testing.T) {
 	w := &Window{}
 	click := func(i int) {
 		layout := generateViewLayout(
-			selectOptionView(cfg, cfg.ID, cfg.Options[i], i, false), w)
+			selectOptionView(cfg, cfg.ID, cfg.Options[i], i, false, 0), w)
 		layout.Shape.events.OnClick(
 			EventCtx{nil, &Event{MouseButton: MouseLeft}, w})
 	}

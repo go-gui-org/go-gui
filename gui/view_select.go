@@ -299,6 +299,9 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			w, nsSelectHL, id, 0)
 		n := cfg.optionCount()
 		options := make([]View, 0, n)
+		// Every icon takes the width of the widest one, so the labels
+		// line up (#1520).
+		iconWidth := selectIconColumn(cfg, w)
 		for i := range n {
 			option := cfg.optionAt(i)
 			if option.isSubheading {
@@ -307,7 +310,7 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			} else {
 				options = append(options,
 					selectOptionView(cfg, id, option, i,
-						i == highlightedIdx))
+						i == highlightedIdx, iconWidth))
 			}
 		}
 		content = append(content, Column(ContainerCfg{
@@ -454,7 +457,7 @@ func selectLabelAmend(ctx EventCtx) {
 // selectOptionView builds a single option row.
 func selectOptionView(
 	cfg *SelectCfg, id string, option SelectOption, index int,
-	highlighted bool,
+	highlighted bool, iconWidth float32,
 ) View {
 	selectMultiple := cfg.SelectMultiple
 	onSelect := cfg.OnSelect
@@ -495,7 +498,7 @@ func selectOptionView(
 		Content: []View{
 			Row(ContainerCfg{
 				Padding: PadVH(2, 0), // ergonomics-audit:spacing — checkmark optical nudge
-				Content: selectOptionContent(cfg, option, checkColor),
+				Content: selectOptionContent(cfg, option, checkColor, iconWidth),
 			}),
 		},
 		OnClick: func(ctx EventCtx) {
@@ -538,11 +541,30 @@ func selectOptionView(
 	})
 }
 
+// selectIconColumn returns the width of the widest option icon, or 0
+// when no option has an icon. A section heading draws no icon, so it
+// is not measured.
+func selectIconColumn(cfg *SelectCfg, w *Window) float32 {
+	iconBase := textIconStyle(cfg.TextStyle)
+	var widest float32
+	for i := range cfg.optionCount() {
+		option := cfg.optionAt(i)
+		if option.isSubheading || option.Icon.isZero() {
+			continue
+		}
+		widest = max(widest, iconSlotWidth(option.Icon, iconBase, w))
+	}
+	return widest
+}
+
 // selectOptionContent is an option row's check mark, optional icon
 // and label. The icon sits between the check and the label, in the
-// theme icon family at the label's size and color (#1476).
+// theme icon family at the label's size and color (#1476). iconWidth
+// is the icon column (selectIconColumn): every icon takes it, and an
+// option with no icon keeps it empty, so the labels line up (#1520).
 func selectOptionContent(
 	cfg *SelectCfg, option SelectOption, checkColor Color,
+	iconWidth float32,
 ) []View {
 	check := Text(TextCfg{
 		Text: "✓",
@@ -556,10 +578,13 @@ func selectOptionContent(
 		TextStyle: cfg.TextStyle,
 	})
 	if option.Icon.isZero() {
+		if iconWidth > 0 {
+			return []View{check, iconColumnSpacer(iconWidth), label}
+		}
 		return []View{check, label}
 	}
 	return []View{check,
-		iconSlot(option.Icon, textIconStyle(cfg.TextStyle), 0), label}
+		iconSlot(option.Icon, textIconStyle(cfg.TextStyle), iconWidth), label}
 }
 
 // selectSubHeaderView builds a section header row. The heading uses the

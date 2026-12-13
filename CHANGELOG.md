@@ -382,6 +382,13 @@ and this project adheres to
 
 ### Fixed
 
+- **Labels in rows with icons line up in `CommandPalette`, `Combobox` and
+  `Select` (#1520).** Each icon glyph has its own advance width, so before, each
+  label started at a different x. Now every icon takes the width of the widest
+  icon in the list, and a row with no icon keeps that space empty. All item
+  labels start at the same x. The `Combobox` dropdown width includes this icon
+  column.
+
 - **`TextDir` on a container now applies to its whole subtree (#1515).** A
   `Row`, `Column`, `Stack` or `Wrap` with `TextDir` set now gives that direction
   to every container and widget inside it, at any depth, as the HTML `dir`

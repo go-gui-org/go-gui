@@ -186,7 +186,7 @@ func TestSelectOptionIcon(t *testing.T) {
 	cfg := &SelectCfg{TextStyle: DefaultTextStyle}
 	opt := SelectOption{Label: "Go", Value: "go",
 		Icon: IconCfg{Glyph: IconCode}}
-	views := selectOptionContent(cfg, opt, ColorTransparent)
+	views := selectOptionContent(cfg, opt, ColorTransparent, 0)
 	if len(views) != 3 {
 		t.Fatalf("row content = %d views, want 3", len(views))
 	}
@@ -202,7 +202,7 @@ func TestSelectOptionIcon(t *testing.T) {
 			style.Size, DefaultTextStyle.Size)
 	}
 	if n := len(selectOptionContent(cfg,
-		SelectOption{Label: "Go", Value: "go"}, ColorTransparent)); n != 2 {
+		SelectOption{Label: "Go", Value: "go"}, ColorTransparent, 0)); n != 2 {
 		t.Errorf("plain row content = %d views, want 2", n)
 	}
 }
