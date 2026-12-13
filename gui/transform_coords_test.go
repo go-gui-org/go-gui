@@ -140,7 +140,7 @@ func TestQuarterTurnA11yBoundsAtDrawnPosition(t *testing.T) {
 			Sizing:  FillFill,
 			Padding: PaddingNone,
 			Content: []View{
-				RotatedBox(RotatedBoxCfg{
+				RotatePanel(RotatePanelCfg{
 					QuarterTurns: 1,
 					Content: Button(ButtonCfg{
 						ID: "b", Width: 100, Height: 40,

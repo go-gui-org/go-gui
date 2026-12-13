@@ -297,7 +297,7 @@ func TestAutoIDEveryWidgetTwiceHasNoDuplicates(t *testing.T) {
 		"ListBox":            func(_ *Window) View { return ListBox(ListBoxCfg{}) },
 		"MathSpinner":        func(w *Window) View { return MathSpinner(MathSpinnerCfg{}, w) },
 		"Menubar":            func(w *Window) View { return Menubar(w, MenubarCfg{}) },
-		"OverflowPanel":      func(w *Window) View { return OverflowPanel(w, OverflowPanelCfg{}) },
+		"OverflowPanel":      func(w *Window) View { return OverflowPanel(OverflowPanelCfg{}) },
 		"ProgressBar":        func(_ *Window) View { return ProgressBar(ProgressBarCfg{}) },
 		"RadioButtonGroup":   func(_ *Window) View { return RadioButtonGroupRow(RadioButtonGroupCfg{}) },
 		"Radio":              func(_ *Window) View { return Radio(RadioCfg{}) },

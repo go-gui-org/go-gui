@@ -1,7 +1,7 @@
-# Dock Layout
+# Dock Panel
 
 > **Framework:** layout **Description:** IDE-style dock with splits, tabs,
-> drag-and-drop, and closable panels. Demonstrates DockLayout composition and
+> drag-and-drop, and closable panels. Demonstrates DockPanel composition and
 > state.
 
 ![Preview](screenshot.png)
@@ -19,6 +19,6 @@ go run ./examples/dock_layout/
 ## What it demonstrates
 
 IDE-style dock with splits, tabs, drag-and-drop, and closable panels.
-Demonstrates DockLayout composition and state.
+Demonstrates DockPanel composition and state.
 
 See `main.go` for the implementation.

@@ -5,7 +5,7 @@ internal nodes are splits, leaves are panel groups.
 ## Usage
 
 ```go
-gui.DockLayout(gui.DockLayoutCfg{
+gui.DockPanel(gui.DockPanelCfg{
     ID:     "dock",
     Root:   app.Root,
     Panels: panels,
@@ -35,7 +35,7 @@ root := gui.DockSplit("root", gui.DockSplitHorizontal, 0.2,
 )
 ```
 
-## DockLayoutCfg
+## DockPanelCfg
 
 | Property          | Type                          | Description                            |
 | ----------------- | ----------------------------- | -------------------------------------- |

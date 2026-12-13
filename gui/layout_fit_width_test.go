@@ -153,7 +153,7 @@ func TestFitWidthHintAfterRotation(t *testing.T) {
 				Content: []View{Column(ContainerCfg{
 					Sizing: FitFit, Padding: NoPadding, SizeBorder: NoBorder,
 					Clip: true, FitWidth: 100,
-					Content: []View{RotatedBox(RotatedBoxCfg{
+					Content: []View{RotatePanel(RotatePanelCfg{
 						QuarterTurns: 1,
 						Content:      Rectangle(RectangleCfg{Width: 300, Height: 50, Sizing: FixedFixed}),
 					})},

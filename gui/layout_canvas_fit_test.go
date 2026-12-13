@@ -139,7 +139,7 @@ func TestCanvasFitEnclosesMeasuredChild(t *testing.T) {
 	nearF(t, "canvas height", cv.Shape.Height, 30+wantH, 0.01)
 }
 
-// A Canvas with a layoutSizer (Splitter, DockLayout) sizes its children
+// A Canvas with a layoutSizer (Splitter, DockPanel) sizes its children
 // itself, after the sizing passes. The measuring passes leave them
 // alone, so its panes are not measured once to be thrown away.
 func TestCanvasWithSizerChildrenNotMeasured(t *testing.T) {

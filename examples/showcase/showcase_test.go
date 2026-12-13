@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -41,6 +42,23 @@ func TestFilteredEntriesByGroupAndQuery(t *testing.T) {
 	}
 	if entries[0].ID != "splitter" {
 		t.Fatalf("expected splitter, got %s", entries[0].ID)
+	}
+}
+
+// A search for "panel" across every group lists exactly the containers named
+// <Word>Panel (#1508). Wrap used to match through its wrap_panel ID and a "wrap panel"
+// tag; Breadcrumb and Tab Bar through "content panels" in their summaries.
+func TestPanelSearchListsOnlyPanels(t *testing.T) {
+	app := &ShowcaseApp{SelectedGroup: groupAll, NavQuery: "panel"}
+	var got []string
+	for _, e := range filteredEntries(app) {
+		got = append(got, e.ID)
+	}
+	slices.Sort(got)
+	want := []string{"dock_panel", "expand_panel", "flip_panel", "overflow_panel",
+		"rotate_panel", "side_panel"}
+	if !slices.Equal(got, want) {
+		t.Errorf(`"panel" search = %v, want %v`, got, want)
 	}
 }
 

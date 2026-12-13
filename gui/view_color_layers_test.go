@@ -338,7 +338,7 @@ func inBracket(cmds []RenderCmd, i int, begin, end RenderKind) bool {
 	return depth > 0
 }
 
-// A color widget in a turned or scaled container, or in a RotatedBox,
+// A color widget in a turned or scaled container, or in a RotatePanel,
 // is drawn inside that container's transform: its knobs, tracks and
 // swatch turn with it. As floats they were drawn outside it, unturned
 // and beside the widget.
@@ -352,7 +352,7 @@ func TestColorPartsTurnWithTheirWidget(t *testing.T) {
 			return Column(ContainerCfg{Transform: Rotate(8).Scale(0.9), Content: []View{v}})
 		}, RenderTransformBegin, RenderTransformEnd},
 		{"quarter turn", func(v View) View {
-			return RotatedBox(RotatedBoxCfg{QuarterTurns: 1, Content: v})
+			return RotatePanel(RotatePanelCfg{QuarterTurns: 1, Content: v})
 		}, RenderRotateBegin, RenderRotateEnd},
 	}
 	for _, b := range brackets {

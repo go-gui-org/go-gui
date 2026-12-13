@@ -38,7 +38,7 @@ func splitterScrollList(extra int) View {
 
 // splitterScrollHosts places a view where the bug lived — the second
 // pane of a Splitter in either orientation, a Splitter nested in
-// another Splitter's pane, a DockLayout panel — and, as the control,
+// another Splitter's pane, a DockPanel panel — and, as the control,
 // in a plain Row.
 var splitterScrollHosts = []struct {
 	name string
@@ -59,7 +59,7 @@ var splitterScrollHosts = []struct {
 		})
 	}},
 	{"dock", func(v View) View {
-		return DockLayout(DockLayoutCfg{
+		return DockPanel(DockPanelCfg{
 			ID: "dock",
 			Root: DockSplit("s1", DockSplitHorizontal, 0.3,
 				DockPanelGroup("g1", []string{"p1"}, "p1"),

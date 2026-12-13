@@ -2,8 +2,8 @@ package gui
 
 import "testing"
 
-func TestRotatedBoxDimensionSwap(t *testing.T) {
-	v := RotatedBox(RotatedBoxCfg{
+func TestRotatePanelDimensionSwap(t *testing.T) {
+	v := RotatePanel(RotatePanelCfg{
 		QuarterTurns: 1,
 		Content: Row(ContainerCfg{
 			Width:      50,
@@ -27,7 +27,7 @@ func TestRotatedBoxDimensionSwap(t *testing.T) {
 	}
 }
 
-func TestRotatedBoxNoOpForZeroTurns(t *testing.T) {
+func TestRotatePanelNoOpForZeroTurns(t *testing.T) {
 	inner := Row(ContainerCfg{
 		Width:      40,
 		Height:     20,
@@ -35,7 +35,7 @@ func TestRotatedBoxNoOpForZeroTurns(t *testing.T) {
 		SizeBorder: NoBorder,
 		Padding:    NoPadding,
 	})
-	v := RotatedBox(RotatedBoxCfg{
+	v := RotatePanel(RotatePanelCfg{
 		QuarterTurns: 0,
 		Content:      inner,
 	})
@@ -50,8 +50,8 @@ func TestRotatedBoxNoOpForZeroTurns(t *testing.T) {
 	}
 }
 
-func TestRotatedBox180SameDimensions(t *testing.T) {
-	v := RotatedBox(RotatedBoxCfg{
+func TestRotatePanel180SameDimensions(t *testing.T) {
+	v := RotatePanel(RotatePanelCfg{
 		QuarterTurns: 2,
 		Content: Row(ContainerCfg{
 			Width:      50,
@@ -76,8 +76,8 @@ func TestRotatedBox180SameDimensions(t *testing.T) {
 	}
 }
 
-func TestRotatedBoxRenderBrackets(t *testing.T) {
-	v := RotatedBox(RotatedBoxCfg{
+func TestRotatePanelRenderBrackets(t *testing.T) {
+	v := RotatePanel(RotatePanelCfg{
 		QuarterTurns: 1,
 		Content: Row(ContainerCfg{
 			Width:      30,
@@ -116,14 +116,14 @@ func TestRotatedBoxRenderBrackets(t *testing.T) {
 	}
 }
 
-func TestRotatedBoxParentReaccumulation(t *testing.T) {
+func TestRotatePanelParentReaccumulation(t *testing.T) {
 	v := Column(ContainerCfg{
 		Sizing:     FitFit,
 		SizeBorder: NoBorder,
 		Padding:    NoPadding,
 		Spacing:    NoSpacing,
 		Content: []View{
-			RotatedBox(RotatedBoxCfg{
+			RotatePanel(RotatePanelCfg{
 				QuarterTurns: 1,
 				Content: Row(ContainerCfg{
 					Width:      50,
@@ -150,8 +150,8 @@ func TestRotatedBoxParentReaccumulation(t *testing.T) {
 	}
 }
 
-func TestRotatedBoxNegativeTurns(t *testing.T) {
-	v := RotatedBox(RotatedBoxCfg{
+func TestRotatePanelNegativeTurns(t *testing.T) {
+	v := RotatePanel(RotatePanelCfg{
 		QuarterTurns: -1,
 		Content: Row(ContainerCfg{
 			Width:      50,

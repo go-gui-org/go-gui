@@ -28,7 +28,7 @@ func layoutPipeline(layout *Layout, w *Window) {
 	}
 
 	layoutSizes(layout, w)
-	// A container that sizes its own children (Splitter, DockLayout)
+	// A container that sizes its own children (Splitter, DockPanel)
 	// does it here: its own size is final, and nothing below it has
 	// been positioned, clamped or scrolled yet (#1214).
 	layoutSizeChildren(layout, w)

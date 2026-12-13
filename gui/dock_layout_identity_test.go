@@ -35,7 +35,7 @@ func newDockIdentityFixture(t *testing.T) *dockIdentityFixture {
 	fix.w = NewWindow(WindowCfg{State: new(int), Width: 800, Height: 600})
 	fix.w.viewGenerator = func(*Window) View {
 		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
-			DockLayout(DockLayoutCfg{
+			DockPanel(DockPanelCfg{
 				ID:   "dock",
 				Root: fix.root,
 				Panels: []DockPanelDef{

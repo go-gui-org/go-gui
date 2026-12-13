@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// --- DockPanelDef / DockLayoutCfg ---
+// --- DockPanelDef / DockPanelCfg ---
 
 func TestDockPanelDefClosableDefault(t *testing.T) {
 	p := DockPanelDef{ID: "p", Label: "Panel"}
@@ -52,7 +52,7 @@ func TestDockFindPanelLabel(t *testing.T) {
 // --- applyDockLayoutDefaults ---
 
 func TestApplyDockLayoutDefaults(t *testing.T) {
-	cfg := DockLayoutCfg{}
+	cfg := DockPanelCfg{}
 	applyDockLayoutDefaults(&cfg)
 	if cfg.Sizing != FillFill {
 		t.Fatal("sizing default")
@@ -67,7 +67,7 @@ func TestApplyDockLayoutDefaults(t *testing.T) {
 
 func TestApplyDockLayoutDefaultsPreservesExplicit(t *testing.T) {
 	c := RGBA(255, 0, 0, 255)
-	cfg := DockLayoutCfg{
+	cfg := DockPanelCfg{
 		Sizing:            FixedFixed,
 		ColorZonePreview:  c,
 		ColorTab:          c,
@@ -86,12 +86,12 @@ func TestApplyDockLayoutDefaultsPreservesExplicit(t *testing.T) {
 	}
 }
 
-// --- DockLayout view generation ---
+// --- DockPanel view generation ---
 
-func TestDockLayoutGeneratesLayout(t *testing.T) {
+func TestDockPanelGeneratesLayout(t *testing.T) {
 	w := &Window{}
 	root := DockPanelGroup("g1", []string{"p1"}, "p1")
-	v := DockLayout(DockLayoutCfg{
+	v := DockPanel(DockPanelCfg{
 		ID:   "dock1",
 		Root: root,
 		Panels: []DockPanelDef{
@@ -110,13 +110,13 @@ func TestDockLayoutGeneratesLayout(t *testing.T) {
 	}
 }
 
-func TestDockLayoutWithSplit(t *testing.T) {
+func TestDockPanelWithSplit(t *testing.T) {
 	w := &Window{}
 	left := DockPanelGroup("g1", []string{"p1"}, "p1")
 	right := DockPanelGroup("g2", []string{"p2"}, "p2")
 	root := DockSplit("s1", DockSplitHorizontal, 0.4, left, right)
 
-	v := DockLayout(DockLayoutCfg{
+	v := DockPanel(DockPanelCfg{
 		ID:   "dock1",
 		Root: root,
 		Panels: []DockPanelDef{
@@ -140,7 +140,7 @@ func TestDockLayoutWithSplit(t *testing.T) {
 func TestDockGroupViewTabButtons(t *testing.T) {
 	w := &Window{}
 	group := DockPanelGroup("g1", []string{"a", "b", "c"}, "b")
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: group,
 		Panels: []DockPanelDef{
@@ -165,7 +165,7 @@ func TestDockGroupViewWithClosable(t *testing.T) {
 	w := &Window{}
 	group := DockPanelGroup("g1", []string{"a"}, "a")
 	closeCalled := ""
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: group,
 		Panels: []DockPanelDef{
@@ -191,7 +191,7 @@ func TestDockGroupViewWithClosable(t *testing.T) {
 func TestDockGroupViewDraggedTabHidden(t *testing.T) {
 	w := &Window{}
 	group := DockPanelGroup("g1", []string{"a", "b"}, "a")
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: group,
 		Panels: []DockPanelDef{
@@ -257,7 +257,7 @@ func TestDockGroupViewHideSingleTab(t *testing.T) {
 				sel = tt.panelIDs[0]
 			}
 			group := DockPanelGroup("g1", tt.panelIDs, sel)
-			cfg := &DockLayoutCfg{
+			cfg := &DockPanelCfg{
 				ID:             "dock1",
 				Root:           group,
 				Panels:         panelDefsFor(tt.panelIDs...),
@@ -298,7 +298,7 @@ func TestDockSplitViewOrientation(t *testing.T) {
 	right := DockPanelGroup("g2", []string{"p2"}, "p2")
 	node := DockSplit("s1", DockSplitHorizontal, 0.5, left, right)
 
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: node,
 		Panels: []DockPanelDef{
@@ -325,7 +325,7 @@ func TestDockNodeViewRoutesSplit(t *testing.T) {
 	right := DockPanelGroup("g2", []string{"p2"}, "p2")
 	node := DockSplit("s1", DockSplitVertical, 0.5, left, right)
 
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: node,
 		Panels: []DockPanelDef{
@@ -348,7 +348,7 @@ func TestDockNodeViewRoutesGroup(t *testing.T) {
 	w := &Window{}
 	group := DockPanelGroup("g1", []string{"p1"}, "p1")
 
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: group,
 		Panels: []DockPanelDef{
@@ -370,7 +370,7 @@ func TestDockNodeViewRoutesGroup(t *testing.T) {
 
 func TestNewDockLayoutCore(t *testing.T) {
 	called := false
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:               "d1",
 		Root:             DockPanelGroup("g", nil, ""),
 		OnLayoutChange:   func(_ *DockNode, ctx EventCtx) { called = true },
@@ -395,10 +395,10 @@ func TestNewDockLayoutCore(t *testing.T) {
 // With no Root there is no tree view, so the zone overlay is the
 // dock's first child. sizeChildren must leave it alone: pinned to the
 // dock's size, the translucent overlay covered the whole empty dock.
-func TestDockLayoutNilRootLeavesOverlayUnsized(t *testing.T) {
+func TestDockPanelNilRootLeavesOverlayUnsized(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
 	l := w.TestRender(func(*Window) View {
-		return DockLayout(DockLayoutCfg{ID: "dock"})
+		return DockPanel(DockPanelCfg{ID: "dock"})
 	})
 	overlay, ok := l.FindByID(ScopeID("dock", "dock_zone_overlay"))
 	if !ok {
@@ -411,7 +411,7 @@ func TestDockLayoutNilRootLeavesOverlayUnsized(t *testing.T) {
 
 // --- dockLayoutAmend ---
 
-func TestDockLayoutAmendNoChildren(t *testing.T) {
+func TestDockPanelAmendNoChildren(t *testing.T) {
 	w := &Window{}
 	layout := &Layout{Shape: &Shape{Width: 100, Height: 50}}
 	// Should not panic with empty children.
@@ -429,7 +429,7 @@ func TestDockSplitOnChangeCallback(t *testing.T) {
 	right := DockPanelGroup("g2", []string{"p2"}, "p2")
 	root := DockSplit("s1", DockSplitHorizontal, 0.5, left, right)
 
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: root,
 		Panels: []DockPanelDef{
@@ -453,7 +453,7 @@ func TestDockSplitOnChangeCallback(t *testing.T) {
 
 // --- Full tree integration ---
 
-func TestDockLayoutFullTreeIntegration(t *testing.T) {
+func TestDockPanelFullTreeIntegration(t *testing.T) {
 	w := &Window{}
 
 	left := DockPanelGroup("g1", []string{"explorer", "search"}, "explorer")
@@ -471,7 +471,7 @@ func TestDockLayoutFullTreeIntegration(t *testing.T) {
 		{ID: "output", Label: "Output"},
 	}
 
-	v := DockLayout(DockLayoutCfg{
+	v := DockPanel(DockPanelCfg{
 		ID:             "dock1",
 		Root:           root,
 		Panels:         panels,
@@ -503,7 +503,7 @@ func TestDockTabButtonWithSelect(t *testing.T) {
 	w := &Window{}
 	group := DockPanelGroup("g1", []string{"a", "b"}, "a")
 	selectCalled := false
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: group,
 		Panels: []DockPanelDef{
@@ -542,7 +542,7 @@ func TestDockTabButtonWithSelect(t *testing.T) {
 func TestDockTabButtonCloseButtonHasTextColor(t *testing.T) {
 	w := &Window{}
 	group := DockPanelGroup("g1", []string{"a"}, "a")
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: group,
 		Panels: []DockPanelDef{
@@ -578,7 +578,7 @@ func TestDockGroupViewFallbackContent(t *testing.T) {
 	w := &Window{}
 	// Selected panel "a" is being dragged, fallback to "b"
 	group := DockPanelGroup("g1", []string{"a", "b"}, "a")
-	cfg := &DockLayoutCfg{
+	cfg := &DockPanelCfg{
 		ID:   "dock1",
 		Root: group,
 		Panels: []DockPanelDef{
@@ -631,7 +631,7 @@ func TestDockTabClickStaysOnTab(t *testing.T) {
 			ID:      "wrap",
 			Sizing:  FillFill,
 			OnClick: func(ctx EventCtx) { ancestorClicks++ },
-			Content: []View{DockLayout(DockLayoutCfg{
+			Content: []View{DockPanel(DockPanelCfg{
 				ID:     "dock",
 				Root:   DockPanelGroup("g1", []string{"p1"}, "p1"),
 				Panels: []DockPanelDef{{ID: "p1", Label: "Panel 1"}},

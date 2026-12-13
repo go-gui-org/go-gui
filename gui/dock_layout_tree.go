@@ -160,7 +160,7 @@ const dockNodeMaxDepth = 32
 // ScopeID contract, and the app maps them back to panel defs. IDs
 // minted after this point replace IDSep (see dockNodeID), but IDs
 // already in the tree stay untouched so group lookups still match.
-// exportaudit:keep — documented API (showcase docs/widget_dock_layout.md)
+// exportaudit:keep — documented API (showcase docs/widget_dock_panel.md)
 func DockNodeSanitize(node *DockNode) {
 	dockNodeSanitizeRec(node, 0)
 }
@@ -218,7 +218,7 @@ func dockDedupPanelIDs(ids []string) []string {
 
 // DockTreeCollectPanelNodes returns all panel group nodes in the
 // tree. Used for zone detection during drag.
-// exportaudit:keep — documented API (showcase docs/widget_dock_layout.md)
+// exportaudit:keep — documented API (showcase docs/widget_dock_panel.md)
 func DockTreeCollectPanelNodes(node *DockNode) []*DockNode {
 	var result []*DockNode
 	dockTreeCollectPanelNodesRec(node, &result)
@@ -266,7 +266,7 @@ func DockTreeFindGroupByPanel(node *DockNode, panelID string) (*DockNode, bool) 
 
 // DockTreeFindGroupByID returns the panel group node with the
 // given group id, or nil if not found.
-// exportaudit:keep — documented API (showcase docs/widget_dock_layout.md)
+// exportaudit:keep — documented API (showcase docs/widget_dock_panel.md)
 func DockTreeFindGroupByID(node *DockNode, groupID string) (*DockNode, bool) {
 	if node == nil {
 		return nil, false
@@ -379,7 +379,7 @@ func dockTreeAddTabRec(nd *DockNode, groupID, panelID string) *DockNode {
 // DockTreeSplitAt replaces a group (by groupID) with a new split
 // containing the original group and a new single-panel group.
 // The new panel goes into the position indicated by zone.
-// exportaudit:keep — documented API (showcase docs/widget_dock_layout.md)
+// exportaudit:keep — documented API (showcase docs/widget_dock_panel.md)
 func DockTreeSplitAt(root *DockNode, groupID, panelID string, zone DockDropZone) *DockNode {
 	return dockTreeSplitAtRec(root, groupID, panelID, zone)
 }
@@ -416,7 +416,7 @@ func dockTreeSplitAtRec(nd *DockNode, groupID, panelID string, zone DockDropZone
 // DockTreeWrapRoot wraps the current root in a new split for
 // window-edge docking. The new panel goes at the indicated edge.
 // A nil root wraps nothing, so the new panel group returns alone.
-// exportaudit:keep — documented API (showcase docs/widget_dock_layout.md)
+// exportaudit:keep — documented API (showcase docs/widget_dock_panel.md)
 func DockTreeWrapRoot(root *DockNode, panelID string, zone DockDropZone) *DockNode {
 	newGroup := DockPanelGroup(dockNodeID("dock_edge", panelID), []string{panelID}, panelID)
 	if root == nil {
@@ -438,7 +438,7 @@ func DockTreeWrapRoot(root *DockNode, panelID string, zone DockDropZone) *DockNo
 // DockTreeMovePanel removes a panel from its source group and
 // inserts it at the target: either as a tab (center zone) or as a
 // new split (edge zones). Returns the new root.
-// exportaudit:keep — documented API (showcase docs/widget_dock_layout.md)
+// exportaudit:keep — documented API (showcase docs/widget_dock_panel.md)
 func DockTreeMovePanel(root *DockNode, panelID, targetGroupID string, zone DockDropZone) *DockNode {
 	newRoot := DockTreeRemovePanel(root, panelID)
 	switch zone {

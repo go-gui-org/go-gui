@@ -12,7 +12,7 @@ import (
 // is clipped while it slides, so the rows do not reflow.
 func catalogPanel(w *gui.Window) gui.View {
 	app := appState(w)
-	return w.Sidebar(gui.SidebarCfg{
+	return gui.SidePanel(gui.SidePanelCfg{
 		ID:      catalogScopeID,
 		A11YCfg: gui.A11YCfg{A11YLabel: catalogA11YLabel},
 		Width:   catalogWidth,

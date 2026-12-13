@@ -55,7 +55,7 @@ const (
 // bottom, and the bottom padding grows. Both amounts follow the label's
 // measured height, so a larger title font, or a title with more lines,
 // reserves more. The label is then wholly inside the box, where a scroll
-// viewport, a clipping parent or a RotatedBox keeps it whole.
+// viewport, a clipping parent or a RotatePanel keeps it whole.
 func addGroupBoxTitle(title string, corner TitleCorner,
 	titleBG, colorBorder Color, w *Window, shape *Shape) {
 	if len(title) == 0 {

@@ -12,7 +12,7 @@ func dockInitialLayout() *gui.DockNode {
 	)
 }
 
-func demoDockLayout(w *gui.Window) gui.View {
+func demoDockPanel(w *gui.Window) gui.View {
 	app := appState(w)
 	if app.DockRoot == nil {
 		app.DockRoot = dockInitialLayout()
@@ -26,7 +26,7 @@ func demoDockLayout(w *gui.Window) gui.View {
 		SizeBorder: gui.NoBorder,
 		Content: []gui.View{
 			dockToolbar(app),
-			gui.DockLayout(gui.DockLayoutCfg{
+			gui.DockPanel(gui.DockPanelCfg{
 				ID:     "showcase-dock",
 				Root:   app.DockRoot,
 				Panels: dockPanels(),

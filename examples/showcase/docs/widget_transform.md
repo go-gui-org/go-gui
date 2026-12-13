@@ -64,5 +64,5 @@ else. `gui.HoverLift` owns that tween for a hover lift.
 - `IsIdentity` reports whether a transform moves no point.
 - `Window.LocalToWindow` and `Window.WindowToLocal` map a point between a
   widget's box and the window, through every transform above it.
-- `RotatedBox` (quarter turns) is the layout-changing alternative; see
-  `docs/widget_rotated_box.md`.
+- `RotatePanel` (quarter turns) is the layout-changing alternative; see
+  `docs/widget_rotate_panel.md`.

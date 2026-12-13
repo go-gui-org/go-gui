@@ -520,7 +520,7 @@ func layoutHeightsDepth(layout *Layout, depth int) {
 
 // axisNoneMeasuresChildren reports whether the measuring passes recurse
 // into an axisNone container's children. Every Canvas measures its
-// children except a layoutSizer (Splitter, DockLayout), which sizes them
+// children except a layoutSizer (Splitter, DockPanel), which sizes them
 // itself after these passes: measured here, they would be measured
 // twice per frame and the first result thrown away.
 func axisNoneMeasuresChildren(s *Shape) bool {

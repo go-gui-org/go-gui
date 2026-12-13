@@ -1,5 +1,5 @@
-// This example demonstrates the RotatedBox widget with quarter-turn rotations, interactive content, and nesting.
-// The rotated_box example demonstrates the RotatedBox widget
+// This example demonstrates the RotatePanel widget with quarter-turn rotations, interactive content, and nesting.
+// The rotated_box example demonstrates the RotatePanel widget
 // with quarter-turn rotations, interactive content, and nesting.
 package main
 
@@ -22,7 +22,7 @@ func main() {
 	gui.SetTheme(gui.ThemeDark)
 
 	w := gui.NewWindow(gui.WindowCfg{
-		Title:  "RotatedBox Demo",
+		Title:  "RotatePanel Demo",
 		Width:  600,
 		Height: 500,
 		State:  &app{},
@@ -55,7 +55,7 @@ func mainView(w *gui.Window) gui.View {
 		HAlign:  gui.HAlignCenter,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
-				Text:      "RotatedBox Demo",
+				Text:      "RotatePanel Demo",
 				TextStyle: theme.TextStyleTitle,
 			}),
 
@@ -83,7 +83,7 @@ func mainView(w *gui.Window) gui.View {
 					gui.Text(gui.TextCfg{
 						Text: "Interactive:",
 					}),
-					gui.RotatedBox(gui.RotatedBoxCfg{
+					gui.RotatePanel(gui.RotatePanelCfg{
 						QuarterTurns: 1,
 						Content: gui.Row(gui.ContainerCfg{
 							Sizing:     gui.FitFit,
@@ -121,9 +121,9 @@ func mainView(w *gui.Window) gui.View {
 					gui.Text(gui.TextCfg{
 						Text: "Nested (90°+90°=180°):",
 					}),
-					gui.RotatedBox(gui.RotatedBoxCfg{
+					gui.RotatePanel(gui.RotatePanelCfg{
 						QuarterTurns: 1,
-						Content: gui.RotatedBox(gui.RotatedBoxCfg{
+						Content: gui.RotatePanel(gui.RotatePanelCfg{
 							QuarterTurns: 1,
 							Content: gui.Row(gui.ContainerCfg{
 								Sizing:     gui.FitFit,
@@ -148,7 +148,7 @@ func mainView(w *gui.Window) gui.View {
 }
 
 func rotatedLabel(turns int, label string, bg gui.Color, theme gui.Theme) gui.View {
-	return gui.RotatedBox(gui.RotatedBoxCfg{
+	return gui.RotatePanel(gui.RotatePanelCfg{
 		QuarterTurns: turns,
 		Content: gui.Row(gui.ContainerCfg{
 			Sizing:     gui.FitFit,

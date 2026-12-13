@@ -1,7 +1,7 @@
-# Rotated Box
+# Rotate Panel
 
 > **Framework:** layout **Description:** Quarter-turn rotations with interactive
-> content and nesting. Demonstrates RotatedBox composition.
+> content and nesting. Demonstrates RotatePanel composition.
 
 ![Preview](screenshot.png)
 
@@ -18,6 +18,6 @@ go run ./examples/rotated_box/
 ## What it demonstrates
 
 Quarter-turn rotations with interactive content and nesting. Demonstrates
-RotatedBox composition.
+RotatePanel composition.
 
 See `main.go` for the implementation.

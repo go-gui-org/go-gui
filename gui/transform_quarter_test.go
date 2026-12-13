@@ -27,7 +27,7 @@ func TestQuarterTurnChildClipInWindowFrame(t *testing.T) {
 			Sizing:  FillFill,
 			Padding: PaddingNone,
 			Content: []View{
-				RotatedBox(RotatedBoxCfg{
+				RotatePanel(RotatePanelCfg{
 					QuarterTurns: 1,
 					Content: Column(ContainerCfg{
 						Width: 100, Height: 40, Sizing: FixedFixed,
@@ -96,7 +96,7 @@ func TestHalfTurnChildClipFollowsTurn(t *testing.T) {
 					Width: 100, Height: 50, Sizing: FixedFixed,
 					Clip: true, SizeBorder: NoBorder, Padding: PaddingNone,
 					Content: []View{
-						RotatedBox(RotatedBoxCfg{
+						RotatePanel(RotatePanelCfg{
 							QuarterTurns: 2,
 							Content: Column(ContainerCfg{
 								Sizing: FitFit, SizeBorder: NoBorder,

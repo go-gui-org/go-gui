@@ -305,8 +305,8 @@ type ShowcaseApp struct {
 	SwitchA        bool
 	ColorPickerHSL bool
 
-	SidebarOpen bool
-	ExpandOpen  bool
+	SidePanelOpen bool
+	ExpandOpen    bool
 	// AccordionOpen is the ID of the open accordion panel; "" is none.
 	AccordionOpen string
 
@@ -377,7 +377,7 @@ func newShowcaseApp() *ShowcaseApp {
 		WidgetSoundVolume:     0.5,
 		SplitterMainState:     gui.SplitterState{Ratio: 0.30},
 		SplitterDetailState:   gui.SplitterState{Ratio: 0.55},
-		SidebarOpen:           true,
+		SidePanelOpen:         true,
 		ThemeGenSeed:          gui.ThemeDark.ColorSelect,
 		ThemeGenStrategy:      "mono",
 		ThemeGenRadius:        gui.ThemeDark.Cfg.Radius,
@@ -541,9 +541,9 @@ var demoEntries = []DemoEntry{
 	{ID: "tree", Label: "Tree View", Group: groupData, Summary: "Hierarchical expandable node display.", Tags: []string{"nodes", "hierarchy", "outline"}},
 	{ID: "virtual_list", Label: "Virtual List", Group: groupData, Summary: "Virtualized list of app-built rows whose heights differ.", Tags: []string{"virtualized", "feed", "chat", "log", "scroll", "variable height"}},
 
-	{ID: "breadcrumb", Label: "Breadcrumb", Group: groupNav, Summary: "Trail navigation with optional content panels.", Tags: []string{"breadcrumb", "navigation", "trail", "path"}},
+	{ID: "breadcrumb", Label: "Breadcrumb", Group: groupNav, Summary: "Trail navigation with optional content for each step.", Tags: []string{"breadcrumb", "navigation", "trail", "path"}},
 	{ID: "menus", Label: "Menus + Menubar", Group: groupActions, Summary: "Nested menus, separators, and custom menu items.", Tags: []string{"menu", "menubar", "submenu"}},
-	{ID: "tab_bar", Label: "Tab Bar", Group: groupNav, Summary: "Switch content panels with keyboard-friendly tabs.", Tags: []string{"tabs", "navigation", "panes"}},
+	{ID: "tab_bar", Label: "Tab Bar", Group: groupNav, Summary: "Switch between content views with keyboard-friendly tabs.", Tags: []string{"tabs", "navigation", "panes"}},
 
 	{ID: "button", Label: "Button", Group: groupActions, Summary: "Trigger actions with click and keyboard focus.", Tags: []string{"action", "press", "click"}},
 	{ID: "command_button", Label: "Command Button", Group: groupActions, Summary: "Button wired to a registered command with auto-label, shortcut hint, and CanExecute.", Tags: []string{"command", "button", "shortcut", "action"}},
@@ -567,16 +567,16 @@ var demoEntries = []DemoEntry{
 	{ID: "tooltip", Label: "Tooltip", Group: groupMessages, Summary: "Hover hints with custom placement and content.", Tags: []string{"hover", "hint", "floating"}},
 	{ID: "inspector", Label: "Inspector", Group: groupApp, Summary: "Dev-mode layout tree and property inspector.", Tags: []string{"inspector", "debug", "devtools", "layout", "tree"}},
 
-	{ID: "rotated_box", Label: "Rotated Box", Group: groupLayout, Summary: "Rotate child content by quarter turns.", Tags: []string{"rotate", "transform", "layout"}},
+	{ID: "rotate_panel", Label: "Rotate Panel", Group: groupLayout, Summary: "Rotate child content by quarter turns.", Tags: []string{"rotate", "rotated box", "transform", "layout"}},
 	{ID: "row", Label: "Row", Group: groupLayout, Summary: "Horizontal container arranging children left-to-right.", Tags: []string{"row", "horizontal", "container", "layout"}},
 	{ID: "stack", Label: "Stack", Group: groupLayout, Summary: "Container that lays children in layers, one over the other.", Tags: []string{"stack", "layer", "overlay", "z-order", "background", "container", "layout"}},
 	{ID: "column_demo", Label: "Column", Group: groupLayout, Summary: "Vertical container arranging children top-to-bottom.", Tags: []string{"column", "vertical", "container", "layout"}},
-	{ID: "wrap_panel", Label: "Wrap Panel", Group: groupLayout, Summary: "Flow layout that wraps children to the next line.", Tags: []string{"wrap", "flow", "reflow", "layout"}},
+	{ID: "wrap", Label: "Wrap", Group: groupLayout, Summary: "Flow layout that wraps children to the next line.", Tags: []string{"wrap", "flow", "reflow", "layout"}},
 	{ID: "overflow_panel", Label: "Overflow Panel", Group: groupLayout, Summary: "Row that hides non-fitting children in a dropdown.", Tags: []string{"overflow", "toolbar", "responsive", "layout"}},
-	{ID: "sidebar", Label: "Sidebar", Group: groupLayout, Summary: "Animated panel that slides in and out.", Tags: []string{"sidebar", "panel", "slide", "layout"}},
+	{ID: "side_panel", Label: "Side Panel", Group: groupLayout, Summary: "Animated panel that slides in and out.", Tags: []string{"side panel", "sidebar", "panel", "slide", "layout"}},
 	{ID: "scrollbar", Label: "Scrollable Containers", Group: groupLayout, Summary: "Bind scrollable layouts to shared scroll ids.", Tags: []string{"scrollbar", "scroll", "container", "layout"}},
 	{ID: "splitter", Label: "Splitter", Group: groupLayout, Summary: "Resizable panes with drag, keyboard, and collapse.", Tags: []string{"split", "pane", "resize", "layout"}},
-	{ID: "dock_layout", Label: "Dock Layout", Group: groupLayout, Summary: "IDE-style docking panels with splits, tabs, and drag-and-drop.", Tags: []string{"dock", "split", "tabs", "drag", "ide", "layout"}},
+	{ID: "dock_panel", Label: "Dock Panel", Group: groupLayout, Summary: "IDE-style docking panels with splits, tabs, and drag-and-drop.", Tags: []string{"dock", "dock layout", "split", "tabs", "drag", "ide", "layout"}},
 	{ID: "window_opacity", Label: "Window Opacity", Group: groupApp, Summary: "Fade the whole window, content included, with a runtime setter.", Tags: []string{"window", "opacity", "fade", "alpha", "transparent", "compositor"}},
 	{ID: "multi_window", Label: "Multi-Window", Group: groupApp, Summary: "Open and manage additional windows with cross-window communication.", Tags: []string{"window", "multi", "app", "broadcast", "layout"}},
 }

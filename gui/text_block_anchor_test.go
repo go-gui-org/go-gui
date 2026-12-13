@@ -102,7 +102,7 @@ func TestTextAnchorAcrossLayoutSizers(t *testing.T) {
 			Second: SplitterPaneCfg{Content: []View{sc}}})
 	}
 	docked := func(sc View) View {
-		return DockLayout(DockLayoutCfg{ID: "dock", Root: dock,
+		return DockPanel(DockPanelCfg{ID: "dock", Root: dock,
 			Panels: []DockPanelDef{
 				{ID: "a", Label: "A", Content: []View{sc}},
 				{ID: "b", Label: "B", Content: []View{other()}},
