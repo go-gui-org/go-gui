@@ -316,6 +316,16 @@ and this project adheres to
 
 ### Fixed
 
+- **A macOS window stays in front after a Space switch (#1502).** A go-gui
+  window that was focused when you switched to another Space now gets focus back
+  when you return, and stays above the other windows there. Before, macOS
+  activated the app that had been active before, whose window then covered the
+  go-gui window. The cause was the `MoveToActiveSpace` collection behavior the
+  backend set on every window; windows now keep AppKit's default, as native apps
+  do. This also changes Cmd-Tab and the Dock: switching to a go-gui app whose
+  window is on another Space now takes you to that Space, where before the
+  window moved to the Space you were on.
+
 - **Clicking into a data grid date cell no longer marks its row as changed
   (#1490).** Leaving a date editor without typing committed the same date back,
   and a CRUD grid counted the row as changed. Now the same day writes nothing,

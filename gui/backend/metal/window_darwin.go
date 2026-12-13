@@ -49,7 +49,6 @@ const (
 	nsWindowStyleMaskFullScreen             = 1 << 14
 	nsWindowStyleMaskFullSizeContentView    = 1 << 15
 	nsBackingStoreBuffered                  = 2
-	nsWindowCollectionBehaviorMoveToActive  = 1 << 1
 	nsWindowCollectionBehaviorFullPrimary   = 1 << 7
 	nsWindowTitleHidden                     = 1
 	nsWindowOcclusionStateVisible           = 1 << 1
@@ -348,8 +347,12 @@ func metalWindowCreate(title string, width, height int, fixedSize bool, decorati
 	// keys.
 	w.ns.Send(darwinffi.Sel("setInitialFirstResponder:"), w.view)
 
-	w.ns.Send(darwinffi.Sel("setCollectionBehavior:"),
-		uint(nsWindowCollectionBehaviorMoveToActive))
+	// The collection behavior stays AppKit's default, as in a native app.
+	// MoveToActiveSpace, set here before, made macOS skip the window when
+	// it picked the app to activate on a return to the window's Space: the
+	// app that was active before took focus and covered the window (issue
+	// #1502). It also moved the window to the user's Space on Cmd-Tab, where
+	// a native app switches to the window's Space.
 	// A window the app hid before the backend started stays off the
 	// screen (issue #1270). The flag is set as metalWindowHide sets it,
 	// so a state change asked for while hidden waits the same way.
