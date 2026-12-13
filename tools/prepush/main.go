@@ -247,9 +247,22 @@ func snapshot(dir string) (string, error) {
 	defer func() { _ = os.RemoveAll(tmp) }()
 	copied := filepath.Join(tmp, "index")
 	// A repo with no index yet starts from an empty one.
-	// #nosec G304 -- the path is the index file that git reported
-	if data, err := os.ReadFile(index); err == nil {
-		if err := os.WriteFile(copied, data, 0o600); err != nil {
+	//
+	// Git compares a file's time with the index file's time to spot a file
+	// changed in the tick the index was written, and then reads it again. The
+	// copy must keep the index's time, or such a change is missed (#1503). The
+	// time is read first: if git rewrites the index in between, the copy gets
+	// an older time, which only makes git read more files again.
+	if info, err := os.Stat(index); err == nil {
+		// #nosec G304 -- the path is the index file that git reported
+		data, readErr := os.ReadFile(index)
+		if readErr != nil {
+			return "", readErr
+		}
+		if err = os.WriteFile(copied, data, 0o600); err != nil {
+			return "", err
+		}
+		if err = os.Chtimes(copied, info.ModTime(), info.ModTime()); err != nil {
 			return "", err
 		}
 	}
