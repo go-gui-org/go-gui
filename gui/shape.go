@@ -229,6 +229,13 @@ type Shape struct {
 	// (fillOutOfFlowMain). Set by FlipPanel on its back face (#1020).
 	// A slider Look part does not set it: it keeps its fit size.
 	fillOutOfFlow bool
+	// overflowToAlign makes a child wider than this container follow
+	// the container's resolved HAlign: a right-aligned one is pinned at
+	// the right edge and sticks out past the left, a centered one sticks
+	// out on both sides. Without it an over-wide child is pinned at the
+	// start edge (childCrossAxisHAlign). Set by a PanelSideEnd SidePanel,
+	// so its content stays at the outer edge while it slides (#1513).
+	overflowToAlign bool
 
 	// Hero marks this element for hero transition animations. A hero
 	// present both when NewHeroTransition is registered and after the

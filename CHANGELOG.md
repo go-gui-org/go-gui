@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Added
 
+- **`SidePanelCfg.Side` for a panel at the end of its row (#1513).** Set
+  `Side: gui.PanelSideEnd` on a `SidePanel` placed last in a `Row`. While the
+  panel slides, its content now stays at the outer edge and is cut on the inner
+  edge, so the panel slides in from the window edge. Before, the content stayed
+  at the panel's left edge, so a right-hand panel was cut on the wrong side and
+  looked like a wipe. The side is logical, as `HAlignStart` and `HAlignEnd` are:
+  under right-to-left text the end is the left side. The default,
+  `PanelSideStart`, keeps the old behavior. The panel does not move itself; its
+  parent places it.
+
 - **`OnKeyDown` on `CheckboxCfg`, `SelectCfg` and `InputDateCfg`, and
   `InputDateCfg.OnEnter` (#1490).** Each `OnKeyDown` gets the keys the widget
   does not use itself, as `InputCfg.OnKeyDown` does. A checkbox keeps Space. A

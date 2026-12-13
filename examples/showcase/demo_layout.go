@@ -334,14 +334,30 @@ func demoSidePanel(w *gui.Window) gui.View {
 		Spacing: gui.SpacingMedium,
 		Padding: gui.NoPadding,
 		Content: []gui.View{
-			gui.Button(gui.ButtonCfg{
-				ID: "btn-sidebar-toggle",
+			gui.Row(gui.ContainerCfg{
+				Padding: gui.NoPadding,
+				Spacing: gui.SpacingSmall,
 				Content: []gui.View{
-					gui.Text(gui.TextCfg{Text: "Toggle Side Panel", TextStyle: t.TextStyleBody}),
-				},
-				OnClick: func(ctx gui.EventCtx) {
-					a := appState(ctx.Window)
-					a.SidePanelOpen = !a.SidePanelOpen
+					gui.Button(gui.ButtonCfg{
+						ID: "btn-sidebar-toggle",
+						Content: []gui.View{
+							gui.Text(gui.TextCfg{Text: "Toggle Side Panel", TextStyle: t.TextStyleBody}),
+						},
+						OnClick: func(ctx gui.EventCtx) {
+							a := appState(ctx.Window)
+							a.SidePanelOpen = !a.SidePanelOpen
+						},
+					}),
+					gui.Button(gui.ButtonCfg{
+						ID: "btn-sidebar-end-toggle",
+						Content: []gui.View{
+							gui.Text(gui.TextCfg{Text: "Toggle End Panel", TextStyle: t.TextStyleBody}),
+						},
+						OnClick: func(ctx gui.EventCtx) {
+							a := appState(ctx.Window)
+							a.SidePanelEndOpen = !a.SidePanelEndOpen
+						},
+					}),
 				},
 			}),
 			gui.Row(gui.ContainerCfg{
@@ -374,6 +390,31 @@ func demoSidePanel(w *gui.Window) gui.View {
 						Color:   t.ColorPanel,
 						Content: []gui.View{
 							gui.Text(gui.TextCfg{Text: "Main content area", TextStyle: t.TextStyleBody}),
+						},
+					}),
+					// An end-side panel sits last in the Row. Side: PanelSideEnd
+					// keeps its content at the outer (window) edge while it
+					// slides, so it slides in from that edge (#1513). The
+					// content keeps its full width during the slide.
+					gui.SidePanel(gui.SidePanelCfg{
+						ID:    "demo-sidebar-end",
+						Open:  app.SidePanelEndOpen,
+						Width: 200,
+						Side:  gui.PanelSideEnd,
+						Content: []gui.View{
+							gui.Column(gui.ContainerCfg{
+								Sizing:  gui.FixedFill,
+								Width:   200,
+								Padding: gui.PaddingMedium,
+								Spacing: gui.SpacingSmall,
+								Content: []gui.View{
+									gui.Text(gui.TextCfg{Text: "End Panel", TextStyle: t.TextStyleBodySmall.Bold()}),
+									gui.Text(gui.TextCfg{
+										Text:      "Slides in from the end edge.",
+										TextStyle: t.TextStyleBody,
+									}),
+								},
+							}),
 						},
 					}),
 				},

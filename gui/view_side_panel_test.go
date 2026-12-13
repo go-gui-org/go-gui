@@ -561,3 +561,196 @@ func TestSidePanelToggleAfterTweenEndsUsesTween(t *testing.T) {
 			w.animations[animID])
 	}
 }
+
+// halfOpenSidePanel renders, under a locale with the given text
+// direction, a 400px-wide Row that holds one SidePanel on the given side, caught half-way through
+// its slide: Width 200 at animFrac 0.5 is 100px wide. The panel holds
+// one 200px-wide child, so the content is twice as wide as the panel.
+// It returns the panel and the child.
+func halfOpenSidePanel(t *testing.T, side PanelSide, dir TextDirection) (panel, child *Layout) {
+	t.Helper()
+	l := halfOpenSidePanelWith(t, side, dir, []View{
+		Column(ContainerCfg{ID: "c", Sizing: FixedFixed, Width: 200,
+			Height: 20, Padding: PaddingNone, SizeBorder: NoBorder}),
+	})
+	var ok bool
+	if panel, ok = l.FindByID("sb"); !ok {
+		t.Fatal("panel not found")
+	}
+	if child, ok = l.FindByID(ScopeID("sb", "c")); !ok {
+		t.Fatal("child not found")
+	}
+	return panel, child
+}
+
+// halfOpenSidePanelWith is halfOpenSidePanel with the panel's content
+// given. It returns the window's layout.
+func halfOpenSidePanelWith(t *testing.T, side PanelSide, dir TextDirection, panelContent []View) *Layout {
+	t.Helper()
+	// TextDir is not inherited down the tree: each shape reads its own,
+	// else the locale's. Set the locale so the panel's own Column is RTL
+	// too, as it is in an RTL app.
+	saved := CurrentLocale()
+	t.Cleanup(func() { SetLocale(saved) })
+	loc := saved
+	loc.TextDir = dir
+	SetLocale(loc)
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 200})
+	w.TestRender(func(*Window) View {
+		panel := SidePanel(SidePanelCfg{ID: "sb", Open: true, Width: 200,
+			Side: side, Padding: PaddingNone, Content: panelContent})
+		// A Fill body beside the panel, so the panel sits at its side of
+		// the Row as it does in an app: first for Start, last for End.
+		body := Column(ContainerCfg{Sizing: FillFill, Padding: PaddingNone,
+			SizeBorder: NoBorder})
+		content := []View{panel, body}
+		if side == PanelSideEnd {
+			content = []View{body, panel}
+		}
+		return Row(ContainerCfg{Sizing: FillFill, Padding: PaddingNone,
+			SizeBorder: NoBorder, Spacing: SpacingPx(0), Content: content})
+	})
+	// The first frame opened the panel fully. Move its slide state to
+	// half-way, as a running animation would, and render again. Open is
+	// unchanged, so no animation starts and the next frame reads 0.5.
+	sm := StateMap[string, sidebarRuntimeState](w, nsSidebar, capFew)
+	rt := sm.GetOr("sb", sidebarRuntimeState{})
+	rt.animFrac = 0.5
+	sm.Set("sb", rt)
+	l := w.TestRender(nil)
+	panel, ok := l.FindByID("sb")
+	if !ok {
+		t.Fatal("panel not found")
+	}
+	if !f32AreClose(panel.Shape.Width, 100) {
+		t.Fatalf("panel width = %v, want 100 half-way through the slide", panel.Shape.Width)
+	}
+	return l
+}
+
+// A Start panel keeps its content at its start edge while it slides
+// (the behavior before #1513): in LTR the content is cut on the right.
+func TestSidePanelStartPinsContentToStartEdge(t *testing.T) {
+	panel, child := halfOpenSidePanel(t, PanelSideStart, TextDirLTR)
+	inner := panel.Shape.X + panel.Shape.SizeBorder
+	if !f32AreClose(child.Shape.X, inner) {
+		t.Fatalf("child X = %v, want the panel's left edge %v", child.Shape.X, inner)
+	}
+}
+
+// An End panel sits at the end of its Row, so its start edge is the
+// inner one. While it slides, its content stays pinned to its end edge
+// (the window edge) and is cut on the inner side, so the panel slides in
+// from the edge instead of wiping (#1513).
+func TestSidePanelEndPinsContentToEndEdge(t *testing.T) {
+	panel, child := halfOpenSidePanel(t, PanelSideEnd, TextDirLTR)
+	inner := panel.Shape.X + panel.Shape.Width - panel.Shape.SizeBorder
+	if got := child.Shape.X + child.Shape.Width; !f32AreClose(got, inner) {
+		t.Fatalf("child right edge = %v, want the panel's right edge %v", got, inner)
+	}
+}
+
+// Under RTL a Start panel sits at the right, and its content already
+// pinned to the right edge before #1513 (the RTL branch of
+// childCrossAxisHAlign).
+func TestSidePanelStartRTLPinsContentToRightEdge(t *testing.T) {
+	panel, child := halfOpenSidePanel(t, PanelSideStart, TextDirRTL)
+	inner := panel.Shape.X + panel.Shape.Width - panel.Shape.SizeBorder
+	if got := child.Shape.X + child.Shape.Width; !f32AreClose(got, inner) {
+		t.Fatalf("child right edge = %v, want the panel's right edge %v", got, inner)
+	}
+}
+
+// Under RTL the Row mirrors, so the End side is the left one. An End
+// panel then pins its content to its left edge.
+func TestSidePanelEndRTLPinsContentToLeftEdge(t *testing.T) {
+	panel, child := halfOpenSidePanel(t, PanelSideEnd, TextDirRTL)
+	inner := panel.Shape.X + panel.Shape.SizeBorder
+	if !f32AreClose(child.Shape.X, inner) {
+		t.Fatalf("child X = %v, want the panel's left edge %v", child.Shape.X, inner)
+	}
+}
+
+// An End panel moves only content wider than itself. Content that fits
+// is aligned to the end edge by HAlignEnd as any Column would align it,
+// a Fill child takes the panel's width, and no content or a nil child
+// leaves nothing to place (#1513).
+func TestSidePanelEndChildKinds(t *testing.T) {
+	fixed := func(w float32) View {
+		return Column(ContainerCfg{ID: "c", Sizing: FixedFixed, Width: w,
+			Height: 20, Padding: PaddingNone, SizeBorder: NoBorder})
+	}
+	for _, tc := range []struct {
+		name    string
+		content []View
+		// wantW is the child's width; -1 means the panel's inner width.
+		// 0 means no child is expected.
+		wantW float32
+	}{
+		{"no children", nil, 0},
+		{"nil child", []View{nil}, 0},
+		{"nil then fixed", []View{nil, fixed(200)}, 200},
+		{"fixed narrower", []View{fixed(40)}, 40},
+		{"fixed wider", []View{fixed(200)}, 200},
+		{"fit wrapping wider", []View{Column(ContainerCfg{ID: "c", Sizing: FitFit,
+			Padding: PaddingNone, SizeBorder: NoBorder,
+			Content: []View{Column(ContainerCfg{Sizing: FixedFixed, Width: 200,
+				Height: 20, Padding: PaddingNone, SizeBorder: NoBorder})}})}, 200},
+		{"fill", []View{Column(ContainerCfg{ID: "c", Sizing: FillFixed, Height: 20,
+			Padding: PaddingNone, SizeBorder: NoBorder})}, -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := halfOpenSidePanelWith(t, PanelSideEnd, TextDirLTR, tc.content)
+			panel, _ := l.FindByID("sb")
+			inner := panel.Shape.X + panel.Shape.Width - panel.Shape.SizeBorder
+			if tc.wantW == 0 {
+				if _, ok := l.FindByID(ScopeID("sb", "c")); ok {
+					t.Fatal("want no child")
+				}
+				return
+			}
+			child, ok := l.FindByID(ScopeID("sb", "c"))
+			if !ok {
+				t.Fatal("child not found")
+			}
+			wantW := tc.wantW
+			if wantW < 0 {
+				// A Fill child takes the panel's inner width.
+				wantW = panel.Shape.Width - panel.Shape.paddingWidth()
+			}
+			if !f32AreClose(child.Shape.Width, wantW) {
+				t.Fatalf("child width = %v, want %v", child.Shape.Width, wantW)
+			}
+			if got := child.Shape.X + child.Shape.Width; !f32AreClose(got, inner) {
+				t.Fatalf("child right edge = %v, want the panel's right edge %v", got, inner)
+			}
+		})
+	}
+}
+
+// A Column whose HAlign is center and which sets overflowToAlign
+// centers an over-wide child: it sticks out by the same amount on both
+// sides. No widget sets this today; the rule covers it so the flag
+// means the same thing for every alignment.
+func TestOverflowToAlignCentersWideChild(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 200})
+	l := w.TestRender(func(*Window) View {
+		return Row(ContainerCfg{Sizing: FillFill, Padding: PaddingNone,
+			SizeBorder: NoBorder, Content: []View{
+				Column(ContainerCfg{ID: "p", Sizing: FixedFill, Width: 100,
+					HAlign: HAlignCenter, Padding: PaddingNone, SizeBorder: NoBorder,
+					Clip: true, overflowToAlign: true, Content: []View{
+						Column(ContainerCfg{ID: "c", Sizing: FixedFixed, Width: 200,
+							Height: 20, Padding: PaddingNone, SizeBorder: NoBorder}),
+					}}),
+			}})
+	})
+	p, _ := l.FindByID("p")
+	c, ok := l.FindByID(ScopeID("p", "c"))
+	if !ok {
+		t.Fatal("child not found")
+	}
+	if want := p.Shape.X - 50; !f32AreClose(c.Shape.X, want) {
+		t.Fatalf("child X = %v, want %v", c.Shape.X, want)
+	}
+}
