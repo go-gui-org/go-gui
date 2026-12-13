@@ -57,13 +57,13 @@ func TestA11YDescriptionForwarded(t *testing.T) {
 			})
 		}},
 		{"listbox", func(d string) View {
-			return ListBox(ListBoxCfg{ID: "lb", A11YCfg: A11YCfg{A11YDescription: d}})
+			return Listbox(ListboxCfg{ID: "lb", A11YCfg: A11YCfg{A11YDescription: d}})
 		}},
 		// The non-virtualized factory path is a second forwarding
-		// site: a focus-disabled ListBox builds its items inline
-		// instead of delegating to listBoxView.
+		// site: a focus-disabled Listbox builds its items inline
+		// instead of delegating to listboxView.
 		{"listbox non-virtualized", func(d string) View {
-			return ListBox(ListBoxCfg{
+			return Listbox(ListboxCfg{
 				ID: "lbn", FocusDisabled: true,
 				A11YCfg: A11YCfg{A11YDescription: d},
 			})

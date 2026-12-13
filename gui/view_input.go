@@ -452,7 +452,7 @@ func applyInputDefaults(cfg *InputCfg) {
 	cfg.Colors = cfg.Colors.resolved(cfg.Color, d.Colors)
 	if !cfg.Padding.IsSet() {
 		// Was a hardcoded inset, which made InputStyle.Padding dead:
-		// a theme author editing it saw Container and ListBox move
+		// a theme author editing it saw Container and Listbox move
 		// while Input stayed put (issue #335, audit section 7).
 		cfg.Padding = d.Padding
 	}

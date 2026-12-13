@@ -488,7 +488,7 @@ func TestSelectGeneratesLayout(t *testing.T) {
 		OnSelect: func(_ []string, ctx EventCtx) {},
 	})
 	layout := generateViewLayout(v, w)
-	if layout.Shape.A11YRole != AccessRoleComboBox {
+	if layout.Shape.A11YRole != AccessRoleCombobox {
 		t.Fatalf("got role %d, want ComboBox", layout.Shape.A11YRole)
 	}
 	// Content: label wrapper + arrow
@@ -591,13 +591,13 @@ func TestNumericInputWithButtons(t *testing.T) {
 	}
 }
 
-// --- ListBox ---
+// --- Listbox ---
 
-func TestListBoxGeneratesLayout(t *testing.T) {
+func TestListboxGeneratesLayout(t *testing.T) {
 	w := newTestWindow()
-	v := ListBox(ListBoxCfg{
+	v := Listbox(ListboxCfg{
 		ID: "fruits",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "a", Name: "Apple"},
 			{ID: "b", Name: "Banana"},
 			{ID: "c", Name: "Cherry"},
@@ -608,16 +608,16 @@ func TestListBoxGeneratesLayout(t *testing.T) {
 	if layout.Shape.A11YRole != AccessRoleList {
 		t.Fatalf("got role %d, want List", layout.Shape.A11YRole)
 	}
-	if got := len(listBoxRows(&layout)); got != 3 {
+	if got := len(listboxRows(&layout)); got != 3 {
 		t.Fatalf("got %d rows, want 3", got)
 	}
 }
 
-func TestListBoxItemRole(t *testing.T) {
+func TestListboxItemRole(t *testing.T) {
 	w := newTestWindow()
-	v := ListBox(ListBoxCfg{
+	v := Listbox(ListboxCfg{
 		ID: "lb",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "x", Name: "Item X"},
 		},
 		OnSelect: func(_ []string, ctx EventCtx) {},
@@ -632,11 +632,11 @@ func TestListBoxItemRole(t *testing.T) {
 	}
 }
 
-func TestListBoxSelectedState(t *testing.T) {
+func TestListboxSelectedState(t *testing.T) {
 	w := newTestWindow()
-	v := ListBox(ListBoxCfg{
+	v := Listbox(ListboxCfg{
 		ID: "lb",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "x", Name: "Item X"},
 			{ID: "y", Name: "Item Y"},
 		},
@@ -655,18 +655,18 @@ func TestListBoxSelectedState(t *testing.T) {
 	}
 }
 
-func TestListBoxSubheading(t *testing.T) {
+func TestListboxSubheading(t *testing.T) {
 	w := newTestWindow()
-	v := ListBox(ListBoxCfg{
+	v := Listbox(ListboxCfg{
 		ID: "lb",
-		Data: []ListBoxOption{
-			NewListBoxSubheading("h1", "Heading"),
-			NewListBoxOption("a", "Alpha", "val"),
+		Data: []ListboxOption{
+			NewListboxSubheading("h1", "Heading"),
+			NewListboxOption("a", "Alpha", "val"),
 		},
 		OnSelect: func(_ []string, ctx EventCtx) {},
 	})
 	layout := generateViewLayout(v, w)
-	if got := len(listBoxRows(&layout)); got != 2 {
+	if got := len(listboxRows(&layout)); got != 2 {
 		t.Fatalf("got %d rows, want 2", got)
 	}
 }
@@ -732,29 +732,29 @@ func TestListCoreVisibleRange(t *testing.T) {
 	}
 }
 
-func TestListBoxNextSelectedIDs(t *testing.T) {
+func TestListboxNextSelectedIDs(t *testing.T) {
 	// Single select.
-	got := listBoxNextSelectedIDs([]string{"a"}, "b", false)
+	got := listboxNextSelectedIDs([]string{"a"}, "b", false)
 	if len(got) != 1 || got[0] != "b" {
 		t.Fatalf("single: got %v", got)
 	}
 	// Multi add.
-	got = listBoxNextSelectedIDs([]string{"a"}, "b", true)
+	got = listboxNextSelectedIDs([]string{"a"}, "b", true)
 	if len(got) != 2 {
 		t.Fatalf("multi add: got %v", got)
 	}
 	// Multi remove.
-	got = listBoxNextSelectedIDs([]string{"a", "b"}, "a", true)
+	got = listboxNextSelectedIDs([]string{"a", "b"}, "a", true)
 	if len(got) != 1 || got[0] != "b" {
 		t.Fatalf("multi remove: got %v", got)
 	}
 }
 
-func TestListBoxOnKeyDownHandled(t *testing.T) {
+func TestListboxOnKeyDownHandled(t *testing.T) {
 	w := newTestWindow()
 	itemIDs := []string{"a", "b"}
 	e := &Event{KeyCode: KeyDown}
-	listBoxOnKeyDown("lb", itemIDs, false,
+	listboxOnKeyDown("lb", itemIDs, false,
 		func(_ []string, ctx EventCtx) {}, nil,
 		"", 0, 0, nil, soundCues{}, e, w)
 	if !e.IsHandled {
@@ -763,7 +763,7 @@ func TestListBoxOnKeyDownHandled(t *testing.T) {
 
 	e = &Event{KeyCode: KeyEnter}
 	called := false
-	listBoxOnKeyDown("lb", itemIDs, false,
+	listboxOnKeyDown("lb", itemIDs, false,
 		func(_ []string, ctx EventCtx) { called = true },
 		nil, "", 0, 0, nil, soundCues{}, e, w)
 	if !e.IsHandled {
@@ -774,26 +774,26 @@ func TestListBoxOnKeyDownHandled(t *testing.T) {
 	}
 }
 
-func TestListBoxDataIndex(t *testing.T) {
+func TestListboxDataIndex(t *testing.T) {
 	// Data: [sub, a, b, sub, c] → itemIDs=[a,b,c], indices=[1,2,4]
 	indices := []int{1, 2, 4}
-	if got := listBoxDataIndex(indices, 0); got != 1 {
+	if got := listboxDataIndex(indices, 0); got != 1 {
 		t.Errorf("idx 0 → %d, want 1", got)
 	}
-	if got := listBoxDataIndex(indices, 2); got != 4 {
+	if got := listboxDataIndex(indices, 2); got != 4 {
 		t.Errorf("idx 2 → %d, want 4", got)
 	}
 	// Out of range falls through.
-	if got := listBoxDataIndex(indices, 5); got != 5 {
+	if got := listboxDataIndex(indices, 5); got != 5 {
 		t.Errorf("idx 5 → %d, want 5", got)
 	}
 	// Nil mapping returns idx unchanged.
-	if got := listBoxDataIndex(nil, 3); got != 3 {
+	if got := listboxDataIndex(nil, 3); got != 3 {
 		t.Errorf("nil idx 3 → %d, want 3", got)
 	}
 }
 
-func TestListBoxScrollWithSubheadings(t *testing.T) {
+func TestListboxScrollWithSubheadings(t *testing.T) {
 	w := &Window{}
 	idScroll := "90"
 	rowH := float32(26)
@@ -804,7 +804,7 @@ func TestListBoxScrollWithSubheadings(t *testing.T) {
 	itemDataIndices := []int{1, 2, 3, 4, 5, 6, 7, 9, 10, 11}
 
 	// Scroll to item at itemIDs index 7 using data index.
-	dataIdx := listBoxDataIndex(itemDataIndices, 7)
+	dataIdx := listboxDataIndex(itemDataIndices, 7)
 	scrollEnsureVisible(idScroll, dataIdx, rowH, listH, w)
 
 	sy, _ := w.scrollY().Get(idScroll)

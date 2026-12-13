@@ -15,11 +15,11 @@ import (
 	"github.com/go-gui-org/go-gui/gui/backend/soft"
 )
 
-// Virtualized List Box Scrolling
-// Demonstrates list box virtualization with 10,000 items.
+// Virtualized Listbox Scrolling
+// Demonstrates listbox virtualization with 10,000 items.
 
 type App struct {
-	Items       []gui.ListBoxOption
+	Items       []gui.ListboxOption
 	SelectedIDs []string
 }
 
@@ -28,18 +28,18 @@ func main() {
 	flag.Parse()
 
 	const size = 10_000
-	items := make([]gui.ListBoxOption, 0, size)
+	items := make([]gui.ListboxOption, 0, size)
 	// Pre-build the option slice so the view only has to render it.
 	for i := 1; i <= size; i++ {
 		id := fmt.Sprintf("%05d", i)
-		items = append(items, gui.NewListBoxOption(id, id+" text list item", id))
+		items = append(items, gui.NewListboxOption(id, id+" text list item", id))
 	}
 
 	gui.SetTheme(gui.ThemeDark)
 
 	w := gui.NewWindow(gui.WindowCfg{
 		State:  &App{Items: items},
-		Title:  "ListBox - Virtualized",
+		Title:  "Listbox - Virtualized",
 		Width:  240,
 		Height: 420,
 		OnInit: func(w *gui.Window) {
@@ -72,14 +72,14 @@ func mainView(w *gui.Window) gui.View {
 		Padding: gui.PaddingSmall,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
-				Text:      "10,000-item virtualized list box",
+				Text:      "10,000-item virtualized listbox",
 				TextStyle: theme.TextStyleBodySmall.Bold(),
 			}),
 			gui.Text(gui.TextCfg{
 				Text:      "Selected id: " + selected,
 				TextStyle: theme.TextStyleCaption,
 			}),
-			gui.ListBox(gui.ListBoxCfg{
+			gui.Listbox(gui.ListboxCfg{
 				ID: "virtual-listbox-10k",
 				// Fill takes whatever the two labels above leave, so no
 				// "window height minus 70" guess to keep in sync.

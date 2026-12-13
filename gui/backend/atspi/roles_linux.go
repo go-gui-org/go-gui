@@ -55,7 +55,7 @@ func init() {
 	atspiRole[gui.AccessRoleButton] = rolePushButton
 	atspiRole[gui.AccessRoleCheckbox] = roleCheckBox
 	atspiRole[gui.AccessRoleColorWell] = roleColorChsr
-	atspiRole[gui.AccessRoleComboBox] = roleComboBox
+	atspiRole[gui.AccessRoleCombobox] = roleComboBox
 	atspiRole[gui.AccessRoleDateField] = roleDateEditor
 	atspiRole[gui.AccessRoleDialog] = roleDialog
 	atspiRole[gui.AccessRoleDisclosure] = roleToggleBtn
@@ -94,7 +94,7 @@ func init() {
 	atspiRoleName[gui.AccessRoleButton] = "push button"
 	atspiRoleName[gui.AccessRoleCheckbox] = "check box"
 	atspiRoleName[gui.AccessRoleColorWell] = "color chooser"
-	atspiRoleName[gui.AccessRoleComboBox] = "combo box"
+	atspiRoleName[gui.AccessRoleCombobox] = "combo box"
 	atspiRoleName[gui.AccessRoleDateField] = "date editor"
 	atspiRoleName[gui.AccessRoleDialog] = "dialog"
 	atspiRoleName[gui.AccessRoleDisclosure] = "toggle button"

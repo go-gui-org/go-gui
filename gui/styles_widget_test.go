@@ -39,7 +39,7 @@ func TestDefaultWidgetStylesRadius(t *testing.T) {
 		{"input", ThemeDark.inputStyle.Radius},
 		{"toggle", ThemeDark.toggleStyle.Radius},
 		{"select", ThemeDark.selectStyle.Radius},
-		{"listbox", ThemeDark.listBoxStyle.Radius},
+		{"listbox", ThemeDark.listboxStyle.Radius},
 	}
 	for _, s := range styles {
 		if s.radius == 0 {

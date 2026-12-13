@@ -4,11 +4,11 @@ package gui
 //
 // Button reaches its focus colors through shapeButtonColors and
 // buttonAmendLayout. Everything else that is focusable but not a button
-// — Select, ListBox, Table — has to restyle its own shape once focus
+// — Select, Listbox, Table — has to restyle its own shape once focus
 // lands on it, because focus is resolved after layout and the shape is
 // already built by then.
 //
-// That was open-coded per widget, which is why ListBox and Table simply
+// That was open-coded per widget, which is why Listbox and Table simply
 // had no focus ring: nothing forced the question at the point a widget
 // was written (issue #335, audit section 6). One helper makes the
 // convention reachable, so a new focusable container gets a ring by
@@ -169,7 +169,7 @@ func colorControlFocusRing(cfg *ContainerCfg, key string) {
 // and returns nil when nothing is left to run.
 //
 // A shape has one AmendLayout slot, so a widget that already uses it for
-// something else — ListBox captures its arranged height there — cannot
+// something else — Listbox captures its arranged height there — cannot
 // also take a focus ring without composing. Order is call order: the
 // ring goes last so it wins any color a prior hook set.
 func amendAll(fns ...func(EventCtx)) func(EventCtx) {

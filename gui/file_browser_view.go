@@ -455,7 +455,7 @@ func fileBrowserFilterLabel(f NativeFileFilter) string {
 
 // fileBrowserRowView returns the VirtualList row builder.
 func fileBrowserRowView(w *Window, st *fileBrowserState) func(int, float32) View {
-	d := &defaultListBoxStyle
+	d := &defaultListboxStyle
 	colors := d.Colors
 	cursor := w.VirtualListFocusedIndex(fileBrowserListID)
 	return func(i int, _ float32) View {
@@ -490,7 +490,7 @@ func fileBrowserRowView(w *Window, st *fileBrowserState) func(int, float32) View
 			Spacing:     SpacingMedium,
 			VAlign:      VAlignMiddle,
 			Content:     fileBrowserRowContent(e, label, d.textStyleNormal),
-			AmendLayout: listBoxItemRingAmend(isCursor, fileBrowserListID, colors.BorderFocus),
+			AmendLayout: listboxItemRingAmend(isCursor, fileBrowserListID, colors.BorderFocus),
 			OnClick: func(ctx EventCtx) {
 				fileBrowserRowClick(ctx, row)
 				ctx.Consume()
@@ -532,7 +532,7 @@ func fileBrowserRowContent(e fileBrowserEntry, label string, ts TextStyle) []Vie
 // the bar covers the end of the date column. The room is kept when the
 // folder is short and has no bar, so the columns do not move.
 //
-// The rows are taller than list box rows (PadSmall above and below, not
+// The rows are taller than listbox rows (PadSmall above and below, not
 // 2 px): a file list is read and clicked row by row, and the compact
 // rows made the dialog look crowded.
 func fileBrowserRowPad() Padding {

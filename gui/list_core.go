@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-// list_core.go provides pure functions shared by ListBox, Select,
+// list_core.go provides pure functions shared by Listbox, Select,
 // and other list widgets. No state, no Window dependency.
 
 const listCoreVirtualBufferRows = 2
@@ -403,7 +403,7 @@ func listCoreViews(items []listCoreItem, cfg listCoreCfg, first, last, highlight
 // base is the resting fill: transparent for list rows, transparent or
 // the alternate color for table rows. It lands in Base after resolve
 // ran, so it changes only the resting fill. focused is the
-// table-only keyboard-active row, or the list-core highlight; listBox
+// table-only keyboard-active row, or the list-core highlight; listbox
 // rows pass false — a keyboard-focus row there takes a ring, never a
 // fill, so the two cursors stay distinguishable (visual-refresh §4.3).
 //
@@ -569,9 +569,9 @@ func listCoreSubheadingView(item listCoreItem, cfg listCoreCfg) View {
 	})
 }
 
-// listBoxNextSelectedIDs computes the next selection set after
+// listboxNextSelectedIDs computes the next selection set after
 // toggling datID.
-func listBoxNextSelectedIDs(selectedIDs []string, datID string, isMultiple bool) []string {
+func listboxNextSelectedIDs(selectedIDs []string, datID string, isMultiple bool) []string {
 	if !isMultiple {
 		return []string{datID}
 	}

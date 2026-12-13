@@ -349,7 +349,7 @@ func TestRegisterNamespaceSnapshotEmpty(t *testing.T) {
 func TestScrollNamespacesPreregistered(t *testing.T) {
 	for _, ns := range []string{
 		nsScrollX, nsScrollY, nsInputFocus,
-		nsListBoxFocus, nsTreeFocus,
+		nsListboxFocus, nsTreeFocus,
 	} {
 		if !isNamespaceSnapshotable(ns) {
 			t.Fatalf("%s should be in default whitelist", ns)

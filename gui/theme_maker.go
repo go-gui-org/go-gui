@@ -377,7 +377,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			subheadingStyle:   textSecondary, // hierarchy by color, body weight (style guide)
 			PlaceholderStyle:  textPlaceholder,
 		},
-		listBoxStyle: listBoxStyle{
+		listboxStyle: listboxStyle{
 			Colors: ColorSet{
 				Base:        cfg.ColorInterior,
 				Hover:       cfg.ColorHover,

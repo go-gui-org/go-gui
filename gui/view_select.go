@@ -25,7 +25,7 @@ type SelectOption struct {
 	Icon IconCfg
 	// isSubheading marks a section header row. It is unexported so the
 	// only way to make one is NewSelectSubheading, the same rule as
-	// ListBoxOption.
+	// ListboxOption.
 	isSubheading bool
 }
 
@@ -357,7 +357,7 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 		ID:        cfg.ID,
 		Focusable: !cfg.FocusDisabled,
 		Clip:      clip,
-		A11YRole:  AccessRoleComboBox,
+		A11YRole:  AccessRoleCombobox,
 		A11YCfg: A11YCfg{
 			A11YLabel:       a11yProseLabel(cfg.A11YLabel, cfg.Placeholder),
 			A11YDescription: cfg.A11YDescription,
@@ -507,7 +507,7 @@ func selectOptionView(
 				ctx.Window, nsSelect, capModerate)
 			var s []string
 			if selectMultiple {
-				s = listBoxNextSelectedIDs(
+				s = listboxNextSelectedIDs(
 					selectArray, value, true)
 			} else {
 				ss.Clear()
@@ -679,7 +679,7 @@ func selectOnKeyDown(
 			if !option.isSubheading {
 				var s []string
 				if cfg.SelectMultiple {
-					s = listBoxNextSelectedIDs(
+					s = listboxNextSelectedIDs(
 						cfg.Selected, option.Value, true)
 				} else {
 					ss.Clear()

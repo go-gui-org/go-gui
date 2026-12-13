@@ -2,15 +2,15 @@ package gui
 
 import "time"
 
-// ListBoxStyle defines list box visual properties.
-type listBoxStyle struct {
+// ListboxStyle defines listbox visual properties.
+type listboxStyle struct {
 	textStyleNormal TextStyle
 	subheadingStyle TextStyle
 	Padding         Padding
 	SizeBorder      float32
 	Radius          float32
 	// Colors carries the list's state colors. Colors.BorderFocus is
-	// the border while the list holds focus: a ListBox is focusable
+	// the border while the list holds focus: a Listbox is focusable
 	// and key-navigable but drew no focus ring at all, so a keyboard
 	// user could not tell which list they were in (issue #335).
 	Colors      ColorSet
@@ -140,7 +140,7 @@ type expandPanelStyle struct {
 // ThemeMaker is the only source of these values — never add an
 // initializer here.
 var (
-	defaultListBoxStyle listBoxStyle
+	defaultListboxStyle listboxStyle
 
 	defaultTreeStyle treeStyle
 

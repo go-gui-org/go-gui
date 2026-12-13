@@ -86,7 +86,7 @@ var a11yRoleNames = [...]string{
 	gui.AccessRoleButton:       "NSAccessibilityButtonRole",
 	gui.AccessRoleCheckbox:     "NSAccessibilityCheckBoxRole",
 	gui.AccessRoleColorWell:    "NSAccessibilityColorWellRole",
-	gui.AccessRoleComboBox:     "NSAccessibilityComboBoxRole",
+	gui.AccessRoleCombobox:     "NSAccessibilityComboBoxRole",
 	gui.AccessRoleDateField:    "NSAccessibilityTextFieldRole",
 	gui.AccessRoleDialog:       "NSAccessibilitySheetRole",
 	gui.AccessRoleDisclosure:   "NSAccessibilityDisclosureTriangleRole",

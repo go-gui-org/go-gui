@@ -7,7 +7,7 @@ package gui
 
 const (
 	// virtualListProbeRows bounds the first frame under Fill sizing,
-	// where no height is known yet. The ListBox precedent builds every
+	// where no height is known yet. The Listbox precedent builds every
 	// row in that situation; at a million rows that is a hang, so a
 	// probe window is built instead — enough to let arrange record a
 	// height, after which the real range takes over.
@@ -73,7 +73,7 @@ func virtualListRange(
 // or not it paints one; the recorded one is already inner.
 func virtualListViewportH(cfg *VirtualListCfg, m *listHeightModel) float32 {
 	inset := cfg.Padding.Height() +
-		2*cfg.SizeBorder.Or(defaultListBoxStyle.SizeBorder)
+		2*cfg.SizeBorder.Or(defaultListboxStyle.SizeBorder)
 	if h := cfg.Height; h > 0 {
 		return h - inset
 	}

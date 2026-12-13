@@ -330,7 +330,7 @@ close emits `SoundToggleOff`.
 | `Checkbox`, `Switch`, `ExpandPanel`        | `ToggleOn` / `ToggleOff`                  |
 | `Select`, `Combobox`, `ThemePicker`        | `ToggleOn` / `ToggleOff` (the field)      |
 | `Radio`, `RadioButtonGroup`                | `Selection`                               |
-| `ListBox` rows, `Select` options           | `Selection`                               |
+| `Listbox` rows, `Select` options           | `Selection`                               |
 | `TabBar`, `TabControl`, `DockPanel` tabs   | `Selection`                               |
 | `Breadcrumb`, `ColorSwatch`                | `Selection`                               |
 | `DatePicker` day cells                     | `Selection`                               |
@@ -342,7 +342,7 @@ Keyboard and drag paths sound too, and refusal is its own cue:
 
 | Interaction                                    | Cue                      |
 | ---------------------------------------------- | ------------------------ |
-| `Table`, `ListBox`, `Tree` keyboard activation | `Selection`              |
+| `Table`, `Listbox`, `Tree` keyboard activation | `Selection`              |
 | `Menu` keyboard activation                     | `Click`                  |
 | `Input` Enter commit                           | `Click`                  |
 | `Input` rejection (mask, paste, delete, veto)  | `Error`                  |
@@ -365,7 +365,7 @@ Widgets that only absorb clicks stay silent by design: the toast scrim, the
 context-menu dismiss layer, scrollbar tracks, the `CommandPalette` card, the
 `DatePicker` field itself (its click only takes focus), and the caret-placement
 click inside an `Input`. So do a disabled control, a `Breadcrumb` crumb marked
-disabled, a `ListBox` subheading, and a menu separator.
+disabled, a `Listbox` subheading, and a menu separator.
 
 Text is not covered: `gui.Text` shares one package-level handler record across
 every text shape, so it cannot carry a per-instance cue without giving up that

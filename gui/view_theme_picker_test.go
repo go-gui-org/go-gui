@@ -50,7 +50,7 @@ func TestThemePickerSyncHighlight(t *testing.T) {
 	w := &Window{}
 	pinTheme(w, func(th *Theme) { th.Name = "dark" })
 	themePickerSyncHighlight("test-lb", w)
-	idx := StateReadOr(w, nsListBoxFocus, "test-lb", -1)
+	idx := StateReadOr(w, nsListboxFocus, "test-lb", -1)
 	if idx != 0 {
 		t.Errorf("highlight = %d, want 0", idx)
 	}

@@ -370,24 +370,24 @@ func TestFilterRankedByScore(t *testing.T) {
 	}
 }
 
-// --- listBoxNextSelectedIDs ---
+// --- listboxNextSelectedIDs ---
 
 func TestNextSelectedSingle(t *testing.T) {
-	result := listBoxNextSelectedIDs([]string{"a"}, "b", false)
+	result := listboxNextSelectedIDs([]string{"a"}, "b", false)
 	if len(result) != 1 || result[0] != "b" {
 		t.Errorf("single select: got %v", result)
 	}
 }
 
 func TestNextSelectedMultiAdd(t *testing.T) {
-	result := listBoxNextSelectedIDs([]string{"a"}, "b", true)
+	result := listboxNextSelectedIDs([]string{"a"}, "b", true)
 	if len(result) != 2 {
 		t.Errorf("multi add: got %v", result)
 	}
 }
 
 func TestNextSelectedMultiRemove(t *testing.T) {
-	result := listBoxNextSelectedIDs([]string{"a", "b"}, "a", true)
+	result := listboxNextSelectedIDs([]string{"a", "b"}, "a", true)
 	if len(result) != 1 || result[0] != "b" {
 		t.Errorf("multi remove: got %v", result)
 	}

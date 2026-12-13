@@ -61,9 +61,9 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 
 	if isOpen {
 		names := ThemeRegisteredNames()
-		data := make([]ListBoxOption, len(names))
+		data := make([]ListboxOption, len(names))
 		for i, name := range names {
-			data[i] = NewListBoxOption(name, name, name)
+			data[i] = NewListboxOption(name, name, name)
 		}
 		content = append(content, Column(ContainerCfg{
 			ID:            ScopeID(id, "dropdown"),
@@ -75,7 +75,7 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 			FloatOffsetY:  cfg.FloatOffsetY,
 			Padding:       NoPadding,
 			Content: []View{
-				ListBox(ListBoxCfg{
+				Listbox(ListboxCfg{
 					ID:          lbID,
 					MinWidth:    140,
 					MaxHeight:   300,
@@ -103,7 +103,7 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 
 	// The click opens or closes the dropdown, so the cue names what it
 	// is about to do (issue #467). Picking a theme from the list is
-	// the ListBox's own selection cue, not this one.
+	// the Listbox's own selection cue, not this one.
 	themeCue := guiTheme.Sounds.ToggleOn
 	if isOpen {
 		themeCue = guiTheme.Sounds.ToggleOff
@@ -161,7 +161,7 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 			if count == 0 {
 				return
 			}
-			lbf := StateMap[string, int](ctx.Window, nsListBoxFocus, capModerate)
+			lbf := StateMap[string, int](ctx.Window, nsListboxFocus, capModerate)
 			// Default 0: start at first item; bounds-checked below.
 			currentIdx := lbf.GetOr(lbID, 0)
 			action := listCoreNavigate(ctx.Event.KeyCode, count)
@@ -224,6 +224,6 @@ func themePickerSyncHighlight(lbID string, w *Window) {
 			break
 		}
 	}
-	lbf := StateMap[string, int](w, nsListBoxFocus, capModerate)
+	lbf := StateMap[string, int](w, nsListboxFocus, capModerate)
 	lbf.Set(lbID, idx)
 }

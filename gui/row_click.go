@@ -2,7 +2,7 @@ package gui
 
 // Row click targets.
 //
-// A list-like widget (ListBox, Tree, the listCore rows of Combobox and
+// A list-like widget (Listbox, Tree, the listCore rows of Combobox and
 // CommandPalette) builds one row container per visible row on every
 // frame. A per-row OnClick closure costs one heap allocation per row per
 // frame, plus whatever row data the closure copies out. Instead every

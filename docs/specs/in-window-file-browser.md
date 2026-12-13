@@ -92,7 +92,7 @@ grant.
   has. Without them the rows ran into the toolbar and the crumbs. Neither alone
   is enough: the light theme's list fill is the dialog's white, and a borderless
   theme draws no border. A row has `PadSmall` above and below, taller than a
-  list box row, and holds an icon (folder, parent, movie, audio, image, archive,
+  listbox row, and holds an icon (folder, parent, movie, audio, image, archive,
   file), the name (a folder with a `/` after it on every OS, clipped when long),
   and the size and date in fixed right-aligned columns. The date is the time of
   day for today, the month and day for this year, else the full date. Sizes and

@@ -314,7 +314,7 @@ func TestRenderTextFallbackStyle(t *testing.T) {
 
 // --- Phase 2 kinds, end to end through a real window ---
 
-// TestMultilineTextBoxHasNoTrailingLeading pins the fix for a ListBox
+// TestMultilineTextBoxHasNoTrailingLeading pins the fix for a Listbox
 // row reading top-biased: glyph sizes a line box as the
 // baseline-to-baseline advance (ascent + descent + leading, floored at
 // 1.15em), while rendering puts the baseline at ascent below the top.
@@ -373,8 +373,8 @@ func TestMultilineTextBoxHasNoTrailingLeading(t *testing.T) {
 	}
 }
 
-// TestListBoxVirtualizedFillsViewport pins the row-height estimate a
-// virtualized ListBox virtualizes with. The visible range is
+// TestListboxVirtualizedFillsViewport pins the row-height estimate a
+// virtualized Listbox virtualizes with. The visible range is
 // listHeight/rowHeight (plus a two-row overscan), the spacers are
 // index*rowHeight, and the height model ScrollToIndex reads is
 // registered with the same number — so an estimate that over-counts
@@ -386,17 +386,17 @@ func TestMultilineTextBoxHasNoTrailingLeading(t *testing.T) {
 // Measured through the real rasterizer, because the defect only
 // exists once a text measurer is present: with no measurer the
 // estimate and the arranged height agree by construction.
-func TestListBoxVirtualizedFillsViewport(t *testing.T) {
+func TestListboxVirtualizedFillsViewport(t *testing.T) {
 	const (
 		listH  = 800
 		winH   = 840
 		winW   = 220
 		nItems = 400
 	)
-	items := make([]gui.ListBoxOption, 0, nItems)
+	items := make([]gui.ListboxOption, 0, nItems)
 	for i := range nItems {
 		id := fmt.Sprintf("%03d", i)
-		items = append(items, gui.NewListBoxOption(id, "item "+id, id))
+		items = append(items, gui.NewListboxOption(id, "item "+id, id))
 	}
 	win := newWin(t, winW, winH, func(w *gui.Window) gui.View {
 		return gui.Column(gui.ContainerCfg{
@@ -404,7 +404,7 @@ func TestListBoxVirtualizedFillsViewport(t *testing.T) {
 			SizeBorder: gui.NoBorder,
 			Sizing:     gui.FillFill,
 			Content: []gui.View{
-				gui.ListBox(gui.ListBoxCfg{
+				gui.Listbox(gui.ListboxCfg{
 					ID:     "lb",
 					Height: listH,
 					Data:   items,

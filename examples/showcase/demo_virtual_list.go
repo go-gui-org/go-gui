@@ -9,7 +9,7 @@ import (
 )
 
 // demo_virtual_list.go — the VirtualList page. It shows the four things
-// the uniform virtualized widgets (ListBox, Table, Tree) cannot do:
+// the uniform virtualized widgets (Listbox, Table, Tree) cannot do:
 // rows of different heights, a jump to a row by index, a pin to the
 // bottom while rows are added, and an insert at the top that keeps
 // each measured height with its own row.

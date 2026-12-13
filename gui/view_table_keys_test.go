@@ -164,7 +164,7 @@ func TestTableOnKeyDownIgnoresUnrelatedKeys(t *testing.T) {
 }
 
 // Movement already clamped at an edge (Up at row 0, End at the last
-// row) still consumes the key — ListBox and datagrid do the same — so
+// row) still consumes the key — Listbox and datagrid do the same — so
 // it does not fall through to the page.
 func TestTableOnKeyDownClampedEdgesConsume(t *testing.T) {
 	w := &Window{}

@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-// listBoxRows returns a rendered ListBox's row children, dropping the
+// listboxRows returns a rendered Listbox's row children, dropping the
 // scrollbar pair. Every list joins the scroll system since #504 removed
 // the Scrollable opt-in, so the container always carries scrollbars;
 // they are OverDraw children, which is what marks them as not rows.
-func listBoxRows(layout *Layout) []Layout {
+func listboxRows(layout *Layout) []Layout {
 	rows := make([]Layout, 0, len(layout.Children))
 	for _, c := range layout.Children {
 		if c.Shape.OverDraw {
@@ -21,38 +21,38 @@ func listBoxRows(layout *Layout) []Layout {
 	return rows
 }
 
-func TestListBoxIDPassthrough(t *testing.T) {
+func TestListboxIDPassthrough(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:   "lb1",
-		Data: []ListBoxOption{{ID: "a", Name: "A"}},
+		Data: []ListboxOption{{ID: "a", Name: "A"}},
 	}), w)
 	if layout.Shape.ID != "lb1" {
 		t.Errorf("ID: got %s", layout.Shape.ID)
 	}
 }
 
-func TestListBoxChildCount(t *testing.T) {
+func TestListboxChildCount(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID: "lb2",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "a", Name: "Alpha"},
 			{ID: "b", Name: "Beta"},
 			{ID: "c", Name: "Gamma"},
 		},
 	}), w)
-	if got := len(listBoxRows(&layout)); got != 3 {
+	if got := len(listboxRows(&layout)); got != 3 {
 		t.Errorf("rows: got %d, want 3", got)
 	}
 }
 
-func TestListBoxSingleSelectClick(t *testing.T) {
+func TestListboxSingleSelectClick(t *testing.T) {
 	var selected []string
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID: "lb3",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "a", Name: "Alpha"},
 			{ID: "b", Name: "Beta"},
 		},
@@ -73,12 +73,12 @@ func TestListBoxSingleSelectClick(t *testing.T) {
 	}
 }
 
-func TestListBoxDisabledFlag(t *testing.T) {
+func TestListboxDisabledFlag(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:       "lb4",
 		Disabled: true,
-		Data:     []ListBoxOption{{ID: "a", Name: "A"}},
+		Data:     []ListboxOption{{ID: "a", Name: "A"}},
 	}), w)
 	if !layout.Shape.Disabled {
 		t.Error("expected disabled")
@@ -88,11 +88,11 @@ func TestListBoxDisabledFlag(t *testing.T) {
 // A selected row paints the subtle wash, so its label keeps the
 // body color — a tint needs no paired foreground
 // (visual-refresh §4.3).
-func TestListBoxSelectedRowTextColor(t *testing.T) {
+func TestListboxSelectedRowTextColor(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID: "lb-sel-text",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "x", Name: "Item X"},
 			{ID: "y", Name: "Item Y"},
 		},
@@ -116,34 +116,34 @@ func TestListBoxSelectedRowTextColor(t *testing.T) {
 	}
 }
 
-func TestListBoxItems(t *testing.T) {
+func TestListboxItems(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:    "lb-items",
 		Items: []string{"Go", "Rust", "Zig"},
 	}), w)
-	if len(listBoxRows(&layout)) != 3 {
-		t.Fatalf("rows = %d, want 3", len(listBoxRows(&layout)))
+	if len(listboxRows(&layout)) != 3 {
+		t.Fatalf("rows = %d, want 3", len(listboxRows(&layout)))
 	}
 }
 
-func TestListBoxItemsPrecedence(t *testing.T) {
+func TestListboxItemsPrecedence(t *testing.T) {
 	// Items should take precedence over Data.
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:    "lb-prec",
 		Items: []string{"Alpha", "Beta"},
-		Data:  []ListBoxOption{{ID: "ignored", Name: "Ignored"}},
+		Data:  []ListboxOption{{ID: "ignored", Name: "Ignored"}},
 	}), w)
-	if got := len(listBoxRows(&layout)); got != 2 {
+	if got := len(listboxRows(&layout)); got != 2 {
 		t.Fatalf("rows = %d, want 2", got)
 	}
 }
 
-func TestListBoxItemsSelect(t *testing.T) {
+func TestListboxItemsSelect(t *testing.T) {
 	var selected []string
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:    "lb-items-sel",
 		Items: []string{"Alpha", "Beta"},
 		OnSelect: func(ids []string, ctx EventCtx) {
@@ -163,44 +163,44 @@ func TestListBoxItemsSelect(t *testing.T) {
 	}
 }
 
-func TestListBoxItemsEmptyKeepsData(t *testing.T) {
+func TestListboxItemsEmptyKeepsData(t *testing.T) {
 	// Empty Items (non-nil, zero-length) should not overwrite Data.
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:    "lb-empty-items",
 		Items: []string{},
-		Data:  []ListBoxOption{{ID: "a", Name: "Alpha"}},
+		Data:  []ListboxOption{{ID: "a", Name: "Alpha"}},
 	}), w)
-	if len(listBoxRows(&layout)) != 1 {
-		t.Fatalf("rows = %d, want 1 (Data preserved)", len(listBoxRows(&layout)))
+	if len(listboxRows(&layout)) != 1 {
+		t.Fatalf("rows = %d, want 1 (Data preserved)", len(listboxRows(&layout)))
 	}
 }
 
-func TestListBoxSubheadingCount(t *testing.T) {
+func TestListboxSubheadingCount(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID: "lb5",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "h1", Name: "Section", isSubheading: true},
 			{ID: "a", Name: "Alpha"},
 		},
 	}), w)
-	if got := len(listBoxRows(&layout)); got != 2 {
+	if got := len(listboxRows(&layout)); got != 2 {
 		t.Errorf("rows: got %d, want 2", got)
 	}
 }
 
 // A reorderable list with no OnSelect answers nothing, so its rows
 // must not paint a hover cursor — matching the plain row's gate.
-func TestListBoxReorderHoverNeedsOnSelect(t *testing.T) {
+func TestListboxReorderHoverNeedsOnSelect(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:          "lb-reorder-hover",
-		Data:        listBoxTestData(3),
+		Data:        listboxTestData(3),
 		Reorderable: true,
 		OnReorder:   func(string, string, EventCtx) {},
 	}), w)
-	rows := listBoxRows(&layout)
+	rows := listboxRows(&layout)
 	if len(rows) == 0 {
 		t.Fatal("expected rows")
 	}
@@ -218,40 +218,40 @@ func TestListBoxReorderHoverNeedsOnSelect(t *testing.T) {
 	}
 }
 
-// listBoxTestReorderClick is the click target listBoxBuildItems gives
+// listboxTestReorderClick is the click target listboxBuildItems gives
 // the reorderable row id at drag index idx.
-func listBoxTestReorderClick(
-	cfg *ListBoxCfg, id string, idx int, itemIDs, layoutIDs []string,
+func listboxTestReorderClick(
+	cfg *ListboxCfg, id string, idx int, itemIDs, layoutIDs []string,
 ) *rowClick {
 	return &rowClick{
-		owner: newListBoxReorderClick(cfg, itemIDs, layoutIDs, 0, ""),
+		owner: newListboxReorderClick(cfg, itemIDs, layoutIDs, 0, ""),
 		id:    id,
 		index: idx,
 	}
 }
 
-// listBoxTestData builds n rows of stable data.
-func listBoxTestData(n int) []ListBoxOption {
-	data := make([]ListBoxOption, n)
+// listboxTestData builds n rows of stable data.
+func listboxTestData(n int) []ListboxOption {
+	data := make([]ListboxOption, n)
 	for i := range n {
 		s := strconv.Itoa(i)
-		data[i] = NewListBoxOption("id-"+s, "Name "+s, "")
+		data[i] = NewListboxOption("id-"+s, "Name "+s, "")
 	}
 	return data
 }
 
-func TestListBoxFillVirtualizesNextFrame(t *testing.T) {
+func TestListboxFillVirtualizesNextFrame(t *testing.T) {
 	// Scrollable + Fill sizing must take the virtualizing path, and
 	// once Arrange has resolved a height (captured by the amend
 	// hook), the view phase builds only the visible rows.
 	w := newTestWindow()
-	cfg := ListBoxCfg{
+	cfg := ListboxCfg{
 		ID:     "lb-fill",
 		Sizing: FillFill,
-		Data:   listBoxTestData(10_000),
+		Data:   listboxTestData(10_000),
 	}
-	v := ListBox(cfg)
-	if _, ok := v.(*listBoxView); !ok {
+	v := Listbox(cfg)
+	if _, ok := v.(*listboxView); !ok {
 		t.Fatal("Scrollable list with no Height must use the virtualizing path")
 	}
 
@@ -259,7 +259,7 @@ func TestListBoxFillVirtualizesNextFrame(t *testing.T) {
 	// instead of every row: the probe rows plus a trailing spacer
 	// holding the rest.
 	first := generateViewLayout(v, w)
-	rows := listBoxRows(&first)
+	rows := listboxRows(&first)
 	if len(rows) != virtualListProbeRows+1 {
 		t.Fatalf("frame 1 rows = %d, want %d-row probe plus spacer",
 			len(rows), virtualListProbeRows)
@@ -293,15 +293,15 @@ func TestListBoxFillVirtualizesNextFrame(t *testing.T) {
 	}
 }
 
-func TestListBoxAmendStoresResolvedHeight(t *testing.T) {
+func TestListboxAmendStoresResolvedHeight(t *testing.T) {
 	w := newTestWindow()
-	cfg := ListBoxCfg{
+	cfg := ListboxCfg{
 		ID:   "lb-amend",
-		Data: listBoxTestData(10),
+		Data: listboxTestData(10),
 	}
-	v := ListBox(cfg)
+	v := Listbox(cfg)
 	layout := generateViewLayout(v, w)
-	cache := listBoxEnsureCache(&cfg, w)
+	cache := listboxEnsureCache(&cfg, w)
 
 	// No arrange yet: height unknown, hSeen false.
 	if cache.hSeen {
@@ -332,11 +332,11 @@ func TestListBoxAmendStoresResolvedHeight(t *testing.T) {
 	}
 }
 
-func TestListBoxVisibleRangeHeightPriority(t *testing.T) {
+func TestListboxVisibleRangeHeightPriority(t *testing.T) {
 	// The height for virtualization resolves Height, then MaxHeight,
 	// then the resolved height from the last arranged frame.
 	w := newTestWindow()
-	data := listBoxTestData(100)
+	data := listboxTestData(100)
 
 	cases := []struct {
 		name              string
@@ -355,15 +355,15 @@ func TestListBoxVisibleRangeHeightPriority(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			cfg := ListBoxCfg{
+			cfg := ListboxCfg{
 				ID:        "lb-prio-" + tc.name,
 				Height:    tc.height,
 				MaxHeight: tc.maxHeight,
 				Data:      data,
 			}
-			cache := &listBoxCache{resolvedH: tc.resolvedH, hSeen: true}
+			cache := &listboxCache{resolvedH: tc.resolvedH, hSeen: true}
 			first, last, virtualize, listH, _ :=
-				listBoxVisibleRange(&cfg, cache, w)
+				listboxVisibleRange(&cfg, cache, w)
 			if listH != tc.wantListH {
 				t.Errorf("listH = %v, want %v", listH, tc.wantListH)
 			}
@@ -383,41 +383,41 @@ func TestListBoxVisibleRangeHeightPriority(t *testing.T) {
 	}
 }
 
-func TestListBoxCacheRefreshIgnoresNameValue(t *testing.T) {
+func TestListboxCacheRefreshIgnoresNameValue(t *testing.T) {
 	// The cache derives from ID and IsSubheading only, so mutating
 	// Name or Value must not refresh it, while mutating ID must.
 	w := newTestWindow()
-	data := listBoxTestData(5)
-	cfg := ListBoxCfg{ID: "lb-cache-hash", Data: data}
-	cache := listBoxEnsureCache(&cfg, w)
+	data := listboxTestData(5)
+	cfg := ListboxCfg{ID: "lb-cache-hash", Data: data}
+	cache := listboxEnsureCache(&cfg, w)
 	wantIDs := []string{"id-0", "id-1", "id-2", "id-3", "id-4"}
 	if len(cache.itemIDs) != 5 || cache.itemIDs[0] != wantIDs[0] {
 		t.Fatalf("cache not seeded: %v", cache.itemIDs)
 	}
 
-	mutate := func(fn func(*ListBoxOption)) {
+	mutate := func(fn func(*ListboxOption)) {
 		for i := range cfg.Data {
 			fn(&cfg.Data[i])
 		}
 	}
 
 	// Name mutation: no refresh (the reduced hash ignores it).
-	mutate(func(o *ListBoxOption) { o.Name = "renamed" })
-	listBoxEnsureCache(&cfg, w)
+	mutate(func(o *ListboxOption) { o.Name = "renamed" })
+	listboxEnsureCache(&cfg, w)
 	if len(cache.itemIDs) != 5 {
 		t.Fatalf("Name mutation refreshed cache: %v", cache.itemIDs)
 	}
 
 	// Value mutation: no refresh.
-	mutate(func(o *ListBoxOption) { o.Value = "new value" })
-	listBoxEnsureCache(&cfg, w)
+	mutate(func(o *ListboxOption) { o.Value = "new value" })
+	listboxEnsureCache(&cfg, w)
 	if len(cache.itemIDs) != 5 {
 		t.Fatalf("Value mutation refreshed cache: %v", cache.itemIDs)
 	}
 
 	// IsSubheading mutation: refresh.
 	cfg.Data[0].isSubheading = true
-	listBoxEnsureCache(&cfg, w)
+	listboxEnsureCache(&cfg, w)
 	if len(cache.itemIDs) != 4 {
 		t.Fatalf("IsSubheading mutation not refreshed: %v", cache.itemIDs)
 	}
@@ -425,13 +425,13 @@ func TestListBoxCacheRefreshIgnoresNameValue(t *testing.T) {
 	// ID mutation: refresh with the new IDs.
 	cfg.Data[0].isSubheading = false
 	cfg.Data[0].ID = "renamed-id"
-	listBoxEnsureCache(&cfg, w)
+	listboxEnsureCache(&cfg, w)
 	if len(cache.itemIDs) != 5 || cache.itemIDs[0] != "renamed-id" {
 		t.Fatalf("ID mutation not refreshed: %v", cache.itemIDs)
 	}
 }
 
-func TestListBoxNoHeightWarning(t *testing.T) {
+func TestListboxNoHeightWarning(t *testing.T) {
 	prevOn := DebugEnabled()
 	Debug(true)
 	defer Debug(prevOn)
@@ -442,11 +442,11 @@ func TestListBoxNoHeightWarning(t *testing.T) {
 	w := newTestWindow()
 	var found []string
 	w.debug.collect = &found
-	cfg := ListBoxCfg{
+	cfg := ListboxCfg{
 		ID:   "lb-warn",
-		Data: listBoxTestData(500),
+		Data: listboxTestData(500),
 	}
-	v := ListBox(cfg)
+	v := Listbox(cfg)
 
 	// First frame, never arranged: no warning yet.
 	layout := generateViewLayout(v, w)
@@ -471,15 +471,15 @@ func TestListBoxNoHeightWarning(t *testing.T) {
 
 // The listbox warning is its own category: a mask without it must stay
 // silent at the site, and the category alone must fire.
-func TestListBoxNoHeightGatedByCategory(t *testing.T) {
+func TestListboxNoHeightGatedByCategory(t *testing.T) {
 	prevMask := DebugCategory(debugMask.Load())
 	defer DebugCategories(prevMask)
 	w := newTestWindow()
-	cfg := ListBoxCfg{
+	cfg := ListboxCfg{
 		ID:   "lb-cat",
-		Data: listBoxTestData(500),
+		Data: listboxTestData(500),
 	}
-	v := ListBox(cfg)
+	v := Listbox(cfg)
 
 	DebugCategories(DebugMissingIDs)
 	var found []string
@@ -492,7 +492,7 @@ func TestListBoxNoHeightGatedByCategory(t *testing.T) {
 		t.Fatalf("missing-ID mask must not warn, got %v", found)
 	}
 
-	DebugCategories(DebugListBoxNoHeight)
+	DebugCategories(DebugListboxNoHeight)
 	generateViewLayout(v, w)
 	if len(found) != 1 {
 		t.Fatalf("listbox category must warn, got %d findings: %v", len(found), found)
@@ -501,24 +501,24 @@ func TestListBoxNoHeightGatedByCategory(t *testing.T) {
 
 // --- drag-reorder plumbing ---
 
-func TestListBoxDragIndexByRowDisabled(t *testing.T) {
+func TestListboxDragIndexByRowDisabled(t *testing.T) {
 	// Non-reorderable lists build no drag index map at all.
-	got := listBoxDragIndexByRow(&ListBoxCfg{}, false)
+	got := listboxDragIndexByRow(&ListboxCfg{}, false)
 	if got != nil {
 		t.Fatalf("canReorder=false: got %v, want nil", got)
 	}
 }
 
-func TestListBoxDragIndexByRowSkipsSubheadings(t *testing.T) {
-	cfg := &ListBoxCfg{Data: []ListBoxOption{
+func TestListboxDragIndexByRowSkipsSubheadings(t *testing.T) {
+	cfg := &ListboxCfg{Data: []ListboxOption{
 		{ID: "a", Name: "A"},
-		NewListBoxSubheading("h", "Header"),
+		NewListboxSubheading("h", "Header"),
 		{ID: "b", Name: "B"},
 		{ID: "c", Name: "C"},
-		NewListBoxSubheading("h2", "Header 2"),
+		NewListboxSubheading("h2", "Header 2"),
 		{ID: "d", Name: "D"},
 	}}
-	got := listBoxDragIndexByRow(cfg, true)
+	got := listboxDragIndexByRow(cfg, true)
 	want := []int{0, -1, 1, 2, -1, 3}
 	if len(got) != len(want) {
 		t.Fatalf("len = %d, want %d", len(got), len(want))
@@ -530,38 +530,38 @@ func TestListBoxDragIndexByRowSkipsSubheadings(t *testing.T) {
 	}
 }
 
-func TestListBoxDragIndexByRowAllSubheadings(t *testing.T) {
-	cfg := &ListBoxCfg{Data: []ListBoxOption{
-		NewListBoxSubheading("h1", "One"),
-		NewListBoxSubheading("h2", "Two"),
+func TestListboxDragIndexByRowAllSubheadings(t *testing.T) {
+	cfg := &ListboxCfg{Data: []ListboxOption{
+		NewListboxSubheading("h1", "One"),
+		NewListboxSubheading("h2", "Two"),
 	}}
-	got := listBoxDragIndexByRow(cfg, true)
+	got := listboxDragIndexByRow(cfg, true)
 	if len(got) != 2 || got[0] != -1 || got[1] != -1 {
 		t.Fatalf("got %v, want [-1 -1]", got)
 	}
 }
 
-func TestListBoxItemLayoutIDsDisabled(t *testing.T) {
-	lids, moff := listBoxItemLayoutIDs(&ListBoxCfg{}, false, 0, 0, nil)
+func TestListboxItemLayoutIDsDisabled(t *testing.T) {
+	lids, moff := listboxItemLayoutIDs(&ListboxCfg{}, false, 0, 0, nil)
 	if lids != nil || moff != 0 {
 		t.Fatalf("canReorder=false: got (%v, %d), want (nil, 0)", lids, moff)
 	}
 }
 
-func TestListBoxItemLayoutIDsVirtualized(t *testing.T) {
+func TestListboxItemLayoutIDsVirtualized(t *testing.T) {
 	// Five rows, one subheading between row 0 and 1; the virtual
 	// window shows data rows 1..3 (flat indices 1..3).
-	cfg := &ListBoxCfg{
+	cfg := &ListboxCfg{
 		ID: "lb",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "a", Name: "A"},
 			{ID: "b", Name: "B"},
-			NewListBoxSubheading("h", "Header"),
+			NewListboxSubheading("h", "Header"),
 			{ID: "c", Name: "C"},
 			{ID: "d", Name: "D"},
 		},
 	}
-	lids, moff := listBoxItemLayoutIDs(cfg, true, 1, 3, []int{0, 1, 3, 4})
+	lids, moff := listboxItemLayoutIDs(cfg, true, 1, 3, []int{0, 1, 3, 4})
 	// Row 0 ("a") is a draggable row above the window → midsOffset 1.
 	// Inside the window: b (1), h skipped, c (2) → two layout IDs.
 	if moff != 1 {
@@ -578,22 +578,22 @@ func TestListBoxItemLayoutIDsVirtualized(t *testing.T) {
 	}
 }
 
-func TestListBoxItemID(t *testing.T) {
-	if got := listBoxItemID("lb", "opt"); got != "lb:item:opt" {
-		t.Fatalf("listBoxItemID() = %q, want lb:item:opt", got)
+func TestListboxItemID(t *testing.T) {
+	if got := listboxItemID("lb", "opt"); got != "lb:item:opt" {
+		t.Fatalf("listboxItemID() = %q, want lb:item:opt", got)
 	}
 }
 
 // The drag map is memoized on the frame cache: repeated frames with
 // unchanged data share one backing array, and a data change rebuilds
 // it once.
-func TestListBoxDragIndexMemoized(t *testing.T) {
+func TestListboxDragIndexMemoized(t *testing.T) {
 	w := newTestWindow()
-	cfg := ListBoxCfg{ID: "lb-memo", Data: listBoxTestData(5)}
-	cache := listBoxEnsureCache(&cfg, w)
+	cfg := ListboxCfg{ID: "lb-memo", Data: listboxTestData(5)}
+	cache := listboxEnsureCache(&cfg, w)
 
-	first := listBoxDragIndexByRowCached(cache, &cfg, true)
-	second := listBoxDragIndexByRowCached(cache, &cfg, true)
+	first := listboxDragIndexByRowCached(cache, &cfg, true)
+	second := listboxDragIndexByRowCached(cache, &cfg, true)
 	if len(first) != 5 || len(second) != 5 {
 		t.Fatalf("lengths = %d, %d, want 5, 5", len(first), len(second))
 	}
@@ -602,26 +602,26 @@ func TestListBoxDragIndexMemoized(t *testing.T) {
 	}
 
 	cfg.Data[0].ID = "renamed"
-	listBoxEnsureCache(&cfg, w)
-	third := listBoxDragIndexByRowCached(cache, &cfg, true)
+	listboxEnsureCache(&cfg, w)
+	third := listboxDragIndexByRowCached(cache, &cfg, true)
 	if len(third) != 5 {
 		t.Fatalf("rebuilt length = %d, want 5", len(third))
 	}
 
-	if got := listBoxDragIndexByRowCached(cache, &cfg, false); got != nil {
+	if got := listboxDragIndexByRowCached(cache, &cfg, false); got != nil {
 		t.Errorf("non-reorderable call = %v, want nil", got)
 	}
 }
 
-func TestListBoxReorderItemView(t *testing.T) {
+func TestListboxReorderItemView(t *testing.T) {
 	// The reorder row carries its layout ID and a11y role.
-	cfg := ListBoxCfg{ID: "lb"}
-	view := listBoxReorderItemView(nil,
-		ListBoxOption{ID: "a", Name: "Alpha"},
+	cfg := ListboxCfg{ID: "lb"}
+	view := listboxReorderItemView(nil,
+		ListboxOption{ID: "a", Name: "Alpha"},
 		cfg,
 		nil,
 		"",
-		listBoxTestReorderClick(&cfg, "a", 0,
+		listboxTestReorderClick(&cfg, "a", 0,
 			[]string{"a"}, []string{"lb:item:a"}),
 		"lb:item:a",
 	)
@@ -639,14 +639,14 @@ func TestListBoxReorderItemView(t *testing.T) {
 	}
 }
 
-func TestListBoxReorderItemViewSelectedState(t *testing.T) {
-	cfg := ListBoxCfg{ID: "lb", SelectedIDs: []string{"a"}}
-	view := listBoxReorderItemView(nil,
-		ListBoxOption{ID: "a", Name: "Alpha"},
+func TestListboxReorderItemViewSelectedState(t *testing.T) {
+	cfg := ListboxCfg{ID: "lb", SelectedIDs: []string{"a"}}
+	view := listboxReorderItemView(nil,
+		ListboxOption{ID: "a", Name: "Alpha"},
 		cfg,
 		listCoreSelectedSet(cfg.SelectedIDs),
 		"",
-		listBoxTestReorderClick(&cfg, "a", 0,
+		listboxTestReorderClick(&cfg, "a", 0,
 			[]string{"a"}, []string{"lb:item:a"}),
 		"lb:item:a",
 	)
@@ -656,20 +656,20 @@ func TestListBoxReorderItemViewSelectedState(t *testing.T) {
 	}
 }
 
-func TestListBoxReorderItemViewClickArmsDrag(t *testing.T) {
+func TestListboxReorderItemViewClickArmsDrag(t *testing.T) {
 	// Clicking a reorderable row arms the drag-reorder state and
 	// reports the selection through OnSelect.
-	cfg := ListBoxCfg{
+	cfg := ListboxCfg{
 		ID: "lb-drag",
 	}
 	var selected []string
 	cfg.OnSelect = func(ids []string, ctx EventCtx) { selected = ids }
-	view := listBoxReorderItemView(nil,
-		ListBoxOption{ID: "a", Name: "A"},
+	view := listboxReorderItemView(nil,
+		ListboxOption{ID: "a", Name: "A"},
 		cfg,
 		nil,
 		"",
-		listBoxTestReorderClick(&cfg, "a", 0,
+		listboxTestReorderClick(&cfg, "a", 0,
 			[]string{"a", "b"},
 			[]string{"lb-drag:item:a", "lb-drag:item:b"}),
 		"lb-drag:item:a",
@@ -698,11 +698,11 @@ func TestListBoxReorderItemViewClickArmsDrag(t *testing.T) {
 // Without it the list paints the focus highlight on one row and the
 // selection wash on another, and the next arrow key resumes from the
 // stale row.
-func TestListBoxClickMovesKeyboardFocus(t *testing.T) {
+func TestListboxClickMovesKeyboardFocus(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID: "lb-focus-click",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "a", Name: "Alpha"},
 			{ID: "b", Name: "Beta"},
 			{ID: "c", Name: "Gamma"},
@@ -718,7 +718,7 @@ func TestListBoxClickMovesKeyboardFocus(t *testing.T) {
 	item.Shape.events.OnClick(
 		EventCtx{item, &Event{MouseButton: MouseLeft}, w})
 
-	if got := StateReadOr(w, nsListBoxFocus, "lb-focus-click", -1); got != 2 {
+	if got := StateReadOr(w, nsListboxFocus, "lb-focus-click", -1); got != 2 {
 		t.Errorf("focus index = %d, want 2", got)
 	}
 }
@@ -726,9 +726,9 @@ func TestListBoxClickMovesKeyboardFocus(t *testing.T) {
 // The keyboard-focus row takes an accent ring, not a fill: a fill is
 // the same grey the mouse hover paints, so the two cursors could not
 // be told apart.
-func TestListBoxFocusRowRingNotFill(t *testing.T) {
+func TestListboxFocusRowRingNotFill(t *testing.T) {
 	w := &Window{}
-	view := ListBox(ListBoxCfg{
+	view := Listbox(ListboxCfg{
 		ID:    "lb-ring",
 		Items: []string{"one", "two"},
 		OnSelect: func(ids []string, ctx EventCtx) {
@@ -770,15 +770,15 @@ func TestListBoxFocusRowRingNotFill(t *testing.T) {
 
 // The reorderable row takes the same keyboard-focus ring as a plain
 // one; it carried no focus indication of any kind before.
-func TestListBoxReorderItemViewFocusRing(t *testing.T) {
-	cfg := ListBoxCfg{ID: "lb-reo-ring"}
-	applyListBoxDefaults(&cfg)
-	view := listBoxReorderItemView(nil,
-		ListBoxOption{ID: "a", Name: "Alpha"},
+func TestListboxReorderItemViewFocusRing(t *testing.T) {
+	cfg := ListboxCfg{ID: "lb-reo-ring"}
+	applyListboxDefaults(&cfg)
+	view := listboxReorderItemView(nil,
+		ListboxOption{ID: "a", Name: "Alpha"},
 		cfg,
 		nil,
 		"a", // this row holds the keyboard focus
-		listBoxTestReorderClick(&cfg, "a", 0,
+		listboxTestReorderClick(&cfg, "a", 0,
 			[]string{"a"}, []string{"lb-reo-ring:item:a"}),
 		"lb-reo-ring:item:a",
 	)
@@ -803,26 +803,26 @@ func TestListBoxReorderItemViewFocusRing(t *testing.T) {
 	}
 }
 
-// listBoxFocusOnClick is reached from a per-row OnClick, so it must
+// listboxFocusOnClick is reached from a per-row OnClick, so it must
 // no-op rather than panic on the degenerate inputs a caller can
 // produce: no list ID, no window, an empty item list, or an item that
 // is not in the list at all.
-func TestListBoxFocusOnClickDegenerateInputs(t *testing.T) {
+func TestListboxFocusOnClickDegenerateInputs(t *testing.T) {
 	w := newTestWindow()
 
 	// No panic, and nothing recorded, for each degenerate case.
-	listBoxFocusOnClick("", false, []string{"a"}, "a", w)
-	listBoxFocusOnClick("lb", false, []string{"a"}, "a", nil)
-	listBoxFocusOnClick("lb", false, nil, "a", w)
-	if got := StateReadOr(w, nsListBoxFocus, "lb", -1); got != -1 {
+	listboxFocusOnClick("", false, []string{"a"}, "a", w)
+	listboxFocusOnClick("lb", false, []string{"a"}, "a", nil)
+	listboxFocusOnClick("lb", false, nil, "a", w)
+	if got := StateReadOr(w, nsListboxFocus, "lb", -1); got != -1 {
 		t.Errorf("degenerate call recorded focus %d, want none", got)
 	}
 
 	// An ID that is not in the list leaves the index alone. The list
 	// still takes window focus: the click landed on it either way.
-	StateMap[string, int](w, nsListBoxFocus, capModerate).Set("lb", 2)
-	listBoxFocusOnClick("lb", false, []string{"a", "b"}, "zz", w)
-	if got := StateReadOr(w, nsListBoxFocus, "lb", -1); got != 2 {
+	StateMap[string, int](w, nsListboxFocus, capModerate).Set("lb", 2)
+	listboxFocusOnClick("lb", false, []string{"a", "b"}, "zz", w)
+	if got := StateReadOr(w, nsListboxFocus, "lb", -1); got != 2 {
 		t.Errorf("unknown item moved focus to %d, want 2 unchanged", got)
 	}
 	if !w.IsFocus("lb") {
@@ -832,15 +832,15 @@ func TestListBoxFocusOnClickDegenerateInputs(t *testing.T) {
 
 // A FocusDisabled list is not in the tab order, so a click on one must
 // not pull window focus away from whatever holds it.
-func TestListBoxFocusOnClickFocusDisabledKeepsWindowFocus(t *testing.T) {
+func TestListboxFocusOnClickFocusDisabledKeepsWindowFocus(t *testing.T) {
 	w := newTestWindow()
 	w.SetFocus("somewhere-else")
 
-	listBoxFocusOnClick("lb", true, []string{"a", "b"}, "b", w)
+	listboxFocusOnClick("lb", true, []string{"a", "b"}, "b", w)
 
 	// The row index still moves — the list tracks its own active row
 	// even when it cannot hold window focus.
-	if got := StateReadOr(w, nsListBoxFocus, "lb", -1); got != 1 {
+	if got := StateReadOr(w, nsListboxFocus, "lb", -1); got != 1 {
 		t.Errorf("focus index = %d, want 1", got)
 	}
 	if !w.IsFocus("somewhere-else") {
@@ -851,12 +851,12 @@ func TestListBoxFocusOnClickFocusDisabledKeepsWindowFocus(t *testing.T) {
 // An ID-less option must not match the ID-less "no focus row"
 // sentinel. Without the guard every row in an ID-less list reads as
 // the focus row and the list paints a ring on all of them.
-func TestListBoxItemViewIDLessRowsTakeNoRing(t *testing.T) {
-	cfg := ListBoxCfg{ID: "lb-noid"}
-	applyListBoxDefaults(&cfg)
+func TestListboxItemViewIDLessRowsTakeNoRing(t *testing.T) {
+	cfg := ListboxCfg{ID: "lb-noid"}
+	applyListboxDefaults(&cfg)
 	w := newTestWindow()
-	for _, dat := range []ListBoxOption{{Name: "one"}, {Name: "two"}} {
-		view := listBoxItemView(w, dat, cfg, nil, "", nil)
+	for _, dat := range []ListboxOption{{Name: "one"}, {Name: "two"}} {
+		view := listboxItemView(w, dat, cfg, nil, "", nil)
 		layout := generateViewLayout(view, w)
 		if e := layout.Shape.events; e != nil && e.AmendLayout != nil {
 			t.Fatalf("ID-less row %q took a focus ring", dat.Name)
@@ -867,19 +867,19 @@ func TestListBoxItemViewIDLessRowsTakeNoRing(t *testing.T) {
 // The ring hook is built only when there is something to paint with,
 // and it tolerates the degenerate contexts an AmendLayout slot can be
 // invoked with.
-func TestListBoxItemRingAmendGuards(t *testing.T) {
+func TestListboxItemRingAmendGuards(t *testing.T) {
 	ring := RGB(0, 0, 255)
-	if listBoxItemRingAmend(false, "lb", ring) != nil {
+	if listboxItemRingAmend(false, "lb", ring) != nil {
 		t.Error("non-focus row should take no hook")
 	}
-	if listBoxItemRingAmend(true, "", ring) != nil {
+	if listboxItemRingAmend(true, "", ring) != nil {
 		t.Error("ID-less list should take no hook")
 	}
-	if listBoxItemRingAmend(true, "lb", Color{}) != nil {
+	if listboxItemRingAmend(true, "lb", Color{}) != nil {
 		t.Error("unset ring colour should take no hook")
 	}
 
-	amend := listBoxItemRingAmend(true, "lb", ring)
+	amend := listboxItemRingAmend(true, "lb", ring)
 	if amend == nil {
 		t.Fatal("focused row should take a hook")
 	}
@@ -900,14 +900,14 @@ func TestListBoxItemRingAmendGuards(t *testing.T) {
 
 // The reorder path shares the focus-follows-click wiring, not just the
 // ring: clicking a draggable row must move the keyboard focus index.
-func TestListBoxReorderClickMovesKeyboardFocus(t *testing.T) {
-	cfg := ListBoxCfg{ID: "lb-reo-click"}
+func TestListboxReorderClickMovesKeyboardFocus(t *testing.T) {
+	cfg := ListboxCfg{ID: "lb-reo-click"}
 	cfg.OnSelect = func([]string, EventCtx) {}
-	applyListBoxDefaults(&cfg)
-	view := listBoxReorderItemView(nil,
-		ListBoxOption{ID: "b", Name: "Beta"},
+	applyListboxDefaults(&cfg)
+	view := listboxReorderItemView(nil,
+		ListboxOption{ID: "b", Name: "Beta"},
 		cfg, nil, "",
-		listBoxTestReorderClick(&cfg, "b", 1,
+		listboxTestReorderClick(&cfg, "b", 1,
 			[]string{"a", "b"},
 			[]string{"lb-reo-click:item:a", "lb-reo-click:item:b"}),
 		"lb-reo-click:item:b",
@@ -919,20 +919,20 @@ func TestListBoxReorderClickMovesKeyboardFocus(t *testing.T) {
 	layout.Shape.events.OnClick(
 		EventCtx{&layout, &Event{MouseX: 5, MouseY: 5}, w})
 
-	if got := StateReadOr(w, nsListBoxFocus, "lb-reo-click", -1); got != 1 {
+	if got := StateReadOr(w, nsListboxFocus, "lb-reo-click", -1); got != 1 {
 		t.Errorf("focus index = %d, want 1", got)
 	}
 }
 
-func TestListBoxAlwaysScrollable(t *testing.T) {
+func TestListboxAlwaysScrollable(t *testing.T) {
 	// #504: the Scrollable opt-in is gone, so a plain list joins the
 	// scroll system with no flag. Previously this shape carried
 	// Scrollable=false and its wheel events went nowhere.
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID:        "lb-always",
 		MaxHeight: 60,
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "a", Name: "Alpha"},
 			{ID: "b", Name: "Beta"},
 			{ID: "c", Name: "Gamma"},
@@ -945,7 +945,7 @@ func TestListBoxAlwaysScrollable(t *testing.T) {
 
 // PageUp/PageDown move by a viewport of rows, falling back to ten
 // when no height resolved yet.
-func TestListBoxPageKeys(t *testing.T) {
+func TestListboxPageKeys(t *testing.T) {
 	newIDs := func(n int) []string {
 		ids := make([]string, n)
 		for i := range ids {
@@ -955,7 +955,7 @@ func TestListBoxPageKeys(t *testing.T) {
 	}
 	page := func(w *Window, ids []string, key KeyCode, rowH, listH float32) *Event {
 		e := &Event{KeyCode: key}
-		listBoxOnKeyDown("lb-page", ids, false,
+		listboxOnKeyDown("lb-page", ids, false,
 			func([]string, EventCtx) {}, nil, "lb-page",
 			rowH, listH, nil, soundCues{}, e, w)
 		return e
@@ -967,7 +967,7 @@ func TestListBoxPageKeys(t *testing.T) {
 	if !e.IsHandled {
 		t.Error("PageDown must be handled")
 	}
-	if got := StateReadOr(w, nsListBoxFocus, "lb-page", -1); got != 5 {
+	if got := StateReadOr(w, nsListboxFocus, "lb-page", -1); got != 5 {
 		t.Fatalf("PageDown focus = %d, want 5", got)
 	}
 	// Row 5 spans [100,120) in a 100 px viewport, so scrolling it
@@ -980,7 +980,7 @@ func TestListBoxPageKeys(t *testing.T) {
 	if !e.IsHandled {
 		t.Error("PageUp must be handled")
 	}
-	if got := StateReadOr(w, nsListBoxFocus, "lb-page", -1); got != 0 {
+	if got := StateReadOr(w, nsListboxFocus, "lb-page", -1); got != 0 {
 		t.Fatalf("PageUp focus = %d, want 0", got)
 	}
 
@@ -990,7 +990,7 @@ func TestListBoxPageKeys(t *testing.T) {
 	if !e.IsHandled {
 		t.Error("heightless PageDown must be handled")
 	}
-	if got := StateReadOr(w2, nsListBoxFocus, "lb-page", -1); got != 10 {
+	if got := StateReadOr(w2, nsListboxFocus, "lb-page", -1); got != 10 {
 		t.Fatalf("heightless PageDown focus = %d, want 10", got)
 	}
 }
@@ -998,15 +998,15 @@ func TestListBoxPageKeys(t *testing.T) {
 // A row's label is single-line: uniform-height virtualization
 // assumes one row height, so a wrapped label would drift every
 // position below it.
-func TestListBoxRowTextSingleLine(t *testing.T) {
+func TestListboxRowTextSingleLine(t *testing.T) {
 	w := &Window{}
-	layout := generateViewLayout(ListBox(ListBoxCfg{
+	layout := generateViewLayout(Listbox(ListboxCfg{
 		ID: "lb-single",
-		Data: []ListBoxOption{
+		Data: []ListboxOption{
 			{ID: "a", Name: "a name long enough to wrap in any narrow list"},
 		},
 	}), w)
-	rows := listBoxRows(&layout)
+	rows := listboxRows(&layout)
 	if len(rows) != 1 {
 		t.Fatalf("rows = %d, want 1", len(rows))
 	}
@@ -1029,17 +1029,17 @@ func TestListBoxRowTextSingleLine(t *testing.T) {
 	}
 }
 
-func TestListBoxNoHeightBuildsProbe(t *testing.T) {
+func TestListboxNoHeightBuildsProbe(t *testing.T) {
 	// The edge #504 calls out: with no resolved height there is
 	// nothing to window against, so a bounded probe builds instead
 	// of every row. It must degrade quietly, not panic or drop rows.
 	w := &Window{}
-	cfg := &ListBoxCfg{
+	cfg := &ListboxCfg{
 		ID:   "lb-zero",
-		Data: listBoxTestData(500),
+		Data: listboxTestData(500),
 	}
-	cache := &listBoxCache{}
-	first, last, virtualize, listH, _ := listBoxVisibleRange(cfg, cache, w)
+	cache := &listboxCache{}
+	first, last, virtualize, listH, _ := listboxVisibleRange(cfg, cache, w)
 	if !virtualize {
 		t.Error("heightless list must take the probe path")
 	}
@@ -1051,32 +1051,32 @@ func TestListBoxNoHeightBuildsProbe(t *testing.T) {
 			first, last, virtualListProbeRows-1)
 	}
 	// A short list builds every row: the probe covers it whole.
-	short := &ListBoxCfg{ID: "lb-zero-short", Data: listBoxTestData(2)}
-	first, last, _, _, _ = listBoxVisibleRange(short, &listBoxCache{}, w)
+	short := &ListboxCfg{ID: "lb-zero-short", Data: listboxTestData(2)}
+	first, last, _, _, _ = listboxVisibleRange(short, &listboxCache{}, w)
 	if first != 0 || last != 1 {
 		t.Errorf("short range = (%d,%d), want (0,1)", first, last)
 	}
 }
 
-// Every reorderable row carries the layout ID listBoxItemID composes
+// Every reorderable row carries the layout ID listboxItemID composes
 // for it, also when subheadings sit between rows and the list is
 // scrolled so the window starts mid-list. The rows reuse the IDs
-// listBoxItemLayoutIDs already composed for drag tracking, indexed by
+// listboxItemLayoutIDs already composed for drag tracking, indexed by
 // drag index minus midsOffset; this pins that the two agree.
-func TestListBoxReorderRowLayoutIDs(t *testing.T) {
-	data := make([]ListBoxOption, 0, 120)
+func TestListboxReorderRowLayoutIDs(t *testing.T) {
+	data := make([]ListboxOption, 0, 120)
 	for i := range 100 {
 		if i%10 == 0 {
 			s := strconv.Itoa(i)
-			data = append(data, ListBoxOption{
+			data = append(data, ListboxOption{
 				ID: "h-" + s, Name: "Head " + s, isSubheading: true})
 		}
-		data = append(data, listBoxTestData(i + 1)[i])
+		data = append(data, listboxTestData(i + 1)[i])
 	}
 	for _, scroll := range []float32{0, -900} {
 		w := newTestWindow()
 		w.scrollY().Set("lb-reo-ids", scroll)
-		layout := generateViewLayout(ListBox(ListBoxCfg{
+		layout := generateViewLayout(Listbox(ListboxCfg{
 			ID:          "lb-reo-ids",
 			MaxHeight:   220,
 			Data:        data,
@@ -1086,7 +1086,7 @@ func TestListBoxReorderRowLayoutIDs(t *testing.T) {
 		}), w)
 		got := 0
 		firstName := ""
-		for _, row := range listBoxRows(&layout) {
+		for _, row := range listboxRows(&layout) {
 			if row.Shape.ID == "" || row.Shape.A11YRole != AccessRoleListItem {
 				continue
 			}
@@ -1097,7 +1097,7 @@ func TestListBoxReorderRowLayoutIDs(t *testing.T) {
 			var want string
 			for i := range data {
 				if data[i].Name == name {
-					want = listBoxItemID("lb-reo-ids", data[i].ID)
+					want = listboxItemID("lb-reo-ids", data[i].ID)
 				}
 			}
 			if row.Shape.ID != want {

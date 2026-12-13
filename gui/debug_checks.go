@@ -22,9 +22,9 @@ const (
 	// debugCheckUnconsumed is the only check that runs from dispatch
 	// rather than from the per-frame layout audit; see debug_event.go.
 	debugCheckUnconsumed
-	// debugCheckListBoxNoHeight fires from the listbox view phase
-	// rather than from the layout audit; see listBoxVisibleRange.
-	debugCheckListBoxNoHeight
+	// debugCheckListboxNoHeight fires from the listbox view phase
+	// rather than from the layout audit; see listboxVisibleRange.
+	debugCheckListboxNoHeight
 	// debugCheckListHeightsCapped fires from the list height registry
 	// when a variable-height list is too large for per-item storage.
 	debugCheckListHeightsCapped
@@ -153,9 +153,9 @@ func checkCategory(check debugCheck) DebugCategory {
 		return DebugMissingIDs
 	case debugCheckUnconsumed:
 		return DebugUnconsumed
-	case debugCheckListBoxNoHeight, debugCheckListHeightsCapped,
+	case debugCheckListboxNoHeight, debugCheckListHeightsCapped,
 		debugCheckListWidthRatchet:
-		return DebugListBoxNoHeight
+		return DebugListboxNoHeight
 	case debugCheckUnscopedID:
 		return DebugUnscopedIDs
 	case debugCheckGradientResampled:

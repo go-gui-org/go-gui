@@ -6,7 +6,7 @@ package gui
 //
 // Eighteen widgets carry it, and it is the only spelling on all of
 // them: Button, Switch, Toggle, Radio, DatePicker, InputDate, Input,
-// NumericInput, Select, Combobox, ListBox, VirtualList, Tree, Slider,
+// NumericInput, Select, Combobox, Listbox, VirtualList, Tree, Slider,
 // ContextMenu, Menubar, Table, ExpandPanel. The flat per-state Color*
 // Cfg fields the last twelve used to carry are gone (issue #721); the
 // flat Color survives as the shorthand for Base.

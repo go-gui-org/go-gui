@@ -481,9 +481,9 @@ func TestThemeMakerAccentExtremes(t *testing.T) {
 // choice and wins over the theme's wash, so the Selected slot follows
 // it (#744). One test covers the pattern the list-like widgets share.
 func TestWidgetColorOverrideWinsOverWash(t *testing.T) {
-	var lb ListBoxCfg
+	var lb ListboxCfg
 	lb.ColorSelect = Blue
-	applyListBoxDefaults(&lb)
+	applyListboxDefaults(&lb)
 	if lb.Colors.Selected != Blue {
 		t.Errorf("listbox Selected = %v, want caller select %v",
 			lb.Colors.Selected, Blue)
@@ -504,8 +504,8 @@ func TestWidgetColorOverrideWinsOverWash(t *testing.T) {
 // once became dead code when the plain color was resolved from the
 // theme first, making every row paint the full accent again.
 func TestWidgetSubtleWashWhenUnset(t *testing.T) {
-	var lb ListBoxCfg
-	applyListBoxDefaults(&lb)
+	var lb ListboxCfg
+	applyListboxDefaults(&lb)
 	if !lb.Colors.Selected.IsSet() || lb.Colors.Selected == lb.ColorSelect {
 		t.Errorf("listbox unset Selected = %v, want the theme wash, not the full select %v",
 			lb.Colors.Selected, lb.ColorSelect)

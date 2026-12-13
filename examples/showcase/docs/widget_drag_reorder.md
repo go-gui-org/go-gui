@@ -1,11 +1,11 @@
 Drag items to reorder within lists, tabs, and tree views. Keyboard shortcuts
-provide an accessible alternative. Supports both vertical (ListBox, Tree) and
+provide an accessible alternative. Supports both vertical (Listbox, Tree) and
 horizontal (TabBar) axes. Uses FLIP animation for smooth visual transitions.
 
-## ListBox
+## Listbox
 
 ```go
-gui.ListBox(gui.ListBoxCfg{
+gui.Listbox(gui.ListboxCfg{
     Reorderable: true,
     OnReorder: func(movedID, beforeID string, ctx gui.EventCtx) {
         from, to := gui.ReorderIndices(ids, movedID, beforeID)
@@ -51,7 +51,7 @@ gui.Tree(gui.TreeCfg{
 
 | Constant              | Direction  | Used by       |
 | --------------------- | ---------- | ------------- |
-| DragReorderVertical   | Up/Down    | ListBox, Tree |
+| DragReorderVertical   | Up/Down    | Listbox, Tree |
 | DragReorderHorizontal | Left/Right | TabBar        |
 
 ## OnReorder Callback

@@ -6,12 +6,12 @@ view are built.
 
 | Widget        | Row height             | Rows built by | Use for                          |
 | ------------- | ---------------------- | ------------- | -------------------------------- |
-| `ListBox`     | One height for all     | The widget    | Pick lists, options, selection   |
+| `Listbox`     | One height for all     | The widget    | Pick lists, options, selection   |
 | `Table`       | One height for all     | The widget    | Rows and columns of cells        |
 | `Tree`        | One height for all     | The widget    | Nested, expandable nodes         |
 | `VirtualList` | Different for each row | Your app      | Cards, messages, log lines, feed |
 
-`ListBox`, `Table` and `Tree` own the shape of their rows, so one row height
+`Listbox`, `Table` and `Tree` own the shape of their rows, so one row height
 describes all of them. Use `VirtualList` when the rows are your own views and
 their heights differ, for example because the text wraps.
 

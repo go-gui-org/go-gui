@@ -159,10 +159,10 @@ func TestSplitterPaneScrollAnchorCorrects(t *testing.T) {
 	}
 }
 
-// ScrollToEnd on a Fill-sized ListBox lands on its end. Its
+// ScrollToEnd on a Fill-sized Listbox lands on its end. Its
 // in-pipeline pass converges the request and must see the real
 // viewport, not the unmeasured pane's zero height.
-func TestSplitterPaneListBoxScrollToEnd(t *testing.T) {
+func TestSplitterPaneListboxScrollToEnd(t *testing.T) {
 	items := make([]string, 200)
 	for i := range items {
 		items[i] = fmt.Sprint("item ", i)
@@ -171,7 +171,7 @@ func TestSplitterPaneListBoxScrollToEnd(t *testing.T) {
 		t.Run(h.name, func(t *testing.T) {
 			w := NewTestWindow(t, WindowCfg{Width: 800, Height: 600})
 			w.TestRender(func(*Window) View {
-				return h.host(ListBox(ListBoxCfg{ID: "lb", Items: items, Sizing: FillFill}))
+				return h.host(Listbox(ListboxCfg{ID: "lb", Items: items, Sizing: FillFill}))
 			})
 			w.TestRender(nil)
 			id := w.ResolveID("lb")[0]

@@ -24,7 +24,7 @@ func TestListSubheadingDefaults(t *testing.T) {
 			widget string
 			style  TextStyle
 		}{
-			{"listbox", theme.listBoxStyle.subheadingStyle},
+			{"listbox", theme.listboxStyle.subheadingStyle},
 			{"select", theme.selectStyle.subheadingStyle},
 		} {
 			if c.style.Color != theme.TextStyleSecondary.Color {
@@ -33,9 +33,9 @@ func TestListSubheadingDefaults(t *testing.T) {
 			}
 		}
 
-		cfg := ListBoxCfg{}
-		applyListBoxDefaults(&cfg)
-		v := listBoxItemContent(ListBoxOption{Name: "Group", isSubheading: true}, cfg)
+		cfg := ListboxCfg{}
+		applyListboxDefaults(&cfg)
+		v := listboxItemContent(ListboxOption{Name: "Group", isSubheading: true}, cfg)
 		ly := generateViewLayout(v, &Window{})
 		if len(ly.Children) != 2 {
 			t.Fatalf("%s: subheading children = %d, want text and rule", name, len(ly.Children))
@@ -75,7 +75,7 @@ func TestWithColorsSubheadingFollowsSecondary(t *testing.T) {
 		widget string
 		style  TextStyle
 	}{
-		{"listbox", theme.listBoxStyle.subheadingStyle},
+		{"listbox", theme.listboxStyle.subheadingStyle},
 		{"select", theme.selectStyle.subheadingStyle},
 	} {
 		if c.style != theme.TextStyleSecondary {

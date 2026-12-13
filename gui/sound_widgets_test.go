@@ -33,7 +33,7 @@ func soundWindow(t *testing.T, view func(*Window) View) (*Window, *soundSpy) {
 }
 
 // findClickable returns the first shape in tree order whose accessible
-// label matches. Rows in a ListBox, options in a Select and rows in a
+// label matches. Rows in a Listbox, options in a Select and rows in a
 // Tree carry no ID of their own — identity there belongs to the owning
 // widget — so TestClick cannot reach them and the test has to aim at
 // the geometry instead.
@@ -146,10 +146,10 @@ func TestSoundPhase2WidgetCues(t *testing.T) {
 	}, {
 		name: "listbox_row",
 		view: func(*Window) View {
-			return ListBox(ListBoxCfg{
+			return Listbox(ListboxCfg{
 				ID: "lb",
-				Data: []ListBoxOption{
-					NewListBoxOption("a", "Alpha", "Alpha")},
+				Data: []ListboxOption{
+					NewListboxOption("a", "Alpha", "Alpha")},
 				OnSelect: func([]string, EventCtx) {},
 			})
 		},

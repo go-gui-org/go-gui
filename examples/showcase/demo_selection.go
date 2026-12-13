@@ -351,7 +351,7 @@ func demoSelect(w *gui.Window) gui.View {
 	})
 }
 
-func demoListBox(w *gui.Window) gui.View {
+func demoListbox(w *gui.Window) gui.View {
 	app := appState(w)
 	t := gui.CurrentTheme()
 	return gui.Column(gui.ContainerCfg{
@@ -360,34 +360,34 @@ func demoListBox(w *gui.Window) gui.View {
 		Padding: gui.NoPadding,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
-				Text:      fmt.Sprintf("Selected: %v", app.ListBoxSelected),
+				Text:      fmt.Sprintf("Selected: %v", app.ListboxSelected),
 				TextStyle: t.TextStyleBody,
 			}),
 			gui.Text(gui.TextCfg{Text: "Virtualized list (scroll)", TextStyle: t.TextStyleTitleSmall}),
-			gui.ListBox(gui.ListBoxCfg{
+			gui.Listbox(gui.ListboxCfg{
 				ID:          "listbox-demo",
 				Sizing:      gui.FillFit,
 				MaxHeight:   200,
 				Multiple:    true,
-				SelectedIDs: app.ListBoxSelected,
-				Data: []gui.ListBoxOption{
-					gui.NewListBoxSubheading("h-compiled", "Compiled"),
-					gui.NewListBoxOption("go", "Go", "go"),
-					gui.NewListBoxOption("rust", "Rust", "rust"),
-					gui.NewListBoxOption("zig", "Zig", "zig"),
-					gui.NewListBoxOption("c", "C", "c"),
-					gui.NewListBoxOption("cpp", "C++", "cpp"),
-					gui.NewListBoxOption("swift", "Swift", "swift"),
-					gui.NewListBoxSubheading("h-interp", "Interpreted"),
-					gui.NewListBoxOption("python", "Python", "python"),
-					gui.NewListBoxOption("js", "JavaScript", "js"),
-					gui.NewListBoxOption("ts", "TypeScript", "ts"),
-					gui.NewListBoxOption("ruby", "Ruby", "ruby"),
-					gui.NewListBoxOption("elixir", "Elixir", "elixir"),
-					gui.NewListBoxOption("lua", "Lua", "lua"),
+				SelectedIDs: app.ListboxSelected,
+				Data: []gui.ListboxOption{
+					gui.NewListboxSubheading("h-compiled", "Compiled"),
+					gui.NewListboxOption("go", "Go", "go"),
+					gui.NewListboxOption("rust", "Rust", "rust"),
+					gui.NewListboxOption("zig", "Zig", "zig"),
+					gui.NewListboxOption("c", "C", "c"),
+					gui.NewListboxOption("cpp", "C++", "cpp"),
+					gui.NewListboxOption("swift", "Swift", "swift"),
+					gui.NewListboxSubheading("h-interp", "Interpreted"),
+					gui.NewListboxOption("python", "Python", "python"),
+					gui.NewListboxOption("js", "JavaScript", "js"),
+					gui.NewListboxOption("ts", "TypeScript", "ts"),
+					gui.NewListboxOption("ruby", "Ruby", "ruby"),
+					gui.NewListboxOption("elixir", "Elixir", "elixir"),
+					gui.NewListboxOption("lua", "Lua", "lua"),
 				},
 				OnSelect: func(ids []string, ctx gui.EventCtx) {
-					appState(ctx.Window).ListBoxSelected = ids
+					appState(ctx.Window).ListboxSelected = ids
 				},
 			}),
 		},
@@ -453,8 +453,8 @@ func demoDragReorder(w *gui.Window) gui.View {
 				TextStyle: t.TextStyleBody,
 			}),
 
-			gui.Text(gui.TextCfg{Text: "List Box", TextStyle: t.TextStyleTitleSmall}),
-			gui.ListBox(gui.ListBoxCfg{
+			gui.Text(gui.TextCfg{Text: "Listbox", TextStyle: t.TextStyleTitleSmall}),
+			gui.Listbox(gui.ListboxCfg{
 				ID:          "drag-listbox",
 				Sizing:      gui.FillFit,
 				MaxHeight:   200,
@@ -506,7 +506,7 @@ func demoDragReorder(w *gui.Window) gui.View {
 	})
 }
 
-func dragListIDs(items []gui.ListBoxOption) []string {
+func dragListIDs(items []gui.ListboxOption) []string {
 	ids := make([]string, len(items))
 	for i := range items {
 		ids[i] = items[i].ID

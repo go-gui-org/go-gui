@@ -192,7 +192,7 @@ func TestPickExpandPanelHeldSpaceShowsClick(t *testing.T) {
 // Two assertions, because the ID-bearing shape is not where most of
 // these widgets paint. Only Button, Toggle, Switch, Input and
 // NumericInput write a hover fill onto the shape (or immediate child)
-// that carries the ID; ListBox, Tree and Slider paint a row or a track
+// that carries the ID; Listbox, Tree and Slider paint a row or a track
 // further down. So the root comparison alone would pass vacuously for
 // half the table, and the tree walk is what makes those rows able to
 // fail: no shape anywhere in a disabled widget may end the frame
@@ -245,10 +245,10 @@ func TestPickDisabledIgnoresPointer(t *testing.T) {
 			})
 		}, false},
 		{"listbox", func(*Window) View {
-			// OnSelect is load-bearing: listBoxItemView attaches its
+			// OnSelect is load-bearing: listboxItemView attaches its
 			// hover writer only when the list can be selected from,
 			// so without one there is no hover path to suppress.
-			return ListBox(ListBoxCfg{
+			return Listbox(ListboxCfg{
 				ID: "w", Items: []string{"a"}, Disabled: true,
 				OnSelect: func([]string, EventCtx) {},
 				Colors:   pickProbeColors,
