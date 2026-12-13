@@ -642,6 +642,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		dataGridClearEditingRow(resolvedCfg.ID, w)
 		editingRowID = ""
 	}
+	dataGridKeepEditStart(resolvedCfg.ID, resolvedCfg.Rows, editingRowID, w)
 	focusedColID := dataGridHeaderFocusedColID(&resolvedCfg, columns, w.FocusID())
 	hoveredColID, handleColID := dataGridHoveredColID(w, resolvedCfg.ID, columns,
 		focusedColID, resizingColID)

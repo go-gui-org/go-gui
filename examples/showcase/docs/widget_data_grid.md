@@ -241,6 +241,24 @@ The app stores the new value and sets it as `Pin` on the next frame.
 | OnCopyRows             | func([]GridRow, EventCtx) (string, bool)                          | Copy selected rows         |
 | OnRowActivate          | func(GridRow, EventCtx)                                           | Row double-click/enter     |
 
+## Inline Editing
+
+A row with an `Editable` column goes into edit mode on a double-click on an
+editable cell, or on F2, which puts the cursor in the first editable cell of the
+selected row. The CRUD toolbar's Add button and the Insert key add a row in edit
+mode. Each change is written as it is made, to `OnCellEdit` or to the CRUD
+working copy.
+
+| Key or action           | What happens                                                     |
+| ----------------------- | ---------------------------------------------------------------- |
+| Enter                   | Keep what was entered and end the edit (a select opens its list) |
+| Escape                  | Put back the cell's value from the start of the edit, and end it |
+| Escape in an open popup | Close the list or calendar; the edit stays                       |
+| Focus leaves the row    | End the edit and keep the changes                                |
+
+Escape takes back only the cell it is pressed in. To drop every unsaved change
+of a CRUD grid, use its Cancel button.
+
 ## Detail rows
 
 Set `DetailRowView` to add an expandable row below a data row. The detail row

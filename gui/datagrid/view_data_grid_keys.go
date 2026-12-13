@@ -147,8 +147,14 @@ func dataGridOnKeydown(kc dataGridKeydownContext, e *gg.Event, w *gg.Window) boo
 	return dataGridHandleRowNavigationKeys(kc, visibleIndices, e, w)
 }
 
+// dataGridKeyboardMods is gui's keyboard-modifier mask. The Windows
+// and web backends also put held mouse buttons in Event.Modifiers, so
+// a key check that compares all of Modifiers ignores a key pressed
+// while a button is held.
+const dataGridKeyboardMods = gg.ModShift | gg.ModCtrl | gg.ModAlt | gg.ModSuper | gg.ModAltGr
+
 func dataGridHandleEscapeKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Window) bool {
-	if e.Modifiers != 0 || e.KeyCode != gg.KeyEscape {
+	if e.Modifiers&dataGridKeyboardMods != 0 || e.KeyCode != gg.KeyEscape {
 		return false
 	}
 	if dataGridEditingRowID(kc.gridID, w) != "" {
@@ -156,19 +162,14 @@ func dataGridHandleEscapeKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Windo
 		e.IsHandled = true
 		return true
 	}
-	// Cancel CRUD only when something is actually dirty: an
-	// unconditional cancel would discard unsaved edits without
-	// asking, and consuming the key unconditionally would starve
-	// parent dialogs of Escape.
-	if kc.crudEnabled && dataGridCrudHasUnsavedFor(kc.gridID, w) {
-		dataGridCrudCancel(kc.gridID, "", e, w)
-		return true
-	}
+	// Escape takes back only the cell being edited, in its editor
+	// (#1490). On the grid it discards nothing: that is the Cancel
+	// button's job. Left unhandled, it still reaches a parent dialog.
 	return false
 }
 
 func dataGridHandleCrudKeys(kc dataGridKeydownContext, e *gg.Event, w *gg.Window) bool {
-	if !kc.crudEnabled || e.Modifiers != 0 {
+	if !kc.crudEnabled || e.Modifiers&dataGridKeyboardMods != 0 {
 		return false
 	}
 	switch e.KeyCode {
@@ -195,7 +196,7 @@ func dataGridHandleCrudKeys(kc dataGridKeydownContext, e *gg.Event, w *gg.Window
 }
 
 func dataGridHandleEditStartKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Window) bool {
-	if e.Modifiers != 0 || e.KeyCode != gg.KeyF2 {
+	if e.Modifiers&dataGridKeyboardMods != 0 || e.KeyCode != gg.KeyF2 {
 		return false
 	}
 	if kc.editEnabled && len(kc.rows) > 0 && kc.firstEditColIdx >= 0 {
@@ -311,7 +312,7 @@ func dataGridPageTarget(kc dataGridKeydownContext, visibleIndices []int, from, d
 
 func dataGridHandleRowNavigationKeys(kc dataGridKeydownContext, visibleIndices []int, e *gg.Event, w *gg.Window) bool {
 	isShift := e.Modifiers.Has(gg.ModShift)
-	if e.Modifiers != 0 && !isShift {
+	if e.Modifiers&dataGridKeyboardMods != 0 && !isShift {
 		return false
 	}
 	currentIdx := dataGridActiveRowIndex(kc.rows, kc.selection)

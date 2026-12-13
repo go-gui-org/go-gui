@@ -123,6 +123,10 @@ type SelectCfg struct {
 	OnSelect         func([]string, EventCtx)
 	ID               string `gui:"auto"`
 	Placeholder      string
+	// OnKeyDown receives the keys the select does not use itself:
+	// Escape while the list is closed, for one. An open list's first
+	// Escape closes the list and does not reach it.
+	OnKeyDown func(EventCtx)
 
 	A11YCfg
 	// Selected holds the Value of each selected option.
@@ -611,6 +615,9 @@ func makeSelectOnKeyDown(
 ) func(EventCtx) {
 	return func(ctx EventCtx) {
 		selectOnKeyDown(cfg, id, scrollID, ctx.Event, ctx.Window)
+		if cfg.OnKeyDown != nil && !ctx.Event.IsHandled {
+			cfg.OnKeyDown(ctx)
+		}
 	}
 }
 

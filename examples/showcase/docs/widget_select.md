@@ -89,9 +89,10 @@ Combobox row has no check mark. The closed field shows the label only.
 
 ## Events
 
-| Callback | Signature                | Fired when                     |
-| -------- | ------------------------ | ------------------------------ |
-| OnSelect | func([]string, EventCtx) | Selection changes; gets values |
+| Callback  | Signature                | Fired when                               |
+| --------- | ------------------------ | ---------------------------------------- |
+| OnSelect  | func([]string, EventCtx) | Selection changes; gets values           |
+| OnKeyDown | func(EventCtx)           | A key the select does not use is pressed |
 
 ## Accessibility
 

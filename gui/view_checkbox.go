@@ -19,6 +19,9 @@ type CheckboxCfg struct {
 	Label          string
 	TextSelect     string
 	TextUnselect   string
+	// OnKeyDown receives the keys the checkbox does not use itself:
+	// every key but Space, which toggles it.
+	OnKeyDown func(EventCtx)
 
 	A11YCfg
 	Padding Padding
@@ -192,6 +195,7 @@ func Checkbox(cfg CheckboxCfg) View {
 		},
 		ClickOnSpace: true,
 		OnClick:      cfg.OnClick,
+		OnKeyDown:    checkboxOnKeyDown(cfg.OnKeyDown),
 		Sound:        soundCue,
 		clickButton:  clickLeftOnly,
 		MinWidth:     cfg.MinWidth,
@@ -265,5 +269,20 @@ func applyToggleDefaults(cfg *CheckboxCfg) {
 		cfg.TextStyleLabel = d.textStyleLabel
 	} else {
 		cfg.TextStyleLabel = mergeTextStyle(cfg.TextStyleLabel, d.textStyleLabel)
+	}
+}
+
+// checkboxOnKeyDown passes the app's key handler every key the
+// checkbox does not use. Space presses and toggles the checkbox; a
+// container's OnKeyDown runs before that, so it is held back here.
+func checkboxOnKeyDown(onKeyDown func(EventCtx)) func(EventCtx) {
+	if onKeyDown == nil {
+		return nil
+	}
+	return func(ctx EventCtx) {
+		if ctx.Event != nil && ctx.Event.KeyCode == KeySpace {
+			return
+		}
+		onKeyDown(ctx)
 	}
 }

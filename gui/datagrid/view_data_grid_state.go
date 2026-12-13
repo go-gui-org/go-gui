@@ -42,6 +42,16 @@ type dataGridEditState struct {
 	// FocusLeft: the focus was outside the editing row's editors in
 	// the last frame, which kept them for their blur commits (#1489).
 	FocusLeft bool
+	// OrigRowID and OrigCells keep the editing row's cells as they
+	// were when its edit started, for Escape to put back (#1490).
+	OrigRowID string
+	OrigCells map[string]string
+	// OrigDirty: the CRUD working copy had the row as changed already
+	// when its edit started.
+	OrigDirty bool
+	// Written holds the last value each column's editor wrote since
+	// the edit started. Escape in an untouched cell writes nothing.
+	Written map[string]string
 }
 
 type dataGridCrudState struct {

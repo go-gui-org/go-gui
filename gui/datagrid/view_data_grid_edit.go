@@ -2,6 +2,7 @@ package datagrid
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,6 +20,8 @@ func dataGridCommitCellEdit(gridID string, crudEnabled bool, onCellEdit func(Gri
 	if rowID == "" || colID == "" {
 		return
 	}
+	value = dataGridTruncateRunes(value, dataGridMaxCellValueLen)
+	dataGridMarkWritten(gridID, rowID, colID, value, w)
 	dataGridCrudApplyCellEdit(gridID, crudEnabled, onCellEdit, GridCellEdit{
 		RowID:  rowID,
 		RowIdx: rowIdx,
@@ -27,12 +30,47 @@ func dataGridCommitCellEdit(gridID string, crudEnabled bool, onCellEdit func(Gri
 	}, e, w)
 }
 
+// dataGridMarkWritten notes the value the editor of colID wrote
+// during the edit of rowID that the kept copy belongs to (#1490).
+func dataGridMarkWritten(gridID, rowID, colID, value string, w *gg.Window) {
+	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
+	state, ok := dgES.Get(gridID)
+	if !ok || state.OrigRowID != rowID {
+		return
+	}
+	if state.Written == nil {
+		state.Written = map[string]string{}
+	}
+	state.Written[colID] = value
+	dgES.Set(gridID, state)
+}
+
 func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col GridColumnCfg, value string, editorFocusID, gridFocusID string, _ *gg.Window) gg.View {
 	editorID := editorFocusID
 	colID := col.ID
 	gridID := cfg.ID
 	crudEnabled := dataGridCrudEnabled(cfg)
 	onCellEdit := cfg.OnCellEdit
+
+	// Enter ends the edit and keeps what was entered, as in a text
+	// cell. A select keeps Enter for its list.
+	onEnter := func(ctx gg.EventCtx) {
+		dataGridClearEditingRow(gridID, ctx.Window)
+		if gridFocusID != "" {
+			ctx.Window.SetFocus(gridFocusID)
+		}
+		ctx.Consume()
+	}
+	onKeyDown := func(ctx gg.EventCtx) {
+		// Keyboard modifiers only: some backends add held mouse
+		// buttons to Modifiers.
+		if ctx.Event == nil || ctx.Event.KeyCode != gg.KeyEscape ||
+			ctx.Event.Modifiers&dataGridKeyboardMods != 0 {
+			return
+		}
+		dataGridCancelCellEdit(gridID, crudEnabled, onCellEdit, rowID, rowIdx, colID, value, gridFocusID, ctx.Event, ctx.Window)
+		ctx.Consume()
+	}
 
 	var editor gg.View
 	switch col.Editor {
@@ -54,6 +92,7 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 			Padding:    gg.NoPadding,
 			SizeBorder: gg.NoBorder,
 			Radius:     gg.NoRadius,
+			OnKeyDown:  onKeyDown,
 			OnSelect: func(selected []string, ctx gg.EventCtx) {
 				nextValue := ""
 				if len(selected) > 0 {
@@ -65,12 +104,19 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 	case GridCellEditorDate:
 		date := dataGridParseEditorDate(value)
 		editor = gg.InputDate(gg.InputDateCfg{
-			ID:      editorID,
-			Date:    date,
-			Sizing:  gg.FillFill,
-			Padding: gg.NoPadding,
+			ID:        editorID,
+			Date:      date,
+			Sizing:    gg.FillFill,
+			Padding:   gg.NoPadding,
+			OnKeyDown: onKeyDown,
+			OnEnter:   onEnter,
 			OnSelect: func(dates []time.Time, ctx gg.EventCtx) {
 				if len(dates) == 0 {
+					return
+				}
+				// A blur commits the text even when nothing was typed;
+				// the same day is no edit, however the cell spells it.
+				if dataGridSameDay(dates[0], dataGridParseEditorDate(value)) {
 					return
 				}
 				nextValue := dates[0].Format("1/2/2006")
@@ -89,6 +135,14 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 			// from its own state (issue #467).
 			Sound:         cfg.Sound,
 			SoundDisabled: cfg.SoundDisabled,
+			OnKeyDown: func(ctx gg.EventCtx) {
+				if ctx.Event != nil && ctx.Event.KeyCode == gg.KeyEnter &&
+					ctx.Event.Modifiers&dataGridKeyboardMods == 0 {
+					onEnter(ctx)
+					return
+				}
+				onKeyDown(ctx)
+			},
 			OnClick: func(ctx gg.EventCtx) {
 				nextValue := editorFalseValue
 				if !checked {
@@ -109,13 +163,8 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 				e := &gg.Event{}
 				dataGridCommitCellEdit(gridID, crudEnabled, onCellEdit, rowID, rowIdx, colID, text, e, ctx.Window)
 			},
-			OnEnter: func(ctx gg.EventCtx) {
-				dataGridClearEditingRow(gridID, ctx.Window)
-				if gridFocusID != "" {
-					ctx.Window.SetFocus(gridFocusID)
-				}
-				ctx.Consume()
-			},
+			OnKeyDown: onKeyDown,
+			OnEnter:   onEnter,
 		})
 	}
 
@@ -376,8 +425,142 @@ func dataGridSetEditingRow(gridID, rowID string, w *gg.Window) {
 	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
 	// Default zero state: absent entry means no editing row was set yet.
 	state := dgES.GetOr(gridID, dataGridEditState{})
+	// The copy an edit of this row kept when it ended in this frame is
+	// the start of the new edit (dataGridKeepEndedEdit).
+	if state.EditingRowID != rowID && state.OrigRowID != rowID {
+		dataGridDropEditStart(&state)
+	}
 	state.EditingRowID = rowID
 	dgES.Set(gridID, state)
+}
+
+// dataGridDropEditStart forgets the copy of the cells a row had when
+// its edit started. An edit that ends and starts again before the next
+// frame must not reuse it (#1490).
+func dataGridDropEditStart(state *dataGridEditState) {
+	state.OrigRowID = ""
+	state.OrigCells = nil
+	state.OrigDirty = false
+	state.Written = nil
+}
+
+// dataGridKeepEditStart keeps a copy of the editing row's cells from
+// the first frame of its edit, before any editor has written to it,
+// for Escape to put back (#1490). It drops the copy once no row is
+// edited.
+func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, w *gg.Window) {
+	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
+	state, ok := dgES.Get(gridID)
+	if !ok || state.OrigRowID == editingRowID {
+		return
+	}
+	dataGridDropEditStart(&state)
+	if editingRowID != "" {
+		crud, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
+		state.OrigDirty = crud.DirtyRowIDs[editingRowID]
+		for idx, row := range rows {
+			if dataGridRowID(row, idx) == editingRowID {
+				state.OrigRowID = editingRowID
+				state.OrigCells = maps.Clone(row.Cells)
+				break
+			}
+		}
+	}
+	dgES.Set(gridID, state)
+}
+
+// dataGridCancelCellEdit is Escape in an editor: it puts back the
+// value the cell had when the row's edit started, if its editor wrote
+// a different one, ends the edit and gives the focus to the grid
+// (#1490). Other cells of the row keep their changes.
+func dataGridCancelCellEdit(gridID string, crudEnabled bool, onCellEdit func(GridCellEdit, gg.EventCtx), rowID string, rowIdx int, colID, value, gridFocusID string, e *gg.Event, w *gg.Window) {
+	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
+	state := dgES.GetOr(gridID, dataGridEditState{})
+	if _, written := state.Written[colID]; written && state.OrigRowID == rowID {
+		// value is the cell as this frame built it. A key typed since
+		// then has already been written, so the working copy is asked
+		// when there is one; without it (OnCellEdit), orig is always
+		// sent back, as the app may hold a newer value. orig goes back
+		// whole: the length limit is for new input only.
+		orig := state.OrigCells[colID]
+		current, known := value, false
+		if crudEnabled {
+			current, known = dataGridCrudCellValue(gridID, rowID, colID, w)
+		}
+		if !known || current != orig {
+			dataGridCrudWriteCell(gridID, crudEnabled, onCellEdit, GridCellEdit{
+				RowID:  rowID,
+				RowIdx: rowIdx,
+				ColID:  colID,
+				Value:  orig,
+			}, e, w)
+		}
+		// The cell is back to orig: an edit restarted before the
+		// next frame starts from it.
+		delete(state.Written, colID)
+		dgES.Set(gridID, state)
+	}
+	if state.OrigRowID == rowID && crudEnabled && !state.OrigDirty {
+		dataGridCrudUnmarkIfUnchanged(gridID, rowID, state.OrigCells, w)
+	}
+	dataGridClearEditingRow(gridID, w)
+	if gridFocusID != "" {
+		w.SetFocus(gridFocusID)
+	}
+}
+
+// dataGridCrudUnmarkIfUnchanged clears the row's changed mark when its
+// cells in the working copy are back to orig, the cells it had when
+// its edit started, before which it was not marked. A new row was
+// marked when it was added, so the caller never unmarks it here.
+func dataGridCrudUnmarkIfUnchanged(gridID, rowID string, orig map[string]string, w *gg.Window) {
+	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
+	state, ok := dgCrud.Get(gridID)
+	if !ok || !state.DirtyRowIDs[rowID] {
+		return
+	}
+	for idx, row := range state.WorkingRows {
+		if dataGridRowID(row, idx) != rowID {
+			continue
+		}
+		if !dataGridCellsEqual(row.Cells, orig) {
+			return
+		}
+		delete(state.DirtyRowIDs, rowID)
+		dgCrud.Set(gridID, state)
+		return
+	}
+}
+
+// dataGridCrudCellValue is the cell's value in the CRUD working copy;
+// false when the row is not there.
+func dataGridCrudCellValue(gridID, rowID, colID string, w *gg.Window) (string, bool) {
+	state, ok := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
+	if !ok {
+		return "", false
+	}
+	for idx, row := range state.WorkingRows {
+		if dataGridRowID(row, idx) == rowID {
+			return row.Cells[colID], true
+		}
+	}
+	return "", false
+}
+
+// dataGridCellsEqual compares two rows' cells; a missing cell is
+// empty, as the grid shows it.
+func dataGridCellsEqual(a, b map[string]string) bool {
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	for k, v := range b {
+		if a[k] != v {
+			return false
+		}
+	}
+	return true
 }
 
 func dataGridClearEditingRow(gridID string, w *gg.Window) {
@@ -385,7 +568,28 @@ func dataGridClearEditingRow(gridID string, w *gg.Window) {
 	// Default zero state: absent entry means no editing row to clear.
 	state := dgES.GetOr(gridID, dataGridEditState{})
 	state.EditingRowID = ""
+	dataGridKeepEndedEdit(&state, gridID, w)
 	dgES.Set(gridID, state)
+}
+
+// dataGridKeepEndedEdit turns the copy kept for an edit that ends into
+// the row as the edit left it. Keys sent before the next frame can
+// start the same row's edit again, and its editors, still on screen,
+// can write before any frame keeps a new copy; Escape there must go
+// back to this. The next frame drops the copy if no edit started.
+func dataGridKeepEndedEdit(state *dataGridEditState, gridID string, w *gg.Window) {
+	if state.OrigRowID == "" {
+		return
+	}
+	if len(state.Written) > 0 {
+		cells := make(map[string]string, len(state.OrigCells)+len(state.Written))
+		maps.Copy(cells, state.OrigCells)
+		maps.Copy(cells, state.Written)
+		state.OrigCells = cells
+	}
+	crud, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
+	state.OrigDirty = crud.DirtyRowIDs[state.OrigRowID]
+	state.Written = nil
 }
 
 func dataGridEditorBoolValue(value string) bool {
@@ -394,6 +598,16 @@ func dataGridEditorBoolValue(value string) bool {
 		return true
 	}
 	return false
+}
+
+// dataGridSameDay reports two set dates on the same calendar day.
+func dataGridSameDay(a, b time.Time) bool {
+	if a.IsZero() || b.IsZero() {
+		return false
+	}
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
 }
 
 func dataGridParseEditorDate(value string) time.Time {
