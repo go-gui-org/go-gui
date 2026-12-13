@@ -289,6 +289,16 @@ and this project adheres to
 
 ### Fixed
 
+- **A macOS window stays in front after a Space switch (#1502).** A go-gui
+  window that was focused when you switched to another Space now gets focus back
+  when you return, and stays above the other windows there. Before, macOS
+  activated the app that had been active before, whose window then covered the
+  go-gui window. The cause was the `MoveToActiveSpace` collection behavior the
+  backend set on every window; windows now keep AppKit's default, as native apps
+  do. This also changes Cmd-Tab and the Dock: switching to a go-gui app whose
+  window is on another Space now takes you to that Space, where before the
+  window moved to the Space you were on.
+
 - **The date picker keeps the day where a clock change skips midnight (#1497).**
   In a zone whose clocks jump forward at 00:00, such as America/Santiago on 8
   September 2024, local midnight does not exist and Go answers 23:00 the day

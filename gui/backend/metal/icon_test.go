@@ -166,6 +166,15 @@ func runMainThreadTests() {
 		panic("metal.New: window delegate not set")
 	}
 
+	// 6b. The window must not carry MoveToActiveSpace. With it, macOS
+	//     activates another app on a return to the window's Space and
+	//     that app covers the window (issue #1502). This checks the
+	//     configuration only: the Space switch itself cannot be driven
+	//     from a test.
+	if testCollectionBehavior(b.window)&nsWindowCollectionBehaviorMoveToActiveSpace != 0 {
+		panic("metal.New: collectionBehavior has MoveToActiveSpace")
+	}
+
 	// 7. Verify the window is registered in the lookup table so
 	//    C→Go callbacks (file drop, close, resize) can find it.
 	//    Regression test for setAttachedWindow not being called.
