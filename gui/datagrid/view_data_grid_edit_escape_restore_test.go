@@ -662,3 +662,62 @@ func TestEscapeAfterCrudTurnedOff(t *testing.T) {
 		t.Errorf("edits %q, want ZBo sent back last", edits)
 	}
 }
+
+// Without CRUD: Z, Enter and F2 before the next frame, then a frame,
+// then Y and Escape. The frame shows what the app took of Z, and
+// Escape goes back to that: Alex when the app drops every write, ZAlex
+// when it keeps each one. The same when Y comes before the frame.
+func TestEscapeAfterARestartAndAFrameWithoutCrud(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		keep    bool
+		yBefore bool // Y typed before the frame
+		want    string
+	}{
+		{"app drops", false, false, "Alex"},
+		{"app keeps", true, false, "ZAlex"},
+		{"app drops, Y before the frame", false, true, "Alex"},
+		{"app keeps, Y before the frame", true, true, "ZAlex"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var edits []string
+			cfg := escCfg()
+			cfg.ShowCRUDToolbar = false
+			cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) {
+				edits = append(edits, e.Value)
+				if tc.keep {
+					cells := maps.Clone(cfg.Rows[0].Cells)
+					cells[e.ColID] = e.Value
+					cfg.Rows[0].Cells = cells
+				}
+			}
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+			w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+			w.TestRender(nil)
+			editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "name"))
+			send := func(events ...gg.Event) {
+				for _, e := range events {
+					w.EventFn(&e)
+				}
+				w.TestRender(nil)
+			}
+			first := []gg.Event{
+				{Type: gg.EventChar, CharCode: 'Z'},
+				{Type: gg.EventKeyDown, KeyCode: gg.KeyEnter},
+				{Type: gg.EventKeyDown, KeyCode: gg.KeyF2},
+			}
+			if tc.yBefore {
+				first = append(first, gg.Event{Type: gg.EventChar, CharCode: 'Y'})
+				send(first...)
+				send(gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape})
+			} else {
+				send(first...)
+				send(gg.Event{Type: gg.EventChar, CharCode: 'Y'},
+					gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape})
+			}
+			if got := edits[len(edits)-1]; got != tc.want {
+				t.Errorf("edits %q, want %s sent back last", edits, tc.want)
+			}
+		})
+	}
+}

@@ -490,6 +490,7 @@ func dataGridDropEditStart(state *dataGridEditState) {
 	state.OrigRowID = ""
 	state.OrigCells = nil
 	state.OrigDirty = false
+	state.OrigCarried = false
 	state.Written = nil
 }
 
@@ -517,6 +518,25 @@ func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, c
 	// Not copied: the map is the app's, or the working copy's, which
 	// an edit replaces rather than changes.
 	state.BuiltRowID, state.BuiltCells, state.BuiltCRUD = editingRowID, built, crudEnabled
+	if state.OrigRowID == editingRowID && state.OrigCarried && found {
+		// The first build of an edit restarted on a copy carried over
+		// from the edit before. The built row shows what the app took
+		// of that edit's writes, and it replaces the copy. A cell the
+		// restarted edit has written since keeps the copy's value only
+		// if the built row shows that write: then the app took it, and
+		// the built row no longer shows the value before it.
+		cells := maps.Clone(built)
+		if cells == nil {
+			cells = make(map[string]string, len(state.Written))
+		}
+		for col, written := range state.Written {
+			if built[col] == written {
+				cells[col] = state.OrigCells[col]
+			}
+		}
+		state.OrigCells = cells
+		state.OrigCarried = false
+	}
 	if state.OrigRowID != editingRowID {
 		dataGridDropEditStart(&state)
 		if found {
@@ -673,6 +693,7 @@ func dataGridKeepEndedEdit(state *dataGridEditState, gridID string, w *gg.Window
 	}
 	state.OrigCells = cells
 	state.OrigDirty = crud.DirtyRowIDs[state.OrigRowID]
+	state.OrigCarried = true
 	state.Written = nil
 }
 

@@ -49,6 +49,10 @@ type dataGridEditState struct {
 	// OrigDirty: the CRUD working copy had the row as changed already
 	// when its edit started.
 	OrigDirty bool
+	// OrigCarried: the copy was kept when an edit ended, for a restart
+	// before the next frame, and no build has checked it since. It can
+	// hold writes the app has not taken yet.
+	OrigCarried bool
 	// Written holds the last value each column's editor wrote since
 	// the edit started. Escape in an untouched cell writes nothing.
 	Written map[string]string
