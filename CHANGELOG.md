@@ -170,10 +170,11 @@ and this project adheres to
   `ListBoxCfg`, `ListBoxOption`, `NewListBoxOption`, `NewListBoxSubheading`,
   `DebugListBoxNoHeight`, `AccessRoleComboBox`) are deprecated aliases that
   build the same widget and hold the same values. They will be removed in the
-  next minor release. To migrate, rename `ListBox` to `Listbox` in each of these
-  names. No field changes. Generated IDs keep the `~listbox` prefix, so focus
-  and test lookups do not move. The showcase lists the widget as Listbox.
-  `DataGrid` keeps its name: "data grid" is two words.
+  next minor release. To migrate, rename `ListBox` to `Listbox` in each
+  `ListBox` name, and `AccessRoleComboBox` to `AccessRoleCombobox`. No field
+  changes. Generated IDs keep the `~listbox` prefix, so focus and test lookups
+  do not move. The showcase lists the widget as Listbox. `DataGrid` keeps its
+  name: "data grid" is two words.
 
 ### Changed
 
