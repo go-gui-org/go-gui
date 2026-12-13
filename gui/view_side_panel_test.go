@@ -686,18 +686,37 @@ func TestSidePanelEndChildKinds(t *testing.T) {
 		// wantW is the child's width; -1 means the panel's inner width.
 		// 0 means no child is expected.
 		wantW float32
+		// fillH means the child is Fill on the height axis, so it must
+		// take the panel's inner height.
+		fillH bool
 	}{
-		{"no children", nil, 0},
-		{"nil child", []View{nil}, 0},
-		{"nil then fixed", []View{nil, fixed(200)}, 200},
-		{"fixed narrower", []View{fixed(40)}, 40},
-		{"fixed wider", []View{fixed(200)}, 200},
+		{"no children", nil, 0, false},
+		{"nil child", []View{nil}, 0, false},
+		{"nil then fixed", []View{nil, fixed(200)}, 200, false},
+		{"fixed narrower", []View{fixed(40)}, 40, false},
+		{"fixed wider", []View{fixed(200)}, 200, false},
 		{"fit wrapping wider", []View{Column(ContainerCfg{ID: "c", Sizing: FitFit,
 			Padding: PaddingNone, SizeBorder: NoBorder,
 			Content: []View{Column(ContainerCfg{Sizing: FixedFixed, Width: 200,
-				Height: 20, Padding: PaddingNone, SizeBorder: NoBorder})}})}, 200},
+				Height: 20, Padding: PaddingNone, SizeBorder: NoBorder})}})}, 200, false},
 		{"fill", []View{Column(ContainerCfg{ID: "c", Sizing: FillFixed, Height: 20,
-			Padding: PaddingNone, SizeBorder: NoBorder})}, -1},
+			Padding: PaddingNone, SizeBorder: NoBorder})}, -1, false},
+		// A Fill child stops shrinking at its MinWidth, so during the
+		// slide it is wider than the panel and pins to the end edge.
+		{"fill with min width", []View{Column(ContainerCfg{ID: "c", Sizing: FillFill,
+			MinWidth: 160, Padding: PaddingNone, SizeBorder: NoBorder})}, 160, true},
+		{"fixed wider, fill height", []View{Column(ContainerCfg{ID: "c",
+			Sizing: FixedFill, Width: 200, Padding: PaddingNone,
+			SizeBorder: NoBorder})}, 200, true},
+		{"fit height wider", []View{Column(ContainerCfg{ID: "c", Sizing: FixedFit,
+			Width: 200, Padding: PaddingNone, SizeBorder: NoBorder,
+			Content: []View{Column(ContainerCfg{Sizing: FixedFixed, Width: 10,
+				Height: 30, Padding: PaddingNone, SizeBorder: NoBorder})}})}, 200, false},
+		// A SidePanel in a SidePanel: the inner End panel, fully open at
+		// 200, is wider than the outer one half-way through its slide.
+		{"nested end panel", []View{SidePanel(SidePanelCfg{ID: "c", Open: true,
+			Width: 200, Side: PanelSideEnd, Padding: PaddingNone,
+			Content: []View{fixed(200)}})}, 200, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			l := halfOpenSidePanelWith(t, PanelSideEnd, TextDirLTR, tc.content)
@@ -723,6 +742,13 @@ func TestSidePanelEndChildKinds(t *testing.T) {
 			}
 			if got := child.Shape.X + child.Shape.Width; !f32AreClose(got, inner) {
 				t.Fatalf("child right edge = %v, want the panel's right edge %v", got, inner)
+			}
+			if tc.fillH {
+				wantH := panel.Shape.Height - panel.Shape.paddingHeight()
+				if !f32AreClose(child.Shape.Height, wantH) {
+					t.Fatalf("child height = %v, want the panel's inner height %v",
+						child.Shape.Height, wantH)
+				}
 			}
 		})
 	}

@@ -335,8 +335,9 @@ func demoSidePanel(w *gui.Window) gui.View {
 		Padding: gui.NoPadding,
 		Content: []gui.View{
 			gui.Row(gui.ContainerCfg{
-				Padding: gui.NoPadding,
-				Spacing: gui.SpacingSmall,
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+				Spacing:    gui.SpacingSmall,
 				Content: []gui.View{
 					gui.Button(gui.ButtonCfg{
 						ID: "btn-sidebar-toggle",
@@ -346,6 +347,7 @@ func demoSidePanel(w *gui.Window) gui.View {
 						OnClick: func(ctx gui.EventCtx) {
 							a := appState(ctx.Window)
 							a.SidePanelOpen = !a.SidePanelOpen
+							ctx.Consume()
 						},
 					}),
 					gui.Button(gui.ButtonCfg{
@@ -356,6 +358,7 @@ func demoSidePanel(w *gui.Window) gui.View {
 						OnClick: func(ctx gui.EventCtx) {
 							a := appState(ctx.Window)
 							a.SidePanelEndOpen = !a.SidePanelEndOpen
+							ctx.Consume()
 						},
 					}),
 				},
@@ -395,18 +398,23 @@ func demoSidePanel(w *gui.Window) gui.View {
 					// An end-side panel sits last in the Row. Side: PanelSideEnd
 					// keeps its content at the outer (window) edge while it
 					// slides, so it slides in from that edge (#1513). The
-					// content keeps its full width during the slide.
+					// content fills the open panel, and MinWidth stops it
+					// shrinking with the panel during the slide, so the
+					// panel slides it in whole. The padding is on the
+					// content, not the panel, so the open panel's inner
+					// width stays above MinWidth whatever the theme.
 					gui.SidePanel(gui.SidePanelCfg{
-						ID:    "demo-sidebar-end",
-						Open:  app.SidePanelEndOpen,
-						Width: 200,
-						Side:  gui.PanelSideEnd,
+						ID:      "demo-sidebar-end",
+						Open:    app.SidePanelEndOpen,
+						Width:   200,
+						Side:    gui.PanelSideEnd,
+						Padding: gui.NoPadding,
 						Content: []gui.View{
 							gui.Column(gui.ContainerCfg{
-								Sizing:  gui.FixedFill,
-								Width:   200,
-								Padding: gui.PaddingMedium,
-								Spacing: gui.SpacingSmall,
+								Sizing:   gui.FillFill,
+								MinWidth: 180,
+								Padding:  gui.PaddingMedium,
+								Spacing:  gui.SpacingSmall,
 								Content: []gui.View{
 									gui.Text(gui.TextCfg{Text: "End Panel", TextStyle: t.TextStyleBodySmall.Bold()}),
 									gui.Text(gui.TextCfg{
