@@ -98,12 +98,19 @@ gui.InputDate(gui.InputDateCfg{
 
 ## Filtering
 
-| Property        | Type                 | Description                 |
-| --------------- | -------------------- | --------------------------- |
-| AllowedWeekdays | []DatePickerWeekdays | Restrict to specific days   |
-| AllowedMonths   | []DatePickerMonths   | Restrict to specific months |
-| AllowedYears    | []int                | Restrict to specific years  |
-| AllowedDates    | []time.Time          | Restrict to specific dates  |
+| Property        | Type                 | Description                                            |
+| --------------- | -------------------- | ------------------------------------------------------ |
+| AllowedWeekdays | []DatePickerWeekdays | Restrict to specific days                              |
+| AllowedMonths   | []DatePickerMonths   | Restrict to specific months                            |
+| AllowedYears    | []int                | Restrict to specific years                             |
+| AllowedDates    | []time.Time          | Restrict to specific dates                             |
+| MinDate         | time.Time            | First day that can be picked; zero is open (inclusive) |
+| MaxDate         | time.Time            | Last day that can be picked; zero is open (inclusive)  |
+| DateDisabled    | func(time.Time) bool | Disables each day it returns true for                  |
+
+A day is disabled when any rule disables it. The prev/next arrows, the
+month/year roller and the arrow keys stop at `MinDate` and `MaxDate`. Typed text
+that names a disabled day is refused.
 
 ## Appearance
 

@@ -10,6 +10,20 @@ and this project adheres to
 
 ### Added
 
+- **Date bounds and a disabled-day predicate on `DatePicker` and `InputDate`
+  (#1497).** `MinDate` and `MaxDate` limit the days that can be picked. Both are
+  inclusive, compare the calendar day only, and a zero value leaves that side
+  open, so `MinDate: time.Now()` disables every past day. The prev and next
+  arrows disable at a bound, and the month/year roller and the arrow keys stop
+  there. A picker that would open outside the bounds opens on the nearest
+  allowed month. `DateDisabled func(time.Time) bool` disables each day for which
+  it returns true, for holidays or booked days. A day is disabled when any rule
+  disables it: the `Allowed*` lists, the bounds or the predicate. An
+  adjacent-month day now obeys these rules too, so a click there can no longer
+  pick a disabled day. `InputDate` refuses typed text that names a disabled day,
+  as it refuses a malformed date. This includes days the `Allowed*` lists
+  exclude, which typed text could reach before.
+
 - **`ExpandPanelCfg.PaddingHeader` and `PaddingContent` (#1494).** The header
   row and the body now have their own insets, apart from `Padding`, which is the
   outer frame. `PaddingHeader` gives the header's hover and press tint room
@@ -274,6 +288,16 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **The date picker keeps the day where a clock change skips midnight (#1497).**
+  In a zone whose clocks jump forward at 00:00, such as America/Santiago on 8
+  September 2024, local midnight does not exist and Go answers 23:00 the day
+  before. The picker built each day at local midnight, so on such a day a
+  weekday rule and the today mark read the day before, and a month starting on
+  such a day drew its grid one column off. Each day is now built at the first
+  hour that exists, so its year, month and day survive. A day a zone skipped
+  whole, such as Pacific/Apia on 30 December 2011, is disabled, and the arrow
+  keys step over it.
 
 - **Errors keep their cause, and none ends in `%!w(<nil>)`.** Seventeen errors
   built with `fmt.Errorf` copied the cause as text with `%v`. They now wrap it

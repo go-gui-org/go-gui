@@ -140,7 +140,7 @@ func datePickerMonth(
 	cellSize := datePickerCellSize(cfg)
 	viewTime := datePickerViewTime(state)
 	year, month := viewTime.Year(), viewTime.Month()
-	firstDay := time.Date(year, month, 1, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	firstDay := datePickerCivilDay(year, month, 1)
 	daysInMonth := datePickerDaysInMonth(int(month), year)
 	startDOW := int(firstDay.Weekday())
 	if cfg.MondayFirstDayOfWeek {
@@ -193,10 +193,14 @@ func datePickerMonth(
 				}
 				continue
 			}
-			cellDate := time.Date(year, month, d, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
-			isToday := isSameDay(cellDate, today)
-			selected := datePickerIsSelected(cellDate, cfg.Dates)
-			disabled := datePickerIsDisabled(cellDate, cfg)
+			cellDate := datePickerCivilDay(year, month, d)
+			// A day the zone skipped whole comes back as the day
+			// after. It cannot be picked, and it must not repeat the
+			// next day's today ring or selected fill.
+			exists := cellDate.Day() == d
+			isToday := exists && isSameDay(cellDate, today)
+			selected := exists && datePickerIsSelected(cellDate, cfg.Dates)
+			disabled := !exists || datePickerIsDisabled(cellDate, cfg)
 			isFocused := d == state.FocusDay
 			dayStr := strconv.Itoa(d)
 
@@ -322,6 +326,11 @@ func datePickerAdjacentCell(
 		adjDay = day - daysInMonth
 		delta = 1
 	}
+	// Month 0 and 13 normalize into the next year over.
+	adjDate := datePickerCivilDay(state.ViewYear, time.Month(state.ViewMonth+delta), adjDay)
+	// A click here navigates and selects, so a day the rules disable
+	// must refuse it, as the in-month cells do (#1497).
+	disabled := adjDate.Day() != adjDay || datePickerIsDisabled(adjDate, cfg)
 	// An adjacent-month day is context, not an unavailable date: it
 	// takes the secondary role, not the disabled one.
 	ts := withRoleAlpha(cfg.TextStyle, guiTheme.TextStyleSecondary)
@@ -357,6 +366,7 @@ func datePickerAdjacentCell(
 		// the same height — see the spacer cell above.
 		SizeBorder: BorderPx(2), // ergonomics-audit:spacing — the 2px ring marks today, not an outline
 		Padding:    paddingThree,
+		Disabled:   disabled,
 		Content: []View{Text(TextCfg{
 			Text:      strconv.Itoa(adjDay),
 			TextStyle: ts,
@@ -373,7 +383,10 @@ func datePickerAdjacentCell(
 				ctx.Consume()
 				return
 			}
-			datePickerNavMonth(cfgID, delta, ctx.Window)
+			if !datePickerNavMonth(cfg, delta, ctx.Window) {
+				ctx.Consume()
+				return
+			}
 			// After navigation, select the day in the new month.
 			// Retrieve updated state to get correct year/month.
 			sm := StateMap[string, datePickerState](ctx.Window, nsDatePicker, capModerate)
@@ -400,9 +413,13 @@ func datePickerYearMonthPicker(
 	cfg *DatePickerCfg, state datePickerState,
 ) View {
 	cfgID := cfg.ID
+	// The year drum spans only the years MinDate/MaxDate allow.
+	minYear, maxYear := datePickerRollerYears(cfg)
 	return DatePickerRoller(DatePickerRollerCfg{
 		ID:           ScopeID(cfg.ID, "roller"),
 		SelectedDate: datePickerViewTime(state),
+		MinYear:      minYear,
+		MaxYear:      maxYear,
 		DisplayMode:  RollerMonthYear,
 		VisibleItems: 5,
 		// Edge-to-edge rows keep the five-row overlay card short.
@@ -422,6 +439,9 @@ func datePickerYearMonthPicker(
 			}
 			s.ViewMonth = int(t.Month())
 			s.ViewYear = t.Year()
+			// The month drum still lists all twelve months, so a
+			// month outside the bounds in the bound year clamps.
+			s = datePickerClampState(cfg, s)
 			sm.Set(cfgID, s)
 			ctx.Window.InvalidateLayout()
 		},
@@ -517,15 +537,19 @@ func datePickerRollerHide(cfgID string, w *Window) bool {
 }
 
 // datePickerRollerKeyDown handles keyboard for the embedded
-// month/year roller. Up/Down = month, Shift+Up/Down = year.
+// month/year roller. Up/Down = month, Shift+Up/Down = year. The
+// view stays inside MinDate/MaxDate.
 func datePickerRollerKeyDown(
 	sm *BoundedMap[string, datePickerState],
-	cfgID string, s datePickerState,
+	cfg *DatePickerCfg, s datePickerState,
 	e *Event, w *Window,
 ) {
+	cfgID := cfg.ID
 	update := func(month, year int) {
 		s.ViewMonth = month
 		s.ViewYear = year
+		// A step past MinDate/MaxDate stops at the bound month.
+		s = datePickerClampState(cfg, s)
 		sm.Set(cfgID, s)
 		w.InvalidateLayout()
 		e.IsHandled = true
@@ -555,23 +579,23 @@ func datePickerRollerKeyDown(
 	}
 }
 
-// datePickerNavMonth shifts the view month by delta.
-func datePickerNavMonth(id string, delta int, w *Window) {
+// datePickerNavMonth shifts the view month by delta. It refuses, and
+// reports false, a move to a month with no day inside MinDate/MaxDate.
+func datePickerNavMonth(cfg *DatePickerCfg, delta int, w *Window) bool {
 	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
-	s, ok := sm.Get(id)
+	s, ok := sm.Get(cfg.ID)
 	if !ok {
-		return
+		return false
 	}
-	s.ViewMonth += delta
-	if s.ViewMonth > 12 {
-		s.ViewMonth = 1
-		s.ViewYear++
-	} else if s.ViewMonth < 1 {
-		s.ViewMonth = 12
-		s.ViewYear--
+	mk := datePickerMonthKey(s.ViewYear, s.ViewMonth) + delta
+	year, month := mk/12, mk%12+1
+	if !datePickerMonthInRange(cfg, year, month) {
+		return false
 	}
-	sm.Set(id, s)
+	s.ViewYear, s.ViewMonth = year, month
+	sm.Set(cfg.ID, s)
 	w.InvalidateLayout()
+	return true
 }
 
 // datePickerIsSelected checks if a date is in the selection.
@@ -584,7 +608,9 @@ func datePickerIsSelected(d time.Time, dates []time.Time) bool {
 	return false
 }
 
-// datePickerIsDisabled checks if a date is disallowed.
+// datePickerIsDisabled checks if a date is disallowed. A day is
+// disabled when any rule disables it: the Allowed* lists, the
+// MinDate/MaxDate bounds, or the DateDisabled predicate.
 func datePickerIsDisabled(d time.Time, cfg *DatePickerCfg) bool {
 	if len(cfg.AllowedDates) > 0 &&
 		!slices.ContainsFunc(cfg.AllowedDates, func(ad time.Time) bool {
@@ -606,7 +632,11 @@ func datePickerIsDisabled(d time.Time, cfg *DatePickerCfg) bool {
 		!slices.Contains(cfg.AllowedYears, d.Year()) {
 		return true
 	}
-	return false
+	if datePickerOutOfRange(d, cfg) {
+		return true
+	}
+	// Last: the app's predicate may cost more than the checks above.
+	return cfg.DateDisabled != nil && cfg.DateDisabled(d)
 }
 
 // isSameDay compares two times ignoring time-of-day.
@@ -618,8 +648,7 @@ func isSameDay(a, b time.Time) bool {
 
 // datePickerViewTime returns a time for the current view month/year.
 func datePickerViewTime(state datePickerState) time.Time {
-	return time.Date(state.ViewYear, time.Month(state.ViewMonth),
-		1, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	return datePickerCivilDay(state.ViewYear, time.Month(state.ViewMonth), 1)
 }
 
 // datePickerWeekdayIndex returns the weekday index for column i.

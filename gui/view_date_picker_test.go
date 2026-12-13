@@ -58,13 +58,13 @@ func TestDatePickerNavMonth(t *testing.T) {
 	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
 	sm.Set("nav-test", datePickerState{ViewMonth: 1, ViewYear: 2025})
 
-	datePickerNavMonth("nav-test", -1, w)
+	datePickerNavMonth(&DatePickerCfg{ID: "nav-test"}, -1, w)
 	s, _ := sm.Get("nav-test")
 	if s.ViewMonth != 12 || s.ViewYear != 2024 {
 		t.Errorf("prev = %d/%d", s.ViewMonth, s.ViewYear)
 	}
 
-	datePickerNavMonth("nav-test", 1, w)
+	datePickerNavMonth(&DatePickerCfg{ID: "nav-test"}, 1, w)
 	s, _ = sm.Get("nav-test")
 	if s.ViewMonth != 1 || s.ViewYear != 2025 {
 		t.Errorf("next = %d/%d", s.ViewMonth, s.ViewYear)
@@ -75,7 +75,7 @@ func TestDatePickerNavMonthAbsentStateNoOp(t *testing.T) {
 	// Absent state (evicted or never seeded) must be a no-op:
 	// no garbage state written, no panic.
 	w := &Window{}
-	datePickerNavMonth("never-seeded", 1, w)
+	datePickerNavMonth(&DatePickerCfg{ID: "never-seeded"}, 1, w)
 	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
 	if sm.Contains("never-seeded") {
 		t.Error("nav on absent state must not create state")
@@ -367,7 +367,7 @@ func TestDatePickerClickAdjacentMonth(t *testing.T) {
 	// datePickerNavMonth is what's called.
 
 	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
-	datePickerNavMonth("dp-adj", -1, w)
+	datePickerNavMonth(&DatePickerCfg{ID: "dp-adj"}, -1, w)
 	s, _ := sm.Get("dp-adj")
 	if s.ViewMonth != 2 || s.ViewYear != 2025 {
 		t.Errorf("nav failed: %d/%d", s.ViewMonth, s.ViewYear)
@@ -900,7 +900,7 @@ func TestDatePickerRollerKeyDownEscape(t *testing.T) {
 	sm.Set("dp-roller", s)
 
 	e := &Event{KeyCode: KeyEscape, Modifiers: ModNone}
-	datePickerRollerKeyDown(sm, "dp-roller", s, e, w)
+	datePickerRollerKeyDown(sm, &DatePickerCfg{ID: "dp-roller"}, s, e, w)
 	if !e.IsHandled {
 		t.Fatal("Escape should be handled")
 	}
@@ -921,7 +921,7 @@ func TestDatePickerRollerKeyDownMonthNav(t *testing.T) {
 
 	// Up: January wraps to December of the previous year.
 	e := &Event{KeyCode: KeyUp, Modifiers: ModNone}
-	datePickerRollerKeyDown(sm, "dp-roller", s, e, w)
+	datePickerRollerKeyDown(sm, &DatePickerCfg{ID: "dp-roller"}, s, e, w)
 	got, _ := sm.Get("dp-roller")
 	if got.ViewMonth != 12 || got.ViewYear != 2024 {
 		t.Fatalf("Up from Jan = %d/%d, want 12/2024",
@@ -934,7 +934,7 @@ func TestDatePickerRollerKeyDownMonthNav(t *testing.T) {
 	// Down: December wraps to January of the next year.
 	s = datePickerState{ViewMonth: 12, ViewYear: 2025}
 	e = &Event{KeyCode: KeyDown, Modifiers: ModNone}
-	datePickerRollerKeyDown(sm, "dp-roller", s, e, w)
+	datePickerRollerKeyDown(sm, &DatePickerCfg{ID: "dp-roller"}, s, e, w)
 	got, _ = sm.Get("dp-roller")
 	if got.ViewMonth != 1 || got.ViewYear != 2026 {
 		t.Fatalf("Down from Dec = %d/%d, want 1/2026",
@@ -949,7 +949,7 @@ func TestDatePickerRollerKeyDownYearNav(t *testing.T) {
 
 	// Shift+Up: year-1.
 	e := &Event{KeyCode: KeyUp, Modifiers: ModShift}
-	datePickerRollerKeyDown(sm, "dp-roller", s, e, w)
+	datePickerRollerKeyDown(sm, &DatePickerCfg{ID: "dp-roller"}, s, e, w)
 	got, _ := sm.Get("dp-roller")
 	if got.ViewYear != 2024 || got.ViewMonth != 6 {
 		t.Fatalf("Shift+Up = %d/%d, want 2024/6",
@@ -958,7 +958,7 @@ func TestDatePickerRollerKeyDownYearNav(t *testing.T) {
 
 	// Shift+Down: year+1.
 	e = &Event{KeyCode: KeyDown, Modifiers: ModShift}
-	datePickerRollerKeyDown(sm, "dp-roller", s, e, w)
+	datePickerRollerKeyDown(sm, &DatePickerCfg{ID: "dp-roller"}, s, e, w)
 	got, _ = sm.Get("dp-roller")
 	if got.ViewYear != 2026 {
 		t.Fatalf("Shift+Down = %d, want 2026", got.ViewYear)
@@ -972,7 +972,7 @@ func TestDatePickerRollerKeyDownIgnoresOtherKeys(t *testing.T) {
 	sm.Set("dp-roller", s)
 
 	e := &Event{KeyCode: KeyA, Modifiers: ModNone}
-	datePickerRollerKeyDown(sm, "dp-roller", s, e, w)
+	datePickerRollerKeyDown(sm, &DatePickerCfg{ID: "dp-roller"}, s, e, w)
 	if e.IsHandled {
 		t.Fatal("unrecognized key must not be handled")
 	}
