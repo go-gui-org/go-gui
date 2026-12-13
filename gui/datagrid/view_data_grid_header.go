@@ -448,7 +448,10 @@ func dataGridFilterInputLook(cfg *DataGridCfg, enabled bool) dataGridFilterLook 
 
 // dataGridFilterFit is what the bordered inputs of the filter row give
 // up when the row is too short for their text: first the gap around
-// them, then the border. The zero value gives up nothing.
+// them, then the border. The zero value gives up nothing. Since #1456
+// dataGridFitHeights grows the header to hold the text and the border,
+// so a grid built by New gives up only the gap; dropBorder is a guard
+// for a cfg that was not fitted.
 type dataGridFilterFit struct {
 	dropInset  bool
 	dropBorder bool

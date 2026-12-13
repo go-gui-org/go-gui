@@ -100,6 +100,9 @@ func TestDataGridHeightsFollowTheText(t *testing.T) {
 			cfg := dataGridFitCfg()
 			switch {
 			case c.filterOnly:
+				// No row delete: its × shows filter text, which rows
+				// fit (TestDataGridRowsFitTheDeleteButton).
+				cfg.AllowDelete = new(false)
 				cfg.ShowFilterRow = !c.noFilterRow
 				cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
 				cfg.TextStyleFilter.Size = c.size
@@ -273,6 +276,7 @@ func TestDataGridSourceStatusBandFitsItsText(t *testing.T) {
 			w.BackingScale = 1
 			cfg := dataGridFitCfg()
 			cfg.RowHeight = 20
+			cfg.AllowDelete = new(false) // keep the row at 30: the × shows filter text
 			cfg.PaddingFilter = c.pad
 			cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
 			cfg.TextStyleFilter.Size = 28
@@ -497,8 +501,10 @@ func TestDataGridControlWrappersTakeNoBorder(t *testing.T) {
 // 14 px grid text gives 39 px rows.
 func TestDataGridRowsFitAnEmptyColumnTextStyle(t *testing.T) {
 	// SetTheme also installs the theme's styles package-wide, where a
-	// later test that builds no frame would read them.
-	saved := gg.CurrentTheme()
+	// later test that builds no frame would read them. Restore the app
+	// default: a nil window's Theme. CurrentTheme is the theme installed
+	// last, which can be another test window's own.
+	saved := (*gg.Window)(nil).Theme()
 	t.Cleanup(func() { gg.SetTheme(saved) })
 	big := gg.ThemeLight.Cfg
 	big.TextStyleDef.Size = 28
@@ -517,5 +523,68 @@ func TestDataGridRowsFitAnEmptyColumnTextStyle(t *testing.T) {
 	}
 	if got := row.Shape.Height; !near(got, 39, 0.01) {
 		t.Errorf("row %v, want 39", got)
+	}
+}
+
+// The row delete button's × shows filter text, so with row delete on,
+// rows fit a line of it: 28 px filter text over 14 px body text gives
+// 39 px rows. Without row delete, or without the CRUD toolbar, the
+// rows stay 30 px.
+func TestDataGridRowsFitTheDeleteButton(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		mut  func(*DataGridCfg)
+		want float32
+	}{
+		{name: "row delete", mut: func(*DataGridCfg) {}, want: 39},
+		{name: "delete off", mut: func(c *DataGridCfg) { c.AllowDelete = new(false) }, want: 30},
+		{name: "no CRUD toolbar", mut: func(c *DataGridCfg) { c.ShowCRUDToolbar = false }, want: 30},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+			w.SetTextMeasurer(dataGridScaleTextMeasurer{})
+			w.BackingScale = 1
+			cfg := dataGridFitCfg()
+			cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
+			cfg.TextStyleFilter.Size = 28
+			c.mut(&cfg)
+			if got := dataGridResolveInputCfg(w, cfg).RowHeight; !near(got, c.want, 0.01) {
+				t.Errorf("row %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+// A hidden header draws no text, so its text does not grow
+// HeaderHeight, which the toolbar lines take. The filter row still
+// sets it: 28 px filter text with the filter row gives 37.
+func TestDataGridHiddenHeaderFitsOnlyTheFilterRow(t *testing.T) {
+	hide := false
+	for _, c := range []struct {
+		name      string
+		filterRow bool
+		want      float32
+	}{
+		{name: "hidden header", want: 34},
+		{name: "hidden header, filter row", filterRow: true, want: 37},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+			w.SetTextMeasurer(dataGridScaleTextMeasurer{})
+			w.BackingScale = 1
+			cfg := dataGridFitCfg()
+			cfg.ShowHeader = &hide
+			cfg.AllowDelete = new(false)
+			cfg.TextStyleHeader = gg.DefaultDataGridStyle.TextStyleHeader
+			cfg.TextStyleHeader.Size = 40
+			cfg.ShowFilterRow = c.filterRow
+			if c.filterRow {
+				cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
+				cfg.TextStyleFilter.Size = 28
+			}
+			if got := dataGridResolveInputCfg(w, cfg).HeaderHeight; !near(got, c.want, 0.01) {
+				t.Errorf("header %v, want %v", got, c.want)
+			}
+		})
 	}
 }

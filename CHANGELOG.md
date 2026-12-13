@@ -194,6 +194,14 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: a data grid's `RowHeight` and `HeaderHeight` are a minimum
+  (#1456).** A height the app set used to be used as it is, so with larger text
+  the text ran into the lines or was cut off. Now a set height grows, as an
+  unset one does, when it is too short for one line of its text with its padding
+  and border. To migrate: for compact rows, set `RowHeight` and `HeaderHeight`
+  together with a text size that fits them: `TextStyle` for rows,
+  `TextStyleHeader` for the header, and with a filter row `TextStyleFilter`.
+
 - **BREAKING: `OverflowPanel` drops its unused `*Window` argument (#1508).**
   `OverflowPanel` now takes only its Cfg, like every other layout container. The
   argument was ignored. To migrate, write
@@ -398,18 +406,17 @@ and this project adheres to
   text of a large theme ran into the lines or was cut off, and so did the filter
   row, which takes the header's height. Now the rows and the header are at least
   one line of their text with its padding and border high, rounded up to whole
-  pixels. Rows also fit a column's own `TextStyle`; with `GroupBy`, they fit the
-  header text that group rows show, and with a filter row the header also fits a
-  line of the filter text with the input's border. An unset height stays 30 or
-  34 px where that is enough, so grids at the default text size keep their
-  heights. A height the app sets is now a minimum in the same way: one set
-  shorter than its text grows. The toolbar, the pager and a source grid's
-  loading or error band are never shorter than their content: before, a short
-  `HeaderHeight` cut off the search field's border. The placeholders of the
-  filter row and of the pager's jump field now take the grid's text size, as the
-  quick filter's did; before, they took the theme's. A header title no longer
-  loses 2 px of its line to a border its wrapper took from the theme, and it now
-  lines up with the cell text below.
+  pixels. Rows also fit a column's own `TextStyle` and the row delete button's
+  ×, which shows the filter text; with `GroupBy`, they fit the header text that
+  group rows show, and with a filter row the header also fits a line of the
+  filter text with the input's border. An unset height stays 30 or 34 px where
+  that is enough, so grids at the default text size keep their heights. The
+  toolbar, the pager and a source grid's loading or error band are never shorter
+  than their content: before, a short `HeaderHeight` cut off the search field's
+  border. The placeholders of the filter row and of the pager's jump field now
+  take the grid's text size, as the quick filter's did; before, they took the
+  theme's. A header title no longer loses 2 px of its line to a border its
+  wrapper took from the theme, and it now lines up with the cell text below.
 
 - **A macOS window stays in front after a Space switch (#1502).** A go-gui
   window that was focused when you switched to another Space now gets focus back

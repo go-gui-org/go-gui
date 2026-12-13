@@ -292,10 +292,12 @@ type DataGridCfg struct {
 	// header: unset 30 and 34 px. Either grows, in whole pixels, when
 	// it is too short for one line of its text with its padding and the
 	// border: TextStyle with PaddingCell for a row, TextStyleHeader with
-	// PaddingHeader for the header. A row also fits a line of a shown
-	// column's own TextStyle, and with GroupBy a line of
-	// TextStyleHeader, which group rows show. A style CellFormat returns
-	// is not measured. The filter row takes the header's height, so
+	// PaddingHeader for a shown header. A row also fits a line of a
+	// shown column's own TextStyle; with GroupBy a line of
+	// TextStyleHeader, which group rows show; and with the row delete
+	// button (ShowCRUDToolbar, AllowDelete) a line of TextStyleFilter,
+	// which its × shows. A style CellFormat returns is not measured.
+	// The filter row takes the header's height, so
 	// with ShowFilterRow the header also fits a line of TextStyleFilter
 	// with PaddingFilter and the input's border. A height the app sets
 	// is a minimum in the same way (issue #1456).
@@ -395,11 +397,12 @@ type DataGridCfg struct {
 
 	// toolbarMin, pagerMin and statusMin are the heights a toolbar
 	// line, the pager and a source grid's loading or error band need
-	// for their content, worked out once per frame in
-	// dataGridFitHeights.
-	toolbarMin float32
-	pagerMin   float32
-	statusMin  float32
+	// for their content; placeholderAlpha is the theme's placeholder
+	// alpha. dataGridFitHeights works them out once per frame.
+	toolbarMin       float32
+	pagerMin         float32
+	statusMin        float32
+	placeholderAlpha uint8
 
 	// flexBase is the width of a row before flex columns take their
 	// share, or 0 in a grid with no flex column. The body and the frozen

@@ -34,7 +34,7 @@ func dataGridOneLine(s string) string {
 func dataGridPlaceholderStyle(cfg *DataGridCfg) gg.TextStyle {
 	s := cfg.TextStyleFilter
 	c := s.Color
-	s.Color = gg.RGBA(c.R, c.G, c.B, gg.CurrentTheme().TextStylePlaceholder.Color.A)
+	s.Color = gg.RGBA(c.R, c.G, c.B, cfg.placeholderAlpha)
 	return s
 }
 
@@ -163,8 +163,10 @@ func dataGridColumnLineHeight(col *GridColumnCfg, w *gg.Window) float32 {
 // dataGridFitHeights makes the row and the header at least as high as
 // one line of their text with its padding and the cell's border at the
 // top and the bottom: a height the app sets, or the 30 and 34 px of an
-// unset one, grows when the text needs more. With GroupBy, a row also
-// fits a line of the header text, which group rows show. The filter row
+// unset one, grows when the text needs more. The header fits its own
+// text only when it is shown. With GroupBy, a row also fits a line of
+// the header text, which group rows show; with the row delete button,
+// a line of the filter text, which its × shows. The filter row
 // takes the header's height, so with ShowFilterRow the header also fits
 // a line of the filter text with PaddingFilter and the borders of the
 // cell and of its input. It also works out what a line of controls
@@ -199,14 +201,26 @@ func dataGridFitHeights(cfg *DataGridCfg, w *gg.Window) {
 	if len(cfg.GroupBy) > 0 {
 		line = f32Max(line, headerLine)
 	}
+	// A source grid shows the × only when its source deletes; the fit
+	// runs before the source is read, so it counts the × whenever the
+	// grid allows delete.
+	if dataGridCrudEnabled(cfg) && boolDefault(cfg.AllowDelete, true) {
+		line = f32Max(line, filterLine)
+	}
 	cfg.RowHeight = f32Max(cfg.RowHeight,
 		dataGridCeilPx(line+cfg.PaddingCell.Or(gg.PaddingNone).Height()+border, scale))
-	header := headerLine + cfg.PaddingHeader.Or(gg.PaddingNone).Height() + border
+	var header float32
+	if boolDefault(cfg.ShowHeader, true) {
+		header = headerLine + cfg.PaddingHeader.Or(gg.PaddingNone).Height() + border
+	}
 	if cfg.ShowFilterRow {
 		header = f32Max(header, filterLine+padFilter+border+2*cfg.SizeBorderFilter.Or(0))
 	}
 	cfg.HeaderHeight = f32Max(cfg.HeaderHeight, dataGridCeilPx(header, scale))
-	cfg.toolbarMin = dataGridCeilPx(filterLine+2*gg.CurrentTheme().Cfg.SizeBorder+2*dataGridBarInset, scale)
+	// One read of the theme: CurrentTheme copies the whole value.
+	th := gg.CurrentTheme()
+	cfg.placeholderAlpha = th.TextStylePlaceholder.Color.A
+	cfg.toolbarMin = dataGridCeilPx(filterLine+2*th.Cfg.SizeBorder+2*dataGridBarInset, scale)
 	cfg.pagerMin = dataGridCeilPx(f32Max(filterLine, headerLine)+padFilter, scale)
 	cfg.statusMin = dataGridCeilPx(filterLine+padFilter, scale)
 }
