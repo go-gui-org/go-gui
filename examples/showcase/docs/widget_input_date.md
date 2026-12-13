@@ -30,6 +30,8 @@ on the icon.
 | Home, End      | Calendar days        | Go to the first or last day of month |
 | Enter, Space   | Calendar days        | Pick the day and close               |
 | Escape         | Open calendar        | Close (roller first if open)         |
+| Escape         | Text field           | Drop a date typed but not committed  |
+| Enter          | Text field           | Commit the typed date                |
 
 The calendar opens on the month of the field's date, with the cursor on that
 day. A date typed but not yet committed counts. An empty field opens on today.
@@ -129,10 +131,11 @@ that names a disabled day is refused.
 
 ## Events
 
-| Callback | Signature                   | Fired when       |
-| -------- | --------------------------- | ---------------- |
-| OnSelect | func([]time.Time, EventCtx) | Date(s) selected |
-| OnEnter  | func(EventCtx)              | Enter pressed    |
+| Callback  | Signature                   | Fired when                                               |
+| --------- | --------------------------- | -------------------------------------------------------- |
+| OnSelect  | func([]time.Time, EventCtx) | Date(s) selected                                         |
+| OnEnter   | func(EventCtx)              | Enter in the text field, after a typed date is committed |
+| OnKeyDown | func(EventCtx)              | A key the text field does not use is pressed             |
 
 ## Accessibility
 

@@ -30,6 +30,15 @@ type InputDateCfg struct {
 	// displayed but never typed back, and the parse only reads
 	// YYYY, MM, M, DD, D.
 	DateFormat string
+	// OnKeyDown receives the keys the date field does not use itself,
+	// pressed in its text field. An open calendar's first Escape
+	// closes the calendar and does not reach it. With the calendar
+	// closed, Escape first drops a date typed but not yet committed,
+	// then reaches it. Enter is the text field's own: see OnEnter.
+	OnKeyDown func(EventCtx)
+	// OnEnter runs on Enter in the text field, after a typed date is
+	// committed through OnSelect.
+	OnEnter func(EventCtx)
 
 	A11YCfg
 	Dates           []time.Time
@@ -162,7 +171,10 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 	syncKey := ScopeID(cfgID, "sync")
 	// Default "": absent entry means no prior sync occurred.
 	lastSync := sm.GetOr(syncKey, "")
-	if dateText != "" && dateText != lastSync {
+	// A date the app clears syncs too, so the field does not keep the
+	// old text. An empty date that was never synced matches the
+	// absent entry and leaves text typed into an empty field alone.
+	if dateText != lastSync {
 		sm.Set(cfgID, dateText)
 		sm.Set(syncKey, dateText)
 		editText = dateText
@@ -185,7 +197,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 			Spacing:    SpacingSmall,
 			VAlign:     VAlignMiddle,
 			Content: []View{
-				inputDateTextField(cfg, cfgID, format, isOpen, editText, openAt),
+				inputDateTextField(cfg, cfgID, format, editText, dateText, openAt),
 				Button(ButtonCfg{
 					// Namespaced by the field's ID: a form can hold
 					// several date inputs.
@@ -348,10 +360,12 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 }
 
 // inputDateTextField returns an Input for single/no dates (editable)
-// or a Text for multi-select display ("N dates selected").
+// or a Text for multi-select display ("N dates selected"). dateText is
+// the text shown, which may be typed and not yet committed;
+// dateOwnText is the field's own date as text.
 func inputDateTextField(
-	cfg *InputDateCfg, cfgID, format string, isOpen bool,
-	dateText string, openAt time.Time,
+	cfg *InputDateCfg, cfgID, format string,
+	dateText, dateOwnText string, openAt time.Time,
 ) View {
 	if len(cfg.Dates) > 1 {
 		return Text(TextCfg{
@@ -360,6 +374,10 @@ func inputDateTextField(
 			Sizing:    FillFit,
 		})
 	}
+	// Escape puts back own. A commit before the next frame moves it to
+	// the committed date, so an Escape after it drops nothing; the next
+	// frame starts again from the field's date.
+	own := dateOwnText
 	return Input(InputCfg{
 		ID: ScopeID(cfgID, "input"),
 		// InputDate focus is default-on; propagate FocusDisabled
@@ -374,6 +392,7 @@ func inputDateTextField(
 		// ink rather than on its line box (issue #346).
 		opticalDigitCenter: true,
 		Keyboard:           KeyboardNumber, // the mask inserts the separators
+		OnEnter:            cfg.OnEnter,
 		TextStyle:          cfg.TextStyle,
 		PlaceholderStyle:   cfg.PlaceholderStyle,
 		Sizing:             FillFit,
@@ -393,6 +412,7 @@ func inputDateTextField(
 				return
 			}
 			if text == "" {
+				own = ""
 				if cfg.OnSelect != nil {
 					cfg.OnSelect(nil, EventCtx{nil, nil, ctx.Window})
 				}
@@ -403,40 +423,17 @@ func inputDateTextField(
 			if err != nil || inputDateIsDisabled(t, cfg) {
 				return
 			}
+			own = LocaleFormatDate(t, format)
 			if cfg.OnSelect != nil {
 				cfg.OnSelect([]time.Time{t}, EventCtx{nil, nil, ctx.Window})
 			}
 			ctx.Window.InvalidateLayout()
 		},
 		OnKeyDown: func(ctx EventCtx) {
-			if isOpen && ctx.Event.KeyCode == KeyEscape {
-				inputDateClose(cfgID, ctx.Window)
-				ctx.Consume()
-				return
+			inputDateTextKeyDown(cfg, cfgID, format, own, openAt, ctx)
+			if cfg.OnKeyDown != nil && !ctx.Event.IsHandled {
+				cfg.OnKeyDown(ctx)
 			}
-			// Down and Alt+Down open the calendar from the field, as
-			// a combo box does (#1470). The live state is read, not
-			// isOpen, so a second key before the next frame does not
-			// toggle the calendar closed again. When the calendar is
-			// already open with focus in the field (a mouse open), Down
-			// goes to its days instead of doing nothing.
-			mods := ctx.Event.Modifiers
-			if ctx.Event.KeyCode != KeyDown ||
-				(mods != ModNone && mods != ModAlt) ||
-				cfg.ReadOnly {
-				return
-			}
-			if StateReadOr(ctx.Window, nsInputDate, cfgID, false) {
-				ctx.Window.SetFocus(ScopeID(cfgID, "picker"))
-				ctx.Consume()
-				return
-			}
-			// No Disabled or FocusDisabled check: such a field takes
-			// no focus, so no key reaches this handler.
-			inputDateToggle(cfgID,
-				inputDateOpenAt(cfgID, format, openAt, ctx.Window), ctx.Window)
-			ctx.Window.SetFocus(ScopeID(cfgID, "picker"))
-			ctx.Consume()
 		},
 	})
 }
