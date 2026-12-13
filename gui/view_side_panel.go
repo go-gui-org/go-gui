@@ -9,6 +9,23 @@ type sidebarRuntimeState struct {
 	Initialized bool
 }
 
+// PanelSide names the side of its parent a SidePanel sits on. The side
+// is logical: Start and End follow the text direction, as HAlignStart and
+// HAlignEnd do. The panel does not move itself there. Its parent places
+// it: put a PanelSideEnd panel last in its Row.
+type PanelSide uint8
+
+// PanelSide constants.
+const (
+	// PanelSideStart is a panel at the start of its Row (the left in
+	// LTR). The zero value.
+	PanelSideStart PanelSide = iota
+	// PanelSideEnd is a panel at the end of its Row (the right in LTR).
+	// While the panel slides, its content stays pinned to its end edge,
+	// so the panel slides in from that edge (#1513).
+	PanelSideEnd
+)
+
 // SidePanelCfg configures a SidePanel view.
 type SidePanelCfg struct {
 	Shadow *BoxShadow
@@ -39,6 +56,11 @@ type SidePanelCfg struct {
 	Open      bool
 	Disabled  bool
 	Invisible bool
+	// Side is the side of its parent the panel sits on. It sets which
+	// edge the content stays pinned to while the panel slides: the outer
+	// edge, so the content is cut on the inner side. It does not place
+	// the panel; see PanelSide.
+	Side PanelSide
 }
 
 // sidebarView defers the sidebar's construction to layout-generation
@@ -121,8 +143,18 @@ func (sv *sidebarView) GenerateLayout(w *Window) Layout {
 		content = nil
 	}
 
+	// An end-side panel aligns its content to its end edge, and keeps
+	// it there when the content is wider than the sliding width, so the
+	// cut falls on the inner (start) edge. A start-side panel keeps the
+	// default: content pinned at its start edge, the outer one there.
+	hAlign := HAlignStart
+	if cfg.Side == PanelSideEnd {
+		hAlign = HAlignEnd
+	}
+
 	return generateViewLayout(Column(ContainerCfg{
 		ID:      cfg.ID,
+		HAlign:  hAlign,
 		Sizing:  cfg.Sizing,
 		Width:   animW,
 		Padding: pad,
@@ -139,7 +171,8 @@ func (sv *sidebarView) GenerateLayout(w *Window) Layout {
 			A11YLabel:       a11yLabel(cfg.A11YLabel, cfg.ID),
 			A11YDescription: cfg.A11YDescription,
 		},
-		Content: content,
+		Content:         content,
+		overflowToAlign: cfg.Side == PanelSideEnd,
 	}), w)
 }
 

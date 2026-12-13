@@ -63,6 +63,8 @@ type ContainerCfg struct {
 	// floatWindowFixed keeps a window-covering float where its AmendLayout
 	// put it. See Shape.floatWindowFixed.
 	floatWindowFixed bool
+	// overflowToAlign: see Shape.overflowToAlign.
+	overflowToAlign bool
 	// pointerAmend marks an AmendLayout that reads the pointer position
 	// (WithTooltip's enter and leave test). A move into or out of the
 	// shape then rebuilds, so the hook sees it.
@@ -628,6 +630,7 @@ func buildContainerShape(cfg *ContainerCfg, w *Window) Shape {
 		floatAutoFlip:        cfg.FloatAutoFlip,
 		floatMinAnchorWidth:  cfg.floatMinAnchorWidth,
 		floatWindowFixed:     cfg.floatWindowFixed,
+		overflowToAlign:      cfg.overflowToAlign,
 		FloatAnchor:          cfg.FloatAnchor,
 		FloatTieOff:          cfg.FloatTieOff,
 		FloatOffsetX:         cfg.FloatOffsetX,

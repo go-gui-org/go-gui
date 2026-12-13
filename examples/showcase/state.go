@@ -305,8 +305,9 @@ type ShowcaseApp struct {
 	SwitchA        bool
 	ColorPickerHSL bool
 
-	SidePanelOpen bool
-	ExpandOpen    bool
+	SidePanelOpen    bool
+	SidePanelEndOpen bool
+	ExpandOpen       bool
 	// AccordionOpen is the ID of the open accordion panel; "" is none.
 	AccordionOpen string
 
@@ -378,6 +379,7 @@ func newShowcaseApp() *ShowcaseApp {
 		SplitterMainState:     gui.SplitterState{Ratio: 0.30},
 		SplitterDetailState:   gui.SplitterState{Ratio: 0.55},
 		SidePanelOpen:         true,
+		SidePanelEndOpen:      true,
 		ThemeGenSeed:          gui.ThemeDark.ColorSelect,
 		ThemeGenStrategy:      "mono",
 		ThemeGenRadius:        gui.ThemeDark.Cfg.Radius,

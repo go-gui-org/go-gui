@@ -234,12 +234,28 @@ func childCrossAxisVAlign(
 // dir="rtl". That is also where an RTL scroll container's offset 0 is
 // (scrollMirrorsX), so the unscrolled view shows the child's start
 // (#1345). A Canvas (axisNone) never calls this: its children carry an X.
+//
+// A parent with overflowToAlign aligns an over-wide child by hAlign
+// instead, in either direction: a sliding end-side SidePanel keeps its
+// content at its outer edge that way (#1513). The rule is gated, not
+// general, because every end or center aligned container with over-wide
+// content would move with it.
 func childCrossAxisHAlign(
 	child *Layout, parent *Shape,
 	hAlign HorizontalAlign, isRTL bool, layoutW float32,
 ) (xAlign float32) {
 	remaining := layoutW - child.Shape.Width -
 		parent.paddingWidth()
+	if remaining < 0 && parent.overflowToAlign {
+		switch hAlign {
+		case HAlignLeft:
+			return 0
+		case HAlignCenter:
+			return remaining / 2
+		default:
+			return remaining
+		}
+	}
 	if remaining < 0 && isRTL {
 		return remaining
 	}
