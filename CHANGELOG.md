@@ -289,6 +289,16 @@ and this project adheres to
 
 ### Fixed
 
+- **The date picker keeps the day where a clock change skips midnight (#1497).**
+  In a zone whose clocks jump forward at 00:00, such as America/Santiago on 8
+  September 2024, local midnight does not exist and Go answers 23:00 the day
+  before. The picker built each day at local midnight, so on such a day a
+  weekday rule and the today mark read the day before, and a month starting on
+  such a day drew its grid one column off. Each day is now built at the first
+  hour that exists, so its year, month and day survive. A day a zone skipped
+  whole, such as Pacific/Apia on 30 December 2011, is disabled, and the arrow
+  keys step over it.
+
 - **Errors keep their cause, and none ends in `%!w(<nil>)`.** Seventeen errors
   built with `fmt.Errorf` copied the cause as text with `%v`. They now wrap it
   with `%w`, so `errors.Is` and `errors.As` find it: the single-instance

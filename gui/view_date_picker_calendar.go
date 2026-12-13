@@ -140,7 +140,7 @@ func datePickerMonth(
 	cellSize := datePickerCellSize(cfg)
 	viewTime := datePickerViewTime(state)
 	year, month := viewTime.Year(), viewTime.Month()
-	firstDay := time.Date(year, month, 1, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	firstDay := datePickerCivilDay(year, month, 1)
 	daysInMonth := datePickerDaysInMonth(int(month), year)
 	startDOW := int(firstDay.Weekday())
 	if cfg.MondayFirstDayOfWeek {
@@ -193,10 +193,14 @@ func datePickerMonth(
 				}
 				continue
 			}
-			cellDate := time.Date(year, month, d, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
-			isToday := isSameDay(cellDate, today)
-			selected := datePickerIsSelected(cellDate, cfg.Dates)
-			disabled := datePickerIsDisabled(cellDate, cfg)
+			cellDate := datePickerCivilDay(year, month, d)
+			// A day the zone skipped whole comes back as the day
+			// after. It cannot be picked, and it must not repeat the
+			// next day's today ring or selected fill.
+			exists := cellDate.Day() == d
+			isToday := exists && isSameDay(cellDate, today)
+			selected := exists && datePickerIsSelected(cellDate, cfg.Dates)
+			disabled := !exists || datePickerIsDisabled(cellDate, cfg)
 			isFocused := d == state.FocusDay
 			dayStr := strconv.Itoa(d)
 
@@ -322,12 +326,11 @@ func datePickerAdjacentCell(
 		adjDay = day - daysInMonth
 		delta = 1
 	}
-	// time.Date normalizes month 0 and 13 into the next year over.
-	adjDate := time.Date(state.ViewYear, time.Month(state.ViewMonth+delta),
-		adjDay, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	// Month 0 and 13 normalize into the next year over.
+	adjDate := datePickerCivilDay(state.ViewYear, time.Month(state.ViewMonth+delta), adjDay)
 	// A click here navigates and selects, so a day the rules disable
 	// must refuse it, as the in-month cells do (#1497).
-	disabled := datePickerIsDisabled(adjDate, cfg)
+	disabled := adjDate.Day() != adjDay || datePickerIsDisabled(adjDate, cfg)
 	// An adjacent-month day is context, not an unavailable date: it
 	// takes the secondary role, not the disabled one.
 	ts := withRoleAlpha(cfg.TextStyle, guiTheme.TextStyleSecondary)
@@ -645,8 +648,7 @@ func isSameDay(a, b time.Time) bool {
 
 // datePickerViewTime returns a time for the current view month/year.
 func datePickerViewTime(state datePickerState) time.Time {
-	return time.Date(state.ViewYear, time.Month(state.ViewMonth),
-		1, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	return datePickerCivilDay(state.ViewYear, time.Month(state.ViewMonth), 1)
 }
 
 // datePickerWeekdayIndex returns the weekday index for column i.

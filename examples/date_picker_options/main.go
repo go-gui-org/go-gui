@@ -270,6 +270,7 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).MondayFirst =
 							!state(ctx.Window).MondayFirst
+						ctx.Consume()
 					},
 				}),
 				gui.Checkbox(gui.CheckboxCfg{
@@ -279,6 +280,7 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).ShowAdjacentMonths =
 							!state(ctx.Window).ShowAdjacentMonths
+						ctx.Consume()
 					},
 				}),
 				gui.Checkbox(gui.CheckboxCfg{
@@ -288,6 +290,7 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).HideTodayIndicator =
 							!state(ctx.Window).HideTodayIndicator
+						ctx.Consume()
 					},
 				}),
 				gui.Checkbox(gui.CheckboxCfg{
@@ -297,6 +300,7 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).SelectMultiple =
 							!state(ctx.Window).SelectMultiple
+						ctx.Consume()
 					},
 				}),
 				gui.Checkbox(gui.CheckboxCfg{
@@ -306,6 +310,7 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).DisablePast =
 							!state(ctx.Window).DisablePast
+						ctx.Consume()
 					},
 				}),
 				gui.Checkbox(gui.CheckboxCfg{
@@ -315,6 +320,7 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).Next60Days =
 							!state(ctx.Window).Next60Days
+						ctx.Consume()
 					},
 				}),
 				gui.Checkbox(gui.CheckboxCfg{
@@ -324,6 +330,7 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).BlockThirteens =
 							!state(ctx.Window).BlockThirteens
+						ctx.Consume()
 					},
 				}),
 			}),
@@ -356,6 +363,7 @@ func weekdaysLenGroup(app *App) gui.View {
 			},
 			OnSelect: func(value string, ctx gui.EventCtx) {
 				state(ctx.Window).WeekdaysLen = value
+				ctx.Consume()
 			},
 		}),
 	})
@@ -387,6 +395,7 @@ func allowedWeekdaysGroup(app *App) gui.View {
 			Selected: d.selected,
 			OnClick: func(ctx gui.EventCtx) {
 				toggle(state(ctx.Window))
+				ctx.Consume()
 			},
 		})
 	}
@@ -425,6 +434,7 @@ func monthsGroup(app *App) gui.View {
 			Selected: m.selected,
 			OnClick: func(ctx gui.EventCtx) {
 				toggle(state(ctx.Window))
+				ctx.Consume()
 			},
 		})
 	}
@@ -489,6 +499,7 @@ func yearsDatesGroup(app *App, _ *gui.Window) gui.View {
 							app.AllowToday = false
 							app.AllowYesterday = false
 							app.AllowFirstOfMonth = false
+							ctx.Consume()
 						},
 					}),
 					toggleTheme(app),
@@ -508,6 +519,7 @@ func allowedYearsGroup(app *App) gui.View {
 			OnClick: func(ctx gui.EventCtx) {
 				year := state(ctx.Window)
 				year.AllowYearNow = !year.AllowYearNow
+				ctx.Consume()
 			},
 		}),
 		gui.Checkbox(gui.CheckboxCfg{
@@ -517,6 +529,7 @@ func allowedYearsGroup(app *App) gui.View {
 			OnClick: func(ctx gui.EventCtx) {
 				year := state(ctx.Window)
 				year.AllowYearLast = !year.AllowYearLast
+				ctx.Consume()
 			},
 		}),
 		gui.Checkbox(gui.CheckboxCfg{
@@ -526,6 +539,7 @@ func allowedYearsGroup(app *App) gui.View {
 			OnClick: func(ctx gui.EventCtx) {
 				year := state(ctx.Window)
 				year.AllowYearNext = !year.AllowYearNext
+				ctx.Consume()
 			},
 		}),
 	})
@@ -541,6 +555,7 @@ func allowedDatesGroup(app *App) gui.View {
 			OnClick: func(ctx gui.EventCtx) {
 				date := state(ctx.Window)
 				date.AllowToday = !date.AllowToday
+				ctx.Consume()
 			},
 		}),
 		gui.Checkbox(gui.CheckboxCfg{
@@ -550,6 +565,7 @@ func allowedDatesGroup(app *App) gui.View {
 			OnClick: func(ctx gui.EventCtx) {
 				date := state(ctx.Window)
 				date.AllowYesterday = !date.AllowYesterday
+				ctx.Consume()
 			},
 		}),
 		gui.Checkbox(gui.CheckboxCfg{
@@ -559,6 +575,7 @@ func allowedDatesGroup(app *App) gui.View {
 			OnClick: func(ctx gui.EventCtx) {
 				date := state(ctx.Window)
 				date.AllowFirstOfMonth = !date.AllowFirstOfMonth
+				ctx.Consume()
 			},
 		}),
 	})
@@ -581,6 +598,7 @@ func toggleTheme(app *App) gui.View {
 			} else {
 				ctx.Window.SetTheme(gui.ThemeDark)
 			}
+			ctx.Consume()
 		},
 	})
 }

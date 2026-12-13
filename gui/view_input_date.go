@@ -445,7 +445,7 @@ func inputDateTextField(
 // typed text must not reach a day a click cannot (#1497). The rules
 // are copied into a DatePickerCfg so one function decides for both.
 // It runs on commit only, not per frame. localeParseDate returns UTC
-// midnight; the predicate is promised local midnight, as the grid's
+// midnight; the predicate is promised the local day, as the grid's
 // cells pass it, so the day is moved to local first.
 func inputDateIsDisabled(t time.Time, cfg *InputDateCfg) bool {
 	return datePickerIsDisabled(datePickerLocalDay(t), &DatePickerCfg{

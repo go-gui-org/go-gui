@@ -81,8 +81,10 @@ type DatePickerCfg struct {
 	// exportaudit:keep — caller-facing config (issue #1497)
 	MaxDate time.Time
 	// DateDisabled disables each day for which it returns true, such
-	// as holidays or booked days. It gets the day at local midnight
-	// and runs once per visible cell each frame, so keep it cheap.
+	// as holidays or booked days. It gets the day at local midnight,
+	// or at the first hour that exists on a day a clock change skips
+	// midnight. It runs once per visible cell each frame, so keep it
+	// cheap.
 	// It runs during layout under the frame lock: do not call Window
 	// APIs from it, and do not block.
 	// It adds to the Allowed* lists and the bounds: a day is disabled
@@ -421,34 +423,42 @@ func datePickerOnKeyDown(cfg *DatePickerCfg, e *Event, w *Window) {
 		e.IsHandled = true
 	}
 	// moveTo puts focus on day, clamped into MinDate/MaxDate, and
-	// moves the view month with it. time.Date normalizes a day past
-	// either end of the month into the neighbor month.
-	moveTo := func(day int) {
-		d := datePickerClampDay(cfg, time.Date(s.ViewYear,
-			time.Month(s.ViewMonth), day, 0, 0, 0, 0, time.Local)) //nolint:gosmopolitan // calendar widget uses local timezone
+	// moves the view month with it. datePickerCivilDay normalizes a
+	// day past either end of the month into the neighbor month. A day
+	// the zone skipped whole comes back as the day after; step over it
+	// in the direction of travel (dir), or Left would land on the day
+	// it started from and focus would never get past the gap.
+	moveTo := func(day, dir int) {
+		vy, vm := s.ViewYear, time.Month(s.ViewMonth)
+		d := datePickerCivilDay(vy, vm, day)
+		if d.Day() != time.Date(vy, vm, day, 0, 0, 0, 0, time.UTC).Day() {
+			d = datePickerCivilDay(vy, vm, day+dir)
+		}
+		d = datePickerClampDay(cfg, d)
 		s.ViewYear, s.ViewMonth, s.FocusDay = d.Year(), int(d.Month()), d.Day()
 		update()
 	}
 
 	switch e.KeyCode {
 	case KeyLeft:
-		moveTo(s.FocusDay - 1)
+		moveTo(s.FocusDay-1, -1)
 	case KeyRight:
-		moveTo(s.FocusDay + 1)
+		moveTo(s.FocusDay+1, 1)
 	case KeyUp:
-		moveTo(s.FocusDay - 7)
+		moveTo(s.FocusDay-7, -1)
 	case KeyDown:
-		moveTo(s.FocusDay + 7)
+		moveTo(s.FocusDay+7, 1)
 	case KeyHome:
-		moveTo(1)
+		moveTo(1, 1)
 	case KeyEnd:
-		moveTo(days)
+		moveTo(days, -1)
 	case KeyEnter, KeySpace:
 		// The day buttons refuse a disallowed date, so the grid's own
 		// keys must too. The key is still the grid's.
-		day := time.Date(s.ViewYear, time.Month(s.ViewMonth), s.FocusDay,
-			0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
-		if datePickerIsDisabled(day, cfg) {
+		// A FocusDay the zone skipped whole builds as the day after,
+		// which the grid shows disabled; refuse it as the cell does.
+		day := datePickerCivilDay(s.ViewYear, time.Month(s.ViewMonth), s.FocusDay)
+		if day.Day() != s.FocusDay || datePickerIsDisabled(day, cfg) {
 			e.IsHandled = true
 			return
 		}
@@ -467,8 +477,7 @@ func datePickerUpdateSelections(
 	day int, state datePickerState,
 	current []time.Time, multi bool,
 ) []time.Time {
-	sel := time.Date(state.ViewYear, time.Month(state.ViewMonth),
-		day, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	sel := datePickerCivilDay(state.ViewYear, time.Month(state.ViewMonth), day)
 	if !multi {
 		return []time.Time{sel}
 	}

@@ -1,6 +1,9 @@
 package gui
 
 import (
+	"os"
+	"os/exec"
+	"strings"
 	"testing"
 	"time"
 )
@@ -424,5 +427,129 @@ func TestInputDateCalendarGetsBounds(t *testing.T) {
 		if cell.Shape.Disabled != want {
 			t.Errorf("day %d disabled = %v, want %v", day, cell.Shape.Disabled, want)
 		}
+	}
+}
+
+// inZone runs the named test in a child process whose TZ is zone, and
+// reports whether the caller is that child. Writing time.Local in this
+// process would race with goroutines of earlier tests that call
+// time.Now, which reads it; the child loads the zone at start instead.
+// probe is a day whose local midnight the zone is known to skip: a
+// child without the zone's tzdata sees midnight intact and skips.
+func inZone(t *testing.T, zone string, probe time.Time) bool {
+	t.Helper()
+	if os.Getenv("GOGUI_TEST_ZONE") == zone {
+		y, m, d := probe.Date()
+		if time.Date(y, m, d, 0, 0, 0, 0, time.Local).Day() == d { //nolint:gosmopolitan // probing the zone
+			t.Skipf("TZ=%s does not skip midnight on %s here", zone,
+				probe.Format(time.DateOnly))
+		}
+		return true
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.v") //nolint:gosec // re-runs this test binary
+	cmd.Env = append(os.Environ(), "TZ="+zone, "GOGUI_TEST_ZONE="+zone)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("TZ=%s child failed: %v\n%s", zone, err, out)
+	}
+	if strings.Contains(string(out), "--- SKIP") {
+		t.Skipf("TZ=%s child skipped:\n%s", zone, out)
+	}
+	return false
+}
+
+// In America/Santiago the clocks jump from 00:00 to 01:00 on
+// 8 September 2024, so local midnight does not exist that day and
+// time.Date answers 23:00 on the 7th. The picker must keep the day.
+func TestDatePickerSkippedMidnightKeepsDay(t *testing.T) {
+	if !inZone(t, "America/Santiago", time.Date(2024, 9, 8, 0, 0, 0, 0, time.UTC)) {
+		return
+	}
+	if d := datePickerCivilDay(2024, time.September, 8); d.Day() != 8 {
+		t.Fatalf("civil day = %v, want the 8th", d)
+	}
+	if d := datePickerLocalDay(time.Date(2024, 9, 8, 0, 0, 0, 0, time.UTC)); d.Day() != 8 {
+		t.Errorf("local day of typed 8 Sept = %v, want the 8th", d)
+	}
+
+	w := &Window{}
+	cfg := DatePickerCfg{ID: "dp-dst"}
+	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
+	sm.Set("dp-dst", datePickerState{ViewMonth: 9, ViewYear: 2024, FocusDay: 7})
+	for _, want := range []int{8, 9} {
+		datePickerOnKeyDown(&cfg, &Event{KeyCode: KeyRight}, w)
+		if s, _ := sm.Get("dp-dst"); s.FocusDay != want {
+			t.Fatalf("Right = day %d, want %d", s.FocusDay, want)
+		}
+	}
+
+	// The clamp lands on MinDate itself, not the day before it.
+	bounded := DatePickerCfg{MinDate: time.Date(2024, 9, 8, 12, 0, 0, 0, time.Local)} //nolint:gosmopolitan // the child sets the zone
+	s := datePickerClampState(&bounded,
+		datePickerState{ViewMonth: 9, ViewYear: 2024, FocusDay: 1})
+	if s.FocusDay != 8 {
+		t.Errorf("clamped FocusDay = %d, want 8", s.FocusDay)
+	}
+	// And the inclusive bound accepts the typed day.
+	in := InputDateCfg{MinDate: bounded.MinDate}
+	if inputDateIsDisabled(time.Date(2024, 9, 8, 0, 0, 0, 0, time.UTC), &in) {
+		t.Error("typed 8 Sept refused by an inclusive 8 Sept MinDate")
+	}
+}
+
+// Pacific/Apia skipped 30 December 2011 whole: the clocks went from the
+// 29th straight to the 31st. The arrow keys step over the missing day
+// in the direction of travel, and its grid cell is disabled.
+func TestDatePickerMissingDayIsSkipped(t *testing.T) {
+	if !inZone(t, "Pacific/Apia", time.Date(2011, 12, 30, 0, 0, 0, 0, time.UTC)) {
+		return
+	}
+	w := &Window{}
+	cfg := DatePickerCfg{ID: "dp-apia"}
+	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
+	sm.Set("dp-apia", datePickerState{ViewMonth: 12, ViewYear: 2011, FocusDay: 29})
+	key := func(k KeyCode) int {
+		t.Helper()
+		datePickerOnKeyDown(&cfg, &Event{KeyCode: k}, w)
+		s, _ := sm.Get("dp-apia")
+		return s.FocusDay
+	}
+	if got := key(KeyRight); got != 31 {
+		t.Errorf("Right from the 29th = %d, want 31", got)
+	}
+	if got := key(KeyLeft); got != 29 {
+		t.Errorf("Left from the 31st = %d, want 29", got)
+	}
+
+	// Focus can still sit on the 30th (a month change keeps FocusDay):
+	// Enter must not pick the 31st it would build as.
+	picks := 0
+	pickCfg := DatePickerCfg{ID: "dp-apia",
+		OnSelect: func([]time.Time, EventCtx) { picks++ }}
+	sm.Set("dp-apia", datePickerState{ViewMonth: 12, ViewYear: 2011, FocusDay: 30})
+	datePickerOnKeyDown(&pickCfg, &Event{KeyCode: KeyEnter}, w)
+	if picks != 0 {
+		t.Error("Enter on the missing 30th picked a day")
+	}
+
+	// The 31st is selected: the missing 30th, which builds as the
+	// 31st, must not draw the selected fill too.
+	gcfg := DatePickerCfg{ID: "dp-apia-grid",
+		Dates: []time.Time{datePickerCivilDay(2011, time.December, 31)}}
+	applyDatePickerDefaults(&gcfg)
+	l := generateViewLayout(DatePicker(gcfg), w)
+	cell := findShapeByID(&l, ScopeIDN("dp-apia-grid", "day", 30))
+	sel := findShapeByID(&l, ScopeIDN("dp-apia-grid", "day", 31))
+	if cell == nil || sel == nil {
+		t.Fatal("day 30/31 cells not found")
+	}
+	if !cell.Shape.Disabled {
+		t.Error("the missing 30th must be disabled")
+	}
+	if !sel.Shape.Color.Eq(gcfg.ColorSelect) {
+		t.Fatalf("31st fill = %v, want the selected %v", sel.Shape.Color, gcfg.ColorSelect)
+	}
+	if cell.Shape.Color.Eq(gcfg.ColorSelect) {
+		t.Error("the missing 30th repeats the 31st's selected fill")
 	}
 }

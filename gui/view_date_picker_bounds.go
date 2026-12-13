@@ -42,11 +42,31 @@ func datePickerMonthInRange(cfg *DatePickerCfg, year, month int) bool {
 		mk <= datePickerMonthKey(cfg.MaxDate.Year(), int(cfg.MaxDate.Month()))
 }
 
-// datePickerLocalDay returns the calendar day of t at local midnight,
+// datePickerCivilDay returns the calendar day y-m-d as a local time,
+// the form the grid's cells use. A day past either end of the month
+// normalizes into the neighbor month first, in UTC, which has no clock
+// changes. Local midnight does not exist on a day whose clocks jump
+// forward at 00:00 (America/Santiago, 8 September 2024): time.Date
+// then answers 23:00 the day before, and a day read back from it is
+// one short. The first hour of the day that exists is taken instead,
+// so the year, month and day survive. The loop runs only on such a
+// day. A day a zone skipped whole (Pacific/Apia, 30 December 2011) has
+// no hour at all and comes back as the day after: callers that need
+// the day itself compare Day() with the day they asked for.
+func datePickerCivilDay(y int, m time.Month, d int) time.Time {
+	y, m, d = time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Date()
+	t := time.Date(y, m, d, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	for h := 1; h < 24 && t.Day() != d; h++ {
+		t = time.Date(y, m, d, h, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	}
+	return t
+}
+
+// datePickerLocalDay returns the calendar day of t as a local time,
 // the form the grid's cells use.
 func datePickerLocalDay(t time.Time) time.Time {
 	y, m, d := t.Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	return datePickerCivilDay(y, m, d)
 }
 
 // datePickerClampDay moves d into [MinDate, MaxDate]. MinDate is
@@ -82,8 +102,8 @@ func datePickerClampState(cfg *DatePickerCfg, s datePickerState) datePickerState
 	}
 	s.ViewYear, s.ViewMonth = mk/12, mk%12+1
 	day := min(max(s.FocusDay, 1), datePickerDaysInMonth(s.ViewMonth, s.ViewYear))
-	c := datePickerClampDay(cfg, time.Date(s.ViewYear, time.Month(s.ViewMonth),
-		day, 0, 0, 0, 0, time.Local)) //nolint:gosmopolitan // calendar widget uses local timezone
+	c := datePickerClampDay(cfg,
+		datePickerCivilDay(s.ViewYear, time.Month(s.ViewMonth), day))
 	// The clamped day leaves the month only when MinDate is after
 	// MaxDate; keep the in-month day then rather than jump the view.
 	if c.Year() == s.ViewYear && int(c.Month()) == s.ViewMonth {
