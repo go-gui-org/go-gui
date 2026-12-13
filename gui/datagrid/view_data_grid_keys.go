@@ -147,10 +147,10 @@ func dataGridOnKeydown(kc dataGridKeydownContext, e *gg.Event, w *gg.Window) boo
 	return dataGridHandleRowNavigationKeys(kc, visibleIndices, e, w)
 }
 
-// dataGridKeyboardMods is gui's keyboard-modifier mask. The Windows
-// and web backends also put held mouse buttons in Event.Modifiers, so
-// a key check that compares all of Modifiers ignores a key pressed
-// while a button is held.
+// dataGridKeyboardMods is gui's keyboard-modifier mask. The X11 and
+// Wayland backends also put held mouse buttons in a key event's
+// Modifiers, so a key check that compares all of Modifiers ignores a
+// key pressed while a button is held.
 const dataGridKeyboardMods = gg.ModShift | gg.ModCtrl | gg.ModAlt | gg.ModSuper | gg.ModAltGr
 
 func dataGridHandleEscapeKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Window) bool {

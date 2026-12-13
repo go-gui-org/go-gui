@@ -321,11 +321,11 @@ and this project adheres to
   and a CRUD grid counted the row as changed. Now the same day writes nothing,
   however the cell spells it (`1/2/2024`, `2024-01-02`).
 
-- **Data grid keys work while a mouse button is held (#1490).** The Windows and
-  web backends report a held mouse button as a modifier, so F2, Insert, Delete,
-  Escape, the arrow keys and Alt+Home/End did nothing while a button was down.
-  Only keyboard modifiers count now, also for Down in an `InputDate`, which
-  opens its calendar.
+- **Data grid keys work while a mouse button is held (#1490).** On Linux, the
+  X11 and Wayland backends report a held mouse button as a modifier on key
+  events, so F2, Insert, Delete, Escape, the arrow keys and Alt+Home/End did
+  nothing while a button was down. Only keyboard modifiers count now, also for
+  Down in an `InputDate`, which opens its calendar.
 
 - **An `InputDate` whose date the app clears clears its text (#1490).** Before,
   the text field kept showing the old date, and a blur committed it again. A

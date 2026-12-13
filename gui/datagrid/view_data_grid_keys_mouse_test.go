@@ -6,9 +6,9 @@ import (
 	gg "github.com/go-gui-org/go-gui/gui"
 )
 
-// The Windows and web backends put held mouse buttons in Modifiers. A
-// grid key pressed while a button is held still works: only keyboard
-// modifiers count (#1490).
+// The X11 and Wayland backends put held mouse buttons in a key event's
+// Modifiers. A grid key pressed while a button is held still works:
+// only keyboard modifiers count (#1490).
 func TestGridKeysWithAMouseButtonHeld(t *testing.T) {
 	held := gg.ModLMB
 	key := func(w *gg.Window, code gg.KeyCode, mods gg.Modifier) {
