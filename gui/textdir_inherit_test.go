@@ -374,3 +374,34 @@ func TestGroupBoxTitleInheritsContainerTextDir(t *testing.T) {
 		})
 	}
 }
+
+// A view function that panics under an RTL container skips the restore
+// in appendChildViews. After the app recovers, the next frame's root
+// view function must see the locale's direction and an empty ID scope,
+// not the panicked container's (PR #1516 review).
+func TestTextDirScopeResetAfterPanic(t *testing.T) {
+	setTestLocaleDir(t, TextDirLTR)
+	w := NewTestWindow(t, WindowCfg{Width: 200, Height: 100})
+	func() {
+		defer func() { _ = recover() }()
+		generateViewLayout(Row(ContainerCfg{ID: "panel", TextDir: TextDirRTL, Content: []View{
+			ViewFunc(func(*Window) View { panic("view function failed") }),
+		}}), w)
+	}()
+	var got TextDirection
+	var id string
+	w.viewGenerator = func(w *Window) View {
+		got = w.TextDir()
+		id = w.EffID("x")
+		return Column(ContainerCfg{})
+	}
+	w.generateRootView()
+	if got != TextDirLTR {
+		t.Errorf("root view function after a panic: got %v, want the locale's LTR", got)
+	}
+	// The ID scope has the same stale state: EffID must not join the
+	// panicked container's ID.
+	if id != "x" {
+		t.Errorf("root view function after a panic: EffID = %q, want %q", id, "x")
+	}
+}

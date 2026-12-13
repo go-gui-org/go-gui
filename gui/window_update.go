@@ -456,6 +456,12 @@ func (w *Window) updateLocked() {
 // so a panic in a child cannot leak genDepth; this call site has to do
 // the same, or a panic here leaves genDepth at 1 forever (issue #689).
 func (w *Window) generateRootView() View {
+	// A view function that panicked inside a container skipped the
+	// restores in appendChildViews. The root view function runs before
+	// generateViewLayout's own reset, and it can call w.EffID and
+	// w.TextDir, so clear both scopes here first (#1515).
+	w.viewState.idScope = ""
+	w.viewState.textDir = TextDirAuto
 	w.viewState.genDepth++
 	defer func() { w.viewState.genDepth-- }()
 	return w.viewGenerator(w)
