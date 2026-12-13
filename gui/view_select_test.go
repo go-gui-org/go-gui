@@ -879,7 +879,7 @@ func TestSelectA11yPressOpensWithFocus(t *testing.T) {
 	a11yCollect(&w.layout, -1, &w.a11y.nodes, "", &live)
 	idx := -1
 	for i, n := range w.a11y.nodes {
-		if n.Role == AccessRoleComboBox {
+		if n.Role == AccessRoleCombobox {
 			idx = i
 		}
 	}

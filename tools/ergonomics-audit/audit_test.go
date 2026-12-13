@@ -33,7 +33,7 @@ func TestBaseType(t *testing.T) {
 
 // TestReadCfgFocusPerStruct pins per-struct scanning. A per-file scan
 // takes the first ID field it sees, which in a file declaring several
-// Cfgs is the wrong struct — that is how ListBoxCfg was once reported
+// Cfgs is the wrong struct — that is how ListboxCfg was once reported
 // as lacking the required tag it actually has.
 func TestReadCfgFocusPerStruct(t *testing.T) {
 	t.Parallel()
@@ -43,7 +43,7 @@ type ItemCfg struct {
 	ID string
 }
 
-type ListBoxCfg struct {
+type ListboxCfg struct {
 	ID            string ` + "`" + `gui:"required"` + "`" + `
 	FocusDisabled bool
 }
@@ -62,7 +62,7 @@ type ColumnCfg struct {
 	var found bool
 	ast.Inspect(f, func(n ast.Node) bool {
 		ts, ok := n.(*ast.TypeSpec)
-		if !ok || ts.Name.Name != "ListBoxCfg" {
+		if !ok || ts.Name.Name != "ListboxCfg" {
 			return true
 		}
 		st, ok := ts.Type.(*ast.StructType)
@@ -74,7 +74,7 @@ type ColumnCfg struct {
 	})
 
 	if !found {
-		t.Fatal("ListBoxCfg not recognised as taking part in focus")
+		t.Fatal("ListboxCfg not recognised as taking part in focus")
 	}
 	if !got.defaultOn {
 		t.Error("defaultOn = false, want true (has FocusDisabled)")

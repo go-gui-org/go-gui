@@ -48,7 +48,7 @@ func nextThemeID() uint64 {
 
 // Theme describes a complete GUI theme. Only styles for existing
 // Go views are populated (Button, Container, Rectangle, Text,
-// Input, Scrollbar, Radio, Switch, Toggle, Select, ListBox, Tree).
+// Input, Scrollbar, Radio, Switch, Toggle, Select, Listbox, Tree).
 type Theme struct {
 	breadcrumbStyle  breadcrumbStyle
 	tabControlStyle  tabControlStyle
@@ -61,7 +61,7 @@ type Theme struct {
 	dialogStyle      DialogStyle
 	comboboxStyle    comboboxStyle
 	toggleStyle      toggleStyle
-	listBoxStyle     listBoxStyle
+	listboxStyle     listboxStyle
 	switchStyle      switchStyle
 	datePickerStyle  datePickerStyle
 	progressBarStyle progressBarStyle

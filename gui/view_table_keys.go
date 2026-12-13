@@ -161,7 +161,7 @@ func tableOnKeyDown(
 	if !changed {
 		// Already clamped at an edge (Up at row 0, End at the last):
 		// still consume, so the key does not fall through to the
-		// page — ListBox and datagrid do the same. Nothing moved, so
+		// page — Listbox and datagrid do the same. Nothing moved, so
 		// the refusal is what there is to hear (issue #468).
 		playSoundCue(cues.reject, w)
 		e.IsHandled = true

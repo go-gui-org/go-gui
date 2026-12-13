@@ -5,7 +5,7 @@ package gui
 // range arithmetic, the spacers and the measurement write-back are in
 // view_virtual_list_build.go.
 //
-// The existing virtualized widgets (ListBox, Table, Tree, Combobox)
+// The existing virtualized widgets (Listbox, Table, Tree, Combobox)
 // own their row shape, so one scalar row height describes them
 // exactly and they keep the O(1) path. VirtualList is for the case
 // that scalar rules out: rows the caller builds, of heights only the
@@ -138,8 +138,8 @@ func VirtualList(cfg VirtualListCfg) View {
 // and a framework wash would lose to the row's own OnHover under the
 // deepest-wins hover rule (#717).
 func applyVirtualListDefaults(cfg *VirtualListCfg) {
-	d := &defaultListBoxStyle
-	// Fill and borders only. The list box's hover color is not passed
+	d := &defaultListboxStyle
+	// Fill and borders only. The listbox's hover color is not passed
 	// through: rows are caller-built, so hover belongs to ItemView.
 	cfg.Colors = cfg.Colors.resolved(cfg.Color, ColorSet{
 		Base:        d.Colors.Base,
@@ -168,7 +168,7 @@ func (lv *virtualListView) GenerateLayout(w *Window) Layout {
 	if probe && DebugEnabled() && m.hSeen && cfg.ItemCount > 0 {
 		// Arrange has run and still gave the list no height, so every
 		// frame rebuilds a probe window instead of the real viewport.
-		w.debugWarn(debugCheckListBoxNoHeight, cfg.ID,
+		w.debugWarn(debugCheckListboxNoHeight, cfg.ID,
 			"VirtualList %q resolved to height 0, so it builds a "+
 				"%d-row probe every frame instead of virtualizing; "+
 				"set Height/MaxHeight or give it sizing that "+
@@ -176,7 +176,7 @@ func (lv *virtualListView) GenerateLayout(w *Window) Layout {
 			cfg.ID, virtualListProbeRows)
 	}
 
-	dn := &defaultListBoxStyle
+	dn := &defaultListboxStyle
 	layout := Layout{Shape: w.allocShape(buildContainerShape(
 		&ContainerCfg{
 			ID:       cfg.ID,
@@ -260,5 +260,5 @@ func virtualListEstimate(
 		}
 	}
 	return listCoreRowHeightEstimate(
-		defaultListBoxStyle.textStyleNormal, listBoxItemPad, w)
+		defaultListboxStyle.textStyleNormal, listboxItemPad, w)
 }

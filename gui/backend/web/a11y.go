@@ -57,7 +57,7 @@ var ariaRole = [...]string{
 	gui.AccessRoleButton:       "button",
 	gui.AccessRoleCheckbox:     "checkbox",
 	gui.AccessRoleColorWell:    "textbox",
-	gui.AccessRoleComboBox:     "combobox",
+	gui.AccessRoleCombobox:     "combobox",
 	gui.AccessRoleDateField:    "textbox",
 	gui.AccessRoleDialog:       "dialog",
 	gui.AccessRoleDisclosure:   "button",

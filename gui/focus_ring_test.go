@@ -265,7 +265,7 @@ func TestWiredFocusablesEmitRingWhenFocused(t *testing.T) {
 }
 
 // focusRingBorderAmend returns nil when there is nothing to paint, so
-// a caller that cannot hold focus pays no closure — the ListBox passes
+// a caller that cannot hold focus pays no closure — the Listbox passes
 // an empty key for an ID-less list, the colour picker relies on the
 // width never being 0, and an unset colour means the theme never
 // decided what focus looks like.

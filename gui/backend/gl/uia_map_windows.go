@@ -70,7 +70,7 @@ func uiaControlType(r gui.AccessRole) int32 {
 		return uiaCtlButton
 	case gui.AccessRoleCheckbox:
 		return uiaCtlCheckBox
-	case gui.AccessRoleComboBox:
+	case gui.AccessRoleCombobox:
 		return uiaCtlComboBox
 	case gui.AccessRoleDateField, gui.AccessRoleTextField,
 		gui.AccessRoleTextArea:
@@ -154,7 +154,7 @@ func uiaLocalizedType(r gui.AccessRole) string {
 func uiaFocusable(r gui.AccessRole) bool {
 	switch r {
 	case gui.AccessRoleButton, gui.AccessRoleCheckbox,
-		gui.AccessRoleColorWell, gui.AccessRoleComboBox,
+		gui.AccessRoleColorWell, gui.AccessRoleCombobox,
 		gui.AccessRoleDateField, gui.AccessRoleDisclosure,
 		gui.AccessRoleLink, gui.AccessRoleList, gui.AccessRoleListItem,
 		gui.AccessRoleMenuItem, gui.AccessRoleRadioButton,
@@ -187,10 +187,10 @@ func uiaSupports(r gui.AccessRole, iface int) bool {
 			r == gui.AccessRoleScrollBar
 	case ifaceValue:
 		return r == gui.AccessRoleTextField || r == gui.AccessRoleTextArea ||
-			r == gui.AccessRoleComboBox || r == gui.AccessRoleDateField ||
+			r == gui.AccessRoleCombobox || r == gui.AccessRoleDateField ||
 			r == gui.AccessRoleColorWell
 	case ifaceExpandCollapse:
-		return r == gui.AccessRoleComboBox || r == gui.AccessRoleDisclosure ||
+		return r == gui.AccessRoleCombobox || r == gui.AccessRoleDisclosure ||
 			r == gui.AccessRoleTreeItem
 	}
 	return false

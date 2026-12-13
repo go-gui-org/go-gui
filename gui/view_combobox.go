@@ -354,7 +354,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 
 	// The field click opens or closes the dropdown, so the cue names
 	// what it is about to do (issue #467). Rows in the dropdown are
-	// ListBox items and carry the ListBox's own selection cue.
+	// Listbox items and carry the Listbox's own selection cue.
 	fieldThemeCue := guiTheme.Sounds.ToggleOn
 	if isOpen {
 		fieldThemeCue = guiTheme.Sounds.ToggleOff
@@ -372,7 +372,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 	ccfg := ContainerCfg{
 		ID:        cfg.ID,
 		Focusable: !cfg.FocusDisabled,
-		A11YRole:  AccessRoleComboBox,
+		A11YRole:  AccessRoleCombobox,
 		A11YCfg: A11YCfg{
 			A11YLabel:       a11yProseLabel(cfg.A11YLabel, cfg.Placeholder),
 			A11YDescription: cfg.A11YDescription,

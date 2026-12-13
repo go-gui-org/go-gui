@@ -270,7 +270,7 @@ override:
 - `ColorAccentPressed` — `L-0.10`.
 - `ColorAccentSubtle` — the accent at alpha 40 (dark polarity) / 30 (light), the
   polarity detected as `textRolesFor` does it. **This is the selection wash.**
-  Selected and keyboard-highlighted rows in `ListBox`, `Table`, `DataGrid`,
+  Selected and keyboard-highlighted rows in `Listbox`, `Table`, `DataGrid`,
   `Select`, `Combobox` and the command palette paint `ColorAccentSubtle`, never
   the full accent. Focus is the ring, not a second fill. Text on a subtle row
   stays the body color. Only the full accent fill takes the paired

@@ -3,7 +3,7 @@ package gui
 import "time"
 
 // drag_reorder.go provides shared drag-to-reorder infrastructure
-// for ListBox, TabControl, and Tree widgets. One active drag at
+// for Listbox, TabControl, and Tree widgets. One active drag at
 // a time (mouse_lock exclusivity). Uses existing FLIP animation
 // (AnimateLayout), floating layers, and MouseLock.
 //
@@ -69,7 +69,7 @@ import "time"
 //
 // # Visual rendering (per frame)
 //
-// During Tree / ListBox / TabControl rebuild:
+// During Tree / Listbox / TabControl rebuild:
 //   - The source item is excluded from normal content and its view
 //     is captured as ghostContent
 //   - A transparent gap spacer (same size as the item) is inserted

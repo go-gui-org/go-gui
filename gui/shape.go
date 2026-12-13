@@ -404,7 +404,7 @@ const (
 	AccessRoleButton
 	AccessRoleCheckbox
 	AccessRoleColorWell
-	AccessRoleComboBox
+	AccessRoleCombobox
 	AccessRoleDateField
 	AccessRoleDialog
 	AccessRoleDisclosure

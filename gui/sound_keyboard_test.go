@@ -298,13 +298,13 @@ func TestSoundSliderArrowThatMovesIsSilent(t *testing.T) {
 	wantCues(t, spy)
 }
 
-// --- ListBox ---------------------------------------------------------
+// --- Listbox ---------------------------------------------------------
 
-func listBoxSoundView(sel []string) func(*Window) View {
+func listboxSoundView(sel []string) func(*Window) View {
 	return func(*Window) View {
-		return ListBox(ListBoxCfg{
+		return Listbox(ListboxCfg{
 			ID: "lb",
-			Data: []ListBoxOption{
+			Data: []ListboxOption{
 				{ID: "a", Name: "Alpha"},
 				{ID: "b", Name: "Beta"},
 			},
@@ -314,18 +314,18 @@ func listBoxSoundView(sel []string) func(*Window) View {
 	}
 }
 
-func TestSoundListBoxKeyboardActivationSelects(t *testing.T) {
+func TestSoundListboxKeyboardActivationSelects(t *testing.T) {
 	restoreTheme(t)
-	w, spy := soundWindow(t, listBoxSoundView(nil))
+	w, spy := soundWindow(t, listboxSoundView(nil))
 	if err := w.TestKey("lb", KeyEnter, ModNone); err != nil {
 		t.Fatalf("TestKey: %v", err)
 	}
 	wantCues(t, spy, SoundSelection)
 }
 
-func TestSoundListBoxArrowMovementSilentEdgeErrors(t *testing.T) {
+func TestSoundListboxArrowMovementSilentEdgeErrors(t *testing.T) {
 	restoreTheme(t)
-	w, spy := soundWindow(t, listBoxSoundView(nil))
+	w, spy := soundWindow(t, listboxSoundView(nil))
 	// Down moves off row 0 and stays silent.
 	if err := w.TestKey("lb", KeyDown, ModNone); err != nil {
 		t.Fatalf("TestKey down: %v", err)

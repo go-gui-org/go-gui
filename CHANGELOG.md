@@ -163,6 +163,19 @@ and this project adheres to
   Panel, and lists Wrap Panel as Wrap, so a search for "panel" no longer lists
   Wrap.
 
+- **`ListBox` is now `Listbox`, and `AccessRoleComboBox` is now
+  `AccessRoleCombobox` (#1510).** Every "-box" compound in the API is now one
+  word, the WAI-ARIA spelling: `Checkbox`, `Combobox`, `Listbox`. Before, two of
+  the three were one word and `ListBox` was two. The old names (`ListBox`,
+  `ListBoxCfg`, `ListBoxOption`, `NewListBoxOption`, `NewListBoxSubheading`,
+  `DebugListBoxNoHeight`, `AccessRoleComboBox`) are deprecated aliases that
+  build the same widget and hold the same values. They will be removed in the
+  next minor release. To migrate, rename `ListBox` to `Listbox` in each
+  `ListBox` name, and `AccessRoleComboBox` to `AccessRoleCombobox`. No field
+  changes. Generated IDs keep the `~listbox` prefix, so focus and test lookups
+  do not move. The showcase lists the widget as Listbox. `DataGrid` keeps its
+  name: "data grid" is two words.
+
 ### Changed
 
 - **BREAKING: `OverflowPanel` drops its unused `*Window` argument (#1508).**

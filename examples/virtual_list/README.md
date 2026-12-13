@@ -26,7 +26,7 @@ go run ./examples/virtual_list
 - **Variable row heights.** `VirtualList` builds only the rows near the
   viewport. It holds the rest of the space in two transparent spacers, sized
   from a prefix-sum tree that converges on measured heights. The existing
-  virtualized widgets (`ListBox`, `Table`, `Tree`) divide by one scalar row
+  virtualized widgets (`Listbox`, `Table`, `Tree`) divide by one scalar row
   height instead. That is exact for the rows they own and useless for rows the
   caller builds.
 - **Index-addressed scrolling.** The Jump box calls

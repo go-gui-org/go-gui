@@ -267,7 +267,7 @@ func applyTheme(t *Theme) {
 	defaultSwitchStyle = t.switchStyle
 	defaultToggleStyle = t.toggleStyle
 	defaultSelectStyle = t.selectStyle
-	defaultListBoxStyle = t.listBoxStyle
+	defaultListboxStyle = t.listboxStyle
 	defaultTreeStyle = t.treeStyle
 	DefaultDialogStyle = t.dialogStyle
 	defaultToastStyle = t.toastStyle

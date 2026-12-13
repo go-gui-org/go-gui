@@ -552,7 +552,7 @@ func TestDragReorderStartNilGuards(t *testing.T) {
 	}
 
 	// An assistive press holds no button, so no release ends a drag.
-	// It starts none. Covers every caller: tabs, ListBox and Tree rows.
+	// It starts none. Covers every caller: tabs, Listbox and Tree rows.
 	w = newWindow()
 	dragReorderStart(dragReorderStartCfg{
 		DragKey: "drag_a11y", Index: 0, ItemID: "a",

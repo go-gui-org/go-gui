@@ -10,10 +10,10 @@ import (
 func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
 	gui.SetTheme(gui.ThemeDark)
-	items := make([]gui.ListBoxOption, 0, 10)
+	items := make([]gui.ListboxOption, 0, 10)
 	for i := 1; i <= 10; i++ {
 		id := fmt.Sprintf("%05d", i)
-		items = append(items, gui.NewListBoxOption(id, id+" text", id))
+		items = append(items, gui.NewListboxOption(id, id+" text", id))
 	}
 	w := gui.NewWindow(gui.WindowCfg{
 		State:  &App{Items: items},

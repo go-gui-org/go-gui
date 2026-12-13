@@ -282,8 +282,8 @@ func TestDragReorderGhostFollowsPointerRTL(t *testing.T) {
 			tabRTLLocale(t, dir)
 			w := NewTestWindow(t, WindowCfg{Width: 600, Height: 600})
 			w.TestRender(func(*Window) View {
-				return ListBox(ListBoxCfg{
-					ID: "lb", Data: listBoxTestData(4), Reorderable: true,
+				return Listbox(ListboxCfg{
+					ID: "lb", Data: listboxTestData(4), Reorderable: true,
 					Sizing:    FillFit,
 					OnReorder: func(_, _ string, _ EventCtx) {},
 				})

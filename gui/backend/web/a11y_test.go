@@ -18,7 +18,7 @@ func TestAriaRoleCompleteness(t *testing.T) {
 		gui.AccessRoleButton,
 		gui.AccessRoleCheckbox,
 		gui.AccessRoleColorWell,
-		gui.AccessRoleComboBox,
+		gui.AccessRoleCombobox,
 		gui.AccessRoleDateField,
 		gui.AccessRoleDialog,
 		gui.AccessRoleDisclosure,

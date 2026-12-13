@@ -265,9 +265,9 @@ func TestCheckCategoryMapping(t *testing.T) {
 		{debugCheckScrollNoID, DebugMissingIDs},
 		{debugCheckMouseLeaveNoID, DebugMissingIDs},
 		{debugCheckUnconsumed, DebugUnconsumed},
-		{debugCheckListBoxNoHeight, DebugListBoxNoHeight},
-		{debugCheckListHeightsCapped, DebugListBoxNoHeight},
-		{debugCheckListWidthRatchet, DebugListBoxNoHeight},
+		{debugCheckListboxNoHeight, DebugListboxNoHeight},
+		{debugCheckListHeightsCapped, DebugListboxNoHeight},
+		{debugCheckListWidthRatchet, DebugListboxNoHeight},
 		{debugCheckTextAnimNoID, DebugMissingIDs},
 		{debugCheckContentTransitionNoID, DebugMissingIDs},
 		{debugCheckInteractiveIDMismatch, DebugMissingIDs},
@@ -301,7 +301,7 @@ func TestCheckCategoryMapping(t *testing.T) {
 	// DebugAll covers every category Debug(true) turns on.
 	// DebugUnscopedIDs is opt-in and deliberately outside it: it reports
 	// a design property, not a defect.
-	if DebugAll != DebugDuplicates|DebugMissingIDs|DebugUnconsumed|DebugListBoxNoHeight|DebugGradientResampled|DebugWrapOverflow|DebugCallbacks|DebugWindowDegraded|DebugUnresolvedKeys|DebugStampDrift|DebugUnknownFocus|DebugUnknownLookup|DebugGlyphLayoutFallback|DebugSizing|DebugLowContrast|DebugAutoIDs {
+	if DebugAll != DebugDuplicates|DebugMissingIDs|DebugUnconsumed|DebugListboxNoHeight|DebugGradientResampled|DebugWrapOverflow|DebugCallbacks|DebugWindowDegraded|DebugUnresolvedKeys|DebugStampDrift|DebugUnknownFocus|DebugUnknownLookup|DebugGlyphLayoutFallback|DebugSizing|DebugLowContrast|DebugAutoIDs {
 		t.Fatal("DebugAll must cover every category Debug(true) enables")
 	}
 	if DebugAll&DebugUnscopedIDs != 0 {

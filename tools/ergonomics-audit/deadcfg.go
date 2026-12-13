@@ -45,7 +45,7 @@ package main
 //
 //   - Never a false alarm from this. A field is only cleared when a
 //     read somewhere genuinely consumes that name.
-//   - Silence is not proof. A dead ListBoxCfg.Scrollable hides behind a
+//   - Silence is not proof. A dead ListboxCfg.Scrollable hides behind a
 //     live TableCfg.Scrollable, because the two names are one name here.
 //
 // So a finding is worth acting on, and a clean run means "nothing

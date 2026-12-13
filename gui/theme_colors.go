@@ -279,8 +279,8 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 		t.comboboxStyle.PlaceholderStyle, oldPlaceholder, newPlaceholder)
 	t.selectStyle.subheadingStyle = trackStyle(
 		t.selectStyle.subheadingStyle, oldSecondary, newSecondary)
-	t.listBoxStyle.subheadingStyle = trackStyle(
-		t.listBoxStyle.subheadingStyle, oldSecondary, newSecondary)
+	t.listboxStyle.subheadingStyle = trackStyle(
+		t.listboxStyle.subheadingStyle, oldSecondary, newSecondary)
 	t.progressBarStyle.TextStyle = trackStyle(
 		t.progressBarStyle.TextStyle, oldSecondary, newSecondary)
 	t.commandPaletteStyle.detailStyle = trackStyle(
@@ -393,12 +393,12 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	t.selectStyle.ColorSelect = sel
 	t.selectStyle.ColorSelectSubtle = accentSubtle
 
-	t.listBoxStyle.Colors.Base = interior
-	t.listBoxStyle.Colors.Hover = hover
-	t.listBoxStyle.Colors.Selected = accentSubtle
-	t.listBoxStyle.Colors.Border = border
-	t.listBoxStyle.Colors.BorderFocus = borderFocus
-	t.listBoxStyle.ColorSelect = sel
+	t.listboxStyle.Colors.Base = interior
+	t.listboxStyle.Colors.Hover = hover
+	t.listboxStyle.Colors.Selected = accentSubtle
+	t.listboxStyle.Colors.Border = border
+	t.listboxStyle.Colors.BorderFocus = borderFocus
+	t.listboxStyle.ColorSelect = sel
 
 	t.treeStyle.Colors.Hover = hover
 	t.treeStyle.Colors.Focus = focus

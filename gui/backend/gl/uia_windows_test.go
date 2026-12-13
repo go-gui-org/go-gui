@@ -136,7 +136,7 @@ func TestUIAPatterns(t *testing.T) {
 		{gui.AccessRoleListItem, ifaceSelectionItem, true},
 		{gui.AccessRoleList, ifaceSelection, true},
 		{gui.AccessRoleRadioGroup, ifaceSelection, true},
-		{gui.AccessRoleComboBox, ifaceExpandCollapse, true},
+		{gui.AccessRoleCombobox, ifaceExpandCollapse, true},
 		{gui.AccessRoleStaticText, ifaceInvoke, false},
 	}
 	for _, c := range cases {

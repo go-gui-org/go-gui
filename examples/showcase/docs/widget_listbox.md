@@ -4,15 +4,15 @@ drag-reorder support.
 ## Usage
 
 ```go
-gui.ListBox(gui.ListBoxCfg{
+gui.Listbox(gui.ListboxCfg{
     ID:          "lb",
     Multiple:    true,
     Height:      200,
     SelectedIDs: app.Selected,
-    Data: []gui.ListBoxOption{
-        gui.NewListBoxSubheading("hdr", "Languages"),
-        gui.NewListBoxOption("go", "Go", "go"),
-        gui.NewListBoxOption("rs", "Rust", "rust"),
+    Data: []gui.ListboxOption{
+        gui.NewListboxSubheading("hdr", "Languages"),
+        gui.NewListboxOption("go", "Go", "go"),
+        gui.NewListboxOption("rs", "Rust", "rust"),
     },
     OnSelect: func(ids []string, ctx gui.EventCtx) {
         gui.State[App](ctx.Window).Selected = ids
@@ -23,7 +23,7 @@ gui.ListBox(gui.ListBoxCfg{
 ## Reorderable List
 
 ```go
-gui.ListBox(gui.ListBoxCfg{
+gui.Listbox(gui.ListboxCfg{
     ID:          "reorder",
     Reorderable: true,
     Data:        items,
@@ -40,14 +40,14 @@ so `Height` or `MaxHeight > 0` is the only requirement. Scroll state is keyed by
 the widget's string ID.
 
 ```go
-gui.ListBox(gui.ListBoxCfg{
+gui.Listbox(gui.ListboxCfg{
     ID:        "virt-lb",
     MaxHeight: 200,
     Data:      items,
 })
 ```
 
-All rows of a `ListBox` have one height. For rows that your app builds, with
+All rows of a `Listbox` have one height. For rows that your app builds, with
 heights that differ (cards, messages, log lines), use `VirtualList`. See the
 Virtual List page.
 
@@ -56,7 +56,7 @@ Virtual List page.
 Use `Items []string` instead of `Data` for simple lists:
 
 ```go
-gui.ListBox(gui.ListBoxCfg{
+gui.Listbox(gui.ListboxCfg{
     ID:    "simple",
     Items: []string{"Go", "Rust", "Zig"},
     OnSelect: func(ids []string, ctx gui.EventCtx) {
@@ -73,7 +73,7 @@ When `Items` is set, `Data` is ignored.
 | ------------- | --------------- | --------------------------------------- |
 | SelectedIDs   | []string        | Selected item IDs                       |
 | Items         | []string        | Simple string list (alt. to Data)       |
-| Data          | []ListBoxOption | Items (ID, Name, Value, IsSubhead)      |
+| Data          | []ListboxOption | Items (ID, Name, Value, IsSubhead)      |
 | Multiple      | bool            | Allow multi-select                      |
 | Height        | float32         | Fixed height (activates virtualization) |
 | MinWidth      | float32         | Minimum width                           |

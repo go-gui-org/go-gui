@@ -6,18 +6,18 @@ import (
 )
 
 // scrollIndexListWindow runs a real frame pipeline over a scrollable
-// ListBox — the uniform retrofit path — so the index API is tested
+// Listbox — the uniform retrofit path — so the index API is tested
 // against the same offsets the widget itself virtualizes from.
 func scrollIndexListWindow(id string, n int) *Window {
 	w := NewWindow(WindowCfg{State: new(int), Width: 300, Height: 400})
 	w.viewGenerator = func(*Window) View {
 		return Column(ContainerCfg{
 			Sizing: FillFill,
-			Content: []View{ListBox(ListBoxCfg{
+			Content: []View{Listbox(ListboxCfg{
 				ID:     id,
 				Height: 200,
 				Sizing: FillFixed,
-				Data:   listBoxTestData(n),
+				Data:   listboxTestData(n),
 			})},
 		})
 	}

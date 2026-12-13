@@ -465,9 +465,9 @@ func TestTransformDragReorderInMovedList(t *testing.T) {
 							SizeBorder: NoBorder,
 							Transform:  tc.tr,
 							Content: []View{
-								ListBox(ListBoxCfg{
+								Listbox(ListboxCfg{
 									ID:          "lb",
-									Data:        listBoxTestData(4),
+									Data:        listboxTestData(4),
 									Reorderable: true,
 									OnReorder: func(m, b string, _ EventCtx) {
 										moved, before = m, b
@@ -541,9 +541,9 @@ func TestTransformDragGhostFollowsPointer(t *testing.T) {
 							SizeBorder: NoBorder,
 							Transform:  tc.tr,
 							Content: []View{
-								ListBox(ListBoxCfg{
+								Listbox(ListboxCfg{
 									ID:          "lb",
-									Data:        listBoxTestData(4),
+									Data:        listboxTestData(4),
 									Reorderable: true,
 									OnReorder: func(_, _ string, _ EventCtx) {
 									},

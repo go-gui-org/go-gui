@@ -141,7 +141,7 @@ type ShowcaseApp struct {
 	GesturePadLabel string
 
 	SelectValue     []string
-	ListBoxSelected []string
+	ListboxSelected []string
 
 	// VirtualList demo. VLSeqs holds one sequence number per row; the
 	// row text derives from it, so 5,000 rows cost 5,000 ints.
@@ -154,7 +154,7 @@ type ShowcaseApp struct {
 	DatePickerDates []time.Time
 	BCPath          []gui.BreadcrumbItemCfg
 
-	DragListItems []gui.ListBoxOption
+	DragListItems []gui.ListboxOption
 	DragTabItems  []gui.TabBarItem
 	DragTreeNodes []gui.TreeNodeCfg
 
@@ -408,13 +408,13 @@ func newShowcaseApp() *ShowcaseApp {
 		TreeLazyNodes:     make(map[string][]gui.TreeNodeCfg),
 		VLSeqs:            virtualListDemoSeqs(virtualListDemoRows),
 		VLNextSeq:         virtualListDemoRows,
-		DragListItems: []gui.ListBoxOption{
-			gui.NewListBoxOption("apple", "Apple", ""),
-			gui.NewListBoxOption("banana", "Banana", ""),
-			gui.NewListBoxOption("cherry", "Cherry", ""),
-			gui.NewListBoxOption("date", "Date", ""),
-			gui.NewListBoxOption("elderberry", "Elderberry", ""),
-			gui.NewListBoxOption("fig", "Fig", ""),
+		DragListItems: []gui.ListboxOption{
+			gui.NewListboxOption("apple", "Apple", ""),
+			gui.NewListboxOption("banana", "Banana", ""),
+			gui.NewListboxOption("cherry", "Cherry", ""),
+			gui.NewListboxOption("date", "Date", ""),
+			gui.NewListboxOption("elderberry", "Elderberry", ""),
+			gui.NewListboxOption("fig", "Fig", ""),
 		},
 		DragTabItems: []gui.TabBarItem{
 			{ID: "alpha", Label: "Alpha"},
@@ -498,7 +498,7 @@ var demoEntries = []DemoEntry{
 	{ID: "numeric_input", Label: "Numeric Input", Group: groupEntry, Summary: "Locale-aware number input with step controls.", Tags: []string{"number", "decimal", "locale", "spinner"}},
 	{ID: "forms", Label: "Forms", Group: groupEntry, Summary: "Form that validates fields on edit, blur and submit, with sync, async and cross-field validators.", Tags: []string{"form", "validation", "async", "touched", "dirty", "submit", "password"}},
 
-	{ID: "listbox", Label: "List Box", Group: groupChoices, Summary: "Single and multi-select list options.", Tags: []string{"list", "multi", "select"}},
+	{ID: "listbox", Label: "Listbox", Group: groupChoices, Summary: "Single and multi-select list options.", Tags: []string{"list", "multi", "select"}},
 	{ID: "radio", Label: "Radio", Group: groupChoices, Summary: "Single radio control.", Tags: []string{"option", "boolean", "choice"}},
 	{ID: "radio_group", Label: "Radio Button Group", Group: groupChoices, Summary: "Mutually exclusive options in row or column.", Tags: []string{"group", "options", "select"}},
 	{ID: "segmented_control", Label: "Segmented Control", Group: groupChoices, Summary: "Compact single choice in one shared track.", Tags: []string{"segment", "options", "select", "toggle"}},

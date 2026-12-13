@@ -33,7 +33,7 @@
 // is not keyboard-reachable. The unguarded Cfg set is derived from the
 // go-gui source rather than hardcoded — a per-file scan for the ID tag
 // picks the wrong struct in files declaring several Cfgs, which is how
-// ListBoxCfg was once misreported as unguarded.
+// ListboxCfg was once misreported as unguarded.
 //
 // Mode callbacks answers: how many distinct On* callback shapes the
 // public API exposes, split by whether they carry an EventCtx, a bare

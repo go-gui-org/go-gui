@@ -23,7 +23,7 @@ gui.Input(gui.InputCfg{ID: "name", FocusDisabled: true}) // not in the tab order
 Most input controls are focusable by default. They are `Button`, `Checkbox`,
 `ColorChannelSlider`, `ColorPicker`, `ColorPlane`, `ColorWheel`, `Combobox`,
 `DataGrid`, `DatePicker`, `ExpandPanel`, `FlipPanel`, `Input`, `InputDate`,
-`ListBox`, `NumericInput`, `RadioButtonGroup`, `Radio`, `SegmentedControl`,
+`Listbox`, `NumericInput`, `RadioButtonGroup`, `Radio`, `SegmentedControl`,
 `Select`, `Slider`, `Switch`, `TabBar`, `ToggleButton`, `ToggleGroup`, `Tree`,
 `VirtualList`. All of them take a generated ID when `ID` is empty (see "Auto
 IDs" below). Everything else opts in with `Focusable: true`, and an opt-in shape
@@ -311,10 +311,10 @@ per-shape opt-in.
 
 ## Virtualized lists
 
-`ListBox`, `Table`, `Tree` and `Combobox` virtualize automatically when the
+`Listbox`, `Table`, `Tree` and `Combobox` virtualize automatically when the
 scroll container has a bounded height. They always scroll — there is no
 `Scrollable` opt-in — so a bounded height is the whole requirement: `Height` or
-`MaxHeight`, or — `ListBox` only — a height Fill sizing resolved last frame.
+`MaxHeight`, or — `Listbox` only — a height Fill sizing resolved last frame.
 Every row is the same height there, which is exact because the widget owns the
 row shape. `Combobox` additionally clips its label so the arrow stays inside the
 field, and its dropdown scrolls unconditionally.

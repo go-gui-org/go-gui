@@ -376,7 +376,7 @@ policy from code that drifts.
 - **Focusable defaults:** 26 Cfgs are focusable by default. They are `Button`,
   `Checkbox`, `ColorChannelSlider`, `ColorPicker`, `ColorPlane`, `ColorWheel`,
   `Combobox`, `DataGrid`, `DatePicker`, `ExpandPanel`, `FlipPanel`, `Input`,
-  `InputDate`, `ListBox`, `NumericInput`, `RadioButtonGroup`, `Radio`,
+  `InputDate`, `Listbox`, `NumericInput`, `RadioButtonGroup`, `Radio`,
   `SegmentedControl`, `Select`, `Slider`, `Switch`, `TabBar`, `ToggleButton`,
   `ToggleGroup`, `Tree`, `VirtualList`. Opt out with `FocusDisabled`, never
   `Focusable: false`. A focusable-by-default control with an empty `ID` takes a

@@ -412,12 +412,12 @@ func contractSlider(ctl *contractCtl, id string) View {
 }
 
 func contractListbox(ctl *contractCtl, id string) View {
-	return ListBox(ListBoxCfg{
+	return Listbox(ListboxCfg{
 		ID: id,
-		Data: []ListBoxOption{
-			NewListBoxOption("a", "A", "a"),
-			NewListBoxOption("b", "B", "b"),
-			NewListBoxOption("c", "C", "c"),
+		Data: []ListboxOption{
+			NewListboxOption("a", "A", "a"),
+			NewListboxOption("b", "B", "b"),
+			NewListboxOption("c", "C", "c"),
 		},
 		Reorderable: true,
 		OnReorder:   func(string, string, EventCtx) {},

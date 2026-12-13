@@ -229,7 +229,7 @@ var componentDemos = map[string]func(*gui.Window) gui.View{
 	"segmented_control":   demoSegmentedControl,
 	"combobox":            demoCombobox,
 	"select":              demoSelect,
-	"listbox":             demoListBox,
+	"listbox":             demoListbox,
 	"slider":              demoSlider,
 	"progress_bar":        demoProgressBar,
 	"pulsar":              demoPulsar,

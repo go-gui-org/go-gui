@@ -1,12 +1,12 @@
 package gui
 
-var listBoxItemPad = PaddingTwoFive
+var listboxItemPad = PaddingTwoFive
 
-type listBoxView struct {
-	cfg ListBoxCfg
+type listboxView struct {
+	cfg ListboxCfg
 }
 
-type listBoxCache struct {
+type listboxCache struct {
 	itemIDs         []string
 	itemDataIndices []int
 	dataHash        uint64
@@ -27,16 +27,16 @@ type listBoxCache struct {
 	hSeen bool
 }
 
-// ListBoxOption represents one row in a ListBox.
-type ListBoxOption struct {
+// ListboxOption represents one row in a Listbox.
+type ListboxOption struct {
 	ID           string
 	Name         string
 	Value        string
 	isSubheading bool
 }
 
-// ListBoxCfg configures a list box view.
-type ListBoxCfg struct {
+// ListboxCfg configures a listbox view.
+type ListboxCfg struct {
 	TextStyle TextStyle
 	// SubheadingStyle styles the subheader rows (options with
 	// isSubheading set). Zero takes the theme default.
@@ -50,10 +50,10 @@ type ListBoxCfg struct {
 	A11YCfg
 	SelectedIDs []string
 	// Items is a convenience field for simple string lists. Each
-	// string becomes a ListBoxOption with ID==Name==Value. When
+	// string becomes a ListboxOption with ID==Name==Value. When
 	// set, Items takes precedence over Data.
 	Items      []string
-	Data       []ListBoxOption
+	Data       []ListboxOption
 	Padding    Padding
 	Radius     Radius
 	SizeBorder Border
@@ -97,35 +97,35 @@ type ListBoxCfg struct {
 	SoundDisabled bool
 }
 
-// ListBoxOption helpers.
+// ListboxOption helpers.
 
-// NewListBoxOption constructs a ListBoxOption.
-func NewListBoxOption(id, name, value string) ListBoxOption {
-	return ListBoxOption{ID: id, Name: name, Value: value}
+// NewListboxOption constructs a ListboxOption.
+func NewListboxOption(id, name, value string) ListboxOption {
+	return ListboxOption{ID: id, Name: name, Value: value}
 }
 
-// NewListBoxSubheading constructs a subheading row.
-func NewListBoxSubheading(id, title string) ListBoxOption {
-	return ListBoxOption{ID: id, Name: title, isSubheading: true}
+// NewListboxSubheading constructs a subheading row.
+func NewListboxSubheading(id, title string) ListboxOption {
+	return ListboxOption{ID: id, Name: title, isSubheading: true}
 }
 
-// ListBox creates a list box view.
-func ListBox(cfg ListBoxCfg) View {
+// Listbox creates a listbox view.
+func Listbox(cfg ListboxCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go.
 	if cfg.ID == "" {
 		autoCfg := cfg
 		return ViewFunc(func(vw *Window) View {
 			autoCfg.ID = vw.autoLeaf("listbox")
-			return ListBox(autoCfg)
+			return Listbox(autoCfg)
 		})
 	}
-	applyListBoxDefaults(&cfg)
+	applyListboxDefaults(&cfg)
 	if len(cfg.Items) > 0 {
 		n := min(len(cfg.Items), maxDataConvLen)
-		cfg.Data = make([]ListBoxOption, n)
+		cfg.Data = make([]ListboxOption, n)
 		for i := range n {
-			cfg.Data[i] = ListBoxOption{
+			cfg.Data[i] = ListboxOption{
 				ID: cfg.Items[i], Name: cfg.Items[i],
 				Value: cfg.Items[i]}
 		}
@@ -134,26 +134,26 @@ func ListBox(cfg ListBoxCfg) View {
 	// the Scrollable opt-in: with no configured height,
 	// virtualization starts on the second frame once Arrange has
 	// resolved one.
-	return &listBoxView{cfg: cfg}
+	return &listboxView{cfg: cfg}
 }
 
-func (lv *listBoxView) GenerateLayout(w *Window) Layout {
+func (lv *listboxView) GenerateLayout(w *Window) Layout {
 	cfg := &lv.cfg
 
 	// One resolved identity for every key below; see (*Window).EffID.
 	cfg.ID = w.EffID(cfg.ID)
 
-	dn := &defaultListBoxStyle
+	dn := &defaultListboxStyle
 	sizeBorder := cfg.SizeBorder.Or(dn.SizeBorder)
 	radius := cfg.Radius.Or(dn.Radius)
 
-	cache := listBoxEnsureCache(cfg, w)
+	cache := listboxEnsureCache(cfg, w)
 	selectedSet := listCoreSelectedSet(cfg.SelectedIDs)
 
 	first, last, virtualize, listH, rowH :=
-		listBoxVisibleRange(cfg, cache, w)
+		listboxVisibleRange(cfg, cache, w)
 
-	listBoxID := cfg.ID
+	listboxID := cfg.ID
 	isMultiple := cfg.Multiple
 	onSelect := cfg.OnSelect
 	selectedIDs := cfg.SelectedIDs
@@ -166,7 +166,7 @@ func (lv *listBoxView) GenerateLayout(w *Window) Layout {
 	itemDataIndices := cache.itemDataIndices
 
 	// Keyboard focus highlight.
-	lbf := StateMap[string, int](w, nsListBoxFocus, capModerate)
+	lbf := StateMap[string, int](w, nsListboxFocus, capModerate)
 	// Default 0: start at first item; bounds-checked below.
 	focusIdx := lbf.GetOr(cfg.ID, 0)
 	var focusedID string
@@ -183,15 +183,15 @@ func (lv *listBoxView) GenerateLayout(w *Window) Layout {
 	onReorder := cfg.OnReorder
 	scrollID := cfg.ID
 
-	dragIdxByRow := listBoxDragIndexByRowCached(cache, cfg, canReorder)
-	itemLayoutIDs, midsOffset := listBoxItemLayoutIDs(
+	dragIdxByRow := listboxDragIndexByRowCached(cache, cfg, canReorder)
+	itemLayoutIDs, midsOffset := listboxItemLayoutIDs(
 		cfg, canReorder, first, last, itemDataIndices)
 
 	if canReorder && (drag.started || drag.active) {
 		dragReorderIDsMetaSet(w, cfg.ID, itemIDs)
 	}
 
-	list, ghostContent := listBoxBuildItems(w,
+	list, ghostContent := listboxBuildItems(w,
 		cfg, selectedSet, focusedID, dragIdxByRow,
 		itemIDs, itemLayoutIDs, midsOffset, scrollID,
 		canReorder, dragging, drag,
@@ -216,19 +216,19 @@ func (lv *listBoxView) GenerateLayout(w *Window) Layout {
 		Focusable:  !cfg.FocusDisabled,
 		Scrollable: true,
 		AmendLayout: amendAll(
-			listBoxAmendLayout(cache),
+			listboxAmendLayout(cache),
 			focusRingAmend(Color{}, cfg.Colors.BorderFocus)),
 		OnKeyDown: func(ctx EventCtx) {
 			if canReorder {
 				if dragReorderEscape(
-					listBoxID, ctx.Event.KeyCode, ctx.Window) {
+					listboxID, ctx.Event.KeyCode, ctx.Window) {
 					ctx.Consume()
 					return
 				}
 				lbf = StateMap[string, int](
-					ctx.Window, nsListBoxFocus, capModerate)
+					ctx.Window, nsListboxFocus, capModerate)
 				// Default 0: bounds-checked before use; zero index handled.
-				curIdx := lbf.GetOr(listBoxID, 0)
+				curIdx := lbf.GetOr(listboxID, 0)
 				if curIdx >= 0 && curIdx < len(itemIDs) &&
 					dragReorderKeyboardMove(ctx.Event.KeyCode,
 						ctx.Event.Modifiers, dragReorderVertical,
@@ -238,7 +238,7 @@ func (lv *listBoxView) GenerateLayout(w *Window) Layout {
 					return
 				}
 			}
-			listBoxOnKeyDown(listBoxID, itemIDs,
+			listboxOnKeyDown(listboxID, itemIDs,
 				isMultiple, onSelect, selectedIDs,
 				scrollID, rowH, listH, itemDataIndices, keyCues,
 				ctx.Event, ctx.Window)
@@ -262,17 +262,17 @@ func (lv *listBoxView) GenerateLayout(w *Window) Layout {
 	}), w)
 }
 
-// listBoxEnsureCache returns or creates the list box cache for
+// listboxEnsureCache returns or creates the listbox cache for
 // the given config, refreshing item IDs when data changes.
-func listBoxEnsureCache(cfg *ListBoxCfg, w *Window) *listBoxCache {
-	cacheMap := StateMap[string, *listBoxCache](
-		w, nsListBoxCache, capModerate)
+func listboxEnsureCache(cfg *ListboxCfg, w *Window) *listboxCache {
+	cacheMap := StateMap[string, *listboxCache](
+		w, nsListboxCache, capModerate)
 	cache, ok := cacheMap.Get(cfg.ID)
 	if !ok || cache == nil {
-		cache = &listBoxCache{}
+		cache = &listboxCache{}
 		cacheMap.Set(cfg.ID, cache)
 	}
-	dataHash := listBoxDataHash(cfg.Data)
+	dataHash := listboxDataHash(cfg.Data)
 	if cache.dataHash != dataHash || len(cache.itemIDs) == 0 {
 		itemIDs := make([]string, 0, len(cfg.Data))
 		indices := make([]int, 0, len(cfg.Data))
@@ -289,13 +289,13 @@ func listBoxEnsureCache(cfg *ListBoxCfg, w *Window) *listBoxCache {
 	return cache
 }
 
-// listBoxVisibleRange computes the visible row range and
-// virtualization parameters for the list box. The height comes from
+// listboxVisibleRange computes the visible row range and
+// virtualization parameters for the listbox. The height comes from
 // Cfg.Height, then MaxHeight, then the cache's resolvedH — the
 // height the layout engine allocated last frame, which is how Fill
 // sizing virtualizes.
-func listBoxVisibleRange(
-	cfg *ListBoxCfg, cache *listBoxCache, w *Window,
+func listboxVisibleRange(
+	cfg *ListboxCfg, cache *listboxCache, w *Window,
 ) (first, last int, virtualize bool, listH, rowH float32) {
 	first = 0
 	last = len(cfg.Data) - 1
@@ -307,7 +307,7 @@ func listBoxVisibleRange(
 	if listH <= 0 {
 		listH = cache.resolvedH
 	}
-	rowH = listCoreRowHeightEstimate(cfg.TextStyle, listBoxItemPad, w)
+	rowH = listCoreRowHeightEstimate(cfg.TextStyle, listboxItemPad, w)
 	if virtualize && len(cfg.Data) > 0 {
 		// Register the same rowH the spacers use, so ScrollToIndex
 		// agrees with the arithmetic already on screen. Index space:
@@ -321,7 +321,7 @@ func listBoxVisibleRange(
 				// Arrange has run and still gave the list no
 				// height, so every frame rebuilds a probe
 				// window instead of the real viewport.
-				w.debugWarn(debugCheckListBoxNoHeight, cfg.ID,
+				w.debugWarn(debugCheckListboxNoHeight, cfg.ID,
 					"scrollable listbox %q resolved to height 0, so it "+
 						"builds a %d-row probe every frame instead of "+
 						"virtualizing; set Height/MaxHeight or give it "+
@@ -341,11 +341,11 @@ func listBoxVisibleRange(
 	return first, last, virtualize, listH, rowH
 }
 
-// listBoxAmendLayout captures the arranged height into the cache so
+// listboxAmendLayout captures the arranged height into the cache so
 // the next frame's view phase can virtualize against it. Runs after
 // sizing, when Shape.Height holds the resolved height — including
 // the Fill-allocated height the view phase cannot know.
-func listBoxAmendLayout(cache *listBoxCache) func(EventCtx) {
+func listboxAmendLayout(cache *listboxCache) func(EventCtx) {
 	return func(ctx EventCtx) {
 		if ctx.Layout == nil || ctx.Layout.Shape == nil {
 			return
@@ -360,10 +360,10 @@ func listBoxAmendLayout(cache *listBoxCache) func(EventCtx) {
 	}
 }
 
-// listBoxDragIndexByRow builds a mapping from data row index to
+// listboxDragIndexByRow builds a mapping from data row index to
 // draggable item index (-1 for subheadings).
-func listBoxDragIndexByRow(
-	cfg *ListBoxCfg, canReorder bool,
+func listboxDragIndexByRow(
+	cfg *ListboxCfg, canReorder bool,
 ) []int {
 	if !canReorder {
 		return nil
@@ -381,12 +381,12 @@ func listBoxDragIndexByRow(
 	return dragIdxByRow
 }
 
-// listBoxDragIndexByRowCached memoizes the drag map on the frame
+// listboxDragIndexByRowCached memoizes the drag map on the frame
 // cache: it only depends on the data the cache hash already tracks,
 // so rebuilding it every frame is pure churn on long reorderable
 // lists. A data change moves dataHash and rebuilds once.
-func listBoxDragIndexByRowCached(
-	cache *listBoxCache, cfg *ListBoxCfg, canReorder bool,
+func listboxDragIndexByRowCached(
+	cache *listboxCache, cfg *ListboxCfg, canReorder bool,
 ) []int {
 	if !canReorder {
 		cache.dragIdxByRow = nil
@@ -395,14 +395,14 @@ func listBoxDragIndexByRowCached(
 	if cache.dragIdxByRow != nil && cache.dragHash == cache.dataHash {
 		return cache.dragIdxByRow
 	}
-	built := listBoxDragIndexByRow(cfg, true)
+	built := listboxDragIndexByRow(cfg, true)
 	cache.dragIdxByRow = built
 	cache.dragHash = cache.dataHash
 	return built
 }
 
-func listBoxOnKeyDown(
-	listBoxID string,
+func listboxOnKeyDown(
+	listboxID string,
 	itemIDs []string,
 	isMultiple bool,
 	onSelect func([]string, EventCtx),
@@ -427,12 +427,12 @@ func listBoxOnKeyDown(
 	}
 	e.IsHandled = true
 
-	lbf := StateMap[string, int](w, nsListBoxFocus, capModerate)
+	lbf := StateMap[string, int](w, nsListboxFocus, capModerate)
 	// Default 0: bounds-checked before use; zero index handled.
-	curIdx := lbf.GetOr(listBoxID, 0)
+	curIdx := lbf.GetOr(listboxID, 0)
 
 	if e.KeyCode == KeyPageUp || e.KeyCode == KeyPageDown {
-		// Paging stays ListBox-local: the shared navigator moves
+		// Paging stays Listbox-local: the shared navigator moves
 		// one row, and a viewport of rows is only known here,
 		// where rowH and listH are in scope.
 		page := 10
@@ -445,10 +445,10 @@ func listBoxOnKeyDown(
 		}
 		next = clampInt(next, 0, len(itemIDs)-1)
 		if next != curIdx {
-			lbf.Set(listBoxID, next)
+			lbf.Set(listboxID, next)
 			if scrollID != "" && rowH > 0 {
 				scrollEnsureVisible(scrollID,
-					listBoxDataIndex(itemDataIndices, next),
+					listboxDataIndex(itemDataIndices, next),
 					rowH, listH, w)
 			}
 			w.InvalidateLayout()
@@ -459,7 +459,7 @@ func listBoxOnKeyDown(
 	if action == listCoreSelectItem {
 		if curIdx >= 0 && curIdx < len(itemIDs) {
 			datID := itemIDs[curIdx]
-			ids := listBoxNextSelectedIDs(
+			ids := listboxNextSelectedIDs(
 				selectedIDs, datID, isMultiple)
 			// Keyboard activation reaches onSelect directly, with a
 			// nil Layout, so dispatch never sees it and the row's own
@@ -472,10 +472,10 @@ func listBoxOnKeyDown(
 
 	next, changed := listCoreApplyNav(action, curIdx, len(itemIDs))
 	if changed {
-		lbf.Set(listBoxID, next)
+		lbf.Set(listboxID, next)
 		if scrollID != "" && rowH > 0 {
 			scrollEnsureVisible(scrollID,
-				listBoxDataIndex(itemDataIndices, next),
+				listboxDataIndex(itemDataIndices, next),
 				rowH, listH, w)
 		}
 		w.InvalidateLayout()
@@ -487,8 +487,8 @@ func listBoxOnKeyDown(
 	playSoundCue(cues.reject, w)
 }
 
-func applyListBoxDefaults(cfg *ListBoxCfg) {
-	d := &defaultListBoxStyle
+func applyListboxDefaults(cfg *ListboxCfg) {
+	d := &defaultListboxStyle
 	// Colors.Selected unset + a set ColorSelect means the caller
 	// used the deprecated alias, so it becomes the selected fill.
 	// Read before resolved fills Selected from the theme, after
@@ -513,10 +513,10 @@ func applyListBoxDefaults(cfg *ListBoxCfg) {
 	}
 }
 
-// listBoxDataHash hashes the fields the list box cache derives
+// listboxDataHash hashes the fields the listbox cache derives
 // from: ID and IsSubheading. Name and Value never reach the cache, so
 // hashing them would burn O(data) time every frame for nothing.
-func listBoxDataHash(items []ListBoxOption) uint64 {
+func listboxDataHash(items []ListboxOption) uint64 {
 	h := Fnv64Offset
 	for i := range items {
 		it := items[i]
@@ -532,7 +532,7 @@ func listBoxDataHash(items []ListBoxOption) uint64 {
 	return h
 }
 
-// listBoxFocusOnClick moves the keyboard focus row onto the clicked
+// listboxFocusOnClick moves the keyboard focus row onto the clicked
 // item and gives the list itself window focus.
 //
 // Without this a click moves the selection while the focus highlight
@@ -541,27 +541,27 @@ func listBoxDataHash(items []ListBoxOption) uint64 {
 // to the stale one. The tree does the same in treeRowClick.
 //
 // The list's ID and its focus opt-out are passed as scalars rather
-// than as the ListBoxCfg they come from: the caller is a per-row
+// than as the ListboxCfg they come from: the caller is a per-row
 // OnClick closure, and closing over the whole Cfg would heap-allocate
 // it once per row per frame in the view phase.
-func listBoxFocusOnClick(
-	listBoxID string, focusDisabled bool,
+func listboxFocusOnClick(
+	listboxID string, focusDisabled bool,
 	itemIDs []string, datID string, w *Window,
 ) {
-	if listBoxID == "" || w == nil {
+	if listboxID == "" || w == nil {
 		return
 	}
 	for i, id := range itemIDs {
 		if id == datID {
 			lbf := StateMap[string, int](
-				w, nsListBoxFocus, capModerate)
-			lbf.Set(listBoxID, i)
+				w, nsListboxFocus, capModerate)
+			lbf.Set(listboxID, i)
 			break
 		}
 	}
 	// Only the focusable list may claim window focus; a
 	// FocusDisabled list keeps whatever had it.
 	if !focusDisabled {
-		w.SetFocus(listBoxID)
+		w.SetFocus(listboxID)
 	}
 }

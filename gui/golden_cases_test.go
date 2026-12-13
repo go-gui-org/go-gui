@@ -316,7 +316,7 @@ func goldenCases() []goldenCase {
 		{
 			name: "listbox",
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},
@@ -324,12 +324,12 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
-			// Focused, so the ring ListBox previously lacked is
+			// Focused, so the ring Listbox previously lacked is
 			// actually in the recording (issue #335, audit s6).
 			name:    "listbox_focused",
 			focusID: "lb",
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},
@@ -338,12 +338,12 @@ func goldenCases() []goldenCase {
 		},
 		{
 			// The reorderable path builds its rows through
-			// listBoxReorderItemView, which had no focus
+			// listboxReorderItemView, which had no focus
 			// indication at all until the ring landed.
 			name:    "listbox_reorder_focused",
 			focusID: "lb",
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},
@@ -360,7 +360,7 @@ func goldenCases() []goldenCase {
 			name:   "listbox_hover",
 			hoverX: 50, hoverY: 40,
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},
@@ -375,7 +375,7 @@ func goldenCases() []goldenCase {
 			name:   "listbox_selected_hover",
 			hoverX: 50, hoverY: 60,
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},
@@ -388,7 +388,7 @@ func goldenCases() []goldenCase {
 			hoverX: 50, hoverY: 40,
 			mousePressed: true,
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},
@@ -402,7 +402,7 @@ func goldenCases() []goldenCase {
 			hoverX: 50, hoverY: 40,
 			hoverInert: true,
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},
@@ -868,7 +868,7 @@ func goldenCases() []goldenCase {
 		{
 			name: "listbox_disabled",
 			build: func(_ *Window) View {
-				return ListBox(ListBoxCfg{
+				return Listbox(ListboxCfg{
 					ID:          "lb",
 					Items:       []string{"one", "two", "three"},
 					SelectedIDs: []string{"two"},

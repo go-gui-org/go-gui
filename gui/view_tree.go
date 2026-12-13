@@ -447,7 +447,7 @@ func treeBuildRows(
 	first, last int,
 ) ([]View, View) {
 	// Rows plus the two spacers. A virtualized tree builds rows only
-	// for first..last, so its cap follows the window, as ListBox's
+	// for first..last, so its cap follows the window, as Listbox's
 	// does; sizing it by every expanded row allocated in proportion
 	// to the data each frame.
 	rowsCap := len(flatRows) + 2

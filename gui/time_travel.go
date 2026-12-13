@@ -58,7 +58,7 @@ var snapshotableNamespaces = struct {
 		nsScrollX:      {},
 		nsScrollY:      {},
 		nsInputFocus:   {},
-		nsListBoxFocus: {},
+		nsListboxFocus: {},
 		nsTreeFocus:    {},
 		nsTableFocus:   {},
 		nsTableAnchor:  {},

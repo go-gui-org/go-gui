@@ -169,7 +169,7 @@ func TestVirtualListProbesWhenHeightUnresolved(t *testing.T) {
 	}
 	v := VirtualList(cfg)
 
-	// Frame 1: no arranged height. The ListBox precedent builds every
+	// Frame 1: no arranged height. The Listbox precedent builds every
 	// row here; at this corpus size that is a hang, so the probe
 	// window is the whole point.
 	first := generateViewLayout(v, w)
@@ -448,14 +448,14 @@ func TestVirtualListWidthRatchetWarns(t *testing.T) {
 }
 
 // TestVirtualListDefaultsTakeNoHoverColor pins the one place where
-// VirtualList does not simply inherit defaultListBoxStyle.Colors. The
-// list box has a hover color; VirtualList leaves the slot unset on
+// VirtualList does not simply inherit defaultListboxStyle.Colors. The
+// listbox has a hover color; VirtualList leaves the slot unset on
 // purpose — rows are caller-built through ItemView, so hover belongs
 // to the row (#717). Handing the whole set to resolved would fill it,
 // which is the accident this test catches.
 func TestVirtualListDefaultsTakeNoHoverColor(t *testing.T) {
-	if !defaultListBoxStyle.Colors.Hover.IsSet() {
-		t.Skip("list box style has no hover color to drop")
+	if !defaultListboxStyle.Colors.Hover.IsSet() {
+		t.Skip("listbox style has no hover color to drop")
 	}
 	cfg := VirtualListCfg{ID: "vl"}
 	applyVirtualListDefaults(&cfg)
@@ -466,17 +466,17 @@ func TestVirtualListDefaultsTakeNoHoverColor(t *testing.T) {
 	}
 	// The slots it does take must still arrive, or the widget loses
 	// its fill and its focus ring.
-	if cfg.Colors.Base != defaultListBoxStyle.Colors.Base {
-		t.Errorf("Base = %v, want the list box fill %v",
-			cfg.Colors.Base, defaultListBoxStyle.Colors.Base)
+	if cfg.Colors.Base != defaultListboxStyle.Colors.Base {
+		t.Errorf("Base = %v, want the listbox fill %v",
+			cfg.Colors.Base, defaultListboxStyle.Colors.Base)
 	}
-	if cfg.Colors.Border != defaultListBoxStyle.Colors.Border {
-		t.Errorf("Border = %v, want the list box border %v",
-			cfg.Colors.Border, defaultListBoxStyle.Colors.Border)
+	if cfg.Colors.Border != defaultListboxStyle.Colors.Border {
+		t.Errorf("Border = %v, want the listbox border %v",
+			cfg.Colors.Border, defaultListboxStyle.Colors.Border)
 	}
-	if cfg.Colors.BorderFocus != defaultListBoxStyle.Colors.BorderFocus {
-		t.Errorf("BorderFocus = %v, want the list box focus border %v",
-			cfg.Colors.BorderFocus, defaultListBoxStyle.Colors.BorderFocus)
+	if cfg.Colors.BorderFocus != defaultListboxStyle.Colors.BorderFocus {
+		t.Errorf("BorderFocus = %v, want the listbox focus border %v",
+			cfg.Colors.BorderFocus, defaultListboxStyle.Colors.BorderFocus)
 	}
 }
 

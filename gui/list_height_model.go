@@ -14,7 +14,7 @@ import (
 //
 //   - uniform: every row is rowH tall, so every query is arithmetic
 //     and nothing is stored per item. This is exactly what the
-//     existing ListBox/Table/Tree/Combobox virtualization already
+//     existing Listbox/Table/Tree/Combobox virtualization already
 //     assumes, which is why registering it costs those widgets one
 //     line and buys them the index-addressed scroll API.
 //   - sparse: a uniform model with a few taller rows, listed with

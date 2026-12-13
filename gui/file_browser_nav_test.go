@@ -786,8 +786,8 @@ func TestFileBrowserListIsDelineated(t *testing.T) {
 		w.SetTheme(th)
 		w.TestRender(nil)
 		list := fbFind(t, w, fileBrowserListID).Shape
-		if list.Color != th.listBoxStyle.Colors.Base {
-			t.Fatalf("%s: list fill = %v, want the list box fill %v", th.Name, list.Color, th.listBoxStyle.Colors.Base)
+		if list.Color != th.listboxStyle.Colors.Base {
+			t.Fatalf("%s: list fill = %v, want the listbox fill %v", th.Name, list.Color, th.listboxStyle.Colors.Base)
 		}
 		if list.SizeBorder == 0 && list.Color == th.dialogStyle.Colors.Base {
 			t.Fatalf("%s: list has no border and the dialog's fill %v", th.Name, list.Color)

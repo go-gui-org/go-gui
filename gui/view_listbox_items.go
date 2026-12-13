@@ -2,12 +2,12 @@ package gui
 
 import "slices"
 
-// listBoxItemLayoutIDs builds layout IDs and midsOffset for
+// listboxItemLayoutIDs builds layout IDs and midsOffset for
 // drag-reorder tracking. itemDataIndices is the cache's ascending
 // data indices of the draggable rows, so the count of rows above
 // the window is a binary search, not a scan of every row before it.
-func listBoxItemLayoutIDs(
-	cfg *ListBoxCfg, canReorder bool, first, last int,
+func listboxItemLayoutIDs(
+	cfg *ListboxCfg, canReorder bool, first, last int,
 	itemDataIndices []int,
 ) ([]string, int) {
 	if !canReorder {
@@ -19,22 +19,22 @@ func listBoxItemLayoutIDs(
 		if idx >= 0 && idx < len(cfg.Data) &&
 			!cfg.Data[idx].isSubheading {
 			itemLayoutIDs = append(itemLayoutIDs,
-				listBoxItemID(cfg.ID, cfg.Data[idx].ID))
+				listboxItemID(cfg.ID, cfg.Data[idx].ID))
 		}
 	}
 	return itemLayoutIDs, midsOffset
 }
 
-// listBoxBuildItems builds the list of item views, including
+// listboxBuildItems builds the list of item views, including
 // virtualization spacers and drag-reorder gap/ghost handling.
 //
 // rowH is the caller's row-height estimate rather than a second
 // computation of it: the spacers, the visible range and the height
 // model registered for ScrollToIndex are one arithmetic, and
 // recomputing it here is how the three drift apart.
-func listBoxBuildItems(
+func listboxBuildItems(
 	w *Window,
-	cfg *ListBoxCfg,
+	cfg *ListboxCfg,
 	selectedSet map[string]struct{},
 	focusedID string,
 	dragIdxByRow []int,
@@ -60,16 +60,16 @@ func listBoxBuildItems(
 	// reorderable row always does, because the click also starts the
 	// drag.
 	var clicks []rowClick
-	var plain *listBoxClick
-	var reorder *listBoxReorderClick
+	var plain *listboxClick
+	var reorder *listboxReorderClick
 	if cfg.OnSelect != nil || canReorder {
 		clicks = rowClicks(listCap)
 	}
 	if cfg.OnSelect != nil {
-		plain = newListBoxClick(cfg, itemIDs)
+		plain = newListboxClick(cfg, itemIDs)
 	}
 	if canReorder {
-		reorder = newListBoxReorderClick(cfg, itemIDs, itemLayoutIDs,
+		reorder = newListboxReorderClick(cfg, itemIDs, itemLayoutIDs,
 			midsOffset, scrollID)
 	}
 
@@ -99,16 +99,16 @@ func listBoxBuildItems(
 		}
 
 		if dragging && isDraggable && di == drag.sourceIndex {
-			ghostContent = listBoxItemContent(cfg.Data[idx], *cfg)
+			ghostContent = listboxItemContent(cfg.Data[idx], *cfg)
 			continue
 		}
 
 		if canReorder && isDraggable {
 			click := addRowClick(&clicks, rowClick{
 				owner: reorder, id: cfg.Data[idx].ID, index: di})
-			list = append(list, listBoxReorderItemView(w,
+			list = append(list, listboxReorderItemView(w,
 				cfg.Data[idx], *cfg, selectedSet, focusedID, click,
-				listBoxReorderLayoutID(cfg, itemLayoutIDs, midsOffset,
+				listboxReorderLayoutID(cfg, itemLayoutIDs, midsOffset,
 					di, cfg.Data[idx].ID)))
 		} else {
 			var click *rowClick
@@ -117,7 +117,7 @@ func listBoxBuildItems(
 					owner: plain, id: cfg.Data[idx].ID})
 			}
 			list = append(list,
-				listBoxItemView(w,
+				listboxItemView(w,
 					cfg.Data[idx], *cfg, selectedSet,
 					focusedID, click))
 		}
@@ -135,10 +135,10 @@ func listBoxBuildItems(
 	return list, ghostContent
 }
 
-// listBoxClick is the click state every plain row of one ListBox
+// listboxClick is the click state every plain row of one Listbox
 // shares: what the per-row OnClick closure used to capture.
-type listBoxClick struct {
-	listBoxID     string
+type listboxClick struct {
+	listboxID     string
 	focusDisabled bool
 	isMultiple    bool
 	onSelect      func([]string, EventCtx)
@@ -146,11 +146,11 @@ type listBoxClick struct {
 	itemIDs       []string
 }
 
-// newListBoxClick builds the select state of one list. itemIDs are the
+// newListboxClick builds the select state of one list. itemIDs are the
 // list's selectable IDs, in order.
-func newListBoxClick(cfg *ListBoxCfg, itemIDs []string) *listBoxClick {
-	return &listBoxClick{
-		listBoxID:     cfg.ID,
+func newListboxClick(cfg *ListboxCfg, itemIDs []string) *listboxClick {
+	return &listboxClick{
+		listboxID:     cfg.ID,
 		focusDisabled: cfg.FocusDisabled,
 		isMultiple:    cfg.Multiple,
 		onSelect:      cfg.OnSelect,
@@ -161,17 +161,17 @@ func newListBoxClick(cfg *ListBoxCfg, itemIDs []string) *listBoxClick {
 
 // rowClick selects the row. Keyboard focus follows the click, so the
 // focus ring and the selection agree.
-func (l *listBoxClick) rowClick(rc *rowClick, ctx EventCtx) {
-	listBoxFocusOnClick(l.listBoxID, l.focusDisabled,
+func (l *listboxClick) rowClick(rc *rowClick, ctx EventCtx) {
+	listboxFocusOnClick(l.listboxID, l.focusDisabled,
 		l.itemIDs, rc.id, ctx.Window)
-	ids := listBoxNextSelectedIDs(l.selectedIDs, rc.id, l.isMultiple)
+	ids := listboxNextSelectedIDs(l.selectedIDs, rc.id, l.isMultiple)
 	l.onSelect(ids, EventCtx{nil, ctx.Event, ctx.Window})
 }
 
-// listBoxReorderClick is the click state every reorderable row of one
-// ListBox shares. A row's rowClick.index is its drag index.
-type listBoxReorderClick struct {
-	sel           listBoxClick
+// listboxReorderClick is the click state every reorderable row of one
+// Listbox shares. A row's rowClick.index is its drag index.
+type listboxReorderClick struct {
+	sel           listboxClick
 	dropCue       SoundCue
 	onReorder     func(string, string, EventCtx)
 	itemLayoutIDs []string
@@ -179,14 +179,14 @@ type listBoxReorderClick struct {
 	scrollID      string
 }
 
-// newListBoxReorderClick builds the drag and select state of one
+// newListboxReorderClick builds the drag and select state of one
 // reorderable list.
-func newListBoxReorderClick(
-	cfg *ListBoxCfg, itemIDs, itemLayoutIDs []string,
+func newListboxReorderClick(
+	cfg *ListboxCfg, itemIDs, itemLayoutIDs []string,
 	midsOffset int, scrollID string,
-) *listBoxReorderClick {
-	return &listBoxReorderClick{
-		sel: *newListBoxClick(cfg, itemIDs),
+) *listboxReorderClick {
+	return &listboxReorderClick{
+		sel: *newListboxClick(cfg, itemIDs),
 		// The drop cue is resolved unconditionally: a reorder is a
 		// change whether or not the list also reports selection
 		// (issue #468).
@@ -201,9 +201,9 @@ func newListBoxReorderClick(
 
 // rowClick arms the drag, then selects the row when the list has an
 // OnSelect.
-func (l *listBoxReorderClick) rowClick(rc *rowClick, ctx EventCtx) {
+func (l *listboxReorderClick) rowClick(rc *rowClick, ctx EventCtx) {
 	dragReorderStart(dragReorderStartCfg{
-		DragKey:       l.sel.listBoxID,
+		DragKey:       l.sel.listboxID,
 		DropCue:       l.dropCue,
 		Index:         rc.index,
 		ItemID:        rc.id,
@@ -221,18 +221,18 @@ func (l *listBoxReorderClick) rowClick(rc *rowClick, ctx EventCtx) {
 	}
 }
 
-// listBoxItemView builds one plain row. click is nil for a row that
+// listboxItemView builds one plain row. click is nil for a row that
 // answers no click: a subheading, or any row of a list with no
 // OnSelect.
-func listBoxItemView(
+func listboxItemView(
 	w *Window,
-	dat ListBoxOption,
-	cfg ListBoxCfg,
+	dat ListboxOption,
+	cfg ListboxCfg,
 	selectedSet map[string]struct{},
 	focusedID string,
 	click *rowClick,
 ) View {
-	isFocusRow := listBoxIsFocusRow(dat, focusedID)
+	isFocusRow := listboxIsFocusRow(dat, focusedID)
 	selected := listCoreContainsSelected(selectedSet, cfg.SelectedIDs, dat.ID)
 	// The row fill goes through pick, so a selected row hovers one
 	// OKLCH step lighter instead of ignoring the pointer (#744).
@@ -241,11 +241,11 @@ func listBoxItemView(
 	// cursors were indistinguishable (visual-refresh §4.3).
 	bg, bgHover := rowFill(cfg.Colors, ColorTransparent, selected,
 		false)
-	content := listBoxItemContent(dat, cfg)
+	content := listboxItemContent(dat, cfg)
 
 	// A row answers a click only when it has a click target: a
 	// subheading is a caption, not a choice, and a list with no
-	// OnSelect answers nothing (see listBoxBuildItems).
+	// OnSelect answers nothing (see listboxBuildItems).
 	answers := click != nil
 
 	a11yState := AccessStateNone
@@ -276,7 +276,7 @@ func listBoxItemView(
 		A11YCfg:   A11YCfg{A11YLabel: dat.Name},
 		A11YState: a11yState,
 		Color:     bg,
-		Padding:   listBoxItemPad,
+		Padding:   listboxItemPad,
 		// No border in the Cfg: one there insets content, so every
 		// row would grow by the ring's width whether or not it ever
 		// paints one. The ring is stroked from AmendLayout instead,
@@ -289,7 +289,7 @@ func listBoxItemView(
 		// focus. Focus is resolved after layout, so it cannot be
 		// decided at generation; the row carries no ID of its own,
 		// so the hook tests the list's effective ID.
-		AmendLayout: listBoxItemRingAmend(
+		AmendLayout: listboxItemRingAmend(
 			isFocusRow, cfg.ID, cfg.Colors.BorderFocus),
 		OnClick:  onClick,
 		rowClick: click,
@@ -297,29 +297,29 @@ func listBoxItemView(
 	})
 }
 
-// listBoxReorderLayoutID is the layout ID of the reorderable row with
-// drag index di. listBoxItemLayoutIDs already composed it for drag
+// listboxReorderLayoutID is the layout ID of the reorderable row with
+// drag index di. listboxItemLayoutIDs already composed it for drag
 // tracking: entry k is the k-th draggable row of the window, and
 // midsOffset counts the draggable rows above the window, so the row's
 // entry is di - midsOffset. Reusing it saves a ScopeID string per row
 // per frame. Out of range falls back to composing it.
-func listBoxReorderLayoutID(
-	cfg *ListBoxCfg, itemLayoutIDs []string, midsOffset, di int,
+func listboxReorderLayoutID(
+	cfg *ListboxCfg, itemLayoutIDs []string, midsOffset, di int,
 	id string,
 ) string {
 	if k := di - midsOffset; k >= 0 && k < len(itemLayoutIDs) {
 		return itemLayoutIDs[k]
 	}
-	return listBoxItemID(cfg.ID, id)
+	return listboxItemID(cfg.ID, id)
 }
 
-// listBoxReorderItemView builds one reorderable row. click is its
-// target in the list's listBoxReorderClick; never nil. layoutID is
-// the row's layout ID (listBoxReorderLayoutID).
-func listBoxReorderItemView(
+// listboxReorderItemView builds one reorderable row. click is its
+// target in the list's listboxReorderClick; never nil. layoutID is
+// the row's layout ID (listboxReorderLayoutID).
+func listboxReorderItemView(
 	w *Window,
-	dat ListBoxOption,
-	cfg ListBoxCfg,
+	dat ListboxOption,
+	cfg ListboxCfg,
 	selectedSet map[string]struct{},
 	focusedID string,
 	click *rowClick,
@@ -327,13 +327,13 @@ func listBoxReorderItemView(
 ) View {
 	// A reorderable row takes the same keyboard-focus ring as a plain
 	// one, by the same rule.
-	isFocusRow := listBoxIsFocusRow(dat, focusedID)
+	isFocusRow := listboxIsFocusRow(dat, focusedID)
 	selected := listCoreContainsSelected(selectedSet, cfg.SelectedIDs, dat.ID)
 	// Same pick routing as the plain row above: a selected row
 	// hovers one OKLCH step lighter (#744).
 	bg, bgHover := rowFill(cfg.Colors, ColorTransparent, selected,
 		false)
-	content := listBoxItemContent(dat, cfg)
+	content := listboxItemContent(dat, cfg)
 
 	a11yState := AccessStateNone
 	if selected {
@@ -361,31 +361,31 @@ func listBoxReorderItemView(
 		A11YCfg:   A11YCfg{A11YLabel: dat.Name},
 		A11YState: a11yState,
 		Color:     bg,
-		Padding:   listBoxItemPad,
+		Padding:   listboxItemPad,
 		// Stroked from AmendLayout, never reserved in the Cfg — a
 		// border here would inset content and grow every row. See
-		// listBoxItemRingAmend.
+		// listboxItemRingAmend.
 		SizeBorder: NoBorder,
 		Sizing:     FillFit,
 		Sound:      rowSound,
 		Content:    append(rowContent(w, 1), content),
-		AmendLayout: listBoxItemRingAmend(
+		AmendLayout: listboxItemRingAmend(
 			isFocusRow, cfg.ID, cfg.Colors.BorderFocus),
-		// Arms the drag, then selects (listBoxReorderClick.rowClick).
+		// Arms the drag, then selects (listboxReorderClick.rowClick).
 		OnClick:  rowOnClick,
 		rowClick: click,
 		Hover:    hover,
 	})
 }
 
-// listBoxItemID is the layout ID of one option row. Both the row
+// listboxItemID is the layout ID of one option row. Both the row
 // itself and the scroll-into-view lookup compose it, so they share
 // this helper rather than each spelling out the scope.
-func listBoxItemID(listID, optionID string) string {
+func listboxItemID(listID, optionID string) string {
 	return ScopeID(listID, "item", optionID)
 }
 
-// listBoxItemContent builds the content view of one row: the
+// listboxItemContent builds the content view of one row: the
 // subheading block, or the label with the style the row's fill
 // calls for. The selected fill and the text on it are one decision
 // (issue #373) — a selected row draws its label in the paired
@@ -393,7 +393,7 @@ func listBoxItemID(listID, optionID string) string {
 // callers already compute.
 // The wash selection tint needs no paired foreground: body text reads
 // on the subtle fill, so the row's text stays its normal style.
-func listBoxItemContent(dat ListBoxOption, cfg ListBoxCfg) View {
+func listboxItemContent(dat ListboxOption, cfg ListboxCfg) View {
 	if dat.isSubheading {
 		return Column(ContainerCfg{
 			Spacing: SpacingPx(1), // ergonomics-audit:spacing — 1px hairline, not a gap
@@ -421,17 +421,17 @@ func listBoxItemContent(dat ListBoxOption, cfg ListBoxCfg) View {
 	})
 }
 
-// listBoxDataIndex maps an itemIDs index to the full data index
+// listboxDataIndex maps an itemIDs index to the full data index
 // (including subheading rows). Returns dataIdx unchanged if no
 // mapping is provided.
-func listBoxDataIndex(itemDataIndices []int, idx int) int {
+func listboxDataIndex(itemDataIndices []int, idx int) int {
 	if idx >= 0 && idx < len(itemDataIndices) {
 		return itemDataIndices[idx]
 	}
 	return idx
 }
 
-// listBoxIsFocusRow reports whether this row is the list's keyboard
+// listboxIsFocusRow reports whether this row is the list's keyboard
 // focus row. Both row builders ask, so the rule is stated once.
 //
 // The dat.ID != "" term is load-bearing: focusedID is "" when no row
@@ -439,11 +439,11 @@ func listBoxDataIndex(itemDataIndices []int, idx int) int {
 // the sentinel and the list rings all of them. Subheadings are never
 // candidates — keyboard navigation skips them, and the reorder path
 // never builds one.
-func listBoxIsFocusRow(dat ListBoxOption, focusedID string) bool {
+func listboxIsFocusRow(dat ListboxOption, focusedID string) bool {
 	return dat.ID != "" && dat.ID == focusedID && !dat.isSubheading
 }
 
-// listBoxItemRingAmend returns the AmendLayout hook that strokes the
+// listboxItemRingAmend returns the AmendLayout hook that strokes the
 // keyboard-focus ring on the active row — the shared
 // focusRingBorderAmend mechanism, keyed on the list's effective ID
 // because a row carries no identity of its own.
@@ -456,7 +456,7 @@ func listBoxIsFocusRow(dat ListBoxOption, focusedID string) bool {
 // It returns nil for every other row, so only the one focused row in
 // the list pays for a hook. A disabled row never shows focus — it
 // cannot hold it, and the dimmed text already reads as inert.
-func listBoxItemRingAmend(
+func listboxItemRingAmend(
 	isFocusRow bool, listID string, colorRing Color,
 ) func(EventCtx) {
 	if !isFocusRow {

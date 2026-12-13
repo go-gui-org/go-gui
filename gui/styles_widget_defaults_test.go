@@ -61,7 +61,7 @@ func TestDefaultStylesMirrorThemeDark(t *testing.T) {
 		{defaultSwitchStyle, ThemeDark.switchStyle, "defaultSwitchStyle"},
 		{defaultToggleStyle, ThemeDark.toggleStyle, "defaultToggleStyle"},
 		{defaultSelectStyle, ThemeDark.selectStyle, "defaultSelectStyle"},
-		{defaultListBoxStyle, ThemeDark.listBoxStyle, "defaultListBoxStyle"},
+		{defaultListboxStyle, ThemeDark.listboxStyle, "defaultListboxStyle"},
 		{defaultTreeStyle, ThemeDark.treeStyle, "defaultTreeStyle"},
 		{DefaultDialogStyle, ThemeDark.dialogStyle, "DefaultDialogStyle"},
 		{defaultToastStyle, ThemeDark.toastStyle, "defaultToastStyle"},

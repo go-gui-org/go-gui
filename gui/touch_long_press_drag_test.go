@@ -88,9 +88,9 @@ func TestTouchLongPressDragReorders(t *testing.T) {
 		name string
 		list func(onReorder func(string, string, EventCtx)) View
 	}{
-		{"list box", func(on func(string, string, EventCtx)) View {
-			return ListBox(ListBoxCfg{
-				ID: "lb", Data: listBoxTestData(4), Reorderable: true, OnReorder: on,
+		{"listbox", func(on func(string, string, EventCtx)) View {
+			return Listbox(ListboxCfg{
+				ID: "lb", Data: listboxTestData(4), Reorderable: true, OnReorder: on,
 			})
 		}},
 		{"tree", func(on func(string, string, EventCtx)) View {
@@ -137,8 +137,8 @@ func TestTouchLongPressDragAbortDoesNotReorder(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			reordered := false
-			w, rows := longPressDragPage(t, ListBox(ListBoxCfg{
-				ID: "lb", Data: listBoxTestData(4), Reorderable: true,
+			w, rows := longPressDragPage(t, Listbox(ListboxCfg{
+				ID: "lb", Data: listboxTestData(4), Reorderable: true,
 				OnReorder: func(string, string, EventCtx) { reordered = true },
 			}))
 			x, y := longPressHoldDrag(t, w, rows[0], rows[2])
@@ -260,8 +260,8 @@ func TestTouchLongPressYieldsUnlessTaken(t *testing.T) {
 // the long press before it drags must still reorder the row.
 func TestTouchLongPressDragReordersWithoutScroll(t *testing.T) {
 	var moved, before string
-	w, rows := longPressDragWindow(t, ListBox(ListBoxCfg{
-		ID: "lb", Data: listBoxTestData(4), Reorderable: true,
+	w, rows := longPressDragWindow(t, Listbox(ListboxCfg{
+		ID: "lb", Data: listboxTestData(4), Reorderable: true,
 		OnReorder: func(m, b string, _ EventCtx) { moved, before = m, b },
 	}), false)
 	longPressDrag(t, w, rows[0], rows[2])

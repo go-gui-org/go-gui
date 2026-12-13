@@ -82,7 +82,7 @@ type eventHandlers struct {
 	// scrollbarView, which lives as long as the layout built from it.
 	scrollbar *ScrollbarCfg
 
-	// rowClick is the click target of a list-like row (ListBox, Tree,
+	// rowClick is the click target of a list-like row (Listbox, Tree,
 	// listCore), nil otherwise. The rows share the OnClick func
 	// rowOnClick, which reads it here, for the same reason as
 	// scrollbar: a closure per row cost one allocation per visible row

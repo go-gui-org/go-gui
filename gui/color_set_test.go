@@ -181,8 +181,8 @@ func TestColorSetAdoptedByTheTwelve(t *testing.T) {
 	applySelectDefaults(&sel)
 	cb := ComboboxCfg{ID: "cb", Colors: Flat(Blue)}
 	applyComboboxDefaults(&cb)
-	lb := ListBoxCfg{ID: "lb", Colors: Flat(Blue)}
-	applyListBoxDefaults(&lb)
+	lb := ListboxCfg{ID: "lb", Colors: Flat(Blue)}
+	applyListboxDefaults(&lb)
 	tr := TreeCfg{ID: "tr", Colors: Flat(Blue)}
 	applyTreeDefaults(&tr)
 	sl := SliderCfg{ID: "sl", Colors: Flat(Blue)}
@@ -199,7 +199,7 @@ func TestColorSetAdoptedByTheTwelve(t *testing.T) {
 		"NumericInput": ni.Colors,
 		"Select":       sel.Colors,
 		"Combobox":     cb.Colors,
-		"ListBox":      lb.Colors,
+		"Listbox":      lb.Colors,
 		"Tree":         tr.Colors,
 		"Slider":       sl.Colors,
 		"ContextMenu":  cm.Colors,

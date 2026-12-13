@@ -65,14 +65,14 @@ const (
 	// consuming it while an ancestor also received it.
 	// exportaudit:keep — const name collides with the debugUnconsumed helper
 	DebugUnconsumed
-	// DebugListBoxNoHeight reports virtualization that degraded: a
+	// DebugListboxNoHeight reports virtualization that degraded: a
 	// scrollable listbox resolved to height 0, so every row builds each
 	// frame; a variable-height list whose item count passed the
 	// per-item storage cap, so it fell back to a uniform row height; or
 	// a virtual list that widens frame after frame because its rows
 	// demand the width they were handed.
 	// exportaudit:keep — dev-diagnostic API for app authors
-	DebugListBoxNoHeight
+	DebugListboxNoHeight
 	// DebugGradientResampled reports a fill gradient with more stops
 	// than the GPU shader uniforms can carry, silently resampled down
 	// to the limit on GPU backends.
@@ -283,7 +283,7 @@ const (
 	// [DebugRebuilds] logs normal operation, so it is absent too.
 	// exportaudit:keep — dev-diagnostic API for app authors
 	DebugAll = DebugDuplicates | DebugMissingIDs | DebugUnconsumed |
-		DebugListBoxNoHeight | DebugGradientResampled | DebugWrapOverflow |
+		DebugListboxNoHeight | DebugGradientResampled | DebugWrapOverflow |
 		DebugCallbacks | DebugWindowDegraded | DebugUnresolvedKeys |
 		DebugUnknownFocus | DebugStampDrift | DebugUnknownLookup |
 		DebugGlyphLayoutFallback | DebugSizing | DebugLowContrast |

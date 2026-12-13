@@ -139,11 +139,11 @@ func BenchmarkCommandPaletteGenerateLayout(b *testing.B) {
 	}
 }
 
-func BenchmarkListBoxGenerateLayout(b *testing.B) {
-	data := make([]ListBoxOption, 500)
+func BenchmarkListboxGenerateLayout(b *testing.B) {
+	data := make([]ListboxOption, 500)
 	for i := range len(data) {
 		s := strconv.Itoa(i)
-		data[i] = NewListBoxOption("id-"+s, "Name "+s, "")
+		data[i] = NewListboxOption("id-"+s, "Name "+s, "")
 	}
 	selected := make([]string, 0, 100)
 	for i := range 100 {
@@ -152,7 +152,7 @@ func BenchmarkListBoxGenerateLayout(b *testing.B) {
 
 	b.Run("unbounded", func(b *testing.B) {
 		w := newTestWindow()
-		v := ListBox(ListBoxCfg{
+		v := Listbox(ListboxCfg{
 			ID:          "bench-lb",
 			Data:        data,
 			SelectedIDs: selected,
@@ -171,7 +171,7 @@ func BenchmarkListBoxGenerateLayout(b *testing.B) {
 		w := newTestWindow()
 		scrollID := "9903"
 		w.scrollY().Set(scrollID, 1000)
-		v := ListBox(ListBoxCfg{
+		v := Listbox(ListboxCfg{
 			ID:          "bench-lb-v",
 			MaxHeight:   220,
 			Data:        data,
@@ -191,18 +191,18 @@ func BenchmarkListBoxGenerateLayout(b *testing.B) {
 		// Fill sizing with no configured height: virtualization runs
 		// against the height the amend hook captured from the last
 		// arranged frame, so the 10k-row build stays bounded.
-		big := listBoxTestData(10_000)
+		big := listboxTestData(10_000)
 		w := newTestWindow()
-		cfg := ListBoxCfg{
+		cfg := ListboxCfg{
 			ID:       "bench-lb-fill",
 			Sizing:   FillFill,
 			Data:     big,
 			OnSelect: func(_ []string, ctx EventCtx) {},
 		}
-		cache := listBoxEnsureCache(&cfg, w)
+		cache := listboxEnsureCache(&cfg, w)
 		cache.resolvedH = 300
 		cache.hSeen = true
-		v := ListBox(cfg)
+		v := Listbox(cfg)
 
 		b.ReportAllocs()
 		b.ResetTimer()
@@ -305,12 +305,12 @@ func rowAllocsPerRow(
 	return perRow
 }
 
-// rowAllocsListBoxData is n plain ListBox options.
-func rowAllocsListBoxData(n int) []ListBoxOption {
-	data := make([]ListBoxOption, n)
+// rowAllocsListboxData is n plain Listbox options.
+func rowAllocsListboxData(n int) []ListboxOption {
+	data := make([]ListboxOption, n)
 	for i := range n {
 		s := strconv.Itoa(i)
-		data[i] = NewListBoxOption("id-"+s, "Name "+s, "")
+		data[i] = NewListboxOption("id-"+s, "Name "+s, "")
 	}
 	return data
 }
@@ -331,15 +331,15 @@ func rowAllocsTreeNodes(n int) []TreeNodeCfg {
 // Content slice comes from the frame arena. A closure or a heap slice
 // per row raises the count.
 
-func TestListBoxRowAllocsPerRow(t *testing.T) {
+func TestListboxRowAllocsPerRow(t *testing.T) {
 	perRow := rowAllocsPerRow(t, func(n int) func() View {
-		cfg := ListBoxCfg{
+		cfg := ListboxCfg{
 			ID:       "lb-allocs",
-			Data:     rowAllocsListBoxData(n),
+			Data:     rowAllocsListboxData(n),
 			OnSelect: func([]string, EventCtx) {},
 		}
-		return func() View { return ListBox(cfg) }
-	}, func(l *Layout) int { return len(listBoxRows(l)) })
+		return func() View { return Listbox(cfg) }
+	}, func(l *Layout) int { return len(listboxRows(l)) })
 	// Measured 3: the row's a11y payload, its text view and the text
 	// shape's payload. With a closure per row for click and hover and
 	// a heap Content slice it was 6.
@@ -348,17 +348,17 @@ func TestListBoxRowAllocsPerRow(t *testing.T) {
 	}
 }
 
-func TestListBoxReorderRowAllocsPerRow(t *testing.T) {
+func TestListboxReorderRowAllocsPerRow(t *testing.T) {
 	perRow := rowAllocsPerRow(t, func(n int) func() View {
-		cfg := ListBoxCfg{
+		cfg := ListboxCfg{
 			ID:          "lb-reorder-allocs",
-			Data:        rowAllocsListBoxData(n),
+			Data:        rowAllocsListboxData(n),
 			Reorderable: true,
 			OnSelect:    func([]string, EventCtx) {},
 			OnReorder:   func(string, string, EventCtx) {},
 		}
-		return func() View { return ListBox(cfg) }
-	}, func(l *Layout) int { return len(listBoxRows(l)) })
+		return func() View { return Listbox(cfg) }
+	}, func(l *Layout) int { return len(listboxRows(l)) })
 	// Measured 4: the plain row's 3 and the row's layout ID, which
 	// drag tracking needs. With a click closure and a heap Content
 	// slice, a hover closure and the layout ID composed twice, it was 8.

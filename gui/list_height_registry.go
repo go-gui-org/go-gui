@@ -11,7 +11,7 @@ package gui
 
 // listHeightModels returns the per-window model store. Values are
 // pointers so an AmendLayout write-back mutates in place, the same
-// arrangement listBoxCache uses.
+// arrangement listboxCache uses.
 func listHeightModels(w *Window) *BoundedMap[string, *listHeightModel] {
 	return StateMap[string, *listHeightModel](w, nsListHeights, capModerate)
 }
