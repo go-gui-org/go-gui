@@ -146,6 +146,20 @@ func dataGridLineHeight(style gg.TextStyle, w *gg.Window) float32 {
 	return style.Size
 }
 
+// dataGridColumnLineHeight is the line height of a column's own
+// TextStyle, 0 without one. An empty style is measured as gg.Text
+// draws it: as the theme's text style.
+func dataGridColumnLineHeight(col *GridColumnCfg, w *gg.Window) float32 {
+	if col.TextStyle == nil {
+		return 0
+	}
+	style := *col.TextStyle
+	if style == (gg.TextStyle{}) {
+		style = gg.DefaultTextStyle
+	}
+	return dataGridLineHeight(style, w)
+}
+
 // dataGridFitHeights makes the row and the header at least as high as
 // one line of their text with its padding and the cell's border at the
 // top and the bottom: a height the app sets, or the 30 and 34 px of an
@@ -175,15 +189,11 @@ func dataGridFitHeights(cfg *DataGridCfg, w *gg.Window) {
 			continue
 		}
 		shown = true
-		if col.TextStyle != nil {
-			line = f32Max(line, dataGridLineHeight(*col.TextStyle, w))
-		}
+		line = f32Max(line, dataGridColumnLineHeight(col, w))
 	}
 	if !shown { // every column hidden: the grid still shows one
 		for _, col := range dataGridEffectiveColumns(cfg.Columns, cfg.ColumnOrder, cfg.HiddenColumnIDs) {
-			if col.TextStyle != nil {
-				line = f32Max(line, dataGridLineHeight(*col.TextStyle, w))
-			}
+			line = f32Max(line, dataGridColumnLineHeight(&col, w))
 		}
 	}
 	if len(cfg.GroupBy) > 0 {

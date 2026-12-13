@@ -491,3 +491,27 @@ func TestDataGridControlWrappersTakeNoBorder(t *testing.T) {
 		}
 	})
 }
+
+// A column whose TextStyle is empty shows the theme's text, as gg.Text
+// draws an empty style, so the rows fit that: 28 px theme text over
+// 14 px grid text gives 39 px rows.
+func TestDataGridRowsFitAnEmptyColumnTextStyle(t *testing.T) {
+	big := gg.ThemeLight.Cfg
+	big.TextStyleDef.Size = 28
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+	w.SetTheme(gg.ThemeMaker(big))
+	w.SetTextMeasurer(dataGridScaleTextMeasurer{})
+	w.BackingScale = 1
+	cfg := dataGridFitCfg()
+	dataGridLargeText(&cfg, 14)
+	cfg.Columns[1].TextStyle = &gg.TextStyle{}
+	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	root := w.TestRender(nil)
+	row, ok := root.FindByID(gg.ScopeID("g", "row", cfg.Rows[0].ID))
+	if !ok {
+		t.Fatal("row not found")
+	}
+	if got := row.Shape.Height; !near(got, 39, 0.01) {
+		t.Errorf("row %v, want 39", got)
+	}
+}
