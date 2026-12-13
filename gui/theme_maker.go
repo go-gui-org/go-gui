@@ -693,11 +693,14 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			},
 			ColorSelect:       colorSelect,
 			ColorTextOnSelect: colorTextOnSelect,
-			Padding:           cfg.PaddingSmall.withSet(),
-			SizeBorder:        cfg.SizeBorder,
-			Radius:            cfg.RadiusMedium,
-			radiusBorder:      cfg.RadiusMedium,
-			TextStyle:         ts,
+			// Weekends read quieter than weekdays: the secondary
+			// role is contrast-matched to the theme already.
+			ColorTextWeekend: textSecondary.Color,
+			Padding:          cfg.PaddingSmall.withSet(),
+			SizeBorder:       cfg.SizeBorder,
+			Radius:           cfg.RadiusMedium,
+			radiusBorder:     cfg.RadiusMedium,
+			TextStyle:        ts,
 		},
 		colorPickerStyle: ColorPickerStyle{
 			Colors: ColorSet{

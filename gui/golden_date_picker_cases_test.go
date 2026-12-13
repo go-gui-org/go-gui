@@ -43,5 +43,46 @@ func goldenDatePickerCases() []goldenCase {
 				})
 			},
 		},
+		{
+			// Today and weekends (#1497): the window clock is pinned to
+			// 12 August 2026, so the 12th draws the today ring. The
+			// Saturdays and Sundays draw in the theme's weekend color;
+			// the selected Saturday, the 22nd, keeps the text-on-select.
+			name:   "datepicker_today_weekend",
+			height: 360,
+			build: func(w *Window) View {
+				now := time.Date(2026, 8, 12, 12, 0, 0, 0, time.Local) //nolint:gosmopolitan // picker is local
+				w.setVirtualNow(&now)
+				return DatePicker(DatePickerCfg{
+					ID:    "dp",
+					Dates: []time.Time{time.Date(2026, 8, 22, 0, 0, 0, 0, time.UTC)},
+				})
+			},
+		},
+		{
+			// DayStyle (#1497): an app-styled booked range fills the
+			// 3rd to the 7th, the 14th draws its number in red, and
+			// the 25th takes a blue ring. Every other day keeps the
+			// default look.
+			name:   "datepicker_day_style",
+			height: 360,
+			build: func(_ *Window) View {
+				return DatePicker(DatePickerCfg{
+					ID:    "dp",
+					Dates: []time.Time{time.Date(2026, 8, 20, 0, 0, 0, 0, time.UTC)},
+					DayStyle: func(day time.Time, _ DatePickerDayState) DatePickerDayStyle {
+						switch d := day.Day(); {
+						case d >= 3 && d <= 7:
+							return DatePickerDayStyle{Fill: RGB(250, 210, 120)}
+						case d == 14:
+							return DatePickerDayStyle{Text: RGB(220, 40, 40)}
+						case d == 25:
+							return DatePickerDayStyle{Border: RGB(40, 90, 220)}
+						}
+						return DatePickerDayStyle{}
+					},
+				})
+			},
+		},
 	}
 }

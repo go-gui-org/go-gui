@@ -70,17 +70,24 @@ month/year roller and the arrow keys stop at `MinDate` and `MaxDate`.
 
 ## Appearance
 
-| Property     | Type      | Description                                                      |
-| ------------ | --------- | ---------------------------------------------------------------- |
-| Padding      | Padding   | Inner padding                                                    |
-| SizeBorder   | Border    | Border width                                                     |
-| CellSpacing  | Spacing   | Gap between day cells                                            |
-| Radius       | Radius    | Corner radius                                                    |
-| RadiusBorder | Radius    | Outer border radius                                              |
-| Color        | Color     | Background color (shorthand for `Colors.Base`)                   |
-| Colors       | ColorSet  | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus |
-| ColorSelect  | Color     | Selected date highlight                                          |
-| TextStyle    | TextStyle | Text styling                                                     |
+| Property     | Type                                                   | Description                                                      |
+| ------------ | ------------------------------------------------------ | ---------------------------------------------------------------- |
+| Padding      | Padding                                                | Inner padding                                                    |
+| SizeBorder   | Border                                                 | Border width                                                     |
+| CellSpacing  | Spacing                                                | Gap between day cells                                            |
+| Radius       | Radius                                                 | Corner radius                                                    |
+| RadiusBorder | Radius                                                 | Outer border radius                                              |
+| Color        | Color                                                  | Background color (shorthand for `Colors.Base`)                   |
+| Colors       | ColorSet                                               | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus |
+| ColorSelect  | Color                                                  | Selected date highlight                                          |
+| TextStyle    | TextStyle                                              | Text styling                                                     |
+| DayStyle     | func(time.Time, DatePickerDayState) DatePickerDayStyle | Per-day Fill, Text and Border colors; unset keeps the default    |
+
+Unselected weekend days draw in the theme's weekend text color; a selected
+weekend day keeps the text-on-select color. `DayStyle` gets each day's state
+(`Today`, `Selected`, `Weekend`, `Disabled`) and returns the colors to use. Days
+of the adjacent months are not passed, nor is a day the zone skipped whole. A
+disabled day's text still dims, and the focus ring still wins over `Border`.
 
 ## Events
 

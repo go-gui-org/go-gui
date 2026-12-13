@@ -201,26 +201,58 @@ func datePickerMonth(
 			isToday := exists && isSameDay(cellDate, today)
 			selected := exists && datePickerIsSelected(cellDate, cfg.Dates)
 			disabled := !exists || datePickerIsDisabled(cellDate, cfg)
+			weekend := exists && datePickerIsWeekend(cellDate)
 			isFocused := d == state.FocusDay
 			dayStr := strconv.Itoa(d)
 
+			// The app's per-day colors. A skipped day is not a day
+			// of this month, so it is not offered.
+			var ds DatePickerDayStyle
+			if cfg.DayStyle != nil && exists {
+				ds = cfg.DayStyle(cellDate, DatePickerDayState{
+					Today: isToday, Selected: selected,
+					Weekend: weekend, Disabled: disabled,
+				})
+			}
+
 			cellColor := ColorTransparent
 			colorHover := cfg.Colors.Hover
+			colorClick := cfg.ColorSelect
 			if selected {
 				cellColor = cfg.ColorSelect
 				colorHover = cfg.ColorSelect
+			}
+			if ds.Fill.IsSet() {
+				cellColor = ds.Fill
+				// A selected day does not change on hover or press;
+				// keep that with the app's fill too.
+				if selected {
+					colorHover = ds.Fill
+					colorClick = ds.Fill
+				}
 			}
 			borderColor := ColorTransparent
 			if isToday && !cfg.HideTodayIndicator {
 				borderColor = cfg.TextStyle.Color
 			}
+			if ds.Border.IsSet() {
+				borderColor = ds.Border
+			}
+			// Last: the focus ring is the keyboard user's only cue.
 			if isFocused && w.IsFocus(cfg.ID) {
 				borderColor = cfg.Colors.BorderFocus
 			}
 
 			// The selected fill and the day number on it travel
-			// together (issue #373).
+			// together (issue #373), so a selected weekend day keeps
+			// the text-on-select color.
 			ts := textOnFill(cfg.TextStyle, selected, cfg.ColorTextOnSelect)
+			if weekend && !selected {
+				ts = datePickerWeekendText(ts)
+			}
+			if ds.Text.IsSet() {
+				ts.Color = ds.Text
+			}
 			if disabled {
 				ts = withRoleAlpha(ts, guiTheme.TextStyleDisabled)
 			}
@@ -251,7 +283,7 @@ func datePickerMonth(
 				MaxWidth:          cellSize,
 				MaxHeight:         cellSize,
 				Color:             cellColor,
-				Colors:            ColorSet{Hover: colorHover, Click: cfg.ColorSelect, Border: borderColor}.resolved(cellColor, defaultButtonStyle.Colors),
+				Colors:            ColorSet{Hover: colorHover, Click: colorClick, Border: borderColor}.resolved(cellColor, defaultButtonStyle.Colors),
 				SizeBorder:        BorderPx(2), // ergonomics-audit:spacing — the 2px ring marks today, not an outline
 				Radius:            RadiusPx(radius),
 				Padding:           paddingThree,

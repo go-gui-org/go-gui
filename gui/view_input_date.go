@@ -58,8 +58,13 @@ type InputDateCfg struct {
 	// lock: do not call Window APIs from it, and do not block.
 	// exportaudit:keep — caller-facing config (issue #1497)
 	DateDisabled func(time.Time) bool
-	Padding      Padding
-	SizeBorder   Border
+	// DayStyle restyles single days of the calendar, as on
+	// DatePickerCfg. It runs during layout under the frame lock: do
+	// not call Window APIs from it, and do not block.
+	// exportaudit:keep — caller-facing config (issue #1497)
+	DayStyle   func(day time.Time, st DatePickerDayState) DatePickerDayStyle
+	Padding    Padding
+	SizeBorder Border
 	// CellSpacing gaps the day cells. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	CellSpacing Spacing
@@ -293,6 +298,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 					MinDate:              cfg.MinDate,
 					MaxDate:              cfg.MaxDate,
 					DateDisabled:         cfg.DateDisabled,
+					DayStyle:             cfg.DayStyle,
 					WeekdaysLen:          cfg.WeekdaysLen,
 					TextStyle:            cfg.TextStyle,
 					Color:                cfg.Colors.Base,

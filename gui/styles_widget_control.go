@@ -227,7 +227,11 @@ type datePickerStyle struct {
 	ColorSelect  Color
 	// ColorTextOnSelect is the text color drawn over ColorSelect
 	// fills. Resolved by ThemeMaker; unset themes keep body text.
-	ColorTextOnSelect    Color
+	ColorTextOnSelect Color
+	// ColorTextWeekend is the day-number color for Saturdays and
+	// Sundays that are not selected. Resolved by ThemeMaker from the
+	// theme's secondary text role (#1497).
+	ColorTextWeekend     Color
 	HideTodayIndicator   bool
 	MondayFirstDayOfWeek bool
 	ShowAdjacentMonths   bool

@@ -57,7 +57,7 @@ func TestInputDateSelectedDayTextColor(t *testing.T) {
 	if got := textColorOf(t, w, v, "15"); !got.Eq(White) {
 		t.Errorf("selected day color = %v, want %v", got, White)
 	}
-	if got := textColorOf(t, w, v, "16"); !got.Eq(DefaultTextStyle.Color) {
+	if got := textColorOf(t, w, v, "17"); !got.Eq(DefaultTextStyle.Color) {
 		t.Errorf("plain day color = %v, want body %v",
 			got, DefaultTextStyle.Color)
 	}

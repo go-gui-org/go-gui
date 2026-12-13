@@ -29,6 +29,7 @@ type App struct {
 	DisablePast    bool
 	Next60Days     bool
 	BlockThirteens bool
+	MarkPaydays    bool
 
 	AllowMonday    bool
 	AllowTuesday   bool
@@ -118,7 +119,7 @@ func mainView(w *gui.Window) gui.View {
 	})
 }
 
-func datePicker(app *App, _ *gui.Window) gui.View {
+func datePicker(app *App, w *gui.Window) gui.View {
 	var weekdaysLen gui.DatePickerWeekdayLen
 	switch app.WeekdaysLen {
 	case "three":
@@ -221,6 +222,7 @@ func datePicker(app *App, _ *gui.Window) gui.View {
 		MinDate:              minDate,
 		MaxDate:              maxDate,
 		DateDisabled:         dateDisabled,
+		DayStyle:             dayStyle(app, w.Theme()),
 		Dates:                app.Dates,
 		HideTodayIndicator:   app.HideTodayIndicator,
 		MondayFirstDayOfWeek: app.MondayFirst,
@@ -256,6 +258,22 @@ func dateRules(app *App, today time.Time) (
 		dateDisabled = func(d time.Time) bool { return d.Day() == 13 }
 	}
 	return minDate, maxDate, dateDisabled
+}
+
+// dayStyle marks paydays, the 1st and the 15th, with the theme's
+// subtle accent fill. Every other day keeps the picker's own look:
+// the colors left unset in the returned style change nothing.
+func dayStyle(app *App, theme gui.Theme) func(time.Time, gui.DatePickerDayState) gui.DatePickerDayStyle {
+	if !app.MarkPaydays {
+		return nil
+	}
+	fill := theme.ColorAccentSubtle
+	return func(day time.Time, st gui.DatePickerDayState) gui.DatePickerDayStyle {
+		if st.Selected || (day.Day() != 1 && day.Day() != 15) {
+			return gui.DatePickerDayStyle{}
+		}
+		return gui.DatePickerDayStyle{Fill: fill}
+	}
 }
 
 func optionsGroup(app *App) gui.View {
@@ -330,6 +348,16 @@ func optionsGroup(app *App) gui.View {
 					OnClick: func(ctx gui.EventCtx) {
 						state(ctx.Window).BlockThirteens =
 							!state(ctx.Window).BlockThirteens
+						ctx.Consume()
+					},
+				}),
+				gui.Checkbox(gui.CheckboxCfg{
+					ID:       "date_picker_options_paydays",
+					Label:    "Mark paydays (1st, 15th)",
+					Selected: app.MarkPaydays,
+					OnClick: func(ctx gui.EventCtx) {
+						state(ctx.Window).MarkPaydays =
+							!state(ctx.Window).MarkPaydays
 						ctx.Consume()
 					},
 				}),
@@ -474,6 +502,7 @@ func yearsDatesGroup(app *App, _ *gui.Window) gui.View {
 							app.DisablePast = false
 							app.Next60Days = false
 							app.BlockThirteens = false
+							app.MarkPaydays = false
 							app.AllowMonday = false
 							app.AllowTuesday = false
 							app.AllowWednesday = false
