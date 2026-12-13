@@ -195,14 +195,14 @@ func treeIconWidth(cfg *TreeCfg, w *Window) float32 {
 // that separates it from the icon. The space is part of each constant,
 // not appended per row: a concatenation allocated a string per
 // expandable row per frame.
-func treeArrowIcon(row treeFlatRow) string {
+func treeArrowIcon(row treeFlatRow, rtl bool) string {
 	if !row.HasChildren {
 		return "  "
 	}
 	if row.IsExpanded {
 		return IconDropDown + " "
 	}
-	if activeLocaleShared().TextDir == TextDirRTL {
+	if rtl {
 		return IconDropLeft + " "
 	}
 	return IconDropRight + " "
@@ -433,7 +433,7 @@ func treeRowContent(
 // icon for the row's state it is the constant treeArrowIcon string,
 // which allocates nothing. A custom icon has no trailing space; the
 // cell's MinWidth gives the gap instead (#1476).
-func treeArrowView(cfg *TreeCfg, row treeFlatRow, iconWidth float32) View {
+func treeArrowView(cfg *TreeCfg, row treeFlatRow, iconWidth float32, rtl bool) View {
 	custom := IconCfg{}
 	defaultGlyph := IconDropRight
 	if row.HasChildren {
@@ -441,13 +441,13 @@ func treeArrowView(cfg *TreeCfg, row treeFlatRow, iconWidth float32) View {
 		if row.IsExpanded {
 			custom = cfg.DisclosureOpen
 			defaultGlyph = IconDropDown
-		} else if activeLocaleShared().TextDir == TextDirRTL {
+		} else if rtl {
 			defaultGlyph = IconDropLeft
 		}
 	}
 	if custom.isZero() {
 		return Text(TextCfg{
-			Text:      treeArrowIcon(row),
+			Text:      treeArrowIcon(row, rtl),
 			MinWidth:  iconWidth,
 			TextStyle: row.textStyleIcon,
 		})
@@ -463,7 +463,10 @@ func treeRowContentViews(
 ) []View {
 	content := rowContent(w, 3)
 	if !cfg.DisclosureHidden {
-		content = append(content, treeArrowView(cfg, row, iconWidth))
+		// A collapsed row's arrow points at the end of the line, so it
+		// follows a TextDir set on any container around the tree (#1515).
+		rtl := w.TextDir() == TextDirRTL
+		content = append(content, treeArrowView(cfg, row, iconWidth, rtl))
 	}
 	return append(content,
 		Text(TextCfg{

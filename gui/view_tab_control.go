@@ -337,6 +337,7 @@ func tabControlOnKeydown(
 	selected string,
 	onSelect func(string, EventCtx),
 	focusID string,
+	rtl bool,
 	e *Event,
 	w *Window,
 ) {
@@ -347,7 +348,7 @@ func tabControlOnKeydown(
 	selectedIdx := tabSelectedIndex(tabNavIDs, tabNavDisabled, selected)
 	var targetIdx int
 
-	switch tabArrowKey(e.KeyCode) {
+	switch tabArrowKey(e.KeyCode, rtl) {
 	case KeyLeft, KeyUp:
 		if selectedIdx >= 0 {
 			targetIdx = tabPrevEnabledIndex(tabNavDisabled, selectedIdx)
@@ -402,10 +403,11 @@ func tabControlOnKeydown(
 // the right: Right acts as Left and Left as Right. The arrows then go the
 // way they point, for the selection and for an Alt+arrow move (#1359). Up
 // and Down already name reading order and pass through, as do all other
-// keys. The strip reads the global direction because a strip row has no
-// TextDir of its own, which is the direction dragReorderRowRTL sees.
-func tabArrowKey(k KeyCode) KeyCode {
-	if activeTextDir() != TextDirRTL {
+// keys. rtl is the strip's own direction (ctxRTL): a TextDir set on a
+// container around it, else the locale's. It is the direction
+// dragReorderRowRTL sees for the drag (#1515).
+func tabArrowKey(k KeyCode, rtl bool) KeyCode {
+	if !rtl {
 		return k
 	}
 	switch k {
@@ -415,6 +417,16 @@ func tabArrowKey(k KeyCode) KeyCode {
 		return KeyLeft
 	}
 	return k
+}
+
+// ctxRTL reports whether the shape a handler runs on lays out right to
+// left. A handler with no Layout (a deferred call) falls back to the
+// locale's direction.
+func ctxRTL(ctx EventCtx) bool {
+	if ctx.Layout == nil || ctx.Layout.Shape == nil {
+		return activeTextDir() == TextDirRTL
+	}
+	return effectiveTextDir(ctx.Layout.Shape) == TextDirRTL
 }
 
 func tabSelectedIndex(ids []string, disabled []bool, selected string) int {

@@ -200,7 +200,7 @@ func dataGridReorderControls(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	colID := col.ID
 	leftArrow := "\u25C0"  // ◀
 	rightArrow := "\u25B6" // ▶
-	if gg.CurrentLocale().TextDir == gg.TextDirRTL {
+	if cfg.rtl() {
 		leftArrow, rightArrow = rightArrow, leftArrow
 	}
 
@@ -293,7 +293,7 @@ func dataGridPinControl(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	rightArrow := "\u21A6" // ↦
 	// A left-pinned column is at the start of the row, on the right
 	// under RTL.
-	if gg.CurrentLocale().TextDir == gg.TextDirRTL {
+	if cfg.rtl() {
 		leftArrow, rightArrow = rightArrow, leftArrow
 	}
 	var label string

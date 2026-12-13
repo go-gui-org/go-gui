@@ -118,6 +118,8 @@ func generateViewLayout(view View, w *Window) Layout {
 			// prefix every later frame's identities with a stale scope,
 			// silently and window-wide.
 			w.viewState.idScope = ""
+			// The direction scope starts empty for the same reason.
+			w.viewState.textDir = TextDirAuto
 		}
 		w.viewState.genDepth++
 		defer func() { w.viewState.genDepth-- }()
@@ -194,6 +196,13 @@ func appendChildViews(w *Window, parent *Layout, children []View) {
 	// parent is stamped here rather than left to that call alone.
 	saved := w.viewState.idScope
 	w.viewState.idScope = childScopeID(w, saved, parent.Shape)
+	// A container's explicit TextDir is the direction of its whole
+	// subtree (#1515). Widgets that pick a glyph by direction at
+	// generation read it through (*Window).TextDir.
+	savedDir := w.viewState.textDir
+	if parent.Shape != nil && parent.Shape.TextDir != TextDirAuto {
+		w.viewState.textDir = parent.Shape.TextDir
+	}
 	for _, child := range children {
 		if child == nil {
 			continue
@@ -204,4 +213,5 @@ func appendChildViews(w *Window, parent *Layout, children []View) {
 		)
 	}
 	w.viewState.idScope = saved
+	w.viewState.textDir = savedDir
 }

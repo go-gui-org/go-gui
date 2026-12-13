@@ -725,3 +725,66 @@ func pinFirstText(l *gg.Layout) string {
 	}
 	return ""
 }
+
+// A TextDir set on a container around the grid swaps its pager, pin
+// and reorder arrows, as the locale's direction does (#1515). Before,
+// they read the locale alone.
+func TestDataGridArrowsFollowContainerTextDir(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		locale, row      gg.TextDirection
+		prev, next, pinL string
+	}{
+		{"RTL Row, LTR locale", gg.TextDirLTR, gg.TextDirRTL, "▶", "◀", "↦"},
+		{"LTR Row, RTL locale", gg.TextDirRTL, gg.TextDirLTR, "◀", "▶", "↤"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			saved := gg.CurrentLocale()
+			t.Cleanup(func() { gg.SetLocale(saved) })
+			loc := saved
+			loc.TextDir = tc.locale
+			gg.SetLocale(loc)
+			cfg := DataGridCfg{ID: "g", PageSize: 10, Rows: makeTestRows(40),
+				Columns: []GridColumnCfg{{ID: "name", Title: "Name",
+					Width: gg.SomeF(120), Pin: GridColumnPinLeft,
+					Reorderable: true}},
+				OnPageChange:        func(int, gg.EventCtx) {},
+				OnColumnPinChange:   func(string, GridColumnPin, gg.EventCtx) {},
+				OnColumnOrderChange: func([]string, gg.EventCtx) {},
+			}
+			w := gg.NewTestWindow(t, gg.WindowCfg{Width: 600, Height: 400})
+			w.TestRender(func(w *gg.Window) gg.View {
+				return gg.Row(gg.ContainerCfg{Sizing: gg.FillFill, TextDir: tc.row,
+					Content: []gg.View{New(w, cfg)}})
+			})
+			// The pin control shows on a focused header.
+			w.SetFocus(gg.ScopeID("g", "header", "name"))
+			l := w.TestRender(nil)
+			text := func(id string) string {
+				ly, ok := l.FindByID(id)
+				if !ok {
+					t.Fatalf("%q not found", id)
+				}
+				return pinFirstText(ly)
+			}
+			if got := text("g:pager_prev"); got != tc.prev {
+				t.Errorf("prev = %q, want %q", got, tc.prev)
+			}
+			if got := text("g:pager_next"); got != tc.next {
+				t.Errorf("next = %q, want %q", got, tc.next)
+			}
+			if got := text(gg.ScopeID("g", dataGridPinScope, "name")); got != tc.pinL {
+				t.Errorf("pin arrow = %q, want %q", got, tc.pinL)
+			}
+			// Reorder uses the same ◀/▶ glyphs as the pager, so the
+			// expectations match: under RTL the left button points
+			// right and vice versa.
+			if got := text(gg.ScopeID("g", dataGridReorderLeftScope, "name")); got != tc.prev {
+				t.Errorf("reorder left = %q, want %q", got, tc.prev)
+			}
+			if got := text(gg.ScopeID("g", dataGridReorderRightScope, "name")); got != tc.next {
+				t.Errorf("reorder right = %q, want %q", got, tc.next)
+			}
+		})
+	}
+}

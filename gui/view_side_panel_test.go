@@ -587,13 +587,19 @@ func halfOpenSidePanel(t *testing.T, side PanelSide, dir TextDirection) (panel, 
 // given. It returns the window's layout.
 func halfOpenSidePanelWith(t *testing.T, side PanelSide, dir TextDirection, panelContent []View) *Layout {
 	t.Helper()
-	// TextDir is not inherited down the tree: each shape reads its own,
-	// else the locale's. Set the locale so the panel's own Column is RTL
-	// too, as it is in an RTL app.
+	return halfOpenSidePanelDirs(t, side, dir, TextDirAuto, panelContent)
+}
+
+// halfOpenSidePanelDirs is halfOpenSidePanelWith with the direction
+// given two ways: localeDir is the global locale's, rowDir the outer
+// Row's own TextDir (Auto leaves it unset). The panel and its content
+// inherit rowDir when it is set (#1515).
+func halfOpenSidePanelDirs(t *testing.T, side PanelSide, localeDir, rowDir TextDirection, panelContent []View) *Layout {
+	t.Helper()
 	saved := CurrentLocale()
 	t.Cleanup(func() { SetLocale(saved) })
 	loc := saved
-	loc.TextDir = dir
+	loc.TextDir = localeDir
 	SetLocale(loc)
 	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 200})
 	w.TestRender(func(*Window) View {
@@ -608,7 +614,8 @@ func halfOpenSidePanelWith(t *testing.T, side PanelSide, dir TextDirection, pane
 			content = []View{body, panel}
 		}
 		return Row(ContainerCfg{Sizing: FillFill, Padding: PaddingNone,
-			SizeBorder: NoBorder, Spacing: SpacingPx(0), Content: content})
+			SizeBorder: NoBorder, Spacing: SpacingPx(0), TextDir: rowDir,
+			Content: content})
 	})
 	// The first frame opened the panel fully. Move its slide state to
 	// half-way, as a running animation would, and render again. Open is

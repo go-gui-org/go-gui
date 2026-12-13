@@ -773,7 +773,7 @@ func TestPagerArrowsLTR(t *testing.T) {
 	locLTR.TextDir = gg.TextDirLTR
 	gg.SetLocale(locLTR)
 	defer gg.SetLocale(saved)
-	prev, next := dataGridPagerArrows()
+	prev, next := dataGridPagerArrows(&DataGridCfg{})
 	if prev != "\u25C0" || next != "\u25B6" {
 		t.Errorf("LTR: prev=%q next=%q", prev, next)
 	}
@@ -785,7 +785,7 @@ func TestPagerArrowsRTL(t *testing.T) {
 	locRTL.TextDir = gg.TextDirRTL
 	gg.SetLocale(locRTL)
 	defer gg.SetLocale(saved)
-	prev, next := dataGridPagerArrows()
+	prev, next := dataGridPagerArrows(&DataGridCfg{})
 	if prev != "\u25B6" || next != "\u25C0" {
 		t.Errorf("RTL: prev=%q next=%q", prev, next)
 	}

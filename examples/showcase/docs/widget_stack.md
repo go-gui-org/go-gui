@@ -58,15 +58,15 @@ or a toast.
 
 ## Key Properties
 
-| Property   | Type            | Description                           |
-| ---------- | --------------- | ------------------------------------- |
-| Content    | []View          | Layers, bottom first                  |
-| Sizing     | Sizing          | Combined axis sizing mode             |
-| Width      | float32         | Fixed width                           |
-| Height     | float32         | Fixed height                          |
-| Padding    | Padding         | Inner padding                         |
-| HAlign     | HorizontalAlign | Horizontal place of every layer       |
-| VAlign     | VerticalAlign   | Vertical place of every layer         |
-| TextDir    | TextDirection   | In RTL, `HAlignStart` is the right    |
-| Scrollable | bool            | Opt into the scroll system (needs ID) |
-| Clip       | bool            | Clip layers to bounds                 |
+| Property   | Type            | Description                                            |
+| ---------- | --------------- | ------------------------------------------------------ |
+| Content    | []View          | Layers, bottom first                                   |
+| Sizing     | Sizing          | Combined axis sizing mode                              |
+| Width      | float32         | Fixed width                                            |
+| Height     | float32         | Fixed height                                           |
+| Padding    | Padding         | Inner padding                                          |
+| HAlign     | HorizontalAlign | Horizontal place of every layer                        |
+| VAlign     | VerticalAlign   | Vertical place of every layer                          |
+| TextDir    | TextDirection   | Subtree direction; RTL puts `HAlignStart` at the right |
+| Scrollable | bool            | Opt into the scroll system (needs ID)                  |
+| Clip       | bool            | Clip layers to bounds                                  |

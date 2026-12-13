@@ -1,0 +1,5 @@
+# go-gui-golden v1
+Text xy=56.00,44.00 wh=0.00,0.00 color=#e6e8ebff text="Hello" size=14.00
+Rect xy=56.00,77.60 wh=42.80,31.60 color=#333335ff radius=6.00 fill
+StrokeRect xy=56.00,77.60 wh=42.80,31.60 color=#ffffff2c radius=6.00 thickness=1.00
+Text xy=69.00,84.22 wh=0.00,0.00 color=#e6e8ebff text="OK" size=14.00

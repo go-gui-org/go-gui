@@ -367,6 +367,13 @@ type DataGridCfg struct {
 	// pins is the pinned columns, computed once per frame.
 	pins dataGridPins
 
+	// textDir is the grid's direction from the generation scope
+	// (gg.Window.TextDir), resolved once per frame in
+	// dataGridResolveInputCfg. A TextDir set on a container around the
+	// grid swaps its arrows (#1515). Auto (a cfg that never went through
+	// resolve, as in a unit test) means the locale's direction.
+	textDir gg.TextDirection
+
 	// filterFit is what the filter row's inputs give up to keep their
 	// text in a short row, computed once per frame.
 	filterFit dataGridFilterFit
@@ -385,6 +392,15 @@ type dataGridSounds struct {
 	click     gg.SoundCue
 	selection gg.SoundCue
 	err       gg.SoundCue
+}
+
+// rtl reports whether the grid lays out right to left: the direction
+// resolved from the generation scope, else the locale's.
+func (cfg *DataGridCfg) rtl() bool {
+	if cfg.textDir != gg.TextDirAuto {
+		return cfg.textDir == gg.TextDirRTL
+	}
+	return (*gg.Window)(nil).TextDir() == gg.TextDirRTL
 }
 
 // boolDefault returns *p if non-nil, else def.
@@ -528,6 +544,7 @@ func New(w *gg.Window, cfg DataGridCfg) gg.View {
 // same name.
 func dataGridResolveInputCfg(w *gg.Window, cfg DataGridCfg) DataGridCfg {
 	applyDataGridDefaults(&cfg)
+	cfg.textDir = w.TextDir()
 	dataGridSnapBorder(&cfg, w.BackingScale)
 	cfg.ID = w.EffID(cfg.ID)
 	if len(cfg.RowsData) > 0 && cfg.DataSource == nil {

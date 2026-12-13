@@ -94,7 +94,7 @@ func dataGridPagerContent(pctx dataGridPagerContext) []gg.View {
 	jumpEnabled := dataGridJumpEnabledLocal(len(cfg.Rows), cfg.OnSelectionChange, cfg.OnPageChange, cfg.PageSize, pctx.totalRows)
 	jumpInputID := gg.ScopeID(cfg.ID, "jump")
 	jumpFocusID := jumpInputID
-	prevArrow, nextArrow := dataGridPagerArrows()
+	prevArrow, nextArrow := dataGridPagerArrows(cfg)
 
 	content := make([]gg.View, 0, 9)
 	content = append(content, dataGridPagerPrevButton(cfg, onPageChange, pctx.pageIndex, pctx.focusID, isFirst, prevArrow))
@@ -118,10 +118,10 @@ func dataGridPagerRowsText(pageStart, pageEnd, totalRows int) string {
 	return gg.LocaleRowsFmt(pageStart+1, pageEnd, totalRows)
 }
 
-func dataGridPagerArrows() (string, string) {
+func dataGridPagerArrows(cfg *DataGridCfg) (string, string) {
 	prev := "◀" // ◀
 	next := "▶" // ▶
-	if gg.CurrentLocale().TextDir == gg.TextDirRTL {
+	if cfg.rtl() {
 		prev, next = next, prev
 	}
 	return prev, next

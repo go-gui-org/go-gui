@@ -56,17 +56,31 @@ type Layout struct {
 //
 // A node past the depth cap keeps a nil Parent, the same state a detached
 // subtree already has.
+//
+// The same walk stamps Shape.inheritedDir: the nearest ancestor's explicit
+// TextDir (#1515). It rides this walk because the walk already runs on the
+// main tree and on every injected layer, each frame, before any pass that
+// reads the direction. A root gets Auto, so a re-walk clears a stale stamp.
 func layoutParents(layout *Layout, parent *Layout) {
-	layoutParentsDepth(layout, parent, 0)
+	layoutParentsDepth(layout, parent, TextDirAuto, 0)
 }
 
-func layoutParentsDepth(layout *Layout, parent *Layout, depth int) {
+func layoutParentsDepth(layout *Layout, parent *Layout, inherited TextDirection, depth int) {
 	if overMaxDepth(depth) {
 		return
 	}
 	layout.Parent = parent
+	// The direction this node hands down: its own explicit TextDir wins
+	// over the one it inherited, the same rule effectiveTextDir applies.
+	down := inherited
+	if layout.Shape != nil {
+		layout.Shape.inheritedDir = inherited
+		if layout.Shape.TextDir != TextDirAuto {
+			down = layout.Shape.TextDir
+		}
+	}
 	for i := range layout.Children {
-		layoutParentsDepth(&layout.Children[i], layout, depth+1)
+		layoutParentsDepth(&layout.Children[i], layout, down, depth+1)
 	}
 }
 

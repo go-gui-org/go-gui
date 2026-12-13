@@ -280,7 +280,7 @@ func (ts *tabStrip) build(w *Window) ([]View, int, func(EventCtx)) {
 			for idx, id := range moveIDs {
 				if id == shownID {
 					if dragReorderKeyboardMove(
-						tabArrowKey(ctx.Event.KeyCode), ctx.Event.Modifiers,
+						tabArrowKey(ctx.Event.KeyCode, ctxRTL(ctx)), ctx.Event.Modifiers,
 						dragReorderHorizontal,
 						idx, moveIDs, onReorder, dropCue, ctx.Window) {
 						ctx.Consume()
@@ -291,7 +291,7 @@ func (ts *tabStrip) build(w *Window) ([]View, int, func(EventCtx)) {
 			}
 		}
 		tabControlOnKeydown(disabled, tabNavIDs, tabNavDisabled, selected,
-			onSelect, focusID, ctx.Event, ctx.Window)
+			onSelect, focusID, ctxRTL(ctx), ctx.Event, ctx.Window)
 	}
 	return views, selectedIdx, onKeyDown
 }
