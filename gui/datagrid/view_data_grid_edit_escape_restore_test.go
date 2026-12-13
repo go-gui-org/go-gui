@@ -666,18 +666,36 @@ func TestEscapeAfterCrudTurnedOff(t *testing.T) {
 // Without CRUD: Z, Enter and F2 before the next frame, then a frame,
 // then Y and Escape. The frame shows what the app took of Z, and
 // Escape goes back to that: Alex when the app drops every write, ZAlex
-// when it keeps each one. The same when Y comes before the frame.
+// when it keeps each one. The same when Y comes before the frame. An
+// app that changes each write it keeps, such as to upper case, gets
+// back the Z write, or what a frame showed of it, and not the Y write.
+// Backspace that takes Z back before the frame does not hide the Z.
 func TestEscapeAfterARestartAndAFrameWithoutCrud(t *testing.T) {
+	upper := strings.ToUpper
+	clearY := func(v string) string {
+		if strings.Contains(v, "Y") {
+			return ""
+		}
+		return v
+	}
 	for _, tc := range []struct {
-		name    string
-		keep    bool
-		yBefore bool // Y typed before the frame
-		want    string
+		name      string
+		keep      bool
+		fix       func(string) string // how the app changes a write it keeps
+		yBefore   bool                // Y typed before the frame
+		zBuilt    bool                // a frame between Z and Enter
+		backspace bool                // Backspace in place of Y
+		want      string
 	}{
-		{"app drops", false, false, "Alex"},
-		{"app keeps", true, false, "ZAlex"},
-		{"app drops, Y before the frame", false, true, "Alex"},
-		{"app keeps, Y before the frame", true, true, "ZAlex"},
+		{name: "app drops", want: "Alex"},
+		{name: "app keeps", keep: true, want: "ZAlex"},
+		{name: "app drops, Y before the frame", yBefore: true, want: "Alex"},
+		{name: "app keeps, Y before the frame", keep: true, yBefore: true, want: "ZAlex"},
+		{name: "app upper-cases", keep: true, fix: upper, want: "ZALEX"},
+		{name: "app upper-cases, Y before the frame", keep: true, fix: upper, yBefore: true, want: "ZAlex"},
+		{name: "app upper-cases, Z built, Y before the frame", keep: true, fix: upper, yBefore: true, zBuilt: true, want: "ZALEX"},
+		{name: "app clears a write with Y, Z built, Y before the frame", keep: true, fix: clearY, yBefore: true, zBuilt: true, want: "ZAlex"},
+		{name: "app keeps, Backspace before the frame", keep: true, yBefore: true, backspace: true, want: "ZAlex"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var edits []string
@@ -688,6 +706,9 @@ func TestEscapeAfterARestartAndAFrameWithoutCrud(t *testing.T) {
 				if tc.keep {
 					cells := maps.Clone(cfg.Rows[0].Cells)
 					cells[e.ColID] = e.Value
+					if tc.fix != nil {
+						cells[e.ColID] = tc.fix(e.Value)
+					}
 					cfg.Rows[0].Cells = cells
 				}
 			}
@@ -701,19 +722,25 @@ func TestEscapeAfterARestartAndAFrameWithoutCrud(t *testing.T) {
 				}
 				w.TestRender(nil)
 			}
-			first := []gg.Event{
-				{Type: gg.EventChar, CharCode: 'Z'},
+			first := []gg.Event{{Type: gg.EventChar, CharCode: 'Z'}}
+			if tc.zBuilt {
+				send(first...)
+				first = nil
+			}
+			first = append(first, []gg.Event{
 				{Type: gg.EventKeyDown, KeyCode: gg.KeyEnter},
 				{Type: gg.EventKeyDown, KeyCode: gg.KeyF2},
+			}...)
+			second := gg.Event{Type: gg.EventChar, CharCode: 'Y'}
+			if tc.backspace {
+				second = gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyBackspace}
 			}
 			if tc.yBefore {
-				first = append(first, gg.Event{Type: gg.EventChar, CharCode: 'Y'})
-				send(first...)
+				send(append(first, second)...)
 				send(gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape})
 			} else {
 				send(first...)
-				send(gg.Event{Type: gg.EventChar, CharCode: 'Y'},
-					gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape})
+				send(second, gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape})
 			}
 			if got := edits[len(edits)-1]; got != tc.want {
 				t.Errorf("edits %q, want %s sent back last", edits, tc.want)

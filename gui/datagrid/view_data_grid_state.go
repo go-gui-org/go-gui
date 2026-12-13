@@ -53,6 +53,9 @@ type dataGridEditState struct {
 	// before the next frame, and no build has checked it since. It can
 	// hold writes the app has not taken yet.
 	OrigCarried bool
+	// CarriedBefore holds, for each cell of a carried copy that has a
+	// write no build showed yet, the cell as the last build showed it.
+	CarriedBefore map[string]string
 	// Written holds the last value each column's editor wrote since
 	// the edit started. Escape in an untouched cell writes nothing.
 	Written map[string]string
