@@ -327,6 +327,11 @@ and this project adheres to
   nothing while a button was down. Only keyboard modifiers count now, also for
   Down in an `InputDate`, which opens its calendar.
 
+- **Two quick Spaces in a data grid checkbox cell toggle it back (#1490).** Keys
+  that arrive before the next frame now see what the keys before them wrote.
+  Before, each toggle started from the value the frame showed, so a double press
+  left the cell on.
+
 - **An `InputDate` whose date the app clears clears its text (#1490).** Before,
   the text field kept showing the old date, and a blur committed it again. A
   field whose date was never set still keeps what is typed into it.

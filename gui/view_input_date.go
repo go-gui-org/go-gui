@@ -374,6 +374,10 @@ func inputDateTextField(
 			Sizing:    FillFit,
 		})
 	}
+	// Escape puts back own. A commit before the next frame moves it to
+	// the committed date, so an Escape after it drops nothing; the next
+	// frame starts again from the field's date.
+	own := dateOwnText
 	return Input(InputCfg{
 		ID: ScopeID(cfgID, "input"),
 		// InputDate focus is default-on; propagate FocusDisabled
@@ -408,6 +412,7 @@ func inputDateTextField(
 				return
 			}
 			if text == "" {
+				own = ""
 				if cfg.OnSelect != nil {
 					cfg.OnSelect(nil, EventCtx{nil, nil, ctx.Window})
 				}
@@ -418,13 +423,14 @@ func inputDateTextField(
 			if err != nil || inputDateIsDisabled(t, cfg) {
 				return
 			}
+			own = LocaleFormatDate(t, format)
 			if cfg.OnSelect != nil {
 				cfg.OnSelect([]time.Time{t}, EventCtx{nil, nil, ctx.Window})
 			}
 			ctx.Window.InvalidateLayout()
 		},
 		OnKeyDown: func(ctx EventCtx) {
-			inputDateTextKeyDown(cfg, cfgID, format, dateOwnText, openAt, ctx)
+			inputDateTextKeyDown(cfg, cfgID, format, own, openAt, ctx)
 			if cfg.OnKeyDown != nil && !ctx.Event.IsHandled {
 				cfg.OnKeyDown(ctx)
 			}

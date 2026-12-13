@@ -30,19 +30,60 @@ func dataGridCommitCellEdit(gridID string, crudEnabled bool, onCellEdit func(Gri
 	}, e, w)
 }
 
-// dataGridMarkWritten notes the value the editor of colID wrote
-// during the edit of rowID that the kept copy belongs to (#1490).
+// dataGridLatestCellValue is the cell's value now, for keys sent
+// before the next frame shows what the ones before them changed. With
+// CRUD it is the working copy, which every change goes through (an
+// editor, Escape, the Cancel button). Without it, the value an editor
+// wrote since the grid was last built; otherwise value, the cell as
+// the last build saw it: that is what the app holds, which may differ
+// from what was written if the app rejected or changed it.
+func dataGridLatestCellValue(gridID string, crudEnabled bool, rowID, colID, value string, w *gg.Window) string {
+	if crudEnabled {
+		if current, ok := dataGridCrudCellValue(gridID, rowID, colID, w); ok {
+			return current
+		}
+		return value
+	}
+	state, _ := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate).Get(gridID)
+	if state.BatchBuild != state.Build || state.BatchRowID != rowID {
+		return value
+	}
+	if written, ok := state.Batch[colID]; ok {
+		return written
+	}
+	return value
+}
+
+// dataGridMarkWritten notes the value the editor of colID wrote: for
+// this frame's later keys, and for Escape when the write belongs to
+// the edit of rowID that the kept copy is for (#1490).
 func dataGridMarkWritten(gridID, rowID, colID, value string, w *gg.Window) {
 	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
 	state, ok := dgES.Get(gridID)
-	if !ok || state.OrigRowID != rowID {
+	if !ok {
 		return
 	}
-	if state.Written == nil {
-		state.Written = map[string]string{}
+	dataGridBatchWrite(&state, rowID, colID, value)
+	if state.OrigRowID == rowID {
+		if state.Written == nil {
+			state.Written = map[string]string{}
+		}
+		state.Written[colID] = value
 	}
-	state.Written[colID] = value
 	dgES.Set(gridID, state)
+}
+
+// dataGridBatchWrite records value as written to the cell since the
+// grid was last built, starting a new record after a build or for
+// another row (dataGridLatestCellValue).
+func dataGridBatchWrite(state *dataGridEditState, rowID, colID, value string) {
+	if state.BatchBuild != state.Build || state.BatchRowID != rowID {
+		state.BatchBuild, state.BatchRowID, state.Batch = state.Build, rowID, nil
+	}
+	if state.Batch == nil {
+		state.Batch = map[string]string{}
+	}
+	state.Batch[colID] = value
 }
 
 func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col GridColumnCfg, value string, editorFocusID, gridFocusID string, _ *gg.Window) gg.View {
@@ -116,7 +157,10 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 				}
 				// A blur commits the text even when nothing was typed;
 				// the same day is no edit, however the cell spells it.
-				if dataGridSameDay(dates[0], dataGridParseEditorDate(value)) {
+				// Compared with the value written last: a pick before
+				// the next frame may have changed it.
+				current := dataGridLatestCellValue(gridID, crudEnabled, rowID, colID, value, ctx.Window)
+				if dataGridSameDay(dates[0], dataGridParseEditorDate(current)) {
 					return
 				}
 				nextValue := dates[0].Format("1/2/2006")
@@ -144,8 +188,11 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 				onKeyDown(ctx)
 			},
 			OnClick: func(ctx gg.EventCtx) {
+				// From the value written last, not checked: two
+				// toggles before the next frame must cancel out.
+				current := dataGridLatestCellValue(gridID, crudEnabled, rowID, colID, value, ctx.Window)
 				nextValue := editorFalseValue
-				if !checked {
+				if !dataGridEditorBoolValue(current) {
 					nextValue = editorTrueValue
 				}
 				dataGridCommitCellEdit(gridID, crudEnabled, onCellEdit, rowID, rowIdx, colID, nextValue, ctx.Event, ctx.Window)
@@ -251,6 +298,7 @@ func dataGridTrackRowEditClick(gridID string, editEnabled bool, editorFocusBase 
 		if col < 0 || !columns[col].Editable {
 			// The row click has already moved the focus to the grid.
 			state.EditingRowID = ""
+			dataGridKeepEndedEdit(&state, gridID, w)
 			dgES.Set(gridID, state)
 			return
 		}
@@ -267,6 +315,7 @@ func dataGridTrackRowEditClick(gridID string, editEnabled bool, editorFocusBase 
 	}
 	if state.EditingRowID != "" && state.EditingRowID != rowID {
 		state.EditingRowID = ""
+		dataGridKeepEndedEdit(&state, gridID, w)
 	}
 	state.LastClickRowID = rowID
 	state.LastClickColID = colID
@@ -447,22 +496,25 @@ func dataGridDropEditStart(state *dataGridEditState) {
 // dataGridKeepEditStart keeps a copy of the editing row's cells from
 // the first frame of its edit, before any editor has written to it,
 // for Escape to put back (#1490). It drops the copy once no row is
-// edited.
+// edited. It runs on each build of the grid, and counts them.
 func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, w *gg.Window) {
 	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
 	state, ok := dgES.Get(gridID)
-	if !ok || state.OrigRowID == editingRowID {
+	if !ok {
 		return
 	}
-	dataGridDropEditStart(&state)
-	if editingRowID != "" {
-		crud, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
-		state.OrigDirty = crud.DirtyRowIDs[editingRowID]
-		for idx, row := range rows {
-			if dataGridRowID(row, idx) == editingRowID {
-				state.OrigRowID = editingRowID
-				state.OrigCells = maps.Clone(row.Cells)
-				break
+	state.Build++
+	if state.OrigRowID != editingRowID {
+		dataGridDropEditStart(&state)
+		if editingRowID != "" {
+			crud, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
+			state.OrigDirty = crud.DirtyRowIDs[editingRowID]
+			for idx, row := range rows {
+				if dataGridRowID(row, idx) == editingRowID {
+					state.OrigRowID = editingRowID
+					state.OrigCells = maps.Clone(row.Cells)
+					break
+				}
 			}
 		}
 	}
@@ -496,8 +548,10 @@ func dataGridCancelCellEdit(gridID string, crudEnabled bool, onCellEdit func(Gri
 			}, e, w)
 		}
 		// The cell is back to orig: an edit restarted before the
-		// next frame starts from it.
+		// next frame starts from it, and so do this frame's later
+		// keys (dataGridLatestCellValue).
 		delete(state.Written, colID)
+		dataGridBatchWrite(&state, rowID, colID, orig)
 		dgES.Set(gridID, state)
 	}
 	if state.OrigRowID == rowID && crudEnabled && !state.OrigDirty {

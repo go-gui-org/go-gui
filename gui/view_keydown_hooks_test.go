@@ -111,3 +111,40 @@ func TestInputDateKeyHooks(t *testing.T) {
 		t.Errorf("log %v, want select 2025-03-15 then enter", log)
 	}
 }
+
+// A select with no items can still be opened with the mouse. Escape
+// closes that list first and does not reach OnKeyDown; on the closed
+// list it does (#1490).
+func TestSelectEscapeClosesAnEmptyList(t *testing.T) {
+	var keys []KeyCode
+	w := NewTestWindow(t, WindowCfg{State: new(int)})
+	w.TestRender(func(*Window) View {
+		return Select(SelectCfg{
+			ID: "s",
+			OnKeyDown: func(ctx EventCtx) {
+				keys = append(keys, ctx.Event.KeyCode)
+				ctx.Consume()
+			},
+		})
+	})
+	if err := w.TestFocus("s"); err != nil {
+		t.Fatal(err)
+	}
+	StateMap[string, bool](w, nsSelect, capModerate).Set("s", true)
+	w.TestRender(nil)
+	if !StateReadOr(w, nsSelect, "s", false) {
+		t.Fatal("empty list not open")
+	}
+	for range 2 {
+		if err := w.TestKey("s", KeyEscape, 0); err != nil {
+			t.Fatal(err)
+		}
+		w.TestRender(nil)
+	}
+	if StateReadOr(w, nsSelect, "s", false) {
+		t.Error("list still open")
+	}
+	if len(keys) != 1 {
+		t.Errorf("keys %v, want the second Escape only", keys)
+	}
+}

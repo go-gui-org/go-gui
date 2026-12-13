@@ -1,8 +1,10 @@
 package datagrid
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	gg "github.com/go-gui-org/go-gui/gui"
 )
@@ -242,5 +244,260 @@ func TestEscapeInAnotherRowAfterWriting(t *testing.T) {
 	escPress(w, gg.KeyEscape)
 	if len(edits) != 0 {
 		t.Errorf("edits %q on Escape, want none", edits)
+	}
+}
+
+// Down, Enter, Down, Enter before the next frame, the calendar open:
+// the first pair picks a week on, the second reopens the calendar and
+// picks the start day again. The second pick is written: the same-day
+// check compares with the value written last, not the frame's.
+func TestDateRepickedBeforeTheNextFrame(t *testing.T) {
+	w := escWindow(t)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "start"))
+	escPress(w, gg.KeyDown) // open the calendar
+	for _, k := range []gg.KeyCode{gg.KeyDown, gg.KeyEnter, gg.KeyDown, gg.KeyEnter} {
+		e := gg.Event{Type: gg.EventKeyDown, KeyCode: k}
+		w.EventFn(&e)
+	}
+	w.TestRender(nil)
+	got := dataGridParseEditorDate(escCell(w, "start"))
+	if want := time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC); !dataGridSameDay(got, want) {
+		t.Errorf("start %q, want the day picked last, 1/2/2024", escCell(w, "start"))
+	}
+}
+
+// A double-click on a cell that cannot be edited ends the edit, and F2
+// before the next frame starts it again: Escape in the untouched cell
+// keeps what the first edit wrote.
+func TestEscapeAfterAMouseEndedEditRestarted(t *testing.T) {
+	cfg := escCfg()
+	cfg.Columns = append(cfg.Columns, GridColumnCfg{ID: "id", Title: "ID", Width: gg.SomeF(60)})
+	cfg.Rows[0].Cells["id"] = "7"
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
+	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	w.TestRender(nil)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "name"))
+	escType(w, "Z")
+	// A double-click on the ID cell, with no frame after it.
+	w.TestStep(16 * time.Millisecond)
+	x, y := editClickPoint(t, w.TestRender(nil), gg.ScopeID("g", "cell", "1", "id"))
+	for range 2 {
+		down := gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+		w.EventFn(&down)
+		up := gg.Event{Type: gg.EventMouseUp, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+		w.EventFn(&up)
+	}
+	if got := dataGridEditingRowID("g", w); got != "" {
+		t.Fatalf("editing row %q after the double-click, want none", got)
+	}
+	f2 := gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyF2}
+	w.EventFn(&f2)
+	w.TestRender(nil)
+	escPress(w, gg.KeyEscape)
+	if got := escCell(w, "name"); got != "ZAlex" {
+		t.Errorf("name %q, want ZAlex", got)
+	}
+}
+
+// Space twice before the next frame toggles the checkbox cell twice,
+// back to where it was; so does Space, Enter, F2, Space. After Escape
+// has taken a toggle back, F2 and Space toggle it on again.
+func TestCheckboxToggledTwiceBeforeTheNextFrame(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		keys    []gg.KeyCode
+		refocus bool // F2 put the cursor in the first cell; Space after
+		want    string
+	}{
+		{"two toggles", []gg.KeyCode{gg.KeySpace, gg.KeySpace}, false, "false"},
+		{"across a restart", []gg.KeyCode{gg.KeySpace, gg.KeyEnter, gg.KeyF2}, true, "false"},
+		{"after Escape", []gg.KeyCode{gg.KeySpace, gg.KeyEscape, gg.KeyF2}, true, "true"},
+	} {
+		for _, crud := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s crud=%v", tc.name, crud), func(t *testing.T) {
+				// Without CRUD the cell is what the last OnCellEdit
+				// call sent; the app keeps none of it.
+				last := ""
+				cfg := escCfg()
+				cfg.ShowCRUDToolbar = crud
+				cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) { last = e.Value }
+				w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+				w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+				w.TestRender(nil)
+				editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "on"))
+				// Space clicks on its key up, so each key goes down and up.
+				press := func(k gg.KeyCode) {
+					down := gg.Event{Type: gg.EventKeyDown, KeyCode: k}
+					w.EventFn(&down)
+					up := gg.Event{Type: gg.EventKeyUp, KeyCode: k}
+					w.EventFn(&up)
+				}
+				for _, k := range tc.keys {
+					press(k)
+				}
+				if tc.refocus {
+					w.SetFocus(gg.ScopeIDN("g", dataGridEditFocusScope, 3))
+					press(gg.KeySpace)
+				}
+				w.TestRender(nil)
+				if crud {
+					last = escCell(w, "on")
+				}
+				if last != tc.want {
+					t.Errorf("on %q, want %q", last, tc.want)
+				}
+			})
+		}
+	}
+}
+
+// A click on another row ends the edit. Before the next frame the
+// first row's editors are still on screen: a click in one, a key and
+// Escape take back only that key, not what the ended edit kept.
+func TestEscapeAfterAClickAwayAndBack(t *testing.T) {
+	cfg := escCfg()
+	cfg.Rows = append(cfg.Rows, GridRow{ID: "2", Cells: map[string]string{
+		"name": "Bo", "role": "Dev", "start": "1/3/2024", "on": "true",
+	}})
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	w.TestRender(nil)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "name"))
+	escType(w, "Z")
+	root := w.TestRender(nil)
+	click := func(id string) {
+		x, y := editClickPoint(t, root, id)
+		down := gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+		w.EventFn(&down)
+		up := gg.Event{Type: gg.EventMouseUp, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+		w.EventFn(&up)
+	}
+	click(gg.ScopeID("g", "cell", "2", "role"))
+	if got := dataGridEditingRowID("g", w); got != "" {
+		t.Fatalf("editing row %q after the click away, want none", got)
+	}
+	click(gg.ScopeIDN("g", dataGridEditFocusScope, 0))
+	c := gg.Event{Type: gg.EventChar, CharCode: 'Y'}
+	w.EventFn(&c)
+	esc := gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape}
+	w.EventFn(&esc)
+	w.TestRender(nil)
+	if got := escCell(w, "name"); got != "ZAlex" {
+		t.Errorf("name %q, want ZAlex", got)
+	}
+}
+
+// An app that drops every write, without CRUD: the cell keeps showing
+// its value, and a toggle or a pick in a later frame starts from what
+// the frame shows, not from the dropped write. Both tries are sent.
+func TestEditAfterTheAppDroppedAWrite(t *testing.T) {
+	for _, tc := range []struct {
+		col  string
+		act  func(w *gg.Window)
+		want string
+	}{
+		{"on", func(w *gg.Window) { escPress(w, gg.KeySpace) }, "true"},
+		{"start", func(w *gg.Window) {
+			escPress(w, gg.KeyDown) // open the calendar
+			escPress(w, gg.KeyDown) // a week on
+			escPress(w, gg.KeyEnter)
+		}, "1/9/2024"},
+	} {
+		t.Run(tc.col, func(t *testing.T) {
+			var edits []string
+			cfg := escCfg()
+			cfg.ShowCRUDToolbar = false
+			cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) {
+				edits = append(edits, e.Value)
+			}
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+			w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+			w.TestRender(nil)
+			editClickDouble(t, w, gg.ScopeID("g", "cell", "1", tc.col))
+			tc.act(w)
+			w.TestRender(nil)
+			tc.act(w)
+			w.TestRender(nil)
+			if len(edits) != 2 || edits[0] != tc.want || edits[1] != tc.want {
+				t.Errorf("edits %q, want %q twice", edits, tc.want)
+			}
+		})
+	}
+}
+
+// A write counts for the cell's later keys until the grid is built
+// again, and only for the row it went to: a blur commit from the row
+// an edit just left can land after the build that shows the next row.
+func TestLatestCellValue(t *testing.T) {
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int)})
+	gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate).Set("g", dataGridEditState{})
+	dataGridMarkWritten("g", "1", "on", "true", w)
+	if got := dataGridLatestCellValue("g", false, "1", "on", "false", w); got != "true" {
+		t.Errorf("row 1 %q, want the write, true", got)
+	}
+	if got := dataGridLatestCellValue("g", false, "2", "on", "false", w); got != "false" {
+		t.Errorf("row 2 %q, want its own value, false", got)
+	}
+	dataGridKeepEditStart("g", nil, "", w) // the next build
+	if got := dataGridLatestCellValue("g", false, "1", "on", "false", w); got != "false" {
+		t.Errorf("row 1 after a build %q, want the built value, false", got)
+	}
+}
+
+// The Cancel button drops a toggle; a click before the next frame on
+// the checkbox still on screen starts from the cell as Cancel left it.
+func TestCheckboxClickedAfterCancelBeforeTheNextFrame(t *testing.T) {
+	w := escWindow(t)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "on"))
+	escPress(w, gg.KeySpace)
+	if got := escCell(w, "on"); got != "true" {
+		t.Fatalf("on %q after Space, want true", got)
+	}
+	root := w.TestRender(nil)
+	click := func(id string) {
+		x, y := editClickPoint(t, root, id)
+		down := gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+		w.EventFn(&down)
+		up := gg.Event{Type: gg.EventMouseUp, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+		w.EventFn(&up)
+	}
+	click(gg.ScopeID("g", "crud_cancel"))
+	if got := escCell(w, "on"); got != "false" {
+		t.Fatalf("on %q after Cancel, want false", got)
+	}
+	click(gg.ScopeIDN("g", dataGridEditFocusScope, 3))
+	w.TestRender(nil)
+	if got := escCell(w, "on"); got != "true" {
+		t.Errorf("on %q, want true", got)
+	}
+}
+
+// Without CRUD, an app that keeps each write: a toggle shown by a
+// frame, then Escape and a click on the checkbox still on screen, both
+// before the next frame. The click starts from what Escape sent back.
+func TestCheckboxClickedAfterEscapeWithoutCrud(t *testing.T) {
+	var edits []string
+	cfg := escCfg()
+	cfg.ShowCRUDToolbar = false
+	cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) {
+		edits = append(edits, e.Value)
+		cfg.Rows[0].Cells[e.ColID] = e.Value
+	}
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	w.TestRender(nil)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "on"))
+	escPress(w, gg.KeySpace)
+	root := w.TestRender(nil)
+	esc := gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape}
+	w.EventFn(&esc)
+	x, y := editClickPoint(t, root, gg.ScopeIDN("g", dataGridEditFocusScope, 3))
+	down := gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+	w.EventFn(&down)
+	up := gg.Event{Type: gg.EventMouseUp, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+	w.EventFn(&up)
+	w.TestRender(nil)
+	if strings.Join(edits, ",") != "true,false,true" {
+		t.Errorf("edits %q, want true, false, true", edits)
 	}
 }

@@ -142,3 +142,65 @@ func TestInputDateTwoEscapesInOneBatch(t *testing.T) {
 		t.Errorf("keys %v, want the second Escape", keys)
 	}
 }
+
+// Enter, Escape, Enter before the next frame, with a typed date or
+// with the text cleared: the first Enter commits it, so Escape has
+// nothing to drop and the second Enter commits the same, not the date
+// the frame showed.
+func TestInputDateEnterEscapeEnterInOneBatch(t *testing.T) {
+	for _, tc := range []struct{ typed, want string }{
+		{"03152025", "2025-03-15"},
+		{"", "none"},
+	} {
+		t.Run(tc.want, func(t *testing.T) {
+			date := time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC)
+			w := NewTestWindow(t, WindowCfg{State: new(int)})
+			w.TestRender(func(*Window) View {
+				return InputDate(InputDateCfg{
+					ID:         "d",
+					Date:       date,
+					DateFormat: "MM/DD/YYYY",
+					OnSelect: func(d []time.Time, _ EventCtx) {
+						date = time.Time{}
+						if len(d) == 1 {
+							date = d[0]
+						}
+					},
+				})
+			})
+			input := ScopeID("d", "input")
+			if err := w.TestFocus(input); err != nil {
+				t.Fatal(err)
+			}
+			w.TestRender(nil)
+			end := Event{Type: EventKeyDown, KeyCode: KeyEnd}
+			w.EventFn(&end)
+			for range 10 {
+				e := Event{Type: EventKeyDown, KeyCode: KeyBackspace}
+				w.EventFn(&e)
+				w.TestRender(nil)
+			}
+			if got := StateReadOr(w, nsInputDateText, "d", "?"); got != "" {
+				t.Fatalf("text %q after the backspaces, want none", got)
+			}
+			if tc.typed != "" {
+				if err := w.TestType(input, tc.typed); err != nil {
+					t.Fatal(err)
+				}
+				w.TestRender(nil)
+			}
+			for _, k := range []KeyCode{KeyEnter, KeyEscape, KeyEnter} {
+				e := Event{Type: EventKeyDown, KeyCode: k}
+				w.EventFn(&e)
+			}
+			w.TestRender(nil)
+			got := "none"
+			if !date.IsZero() {
+				got = date.Format("2006-01-02")
+			}
+			if got != tc.want {
+				t.Errorf("date %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

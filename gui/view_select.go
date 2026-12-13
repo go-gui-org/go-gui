@@ -638,27 +638,29 @@ func selectInitialHighlight(cfg *SelectCfg) int {
 func selectOnKeyDown(
 	cfg *SelectCfg, id, scrollID string, e *Event, w *Window,
 ) {
+	ss := StateMap[string, bool](w, nsSelect, capModerate)
+	// Default false: absent entry means dropdown not open.
+	isOpen := ss.GetOr(id, false)
+
+	// Close on escape or tab. First, so that a list with no items,
+	// which a click can still open, closes before Escape goes on to
+	// cfg.OnKeyDown.
+	if (e.KeyCode == KeyEscape || e.KeyCode == KeyTab) && isOpen {
+		ss.Clear()
+		e.IsHandled = true
+		return
+	}
+
 	n := cfg.optionCount()
 	if n == 0 {
 		return
 	}
-
-	ss := StateMap[string, bool](w, nsSelect, capModerate)
 	sh := StateMap[string, int](w, nsSelectHL, capModerate)
-	// Default false: absent entry means dropdown not open.
-	isOpen := ss.GetOr(id, false)
 
 	// Open on space/enter.
 	if (e.KeyCode == KeySpace || e.KeyCode == KeyEnter) && !isOpen {
 		ss.Set(id, true)
 		sh.Set(id, selectInitialHighlight(cfg))
-		e.IsHandled = true
-		return
-	}
-
-	// Close on escape or tab.
-	if (e.KeyCode == KeyEscape || e.KeyCode == KeyTab) && isOpen {
-		ss.Clear()
 		e.IsHandled = true
 		return
 	}
