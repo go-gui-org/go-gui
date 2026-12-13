@@ -25,24 +25,24 @@ gui.Wrap(gui.ContainerCfg{
 
 ## Key Properties
 
-| Property  | Type            | Description                          |
-| --------- | --------------- | ------------------------------------ |
-| Content   | []View          | Child views to wrap                  |
-| Sizing    | Sizing          | Combined axis sizing mode            |
-| Width     | float32         | Fixed width                          |
-| Height    | float32         | Fixed height                         |
-| MinWidth  | float32         | Minimum width                        |
-| MaxWidth  | float32         | Maximum width                        |
-| MinHeight | float32         | Minimum height                       |
-| MaxHeight | float32         | Maximum height                       |
-| Spacing   | Spacing         | Gap between items (horizontal & row) |
-| Padding   | Padding         | Inner padding                        |
-| HAlign    | HorizontalAlign | Horizontal alignment per row         |
-| VAlign    | VerticalAlign   | Cross-axis alignment per row         |
-| TextDir   | TextDirection   | Text/layout direction (LTR/RTL)      |
-| Clip      | bool            | Clip children to bounds              |
-| Disabled  | bool            | Disable interaction                  |
-| Invisible | bool            | Hide without removing from layout    |
+| Property  | Type            | Description                                         |
+| --------- | --------------- | --------------------------------------------------- |
+| Content   | []View          | Child views to wrap                                 |
+| Sizing    | Sizing          | Combined axis sizing mode                           |
+| Width     | float32         | Fixed width                                         |
+| Height    | float32         | Fixed height                                        |
+| MinWidth  | float32         | Minimum width                                       |
+| MaxWidth  | float32         | Maximum width                                       |
+| MinHeight | float32         | Minimum height                                      |
+| MaxHeight | float32         | Maximum height                                      |
+| Spacing   | Spacing         | Gap between items (horizontal & row)                |
+| Padding   | Padding         | Inner padding                                       |
+| HAlign    | HorizontalAlign | Horizontal alignment per row                        |
+| VAlign    | VerticalAlign   | Cross-axis alignment per row                        |
+| TextDir   | TextDirection   | Direction of this subtree (LTR/RTL); unset inherits |
+| Clip      | bool            | Clip children to bounds                             |
+| Disabled  | bool            | Disable interaction                                 |
+| Invisible | bool            | Hide without removing from layout                   |
 
 ## Appearance
 

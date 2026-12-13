@@ -2294,6 +2294,22 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// An RTL Row in an LTR app (#1515): the nested Column is
+			// RTL too, so its text and button sit at its right edge.
+			name: "textdir_inherit_rtl",
+			build: func(w *Window) View {
+				return goldenTextDirNested(TextDirRTL, TextDirAuto)
+			},
+		},
+		{
+			// The nearest explicit TextDir wins: an LTR Column inside
+			// that RTL Row lays its content out from the left again.
+			name: "textdir_inherit_ltr",
+			build: func(w *Window) View {
+				return goldenTextDirNested(TextDirRTL, TextDirLTR)
+			},
+		},
+		{
 			// A bar that shows its thumb only under the pointer, with
 			// the pointer over it: the thumb is painted in the thumb
 			// color by the bar's OnHover.
@@ -2426,6 +2442,30 @@ func goldenScrollColumnDir(barY *ScrollbarCfg, dir TextDirection) View {
 		ScrollbarCfgY: barY,
 		TextDir:       dir,
 		Content:       rows,
+	})
+}
+
+// goldenTextDirNested is a Row with TextDir rowDir holding a Column
+// with TextDir colDir, which holds a text and a button narrower than
+// the Column. Where they sit shows the direction the Column resolved.
+func goldenTextDirNested(rowDir, colDir TextDirection) View {
+	return Row(ContainerCfg{
+		Sizing:     FixedFixed,
+		Width:      240,
+		Height:     100,
+		SizeBorder: NoBorder,
+		TextDir:    rowDir,
+		Content: []View{
+			Column(ContainerCfg{
+				Sizing:  FixedFill,
+				Width:   200,
+				TextDir: colDir,
+				Content: []View{
+					Text(TextCfg{Text: "Hello"}),
+					Button(ButtonCfg{ID: "ok", Content: []View{Text(TextCfg{Text: "OK"})}}),
+				},
+			}),
+		},
 	})
 }
 

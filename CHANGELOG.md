@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Added
 
+- **`Window.TextDir` for widget code (#1515).** It returns the text direction of
+  the widget that is being generated: the nearest container's `TextDir`, else
+  the locale's. A widget that selects a glyph by direction calls it from
+  `GenerateLayout`, so that a `TextDir` set on a container also changes the
+  glyph. Outside generation it returns the locale's direction.
+
 - **`SidePanelCfg.Side` for a panel at the end of its row (#1513).** Set
   `Side: gui.PanelSideEnd` on a `SidePanel` placed last in a `Row`. While the
   panel slides, its content now stays at the outer edge and is cut on the inner
@@ -375,6 +381,17 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **`TextDir` on a container now applies to its whole subtree (#1515).** A
+  `Row`, `Column`, `Stack` or `Wrap` with `TextDir` set now gives that direction
+  to every container and widget inside it, at any depth, as the HTML `dir`
+  attribute does. A container with no `TextDir` uses the nearest ancestor's,
+  else the locale's. Before, only the container's direct children used it, and a
+  nested container used the locale. So an RTL `Row` in an LTR app put the
+  content of a nested `Column` at the left, and an end-side `SidePanel` in it
+  cut its content on the wrong side. Tree disclosure arrows, data grid pager,
+  reorder and pin arrows, and the arrow keys of a tab strip or segmented control
+  now also follow the container's direction, not only the locale's.
 
 - **A macOS window stays in front after a Space switch (#1502).** A go-gui
   window that was focused when you switched to another Space now gets focus back

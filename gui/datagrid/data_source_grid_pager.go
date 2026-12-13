@@ -255,8 +255,9 @@ func dataGridSourcePagerNav(cfg *DataGridCfg, focusID string, kind GridPaginatio
 	} else {
 		status = modeText
 	}
-	// Shared arrows: the local pager swaps them for RTL locales.
-	prevArrow, nextArrow := dataGridPagerArrows()
+	// Shared arrows: the local pager swaps them for RTL direction
+	// (a container TextDir, else the locale).
+	prevArrow, nextArrow := dataGridPagerArrows(cfg)
 	return []gg.View{
 		dataGridIndicatorButton(gg.ScopeID(gridID, "src_prev"), prevArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
 			state.Loading || !hasPrev, dataGridHeaderControlWidth+10, cfg.sounds.click, func(ctx gg.EventCtx) {

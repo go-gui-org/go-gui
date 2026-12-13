@@ -243,7 +243,7 @@ func (sv *segmentedControlView) GenerateLayout(w *Window) Layout {
 			// move and wrap, Home/End jump, Space/Enter fire the
 			// current one again, disabled segments are skipped.
 			tabControlOnKeydown(disabled, navValues, navDisabled,
-				value, onSelect, focusID, ctx.Event, ctx.Window)
+				value, onSelect, focusID, ctxRTL(ctx), ctx.Event, ctx.Window)
 		},
 		Content: content,
 	}), w)

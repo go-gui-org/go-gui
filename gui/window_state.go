@@ -280,6 +280,13 @@ type viewState struct {
 	// read by (*Window).EffID; empty outside the view phase.
 	idScope string
 
+	// textDir is the nearest explicit TextDir among the containers
+	// currently being generated, or Auto when none sets one. Saved and
+	// restored beside idScope in appendChildViews, and read by
+	// (*Window).TextDir. The layout passes have Shape.inheritedDir
+	// instead, which does not exist yet at generation (#1515).
+	textDir TextDirection
+
 	// autoCounts and autoLeaves back the generated leaves of widgets
 	// with an empty ID; see id_auto.go.
 	autoCounts map[autoCountKey]uint32

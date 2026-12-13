@@ -197,6 +197,9 @@ func layoutWrapContainersDepth(layout *Layout, w *Window, depth int) {
 			HAlign:    layout.Shape.HAlign,
 			VAlign:    layout.Shape.VAlign,
 			TextDir:   layout.Shape.TextDir,
+			// Built after layoutParents ran, so it copies the stamp
+			// from the wrap container it stands in for (#1515).
+			inheritedDir: layout.Shape.inheritedDir,
 		}
 		var sp *Shape
 		if w != nil {

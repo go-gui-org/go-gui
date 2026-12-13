@@ -234,6 +234,7 @@ func renderGroupBoxTitle(layout *Layout, clip drawClip, w *Window) {
 		text.Y = s.Y + s.Height - text.Height
 	}
 	text.TextDir = s.TextDir
+	text.inheritedDir = s.inheritedDir
 	text.Opacity = s.Opacity
 	text.Disabled = s.Disabled
 	if r, c, ok := groupTitleEraser(layout, eraserX, eraserW, w); ok &&

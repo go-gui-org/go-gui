@@ -293,11 +293,36 @@ var activeLocaleMu sync.RWMutex
 // exportaudit:keep — compat: direct global read; new code uses CurrentLocale.
 var ActiveLocale = localeDefaults()
 
-// effectiveTextDir resolves the text direction for a shape,
-// falling back to the global locale when set to Auto.
+// effectiveTextDir resolves the text direction for a shape: its own
+// explicit TextDir, else the nearest ancestor's (Shape.inheritedDir,
+// stamped by layoutParents), else the global locale. The locale is read
+// here, not stamped, so a shape that never went through the walk still
+// resolves the way it did before #1515.
 func effectiveTextDir(shape *Shape) TextDirection {
 	if shape.TextDir != TextDirAuto {
 		return shape.TextDir
+	}
+	if shape.inheritedDir != TextDirAuto {
+		return shape.inheritedDir
+	}
+	return activeTextDir()
+}
+
+// TextDir returns the text direction of the widget being generated: the
+// nearest explicit TextDir among its containers, else the global locale's
+// direction. It never returns TextDirAuto. A widget that picks a glyph by
+// direction (a disclosure arrow, a pager arrow) calls it so that a
+// TextDir set on a container reaches it, as the layout does (#1515).
+//
+// Call it from GenerateLayout. The scope is only live while the
+// framework descends the View tree, the same as for [Window.EffID]. A
+// call from a widget factory body sees the scope of the factory's
+// caller, not of the container the widget ends up in. Outside
+// generation, and on a nil Window, it returns the locale's direction.
+func (w *Window) TextDir() TextDirection {
+	if w != nil && w.viewState.genDepth > 0 &&
+		w.viewState.textDir != TextDirAuto {
+		return w.viewState.textDir
 	}
 	return activeTextDir()
 }

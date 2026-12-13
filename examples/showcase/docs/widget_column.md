@@ -41,29 +41,29 @@ gui.Column(gui.ContainerCfg{
 
 ## Key Properties
 
-| Property   | Type            | Description                                    |
-| ---------- | --------------- | ---------------------------------------------- |
-| Content    | []View          | Child views                                    |
-| Sizing     | Sizing          | Combined axis sizing mode                      |
-| Width      | float32         | Fixed width                                    |
-| Height     | float32         | Fixed height                                   |
-| MinWidth   | float32         | Minimum width                                  |
-| MaxWidth   | float32         | Maximum width                                  |
-| MinHeight  | float32         | Minimum height                                 |
-| MaxHeight  | float32         | Maximum height                                 |
-| Spacing    | Spacing         | Gap between children                           |
-| Padding    | Padding         | Inner padding                                  |
-| HAlign     | HorizontalAlign | Horizontal content alignment                   |
-| VAlign     | VerticalAlign   | Vertical content alignment                     |
-| TextDir    | TextDirection   | Text/layout direction (LTR/RTL)                |
-| Focusable  | bool            | Enable keyboard focus (needs a non-empty ID)   |
-| Scrollable | bool            | Opt into the scroll system (state keyed by ID) |
-| ScrollMode | ScrollMode      | Scroll axis mode                               |
-| Clip       | bool            | Clip children to bounds                        |
-| Disabled   | bool            | Disable interaction                            |
-| Invisible  | bool            | Hide without removing from layout              |
-| OverDraw   | bool            | Draw over siblings                             |
-| Hero       | bool            | Hero animation participant                     |
+| Property   | Type            | Description                                         |
+| ---------- | --------------- | --------------------------------------------------- |
+| Content    | []View          | Child views                                         |
+| Sizing     | Sizing          | Combined axis sizing mode                           |
+| Width      | float32         | Fixed width                                         |
+| Height     | float32         | Fixed height                                        |
+| MinWidth   | float32         | Minimum width                                       |
+| MaxWidth   | float32         | Maximum width                                       |
+| MinHeight  | float32         | Minimum height                                      |
+| MaxHeight  | float32         | Maximum height                                      |
+| Spacing    | Spacing         | Gap between children                                |
+| Padding    | Padding         | Inner padding                                       |
+| HAlign     | HorizontalAlign | Horizontal content alignment                        |
+| VAlign     | VerticalAlign   | Vertical content alignment                          |
+| TextDir    | TextDirection   | Direction of this subtree (LTR/RTL); unset inherits |
+| Focusable  | bool            | Enable keyboard focus (needs a non-empty ID)        |
+| Scrollable | bool            | Opt into the scroll system (state keyed by ID)      |
+| ScrollMode | ScrollMode      | Scroll axis mode                                    |
+| Clip       | bool            | Clip children to bounds                             |
+| Disabled   | bool            | Disable interaction                                 |
+| Invisible  | bool            | Hide without removing from layout                   |
+| OverDraw   | bool            | Draw over siblings                                  |
+| Hero       | bool            | Hero animation participant                          |
 
 ## Appearance
 

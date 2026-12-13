@@ -145,6 +145,9 @@ type Shape struct {
 	// scrollable that scrolls on that axis (touchPressOnPan, #1226).
 	touchDragAxis ScrollbarOrientation
 	TextDir       TextDirection
+	// inheritedDir is the nearest ancestor's explicit TextDir, stamped by
+	// layoutParents (Auto: none). A shape built after the walk copies it.
+	inheritedDir TextDirection
 
 	// FloatAnchor is the attachment point on the floating element.
 	// Combined with FloatTieOff to position the element relative
@@ -349,9 +352,10 @@ type TextDirection uint8
 // TextDirection constants.
 //
 // The zero value is the unset default: an unset TextDir inherits the
-// direction from its parent or the global locale.
+// nearest ancestor's explicit TextDir, else the global locale, as the
+// CSS dir attribute does: a container's TextDir covers its subtree.
 const (
-	TextDirAuto TextDirection = iota // inherit from parent/global
+	TextDirAuto TextDirection = iota // nearest ancestor's TextDir, else the locale
 	TextDirLTR
 	TextDirRTL
 )
