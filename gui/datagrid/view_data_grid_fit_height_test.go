@@ -496,6 +496,10 @@ func TestDataGridControlWrappersTakeNoBorder(t *testing.T) {
 // draws an empty style, so the rows fit that: 28 px theme text over
 // 14 px grid text gives 39 px rows.
 func TestDataGridRowsFitAnEmptyColumnTextStyle(t *testing.T) {
+	// SetTheme also installs the theme's styles package-wide, where a
+	// later test that builds no frame would read them.
+	saved := gg.CurrentTheme()
+	t.Cleanup(func() { gg.SetTheme(saved) })
 	big := gg.ThemeLight.Cfg
 	big.TextStyleDef.Size = 28
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
