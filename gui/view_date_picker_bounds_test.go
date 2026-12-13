@@ -3,6 +3,7 @@ package gui
 import (
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -445,6 +446,12 @@ func inZone(t *testing.T, zone string, probe time.Time) bool {
 				probe.Format(time.DateOnly))
 		}
 		return true
+	}
+	// A browser or phone build cannot start a process, so the zone
+	// tests run on the desktop legs only.
+	switch runtime.GOOS {
+	case "js", "wasip1", "ios", "android":
+		t.Skipf("no child processes on %s", runtime.GOOS)
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.v") //nolint:gosec // re-runs this test binary
 	cmd.Env = append(os.Environ(), "TZ="+zone, "GOGUI_TEST_ZONE="+zone)
