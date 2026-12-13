@@ -140,8 +140,11 @@ type ShowcaseApp struct {
 
 	GesturePadLabel string
 
-	SelectValue     []string
-	ListboxSelected []string
+	// Select demo. The single and the multi select each hold their own
+	// values; one shared slot made a pick in one show in the other (#1523).
+	SelectValue      []string
+	SelectMultiValue []string
+	ListboxSelected  []string
 
 	// VirtualList demo. VLSeqs holds one sequence number per row; the
 	// row text derives from it, so 5,000 rows cost 5,000 ints.
