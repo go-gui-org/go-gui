@@ -20,6 +20,18 @@ and this project adheres to
   committed through `OnSelect`. The data grid uses these hooks for Escape and
   Enter in its editors.
 
+- **Weekend colors and a per-day style hook on `DatePicker` and `InputDate`
+  (#1497).** Saturdays and Sundays now draw their day numbers in the theme's
+  weekend color, taken from the secondary text role, so weekdays and weekends
+  read apart at a glance. A selected weekend day keeps the text-on-select color,
+  unless DayStyle sets Text for it. The new
+  `DayStyle func(time.Time, DatePickerDayState) DatePickerDayStyle` restyles
+  single days, such as holidays or a booked range. It gets the state the picker
+  computed (`Today`, `Selected`, `Weekend`, `Disabled`) and returns `Fill`,
+  `Text` and `Border` colors. An unset color keeps the default, so a style that
+  sets only `Fill` changes nothing else. A disabled day's text still dims, and
+  the focus ring still wins over `Border`.
+
 - **Date bounds and a disabled-day predicate on `DatePicker` and `InputDate`
   (#1497).** `MinDate` and `MaxDate` limit the days that can be picked. Both are
   inclusive, compare the calendar day only, and a zero value leaves that side

@@ -91,8 +91,21 @@ type DatePickerCfg struct {
 	// when any rule disables it (#1497).
 	// exportaudit:keep — caller-facing config (issue #1497)
 	DateDisabled func(time.Time) bool
-	Padding      Padding
-	SizeBorder   Border
+	// DayStyle restyles single days, such as holidays or a booked
+	// range. It gets each existing day of the view month at its local
+	// start (as DateDisabled does) and the state the picker computed
+	// for it, and returns the colors to use. A day the zone skipped
+	// whole is not offered. An unset color keeps the
+	// default, so a style that sets only Fill changes nothing else.
+	// A disabled day's text still dims, and the focus ring still wins over
+	// Border. Days of the adjacent months are not passed. It runs
+	// once per day each frame during layout, under the frame lock:
+	// keep it cheap, do not call Window APIs from it, and do not
+	// block (#1497).
+	// exportaudit:keep — caller-facing config (issue #1497)
+	DayStyle   func(day time.Time, st DatePickerDayState) DatePickerDayStyle
+	Padding    Padding
+	SizeBorder Border
 	// CellSpacing gaps the day cells. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	CellSpacing Spacing

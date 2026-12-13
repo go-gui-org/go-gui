@@ -25,7 +25,8 @@ func TestMainViewBoundsNoPanic(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
 	w := gui.NewWindow(gui.WindowCfg{
 		State: &App{WeekdaysLen: "one",
-			DisablePast: true, Next60Days: true, BlockThirteens: true},
+			DisablePast: true, Next60Days: true, BlockThirteens: true,
+			MarkPaydays: true},
 		Width:  1200,
 		Height: 950,
 	})

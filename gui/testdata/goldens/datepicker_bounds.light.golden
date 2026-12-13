@@ -34,14 +34,14 @@ Text xy=183.60,152.39 wh=0.00,0.00 color=#1a1d21ff text="13" size=14.00
 Text xy=221.60,152.39 wh=0.00,0.00 color=#1a1d21ff text="14" size=14.00
 Text xy=259.60,152.39 wh=0.00,0.00 color=#1a1d2195 text="15" size=14.00
 StrokeRect xy=22.00,178.00 wh=36.00,29.60 color=#1a1d21ff radius=6.00 thickness=2.00
-Text xy=31.60,183.99 wh=0.00,0.00 color=#1a1d21ff text="16" size=14.00
+Text xy=31.60,183.99 wh=0.00,0.00 color=#1a1d21ae text="16" size=14.00
 Text xy=69.60,183.99 wh=0.00,0.00 color=#1a1d21ff text="17" size=14.00
 Text xy=107.60,183.99 wh=0.00,0.00 color=#1a1d21ff text="18" size=14.00
 Text xy=145.60,183.99 wh=0.00,0.00 color=#1a1d21ff text="19" size=14.00
 Text xy=183.60,183.99 wh=0.00,0.00 color=#1a1d21ff text="20" size=14.00
 Text xy=221.60,183.99 wh=0.00,0.00 color=#1a1d21ff text="21" size=14.00
-Text xy=259.60,183.99 wh=0.00,0.00 color=#1a1d21ff text="22" size=14.00
-Text xy=31.60,215.59 wh=0.00,0.00 color=#1a1d21ff text="23" size=14.00
+Text xy=259.60,183.99 wh=0.00,0.00 color=#1a1d21ae text="22" size=14.00
+Text xy=31.60,215.59 wh=0.00,0.00 color=#1a1d21ae text="23" size=14.00
 Text xy=69.60,215.59 wh=0.00,0.00 color=#1a1d21ff text="24" size=14.00
 Text xy=107.60,215.59 wh=0.00,0.00 color=#1a1d2195 text="25" size=14.00
 Text xy=145.60,215.59 wh=0.00,0.00 color=#1a1d2195 text="26" size=14.00

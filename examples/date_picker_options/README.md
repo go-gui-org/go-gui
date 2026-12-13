@@ -25,4 +25,9 @@ The options group also sets `MinDate` ("Disable past dates"), `MaxDate` ("Up to
 are inclusive and stop the arrows, the month/year roller and the arrow keys. A
 day is disabled when any rule disables it.
 
+"Mark paydays (1st, 15th)" sets `DayStyle`: it fills those two days with the
+theme's subtle accent and leaves every other day alone. A selected payday keeps
+the selected fill instead. Unselected weekend days draw in the theme's weekend
+color without any option.
+
 See `main.go` for the implementation.

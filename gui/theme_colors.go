@@ -270,6 +270,9 @@ func (t Theme) WithColors(o ColorOverrides) Theme {
 	// the role moves and the widget drawing it does not.
 	t.inputStyle.PlaceholderStyle = trackStyle(
 		t.inputStyle.PlaceholderStyle, oldPlaceholder, newPlaceholder)
+	t.datePickerStyle.ColorTextWeekend = track(
+		t.datePickerStyle.ColorTextWeekend, Color{},
+		oldSecondary.Color, newSecondary.Color)
 	t.selectStyle.PlaceholderStyle = trackStyle(
 		t.selectStyle.PlaceholderStyle, oldPlaceholder, newPlaceholder)
 	t.comboboxStyle.PlaceholderStyle = trackStyle(
