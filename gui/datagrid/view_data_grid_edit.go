@@ -504,18 +504,26 @@ func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, w
 		return
 	}
 	state.Build++
+	var built map[string]string
+	found := false
+	if editingRowID != "" {
+		for idx, row := range rows {
+			if dataGridRowID(row, idx) == editingRowID {
+				built, found = row.Cells, true
+				break
+			}
+		}
+	}
+	// Not copied: the map is the app's, or the working copy's, which
+	// an edit replaces rather than changes.
+	state.BuiltRowID, state.BuiltCells = editingRowID, built
 	if state.OrigRowID != editingRowID {
 		dataGridDropEditStart(&state)
-		if editingRowID != "" {
+		if found {
 			crud, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
 			state.OrigDirty = crud.DirtyRowIDs[editingRowID]
-			for idx, row := range rows {
-				if dataGridRowID(row, idx) == editingRowID {
-					state.OrigRowID = editingRowID
-					state.OrigCells = maps.Clone(row.Cells)
-					break
-				}
-			}
+			state.OrigRowID = editingRowID
+			state.OrigCells = maps.Clone(built)
 		}
 	}
 	dgES.Set(gridID, state)
@@ -635,13 +643,33 @@ func dataGridKeepEndedEdit(state *dataGridEditState, gridID string, w *gg.Window
 	if state.OrigRowID == "" {
 		return
 	}
-	if len(state.Written) > 0 {
-		cells := make(map[string]string, len(state.OrigCells)+len(state.Written))
-		maps.Copy(cells, state.OrigCells)
-		maps.Copy(cells, state.Written)
-		state.OrigCells = cells
-	}
+	// The row as it is now, not as the editors wrote it: the CRUD
+	// working copy, which a Cancel has already reset; without CRUD,
+	// the row as the last build saw it, which leaves out writes the
+	// app rejected, plus what was written since that build.
 	crud, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
+	var cells map[string]string
+	inCrud := false
+	for idx, row := range crud.WorkingRows {
+		if dataGridRowID(row, idx) == state.OrigRowID {
+			cells, inCrud = maps.Clone(row.Cells), true
+			break
+		}
+	}
+	if !inCrud {
+		base := state.OrigCells
+		if state.BuiltRowID == state.OrigRowID {
+			base = state.BuiltCells
+		}
+		cells = maps.Clone(base)
+		if state.BatchBuild == state.Build && state.BatchRowID == state.OrigRowID {
+			if cells == nil {
+				cells = make(map[string]string, len(state.Batch))
+			}
+			maps.Copy(cells, state.Batch)
+		}
+	}
+	state.OrigCells = cells
 	state.OrigDirty = crud.DirtyRowIDs[state.OrigRowID]
 	state.Written = nil
 }

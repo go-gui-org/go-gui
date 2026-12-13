@@ -2,6 +2,7 @@ package datagrid
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -110,16 +111,28 @@ func TestEscapeInABlankDateCell(t *testing.T) {
 
 // Enter, F2 and a key before the next frame: the editors still on
 // screen take the key before any frame keeps a new copy of the row.
-// Escape goes back to what the first edit left, not to the key, with
-// and without CRUD.
+// Escape goes back to the row as the first edit left it, not to the
+// key: with CRUD and with an app that keeps each write, ZAlex. An app
+// that drops every write still holds Alex, so that goes back.
 func TestEscapeAfterAKeyInARestartedEdit(t *testing.T) {
-	for _, crud := range []bool{true, false} {
-		t.Run(map[bool]string{true: "crud", false: "callback"}[crud], func(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		crud, keep bool
+		want       string
+	}{
+		{"crud", true, false, "ZAlex"},
+		{"callback, app keeps", false, true, "ZAlex"},
+		{"callback, app drops", false, false, "Alex"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			var edits []string
 			cfg := escCfg()
-			cfg.ShowCRUDToolbar = crud
+			cfg.ShowCRUDToolbar = tc.crud
 			cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) {
 				edits = append(edits, e.Value)
+				if tc.keep {
+					cfg.Rows[0].Cells[e.ColID] = e.Value
+				}
 			}
 			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
 			w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
@@ -141,10 +154,10 @@ func TestEscapeAfterAKeyInARestartedEdit(t *testing.T) {
 				t.Fatalf("edits %q: the key after F2 was not written", edits)
 			}
 			escPress(w, gg.KeyEscape)
-			if got := edits[len(edits)-1]; got != "ZAlex" {
-				t.Errorf("edits %q, want ZAlex sent back last", edits)
+			if got := edits[len(edits)-1]; got != tc.want {
+				t.Errorf("edits %q, want %s sent back last", edits, tc.want)
 			}
-			if crud {
+			if tc.crud {
 				if got := escCell(w, "name"); got != "ZAlex" {
 					t.Errorf("name %q, want ZAlex", got)
 				}
@@ -499,5 +512,121 @@ func TestCheckboxClickedAfterEscapeWithoutCrud(t *testing.T) {
 	w.TestRender(nil)
 	if strings.Join(edits, ",") != "true,false,true" {
 		t.Errorf("edits %q, want true, false, true", edits)
+	}
+}
+
+// Without CRUD, an app that drops every write still holds Alex after
+// Z was typed. An edit ended by a click and started again keeps that,
+// not the dropped ZAlex: Escape after a key sends Alex back. Both ways
+// a click ends an edit: a double-click on a cell that cannot be edited
+// (then F2 and a frame), and a click on another row (then a click back
+// in the editor still on screen, before the next frame).
+func TestEscapeAfterADroppedWriteAndAClick(t *testing.T) {
+	for _, way := range []string{"double-click", "click away"} {
+		t.Run(way, func(t *testing.T) {
+			var edits []string
+			cfg := escCfg()
+			cfg.ShowCRUDToolbar = false
+			cfg.Columns = append(cfg.Columns, GridColumnCfg{ID: "id", Title: "ID", Width: gg.SomeF(60)})
+			cfg.Rows[0].Cells["id"] = "7"
+			cfg.Rows = append(cfg.Rows, GridRow{ID: "2", Cells: map[string]string{
+				"name": "Bo", "role": "Dev", "start": "1/3/2024", "on": "true", "id": "8",
+			}})
+			cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) { edits = append(edits, e.Value) }
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
+			w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+			w.TestRender(nil)
+			editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "name"))
+			escType(w, "Z")
+			w.TestStep(16 * time.Millisecond)
+			root := w.TestRender(nil)
+			click := func(id string) {
+				x, y := editClickPoint(t, root, id)
+				down := gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+				w.EventFn(&down)
+				up := gg.Event{Type: gg.EventMouseUp, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+				w.EventFn(&up)
+			}
+			if way == "double-click" {
+				click(gg.ScopeID("g", "cell", "1", "id"))
+				click(gg.ScopeID("g", "cell", "1", "id"))
+				f2 := gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyF2}
+				w.EventFn(&f2)
+				w.TestRender(nil)
+			} else {
+				click(gg.ScopeID("g", "cell", "2", "role"))
+				click(gg.ScopeIDN("g", dataGridEditFocusScope, 0))
+			}
+			c := gg.Event{Type: gg.EventChar, CharCode: 'Y'}
+			w.EventFn(&c)
+			esc := gg.Event{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape}
+			w.EventFn(&esc)
+			w.TestRender(nil)
+			if got := edits[len(edits)-1]; got != "Alex" {
+				t.Errorf("edits %q, want Alex sent back last", edits)
+			}
+		})
+	}
+}
+
+// The Cancel button drops a change; F2, a key and Escape before the
+// next frame go back to the row as Cancel left it, and the row is not
+// marked changed.
+func TestEscapeAfterCancelAndARestart(t *testing.T) {
+	w := escWindow(t)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "name"))
+	escType(w, "Z")
+	root := w.TestRender(nil)
+	x, y := editClickPoint(t, root, gg.ScopeID("g", "crud_cancel"))
+	down := gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+	w.EventFn(&down)
+	up := gg.Event{Type: gg.EventMouseUp, MouseButton: gg.MouseLeft, MouseX: x, MouseY: y}
+	w.EventFn(&up)
+	for _, e := range []gg.Event{
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyF2},
+		{Type: gg.EventChar, CharCode: 'Y'},
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape},
+	} {
+		w.EventFn(&e)
+	}
+	w.TestRender(nil)
+	if got := escCell(w, "name"); got != "Alex" {
+		t.Errorf("name %q, want Alex", got)
+	}
+	if escDirty(w) {
+		t.Error("row marked changed")
+	}
+}
+
+// Without CRUD, an app that keeps each write in a new map: Z, Enter,
+// F2, Y and Escape all before the next frame. The row the first edit
+// left is ZAlex, written in this frame and not yet built, and Escape
+// sends that back.
+func TestEscapeAfterARestartInOneFrameWithoutCrud(t *testing.T) {
+	var edits []string
+	cfg := escCfg()
+	cfg.ShowCRUDToolbar = false
+	cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) {
+		edits = append(edits, e.Value)
+		cells := maps.Clone(cfg.Rows[0].Cells)
+		cells[e.ColID] = e.Value
+		cfg.Rows[0].Cells = cells
+	}
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	w.TestRender(nil)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "name"))
+	for _, e := range []gg.Event{
+		{Type: gg.EventChar, CharCode: 'Z'},
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyEnter},
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyF2},
+		{Type: gg.EventChar, CharCode: 'Y'},
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape},
+	} {
+		w.EventFn(&e)
+	}
+	w.TestRender(nil)
+	if got := edits[len(edits)-1]; got != "ZAlex" {
+		t.Errorf("edits %q, want ZAlex sent back last", edits)
 	}
 }

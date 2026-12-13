@@ -52,6 +52,10 @@ type dataGridEditState struct {
 	// Written holds the last value each column's editor wrote since
 	// the edit started. Escape in an untouched cell writes nothing.
 	Written map[string]string
+	// BuiltRowID and BuiltCells are the editing row as the last build
+	// saw it: what the app holds, or the CRUD working copy.
+	BuiltRowID string
+	BuiltCells map[string]string
 	// Build counts the grid's builds. Batch holds what editors wrote
 	// to row BatchRowID after build BatchBuild, before the next build
 	// shows it (dataGridLatestCellValue). The row matters: a blur
