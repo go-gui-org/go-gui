@@ -497,7 +497,7 @@ func dataGridDropEditStart(state *dataGridEditState) {
 // the first frame of its edit, before any editor has written to it,
 // for Escape to put back (#1490). It drops the copy once no row is
 // edited. It runs on each build of the grid, and counts them.
-func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, w *gg.Window) {
+func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, crudEnabled bool, w *gg.Window) {
 	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
 	state, ok := dgES.Get(gridID)
 	if !ok {
@@ -516,7 +516,7 @@ func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, w
 	}
 	// Not copied: the map is the app's, or the working copy's, which
 	// an edit replaces rather than changes.
-	state.BuiltRowID, state.BuiltCells = editingRowID, built
+	state.BuiltRowID, state.BuiltCells, state.BuiltCRUD = editingRowID, built, crudEnabled
 	if state.OrigRowID != editingRowID {
 		dataGridDropEditStart(&state)
 		if found {
@@ -650,10 +650,12 @@ func dataGridKeepEndedEdit(state *dataGridEditState, gridID string, w *gg.Window
 	crud, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
 	var cells map[string]string
 	inCrud := false
-	for idx, row := range crud.WorkingRows {
-		if dataGridRowID(row, idx) == state.OrigRowID {
-			cells, inCrud = maps.Clone(row.Cells), true
-			break
+	if state.BuiltCRUD {
+		for idx, row := range crud.WorkingRows {
+			if dataGridRowID(row, idx) == state.OrigRowID {
+				cells, inCrud = maps.Clone(row.Cells), true
+				break
+			}
 		}
 	}
 	if !inCrud {

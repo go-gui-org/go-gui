@@ -451,7 +451,7 @@ func TestLatestCellValue(t *testing.T) {
 	if got := dataGridLatestCellValue("g", false, "2", "on", "false", w); got != "false" {
 		t.Errorf("row 2 %q, want its own value, false", got)
 	}
-	dataGridKeepEditStart("g", nil, "", w) // the next build
+	dataGridKeepEditStart("g", nil, "", false, w) // the next build
 	if got := dataGridLatestCellValue("g", false, "1", "on", "false", w); got != "false" {
 		t.Errorf("row 1 after a build %q, want the built value, false", got)
 	}
@@ -628,5 +628,37 @@ func TestEscapeAfterARestartInOneFrameWithoutCrud(t *testing.T) {
 	w.TestRender(nil)
 	if got := edits[len(edits)-1]; got != "ZAlex" {
 		t.Errorf("edits %q, want ZAlex sent back last", edits)
+	}
+}
+
+// A grid built with CRUD, then without it: the working copy stays
+// stored but no longer counts. Enter, F2, Y and Escape before the next
+// frame send back what the app holds, ZBo, not the old copy's Alex.
+func TestEscapeAfterCrudTurnedOff(t *testing.T) {
+	var edits []string
+	cfg := escCfg()
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	w.TestRender(nil)
+	cfg.ShowCRUDToolbar = false
+	cfg.Rows[0].Cells["name"] = "Bo"
+	cfg.OnCellEdit = func(e GridCellEdit, _ gg.EventCtx) {
+		edits = append(edits, e.Value)
+		cfg.Rows[0].Cells[e.ColID] = e.Value
+	}
+	w.TestRender(nil)
+	editClickDouble(t, w, gg.ScopeID("g", "cell", "1", "name"))
+	escType(w, "Z")
+	for _, e := range []gg.Event{
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyEnter},
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyF2},
+		{Type: gg.EventChar, CharCode: 'Y'},
+		{Type: gg.EventKeyDown, KeyCode: gg.KeyEscape},
+	} {
+		w.EventFn(&e)
+	}
+	w.TestRender(nil)
+	if got := edits[len(edits)-1]; got != "ZBo" {
+		t.Errorf("edits %q, want ZBo sent back last", edits)
 	}
 }
