@@ -38,15 +38,15 @@ type OverflowPanelCfg struct {
 // back as absent, the panel assumed every item fit, and the trigger
 // click toggled a flag that never opened a menu.
 //
-// The window argument is unused; it stays in the signature so existing
-// call sites keep compiling.
-func OverflowPanel(_ *Window, base OverflowPanelCfg) View {
+// The factory takes only its Cfg, like every other layout container. It
+// took an unused *Window before #1508.
+func OverflowPanel(base OverflowPanelCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go.
 	if base.ID == "" {
 		return ViewFunc(func(vw *Window) View {
 			base.ID = vw.autoLeaf("overflowpanel")
-			return OverflowPanel(vw, base)
+			return OverflowPanel(base)
 		})
 	}
 	// The overflow count and the menu-open flag are keyed by ID. An

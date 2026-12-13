@@ -144,7 +144,32 @@ and this project adheres to
   `gui.LabeledCheckbox`. No field changes. Generated IDs keep the `~toggle`
   prefix, so focus and test lookups do not move.
 
+- **`RotatedBox`, `DockLayout` and `w.Sidebar` are now `RotatePanel`,
+  `DockPanel` and `SidePanel` (#1508).** Layout containers now follow one naming
+  rule. A container that adds behavior around its content is named
+  `<Word>Panel`, as `ExpandPanel`, `FlipPanel` and `OverflowPanel` already were.
+  The layout primitives (`Row`, `Column`, `Stack`, `Wrap`, `Canvas`) keep bare
+  names, and `Splitter` keeps the name every toolkit uses. `SidePanel` is a
+  plain function that takes only its Cfg: the `Window` receiver of `w.Sidebar`
+  was never used. `DockPanel` is IDE-style docking (splits and tab groups), not
+  a WPF edge-docking panel. The old names, and the `RotatedBoxCfg`,
+  `DockLayoutCfg` and `SidebarCfg` types, are deprecated aliases that build the
+  same widget. They will be removed in the next minor release. To migrate,
+  rename `gui.RotatedBox(gui.RotatedBoxCfg{…})` to
+  `gui.RotatePanel(gui.RotatePanelCfg{…})`,
+  `gui.DockLayout(gui.DockLayoutCfg{…})` to `gui.DockPanel(gui.DockPanelCfg{…})`
+  and `w.Sidebar(gui.SidebarCfg{…})` to `gui.SidePanel(gui.SidePanelCfg{…})`. No
+  field changes. The showcase lists them as Rotate Panel, Dock Panel and Side
+  Panel, and lists Wrap Panel as Wrap, so a search for "panel" no longer lists
+  Wrap.
+
 ### Changed
+
+- **BREAKING: `OverflowPanel` drops its unused `*Window` argument (#1508).**
+  `OverflowPanel` now takes only its Cfg, like every other layout container. The
+  argument was ignored. To migrate, write
+  `gui.OverflowPanel(gui.OverflowPanelCfg{…})` in place of
+  `gui.OverflowPanel(w, gui.OverflowPanelCfg{…})`.
 
 - **Escape in a data grid takes back only the cell being edited (#1490).** In a
   cell's editor (text, select, date or checkbox), Escape puts back the value the

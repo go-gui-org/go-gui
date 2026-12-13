@@ -1,14 +1,15 @@
 package gui
 
-// RotatedBoxCfg configures a RotatedBox view.
-type RotatedBoxCfg struct {
+// RotatePanelCfg configures a RotatePanel view.
+type RotatePanelCfg struct {
 	Content      View // single child
 	QuarterTurns int  // 1=90° CW, 2=180°, 3=270° CW
 }
 
-// RotatedBox rotates its child content by quarter turns.
+// RotatePanel rotates its child content by quarter turns.
 // Returns the child directly when turns == 0 (no rotation).
-func RotatedBox(cfg RotatedBoxCfg) View {
+// It was named RotatedBox before #1508.
+func RotatePanel(cfg RotatePanelCfg) View {
 	turns := ((cfg.QuarterTurns % 4) + 4) % 4
 	if turns == 0 || cfg.Content == nil {
 		if cfg.Content != nil {
@@ -43,3 +44,15 @@ func (v *rotatedBoxView) GenerateLayout(w *Window) Layout {
 	appendChildViews(w, &layout, v.contentSlice)
 	return layout
 }
+
+// RotatedBoxCfg is the old name of RotatePanelCfg.
+//
+// Deprecated: use [RotatePanelCfg]. Removed in the next minor release (#1508).
+// exportaudit:keep — deprecated alias, kept for one release (#1508)
+type RotatedBoxCfg = RotatePanelCfg
+
+// RotatedBox is the old name of RotatePanel.
+//
+// Deprecated: use [RotatePanel]. Removed in the next minor release (#1508).
+// exportaudit:keep — deprecated alias, kept for one release (#1508)
+func RotatedBox(cfg RotatePanelCfg) View { return RotatePanel(cfg) }

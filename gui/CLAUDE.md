@@ -202,7 +202,7 @@ children — use the float system
 (`FloatAnchor`/`FloatTieOff`/`FloatOffsetX`/`FloatOffsetY`) to position elements
 that have children.
 
-**A container that sizes its own children (Splitter, DockLayout) is a
+**A container that sizes its own children (Splitter, DockPanel) is a
 `layoutSizer`, never an `AmendLayout` that re-runs layout.** `setLayoutSizer`
 (`gui/layout_pipeline.go`) registers it; its `sizeChildren` runs after the
 sizing passes and before positioning. By the time `AmendLayout` runs, the scroll
@@ -234,7 +234,7 @@ until it is tested against every kind of child:**
 
 Code that reaches a child by index (`Children[0]`) states what happens when the
 child it expects is not there. Review caught one of each the first time: #1215's
-`DockLayout` with no `Root` pinned the drop-zone overlay to the dock's size, and
+`DockPanel` with no `Root` pinned the drop-zone overlay to the dock's size, and
 #1217 left a Fill Canvas inside a Canvas at 0×0.
 `TestCanvasChildKindsAreMeasured` (`gui/layout_canvas_fit_test.go`) is the table
 to copy.

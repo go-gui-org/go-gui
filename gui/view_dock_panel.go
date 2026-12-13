@@ -1,6 +1,6 @@
 package gui
 
-// view_dock_layout.go — DockLayoutCfg, DockPanelDef, recursive
+// view_dock_panel.go — DockPanelCfg, DockPanelDef, recursive
 // view generation (split -> splitter, panel_group -> tab header +
 // content), and dock-drag integration.
 
@@ -13,8 +13,8 @@ type DockPanelDef struct {
 	Closable bool
 }
 
-// DockLayoutCfg configures a dock layout component.
-type DockLayoutCfg struct {
+// DockPanelCfg configures a dock layout component.
+type DockPanelCfg struct {
 	Root           *DockNode
 	OnLayoutChange func(*DockNode, EventCtx)
 	OnPanelSelect  func(string, string, EventCtx) // (groupID, panelID)
@@ -62,7 +62,7 @@ type DockLayoutCfg struct {
 
 // dockLayoutCore holds callback-relevant fields without content
 // arrays. Captured in closures to avoid GC false retention of the
-// full DockLayoutCfg (which holds []DockPanelDef with []View).
+// full DockPanelCfg (which holds []DockPanelDef with []View).
 type dockLayoutCore struct {
 	root             *DockNode
 	onLayoutChange   func(*DockNode, EventCtx)
@@ -72,7 +72,7 @@ type dockLayoutCore struct {
 	colorZonePreview Color
 }
 
-func newDockLayoutCore(cfg *DockLayoutCfg) *dockLayoutCore {
+func newDockLayoutCore(cfg *DockPanelCfg) *dockLayoutCore {
 	return &dockLayoutCore{
 		id:               cfg.ID,
 		root:             cfg.Root,
@@ -83,10 +83,11 @@ func newDockLayoutCore(cfg *DockLayoutCfg) *dockLayoutCore {
 	}
 }
 
-// DockLayout creates a docking layout component. Renders a tree
-// of splitters and tabbed panel groups. Supports drag-and-drop
-// panel rearrangement.
-func DockLayout(cfg DockLayoutCfg) View {
+// DockPanel creates a docking layout component in the IDE sense: a tree
+// of splitters and tabbed panel groups, with drag-and-drop panel
+// rearrangement. It is not a WPF-style DockPanel that pins children to
+// edges. It was named DockLayout before #1508.
+func DockPanel(cfg DockPanelCfg) View {
 	applyDockLayoutDefaults(&cfg)
 	return &dockLayoutView{cfg: cfg}
 }
@@ -95,7 +96,7 @@ func DockLayout(cfg DockLayoutCfg) View {
 // rather than a ViewFunc because GenerateLayout must hold the generated
 // Canvas to make the dock its layoutSizer (#1214).
 type dockLayoutView struct {
-	cfg DockLayoutCfg
+	cfg DockPanelCfg
 }
 
 func (dv *dockLayoutView) GenerateLayout(w *Window) Layout {
@@ -149,7 +150,7 @@ func (dv *dockLayoutView) GenerateLayout(w *Window) Layout {
 	return layout
 }
 
-func applyDockLayoutDefaults(cfg *DockLayoutCfg) {
+func applyDockLayoutDefaults(cfg *DockPanelCfg) {
 	cfg.Sizing = cfg.Sizing.Or(FillFill)
 	if !cfg.ColorZonePreview.IsSet() {
 		// Non-text fill, exempt from the dimming roles (audit §1.2).
@@ -203,7 +204,7 @@ func dockLayoutAmend(
 // dockNodeView recursively generates views for the dock tree.
 func dockNodeView(
 	core *dockLayoutCore, node *DockNode,
-	cfg *DockLayoutCfg, drag dockDragState,
+	cfg *DockPanelCfg, drag dockDragState,
 ) View {
 	if node == nil {
 		return nil
@@ -217,7 +218,7 @@ func dockNodeView(
 // dockSplitView generates a splitter for a DockSplit node.
 func dockSplitView(
 	core *dockLayoutCore, node *DockNode,
-	cfg *DockLayoutCfg, drag dockDragState,
+	cfg *DockPanelCfg, drag dockDragState,
 ) View {
 	splitID := node.ID
 	root := core.root
@@ -260,7 +261,7 @@ func dockSplitView(
 // DockPanelGroup node.
 func dockGroupView(
 	core *dockLayoutCore, group *DockNode,
-	cfg *DockLayoutCfg, drag dockDragState,
+	cfg *DockPanelCfg, drag dockDragState,
 ) View {
 	dragging := drag.active && drag.sourceGroup == group.ID
 
@@ -358,7 +359,7 @@ func dockGroupView(
 // header.
 func dockTabButton(
 	core *dockLayoutCore, group *DockNode,
-	panel DockPanelDef, isSelected bool, cfg *DockLayoutCfg,
+	panel DockPanelDef, isSelected bool, cfg *DockPanelCfg,
 ) View {
 	panelID := panel.ID
 	groupID := group.ID
@@ -467,3 +468,15 @@ func dockFindPanelLabel(panels []DockPanelDef, panelID string) string {
 	}
 	return ""
 }
+
+// DockLayoutCfg is the old name of DockPanelCfg.
+//
+// Deprecated: use [DockPanelCfg]. Removed in the next minor release (#1508).
+// exportaudit:keep — deprecated alias, kept for one release (#1508)
+type DockLayoutCfg = DockPanelCfg
+
+// DockLayout is the old name of DockPanel.
+//
+// Deprecated: use [DockPanel]. Removed in the next minor release (#1508).
+// exportaudit:keep — deprecated alias, kept for one release (#1508)
+func DockLayout(cfg DockPanelCfg) View { return DockPanel(cfg) }

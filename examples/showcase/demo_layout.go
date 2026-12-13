@@ -9,7 +9,7 @@ import (
 	"github.com/go-gui-org/go-gui/gui"
 )
 
-func demoRotatedBox(_ *gui.Window) gui.View {
+func demoRotatePanel(_ *gui.Window) gui.View {
 	t := gui.CurrentTheme()
 	labels := []string{"0°", "90°", "180°", "270°"}
 	colors := []gui.Color{t.ColorActive, t.ColorSelect, t.ColorHover, t.ColorFocus}
@@ -22,7 +22,7 @@ func demoRotatedBox(_ *gui.Window) gui.View {
 			HAlign:  gui.HAlignCenter,
 			Content: []gui.View{
 				gui.Text(gui.TextCfg{Text: labels[i], TextStyle: t.TextStyleBodySmall.Bold()}),
-				gui.RotatedBox(gui.RotatedBoxCfg{
+				gui.RotatePanel(gui.RotatePanelCfg{
 					QuarterTurns: i,
 					Content:      demoBoxSized("R", colors[i], 80, 50),
 				}),
@@ -234,7 +234,7 @@ func demoOverflowPanel(w *gui.Window) gui.View {
 			Action: func(_ *gui.MenuItemCfg, ctx gui.EventCtx) {},
 		}
 	}
-	return gui.OverflowPanel(w, gui.OverflowPanelCfg{
+	return gui.OverflowPanel(gui.OverflowPanelCfg{
 		ID:        "overflow_panel_demo",
 		Focusable: true,
 		Items:     items,
@@ -326,7 +326,7 @@ func accordionPanel(t gui.Theme, app *ShowcaseApp, id, head, body string) gui.Vi
 	})
 }
 
-func demoSidebar(w *gui.Window) gui.View {
+func demoSidePanel(w *gui.Window) gui.View {
 	t := gui.CurrentTheme()
 	app := appState(w)
 	return gui.Column(gui.ContainerCfg{
@@ -337,11 +337,11 @@ func demoSidebar(w *gui.Window) gui.View {
 			gui.Button(gui.ButtonCfg{
 				ID: "btn-sidebar-toggle",
 				Content: []gui.View{
-					gui.Text(gui.TextCfg{Text: "Toggle Sidebar", TextStyle: t.TextStyleBody}),
+					gui.Text(gui.TextCfg{Text: "Toggle Side Panel", TextStyle: t.TextStyleBody}),
 				},
 				OnClick: func(ctx gui.EventCtx) {
 					a := appState(ctx.Window)
-					a.SidebarOpen = !a.SidebarOpen
+					a.SidePanelOpen = !a.SidePanelOpen
 				},
 			}),
 			gui.Row(gui.ContainerCfg{
@@ -349,9 +349,9 @@ func demoSidebar(w *gui.Window) gui.View {
 				Height:  200,
 				Padding: gui.NoPadding,
 				Content: []gui.View{
-					w.Sidebar(gui.SidebarCfg{
+					gui.SidePanel(gui.SidePanelCfg{
 						ID:    "demo-sidebar",
-						Open:  app.SidebarOpen,
+						Open:  app.SidePanelOpen,
 						Width: 200,
 						Content: []gui.View{
 							gui.Column(gui.ContainerCfg{
@@ -359,7 +359,7 @@ func demoSidebar(w *gui.Window) gui.View {
 								Padding: gui.PaddingMedium,
 								Spacing: gui.SpacingSmall,
 								Content: []gui.View{
-									gui.Text(gui.TextCfg{Text: "Sidebar", TextStyle: t.TextStyleBodySmall.Bold()}),
+									gui.Text(gui.TextCfg{Text: "Side Panel", TextStyle: t.TextStyleBodySmall.Bold()}),
 									gui.Text(gui.TextCfg{
 										Text:      "Slide-out panel content.",
 										TextStyle: t.TextStyleBody,

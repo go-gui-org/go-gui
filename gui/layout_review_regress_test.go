@@ -213,10 +213,10 @@ func TestRotatedChildClipIntersectsAncestorClip(t *testing.T) {
 	}
 }
 
-// A RotatedBox child stays hoverable along its full length (#976).
+// A RotatePanel child stays hoverable along its full length (#976).
 // The clipping bound used to be intersected in the screen frame, so
 // only the center square where the frames overlap responded.
-func TestRotatedBoxChildHoverableAtBothEnds(t *testing.T) {
+func TestRotatePanelChildHoverableAtBothEnds(t *testing.T) {
 	for _, turns := range []uint8{1, 3} {
 		hovered := false
 		root := &Layout{
@@ -287,7 +287,7 @@ func TestRotateClipToUnrotatedEdgeCases(t *testing.T) {
 // ID-less one takes a generated leaf (#881).
 func TestOverflowPanelWithoutIDTakesAutoLeaf(t *testing.T) {
 	w := &Window{}
-	ly := generateViewLayout(OverflowPanel(w, OverflowPanelCfg{
+	ly := generateViewLayout(OverflowPanel(OverflowPanelCfg{
 		Items: []OverflowItem{{View: Text(TextCfg{Text: "a"})}},
 	}), w)
 	if !isAutoID(ly.Shape.ID) {

@@ -5,7 +5,7 @@ dropdown menu opened by a trigger button.
 ## Usage
 
 ```go
-gui.OverflowPanel(w, gui.OverflowPanelCfg{
+gui.OverflowPanel(gui.OverflowPanelCfg{
     ID:      "toolbar",
     Items: []gui.OverflowItem{
         {ID: "cut",   View: cutBtn,   Text: "Cut"},
@@ -18,7 +18,7 @@ gui.OverflowPanel(w, gui.OverflowPanelCfg{
 ## Custom Trigger Button
 
 ```go
-gui.OverflowPanel(w, gui.OverflowPanelCfg{
+gui.OverflowPanel(gui.OverflowPanelCfg{
     ID:    "tb",
     Items: items,
     Trigger: []gui.View{

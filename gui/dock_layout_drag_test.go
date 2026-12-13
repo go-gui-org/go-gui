@@ -443,7 +443,7 @@ func buildDragZoneDock(t *testing.T) (*Window, *DockNode) {
 	w := NewWindow(WindowCfg{State: new(int), Width: 800, Height: 600})
 	w.viewGenerator = func(*Window) View {
 		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
-			DockLayout(DockLayoutCfg{ID: "dock", Root: root, Panels: []DockPanelDef{
+			DockPanel(DockPanelCfg{ID: "dock", Root: root, Panels: []DockPanelDef{
 				{ID: "a", Label: "A"}, {ID: "b", Label: "B"},
 			}}),
 		}})

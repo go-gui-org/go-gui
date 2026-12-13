@@ -5,7 +5,7 @@ normalized (mod 4).
 ## Usage
 
 ```go
-gui.RotatedBox(gui.RotatedBoxCfg{
+gui.RotatePanel(gui.RotatePanelCfg{
     QuarterTurns: 1,
     Content:      gui.Text(gui.TextCfg{Text: "Sideways"}),
 })
@@ -14,7 +14,7 @@ gui.RotatedBox(gui.RotatedBoxCfg{
 ## Vertical Label
 
 ```go
-gui.RotatedBox(gui.RotatedBoxCfg{
+gui.RotatePanel(gui.RotatePanelCfg{
     QuarterTurns: 3,
     Content: gui.Text(gui.TextCfg{
         Text:      "Y Axis",

@@ -9,8 +9,8 @@ type sidebarRuntimeState struct {
 	Initialized bool
 }
 
-// SidebarCfg configures a sidebar view.
-type SidebarCfg struct {
+// SidePanelCfg configures a SidePanel view.
+type SidePanelCfg struct {
 	Shadow *BoxShadow
 	// TweenEasing is the easing for tween animation. Ignored when
 	// TweenDuration is zero (spring mode).
@@ -51,13 +51,27 @@ type SidebarCfg struct {
 // below is keyed by the sidebar's identity, so it must resolve that
 // identity in the phase that knows the scope. See issue #518.
 type sidebarView struct {
-	cfg SidebarCfg
+	cfg SidePanelCfg
 }
 
-// Sidebar creates an animated panel that slides in/out.
-func (w *Window) Sidebar(cfg SidebarCfg) View {
+// SidePanel creates an animated panel that slides in and out along its width. It
+// takes only its Cfg: the build is deferred to generation time (see sidebarView), so
+// it needs no Window.
+func SidePanel(cfg SidePanelCfg) View {
 	return &sidebarView{cfg: cfg}
 }
+
+// SidebarCfg is the old name of SidePanelCfg.
+//
+// Deprecated: use [SidePanelCfg]. Removed in the next minor release (#1508).
+// exportaudit:keep — deprecated alias, kept for one release (#1508)
+type SidebarCfg = SidePanelCfg
+
+// Sidebar is the old form of SidePanel. The Window receiver was never used.
+//
+// Deprecated: use [SidePanel]. Removed in the next minor release (#1508).
+// exportaudit:keep — deprecated alias, kept for one release (#1508)
+func (w *Window) Sidebar(cfg SidePanelCfg) View { return SidePanel(cfg) }
 
 func (sv *sidebarView) GenerateLayout(w *Window) Layout {
 	// A copy, because the defaults and the resolved ID below are
@@ -129,7 +143,7 @@ func (sv *sidebarView) GenerateLayout(w *Window) Layout {
 	}), w)
 }
 
-func sidebarAnimatedWidth(w *Window, cfg SidebarCfg) float32 {
+func sidebarAnimatedWidth(w *Window, cfg SidePanelCfg) float32 {
 	sm := StateMap[string, sidebarRuntimeState](
 		w, nsSidebar, capFew)
 

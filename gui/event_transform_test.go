@@ -549,7 +549,7 @@ func TestTransformMouseLockUnderQuarterTurn(t *testing.T) {
 			Sizing:  FillFill,
 			Padding: PaddingNone,
 			Content: []View{
-				RotatedBox(RotatedBoxCfg{
+				RotatePanel(RotatePanelCfg{
 					QuarterTurns: 1,
 					Content: Column(ContainerCfg{
 						Padding:   PaddingNone,

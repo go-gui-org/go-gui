@@ -1,12 +1,13 @@
 Animated slide-out panel. Width animates between 0 and the configured width
-using either a tween or spring animation. Called as a method on Window.
+using either a tween or spring animation. Takes only its Cfg; `w.Sidebar` is the
+deprecated old form (#1508).
 
 ## Usage
 
 ```go
-w.Sidebar(gui.SidebarCfg{
+gui.SidePanel(gui.SidePanelCfg{
     ID:      "sb",
-    Open:    app.SidebarOpen,
+    Open:    app.SidePanelOpen,
     Width:   250,
     Content: []gui.View{navItems},
 })
@@ -15,7 +16,7 @@ w.Sidebar(gui.SidebarCfg{
 ## Spring Animation
 
 ```go
-w.Sidebar(gui.SidebarCfg{
+gui.SidePanel(gui.SidePanelCfg{
     ID:            "sb",
     Open:          app.Open,
     TweenDuration: 0,
@@ -29,9 +30,9 @@ w.Sidebar(gui.SidebarCfg{
 | Property  | Type    | Description                              |
 | --------- | ------- | ---------------------------------------- |
 | ID        | string  | Unique identifier                        |
-| Open      | bool    | Sidebar visibility                       |
+| Open      | bool    | Side panel visibility                    |
 | Width     | float32 | Panel width (default 250)                |
-| Content   | []View  | Sidebar content                          |
+| Content   | []View  | Side panel content                       |
 | Sizing    | Sizing  | Combined axis sizing (default FixedFill) |
 | Clip      | bool    | Clip content to bounds                   |
 | Disabled  | bool    | Disable interaction                      |

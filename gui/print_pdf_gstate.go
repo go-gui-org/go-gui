@@ -242,7 +242,7 @@ func (g *pdfGState) pop() {
 }
 
 // beginRotate turns about (RotCX, RotCY). Screen turns are clockwise
-// (RotatedBoxCfg); in y-down logical space that is a positive angle.
+// (RotatePanelCfg); in y-down logical space that is a positive angle.
 //
 // gui maps a clip inside a quarter turn out to the window through the
 // turn (#1019), as it does through a view transform. So the turn is

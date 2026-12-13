@@ -125,7 +125,7 @@ func goldenCases() []goldenCase {
 			// panel background against a styling change.
 			name: "dock_layout",
 			build: func(_ *Window) View {
-				return DockLayout(DockLayoutCfg{
+				return DockPanel(DockPanelCfg{
 					ID: "dock",
 					Root: DockSplit("s1", DockSplitHorizontal, 0.5,
 						DockPanelGroup("g1", []string{"a", "b"}, "a"),

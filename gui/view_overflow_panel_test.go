@@ -16,7 +16,7 @@ func TestOverflowPanelLayout(t *testing.T) {
 			{ID: "c", View: Text(TextCfg{Text: "C"})},
 		},
 	}
-	view := OverflowPanel(w, cfg)
+	view := OverflowPanel(cfg)
 	layout := generateViewLayout(view, w)
 
 	if layout.Shape == nil {
@@ -42,7 +42,7 @@ func TestOverflowPanelTrigger(t *testing.T) {
 			Text(TextCfg{Text: "..."}),
 		},
 	}
-	view := OverflowPanel(w, cfg)
+	view := OverflowPanel(cfg)
 	layout := generateViewLayout(view, w)
 
 	// Should have item + trigger button = at least 2 children.
@@ -61,7 +61,7 @@ func TestOverflowPanelClosed(t *testing.T) {
 			{ID: "a", View: Text(TextCfg{Text: "A"})},
 		},
 	}
-	view := OverflowPanel(w, cfg)
+	view := OverflowPanel(cfg)
 	layout := generateViewLayout(view, w)
 
 	// When closed, no floating menu child.
@@ -99,7 +99,7 @@ func TestOverflowPanelOpensUnderIDScope(t *testing.T) {
 		return Column(ContainerCfg{
 			ID:     "outer",
 			Sizing: FillFill,
-			Content: []View{OverflowPanel(win, OverflowPanelCfg{
+			Content: []View{OverflowPanel(OverflowPanelCfg{
 				ID:        "op",
 				Focusable: true,
 				Items:     items,

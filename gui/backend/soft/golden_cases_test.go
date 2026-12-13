@@ -380,7 +380,7 @@ func pixelCases() []pixelCase {
 					HAlign:     gui.HAlignCenter,
 					VAlign:     gui.VAlignMiddle,
 					Content: []gui.View{
-						gui.RotatedBox(gui.RotatedBoxCfg{
+						gui.RotatePanel(gui.RotatePanelCfg{
 							QuarterTurns: 1,
 							Content: gui.Column(gui.ContainerCfg{
 								Width:      140,

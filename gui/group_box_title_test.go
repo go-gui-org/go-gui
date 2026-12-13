@@ -118,7 +118,7 @@ func TestGroupBoxTitleOutsideStencil(t *testing.T) {
 }
 
 // The title is drawn inside its box's transform and filter brackets, so
-// it turns, scales and filters with the box. In a RotatedBox, whose clip
+// it turns, scales and filters with the box. In a RotatePanel, whose clip
 // is its child's edges, the title stays whole.
 func TestGroupBoxTitleInsideTransformAndFilter(t *testing.T) {
 	cases := []struct {
@@ -144,7 +144,7 @@ func TestGroupBoxTitleInsideTransformAndFilter(t *testing.T) {
 	t.Run("rotated box", func(t *testing.T) {
 		w := renderTitled(t, WindowCfg{}, func(_ *Window) View {
 			return Column(ContainerCfg{Sizing: FillFill, Padding: PadAll(40), Content: []View{
-				RotatedBox(RotatedBoxCfg{QuarterTurns: 1, Content: Column(ContainerCfg{
+				RotatePanel(RotatePanelCfg{QuarterTurns: 1, Content: Column(ContainerCfg{
 					Title: titleTestText, Content: []View{Text(TextCfg{Text: "body"})},
 				})}),
 			}})
@@ -155,7 +155,7 @@ func TestGroupBoxTitleInsideTransformAndFilter(t *testing.T) {
 			t.Fatal("title not drawn")
 		}
 		if clip := clipAt(w, cmds, ti); clip.Y > cmds[ti].Y {
-			t.Errorf("title at y=%v cut by the RotatedBox clip at %v", cmds[ti].Y, clip.Y)
+			t.Errorf("title at y=%v cut by the RotatePanel clip at %v", cmds[ti].Y, clip.Y)
 		}
 	})
 }

@@ -109,7 +109,7 @@ func TestToastBtnIDIsPerToast(t *testing.T) {
 // a toolbar holding several panels keeps them distinct.
 func TestOverflowPanelTriggerIsReachable(t *testing.T) {
 	w := &Window{}
-	v := OverflowPanel(w, OverflowPanelCfg{
+	v := OverflowPanel(OverflowPanelCfg{
 		ID: "toolbar",
 		Items: []OverflowItem{
 			{View: Text(TextCfg{Text: "one"})},

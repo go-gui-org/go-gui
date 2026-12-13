@@ -1,5 +1,5 @@
-// This example demonstrates the DockLayout widget: IDE-style panels with splits, tabs, drag-and-drop rearrangement, and closable panels.
-// Dock_layout demonstrates the DockLayout widget: IDE-style
+// This example demonstrates the DockPanel widget: IDE-style panels with splits, tabs, drag-and-drop rearrangement, and closable panels.
+// Dock_layout demonstrates the DockPanel widget: IDE-style
 // docking panels with splits, tabs, drag-and-drop rearrangement,
 // and closable panels.
 package main
@@ -62,7 +62,7 @@ func mainView(w *gui.Window) gui.View {
 		Spacing: gui.NoSpacing,
 		Content: []gui.View{
 			toolbar(),
-			gui.DockLayout(gui.DockLayoutCfg{
+			gui.DockPanel(gui.DockPanelCfg{
 				ID:     "dock",
 				Root:   app.Root,
 				Panels: panels(),

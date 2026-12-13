@@ -1,6 +1,6 @@
 Drop shadows on containers, buttons, rectangles, and other elements. Set via the
 `Shadow` field (`*BoxShadow`) on any `ContainerCfg`, `RectangleCfg`,
-`ButtonCfg`, or `SidebarCfg`.
+`ButtonCfg`, or `SidePanelCfg`.
 
 ## Usage
 

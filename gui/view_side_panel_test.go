@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-func TestSidebarOpenWidth(t *testing.T) {
+func TestSidePanelOpenWidth(t *testing.T) {
 	w := &Window{}
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:    "sb",
 		Open:  true,
 		Width: 200,
@@ -22,9 +22,9 @@ func TestSidebarOpenWidth(t *testing.T) {
 	}
 }
 
-func TestSidebarClosedWidth(t *testing.T) {
+func TestSidePanelClosedWidth(t *testing.T) {
 	w := &Window{}
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:    "sb",
 		Open:  false,
 		Width: 200,
@@ -38,15 +38,15 @@ func TestSidebarClosedWidth(t *testing.T) {
 	}
 }
 
-// TestSidebarClosedStaysClosedAfterFitPass guards against the
+// TestSidePanelClosedStaysClosedAfterFitPass guards against the
 // Fixed-width-0 degrade-to-content-sizing rule (issue #94) reopening
 // a fully closed sidebar: layoutWidths grows a Fixed box with Width 0
 // to its content width, so the closed sidebar must render childless.
 // The child here has a definite Fixed width because Text measures 0
 // under the nil test TextMeasurer and would mask the regression.
-func TestSidebarClosedStaysClosedAfterFitPass(t *testing.T) {
+func TestSidePanelClosedStaysClosedAfterFitPass(t *testing.T) {
 	w := &Window{}
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:    "sb",
 		Open:  false,
 		Width: 200,
@@ -70,9 +70,9 @@ func TestSidebarClosedStaysClosedAfterFitPass(t *testing.T) {
 	}
 }
 
-func TestSidebarInvisible(t *testing.T) {
+func TestSidePanelInvisible(t *testing.T) {
 	w := &Window{}
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:        "sb",
 		Invisible: true,
 		Content:   []View{Text(TextCfg{Text: "x"})},
@@ -83,9 +83,9 @@ func TestSidebarInvisible(t *testing.T) {
 	}
 }
 
-func TestSidebarA11YRole(t *testing.T) {
+func TestSidePanelA11YRole(t *testing.T) {
 	w := &Window{}
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    true,
 		Width:   100,
@@ -97,9 +97,9 @@ func TestSidebarA11YRole(t *testing.T) {
 	}
 }
 
-func TestSidebarRuntimeStateInit(t *testing.T) {
+func TestSidePanelRuntimeStateInit(t *testing.T) {
 	w := &Window{}
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    true,
 		Width:   100,
@@ -122,11 +122,11 @@ func TestSidebarRuntimeStateInit(t *testing.T) {
 	}
 }
 
-func TestSidebarToggleToClosedPreservesState(t *testing.T) {
+func TestSidePanelToggleToClosedPreservesState(t *testing.T) {
 	w := &Window{}
 
 	// First frame: sidebar is open.
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    true,
 		Width:   200,
@@ -142,7 +142,7 @@ func TestSidebarToggleToClosedPreservesState(t *testing.T) {
 	sm.Set("sb", sidebarRuntimeState{animFrac: 0, prevOpen: false, Initialized: true})
 
 	// Next frame: sidebar should stay closed.
-	v2 := w.Sidebar(SidebarCfg{
+	v2 := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    false,
 		Width:   200,
@@ -163,11 +163,11 @@ func TestSidebarToggleToClosedPreservesState(t *testing.T) {
 	}
 }
 
-func TestSidebarReinitAfterClearWithOpenFalse(t *testing.T) {
+func TestSidePanelReinitAfterClearWithOpenFalse(t *testing.T) {
 	w := &Window{}
 
 	// First frame: sidebar is open, then cleared.
-	_ = w.Sidebar(SidebarCfg{
+	_ = SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    true,
 		Width:   200,
@@ -178,7 +178,7 @@ func TestSidebarReinitAfterClearWithOpenFalse(t *testing.T) {
 	w.viewState.registry.Clear()
 
 	// Next frame with Open=false: re-init should produce closed sidebar.
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    false,
 		Width:   200,
@@ -202,11 +202,11 @@ func TestSidebarReinitAfterClearWithOpenFalse(t *testing.T) {
 	}
 }
 
-func TestSidebarReinitAfterClearWithOpenTrue(t *testing.T) {
+func TestSidePanelReinitAfterClearWithOpenTrue(t *testing.T) {
 	w := &Window{}
 
 	// First frame: sidebar is open, then cleared.
-	_ = w.Sidebar(SidebarCfg{
+	_ = SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    true,
 		Width:   200,
@@ -217,7 +217,7 @@ func TestSidebarReinitAfterClearWithOpenTrue(t *testing.T) {
 	w.viewState.registry.Clear()
 
 	// Next frame with Open=true: re-init should produce open sidebar.
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    true,
 		Width:   200,
@@ -238,11 +238,11 @@ func TestSidebarReinitAfterClearWithOpenTrue(t *testing.T) {
 	}
 }
 
-func TestSidebarNoDoubleAnimation(t *testing.T) {
+func TestSidePanelNoDoubleAnimation(t *testing.T) {
 	w := &Window{}
 
 	// Open sidebar.
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    true,
 		Width:   200,
@@ -255,7 +255,7 @@ func TestSidebarNoDoubleAnimation(t *testing.T) {
 	sm.Set("sb", sidebarRuntimeState{animFrac: 0.5, prevOpen: true, Initialized: true})
 
 	// Now toggle closed — should start animation 0.5→0.
-	v2 := w.Sidebar(SidebarCfg{
+	v2 := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    false,
 		Width:   200,
@@ -274,7 +274,7 @@ func TestSidebarNoDoubleAnimation(t *testing.T) {
 	}
 
 	// Same-frame second call (simulating double layout): should NOT restart animation.
-	v3 := w.Sidebar(SidebarCfg{
+	v3 := SidePanel(SidePanelCfg{
 		ID:      "sb",
 		Open:    false,
 		Width:   200,
@@ -290,7 +290,7 @@ func TestSidebarNoDoubleAnimation(t *testing.T) {
 	}
 }
 
-// TestSidebarStateKeyIsScoped pins the fix for the defect
+// TestSidePanelStateKeyIsScoped pins the fix for the defect
 // DebugUnresolvedKeys reports: the sidebar's animation state must be
 // keyed by the effective ID, so two sidebars written with the same leaf
 // under different panels animate independently.
@@ -299,14 +299,14 @@ func TestSidebarNoDoubleAnimation(t *testing.T) {
 // application builds its View tree, before generateViewLayout descends
 // it, so the scope is still empty there. sidebarView.GenerateLayout
 // resolves it in the phase that knows the scope.
-func TestSidebarStateKeyIsScoped(t *testing.T) {
+func TestSidePanelStateKeyIsScoped(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
 	w.TestRender(func(w *Window) View {
 		return Column(ContainerCfg{
 			ID:     "detail",
 			Sizing: FillFill,
 			Content: []View{
-				w.Sidebar(SidebarCfg{
+				SidePanel(SidePanelCfg{
 					ID:      "nav",
 					Open:    true,
 					Width:   100,
@@ -328,9 +328,9 @@ func TestSidebarStateKeyIsScoped(t *testing.T) {
 // A sidebar always clips its content (issue #641): it animates its
 // width from 0, so unclipped content sticks out for the whole slide,
 // not only at rest. The inner container clips regardless of config.
-func TestSidebarAlwaysClips(t *testing.T) {
+func TestSidePanelAlwaysClips(t *testing.T) {
 	w := &Window{}
-	v := w.Sidebar(SidebarCfg{
+	v := SidePanel(SidePanelCfg{
 		ID:    "sb",
 		Open:  true,
 		Width: 200,
@@ -347,11 +347,11 @@ func TestSidebarAlwaysClips(t *testing.T) {
 // Content wider than the sidebar must not escape it (issue #641):
 // the clip exempts the sidebar from the containment invariant, so
 // the audit that found the defect stays silent on the widget.
-func TestSidebarWideContentStaysInside(t *testing.T) {
+func TestSidePanelWideContentStaysInside(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
 	defer w.Close()
 	w.TestRender(func(w *Window) View {
-		return w.Sidebar(SidebarCfg{
+		return SidePanel(SidePanelCfg{
 			ID:    "sb",
 			Open:  true,
 			Width: 100,
@@ -371,7 +371,7 @@ func TestSidebarWideContentStaysInside(t *testing.T) {
 }
 
 // The audit that found this defect must now be silent on the widget.
-func TestSidebarNoUnresolvedKeyFinding(t *testing.T) {
+func TestSidePanelNoUnresolvedKeyFinding(t *testing.T) {
 	buf := captureDebugMask(t, DebugAll|DebugUnresolvedKeys)
 	w := NewTestWindow(t, WindowCfg{})
 	w.TestRender(func(w *Window) View {
@@ -379,7 +379,7 @@ func TestSidebarNoUnresolvedKeyFinding(t *testing.T) {
 			ID:     "detail",
 			Sizing: FillFill,
 			Content: []View{
-				w.Sidebar(SidebarCfg{
+				SidePanel(SidePanelCfg{
 					ID:      "nav",
 					Open:    true,
 					Width:   100,
@@ -397,10 +397,10 @@ func TestSidebarNoUnresolvedKeyFinding(t *testing.T) {
 // Toggling a sidebar during its slide keeps the spring's motion (#1015):
 // the width does not jump, and the velocity at the toggle is the velocity
 // of the slide, so the reversal is smooth instead of a stop and restart.
-func TestSidebarToggleMidSlideKeepsVelocity(t *testing.T) {
+func TestSidePanelToggleMidSlideKeepsVelocity(t *testing.T) {
 	w := &Window{}
 	sidebar := func(open bool) {
-		v := w.Sidebar(SidebarCfg{
+		v := SidePanel(SidePanelCfg{
 			ID:    "sb",
 			Open:  open,
 			Width: 200,
@@ -475,10 +475,10 @@ func TestSidebarToggleMidSlideKeepsVelocity(t *testing.T) {
 // hands the motion to a spring that starts at the tween's value and
 // velocity (#1015), so the width does not jump and the slide does not stop
 // dead. A toggle from rest still uses the tween.
-func TestSidebarDefaultToggleMidTweenKeepsVelocity(t *testing.T) {
+func TestSidePanelDefaultToggleMidTweenKeepsVelocity(t *testing.T) {
 	w := &Window{}
 	sidebar := func(open bool) {
-		v := w.Sidebar(SidebarCfg{
+		v := SidePanel(SidePanelCfg{
 			ID:      "sb",
 			Open:    open,
 			Width:   200,
@@ -534,10 +534,10 @@ func TestSidebarDefaultToggleMidTweenKeepsVelocity(t *testing.T) {
 // A tween that has run its course but is still registered (the loop
 // retires it on its next tick) has no motion to hand over. A toggle then
 // gets the configured tween, not a spring at rest.
-func TestSidebarToggleAfterTweenEndsUsesTween(t *testing.T) {
+func TestSidePanelToggleAfterTweenEndsUsesTween(t *testing.T) {
 	w := &Window{}
 	sidebar := func(open bool) {
-		v := w.Sidebar(SidebarCfg{
+		v := SidePanel(SidePanelCfg{
 			ID:      "sb",
 			Open:    open,
 			Width:   200,

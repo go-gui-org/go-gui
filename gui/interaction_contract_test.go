@@ -438,14 +438,14 @@ func contractSplitter(ctl *contractCtl, id string) View {
 	})
 }
 
-// DockLayoutCfg carries no Disabled or Invisible, so the ctl flags
+// DockPanelCfg carries no Disabled or Invisible, so the ctl flags
 // ride a scopeless wrapper container: inheritance disables the tabs,
 // and an invisible wrapper collapses the subtree.
 func contractDock(ctl *contractCtl, id string) View {
 	return Column(ContainerCfg{
 		Disabled: ctl.disabled, Invisible: ctl.invisible,
 		Sizing: FillFill,
-		Content: []View{DockLayout(DockLayoutCfg{
+		Content: []View{DockPanel(DockPanelCfg{
 			ID:     id,
 			Sizing: FillFill,
 			Root:   DockPanelGroup("g1", []string{"p1", "p2"}, "p1"),

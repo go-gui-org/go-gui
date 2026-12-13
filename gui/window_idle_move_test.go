@@ -441,7 +441,7 @@ func TestIdleMoveIntoRotatedHoverRebuilds(t *testing.T) {
 	w.TestRender(countingView(&gens, func(*Window) View {
 		return Column(ContainerCfg{
 			Sizing: FillFill,
-			Content: []View{RotatedBox(RotatedBoxCfg{
+			Content: []View{RotatePanel(RotatePanelCfg{
 				// A half turn keeps the box's size, so the hover child
 				// at its left end shows at its right end on screen.
 				QuarterTurns: 2,
