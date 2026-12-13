@@ -18,8 +18,8 @@ Clip xy=2.00,36.00 wh=146.00,34.00
 Rect xy=2.00,36.00 wh=80.00,34.00 color=#272729ff fill
 StrokeRect xy=2.00,36.00 wh=80.00,34.00 color=#ffffff2c thickness=1.00
 Clip xy=8.00,39.00 wh=68.00,28.00
-Clip xy=9.00,40.00 wh=66.00,26.00
-Text xy=9.00,45.00 wh=0.00,0.00 color=#e6e8ebff text="Name" size=14.00 tw=32.00
+Clip xy=8.00,39.00 wh=68.00,28.00
+Text xy=8.00,45.00 wh=0.00,0.00 color=#e6e8ebff text="Name" size=14.00 tw=32.00
 Clip xy=8.00,39.00 wh=68.00,28.00
 Clip xy=2.00,36.00 wh=146.00,34.00
 Clip xy=0.00,0.00 wh=240.00,240.00

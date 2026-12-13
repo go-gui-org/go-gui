@@ -216,10 +216,11 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 	}
 
 	return gg.Row(gg.ContainerCfg{
-		Sizing:  gg.FillFill,
-		Padding: gg.NoPadding,
-		Spacing: gg.NoSpacing,
-		Content: []gg.View{editor},
+		Sizing:     gg.FillFill,
+		Padding:    gg.NoPadding,
+		SizeBorder: gg.NoBorder,
+		Spacing:    gg.NoSpacing,
+		Content:    []gg.View{editor},
 	})
 }
 

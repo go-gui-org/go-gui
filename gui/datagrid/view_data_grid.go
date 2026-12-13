@@ -292,11 +292,13 @@ type DataGridCfg struct {
 	// header: unset 30 and 34 px. Either grows, in whole pixels, when
 	// it is too short for one line of its text with its padding and the
 	// border: TextStyle with PaddingCell for a row, TextStyleHeader with
-	// PaddingHeader for the header. With GroupBy a row also fits a line
-	// of TextStyleHeader, which group rows show. The filter row takes the
-	// header's height, so with ShowFilterRow the header also fits a line
-	// of TextStyleFilter with PaddingFilter and the input's border. A
-	// height the app sets is a minimum in the same way (issue #1456).
+	// PaddingHeader for the header. A row also fits a line of a shown
+	// column's own TextStyle, and with GroupBy a line of
+	// TextStyleHeader, which group rows show. A style CellFormat returns
+	// is not measured. The filter row takes the header's height, so
+	// with ShowFilterRow the header also fits a line of TextStyleFilter
+	// with PaddingFilter and the input's border. A height the app sets
+	// is a minimum in the same way (issue #1456).
 	// The toolbar and the pager grow to hold their controls. The toolbar
 	// counts the theme's base border for them: with input or button
 	// borders a theme patch makes thicker, set a HeaderHeight that fits

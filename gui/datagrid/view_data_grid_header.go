@@ -100,13 +100,14 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 
 	if headerControls.showLabel {
 		content = append(content, gg.Row(gg.ContainerCfg{
-			Sizing:  gg.FillFill,
-			Clip:    true,
-			Padding: gg.NoPadding,
-			HAlign:  col.Align,
-			VAlign:  gg.VAlignMiddle,
-			Spacing: gg.SpacingPx(6),
-			Content: labelContent,
+			Sizing:     gg.FillFill,
+			Clip:       true,
+			Padding:    gg.NoPadding,
+			SizeBorder: gg.NoBorder, // or it takes room from the label's line
+			HAlign:     col.Align,
+			VAlign:     gg.VAlignMiddle,
+			Spacing:    gg.SpacingPx(6),
+			Content:    labelContent,
 		}))
 	} else {
 		content = append(content, gg.Row(gg.ContainerCfg{
@@ -221,10 +222,11 @@ func dataGridReorderControls(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	}
 
 	return gg.Row(gg.ContainerCfg{
-		Padding: gg.NoPadding,
-		Spacing: gg.SpacingPx(dataGridHeaderReorderSpacing),
-		Width:   dataGridHeaderControlsWidth(true, false),
-		Sizing:  gg.FixedFill,
+		Padding:    gg.NoPadding,
+		SizeBorder: gg.NoBorder,
+		Spacing:    gg.SpacingPx(dataGridHeaderReorderSpacing),
+		Width:      dataGridHeaderControlsWidth(true, false),
+		Sizing:     gg.FixedFill,
 		Content: []gg.View{
 			dataGridOrderButton(gg.ScopeID(cfg.ID, dataGridReorderLeftScope, colID), leftArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover, cfg.sounds.selection, reorderCB(-1)),
 			dataGridOrderButton(gg.ScopeID(cfg.ID, dataGridReorderRightScope, colID), rightArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover, cfg.sounds.selection, reorderCB(1)),

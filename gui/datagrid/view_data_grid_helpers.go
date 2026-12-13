@@ -165,8 +165,27 @@ func dataGridFitHeights(cfg *DataGridCfg, w *gg.Window) {
 	headerLine := dataGridLineHeight(cfg.TextStyleHeader, w)
 	filterLine := dataGridLineHeight(cfg.TextStyleFilter, w)
 	padFilter := cfg.PaddingFilter.Or(gg.PaddingNone).Height()
-	// A group row is one row high and shows header text.
+	// A shown column's own TextStyle replaces the grid's in its cells. A
+	// group row is one row high and shows header text.
 	line := dataGridLineHeight(cfg.TextStyle, w)
+	shown := false
+	for i := range cfg.Columns {
+		col := &cfg.Columns[i]
+		if col.ID == "" || cfg.HiddenColumnIDs[col.ID] {
+			continue
+		}
+		shown = true
+		if col.TextStyle != nil {
+			line = f32Max(line, dataGridLineHeight(*col.TextStyle, w))
+		}
+	}
+	if !shown { // every column hidden: the grid still shows one
+		for _, col := range dataGridEffectiveColumns(cfg.Columns, cfg.ColumnOrder, cfg.HiddenColumnIDs) {
+			if col.TextStyle != nil {
+				line = f32Max(line, dataGridLineHeight(*col.TextStyle, w))
+			}
+		}
+	}
 	if len(cfg.GroupBy) > 0 {
 		line = f32Max(line, headerLine)
 	}

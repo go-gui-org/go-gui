@@ -4,27 +4,27 @@ Rect xy=0.00,0.00 wh=420.00,68.00 color=#333335ff radius=6.00 fill
 Clip xy=0.00,0.00 wh=408.00,68.00
 Rect xy=0.00,0.00 wh=110.00,34.00 color=#272729ff fill
 Clip xy=5.00,2.00 wh=100.00,30.00
-Clip xy=6.00,3.00 wh=98.00,28.00
-Text xy=6.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C1" size=14.00
+Clip xy=5.00,2.00 wh=100.00,30.00
+Text xy=5.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C1" size=14.00
 Clip xy=5.00,2.00 wh=100.00,30.00
 Clip xy=0.00,0.00 wh=408.00,68.00
 Rect xy=110.00,0.00 wh=1.00,34.00 color=#ffffff2c fill
 Clip xy=111.00,0.00 wh=186.00,68.00
 Rect xy=51.00,0.00 wh=110.00,34.00 color=#272729ff fill
 Clip xy=111.00,2.00 wh=45.00,30.00
-Clip xy=111.00,3.00 wh=44.00,28.00
+Clip xy=111.00,2.00 wh=45.00,30.00
 Clip xy=111.00,2.00 wh=45.00,30.00
 Clip xy=111.00,0.00 wh=186.00,68.00
 Rect xy=161.00,0.00 wh=110.00,34.00 color=#272729ff fill
 Clip xy=166.00,2.00 wh=100.00,30.00
-Clip xy=167.00,3.00 wh=98.00,28.00
-Text xy=167.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C3" size=14.00
+Clip xy=166.00,2.00 wh=100.00,30.00
+Text xy=166.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C3" size=14.00
 Clip xy=166.00,2.00 wh=100.00,30.00
 Clip xy=111.00,0.00 wh=186.00,68.00
 Rect xy=271.00,0.00 wh=110.00,34.00 color=#272729ff fill
 Clip xy=276.00,2.00 wh=21.00,30.00
-Clip xy=277.00,3.00 wh=20.00,28.00
-Text xy=277.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C4" size=14.00
+Clip xy=276.00,2.00 wh=21.00,30.00
+Text xy=276.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C4" size=14.00
 Clip xy=276.00,2.00 wh=21.00,30.00
 Clip xy=111.00,0.00 wh=186.00,68.00
 Clip xy=0.00,0.00 wh=0.00,0.00
@@ -51,8 +51,8 @@ Clip xy=0.00,0.00 wh=408.00,68.00
 Rect xy=297.00,0.00 wh=1.00,34.00 color=#ffffff2c fill
 Rect xy=298.00,0.00 wh=110.00,34.00 color=#272729ff fill
 Clip xy=303.00,2.00 wh=100.00,30.00
-Clip xy=304.00,3.00 wh=98.00,28.00
-Text xy=304.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C2" size=14.00
+Clip xy=303.00,2.00 wh=100.00,30.00
+Text xy=303.00,7.20 wh=0.00,0.00 color=#e6e8ebff text="C2" size=14.00
 Clip xy=303.00,2.00 wh=100.00,30.00
 Clip xy=0.00,0.00 wh=408.00,68.00
 Rect xy=0.00,34.00 wh=408.00,34.00 color=#333335ff radius=6.00 fill

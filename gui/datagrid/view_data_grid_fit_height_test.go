@@ -371,3 +371,123 @@ func TestDataGridGrownScrollingHeaderScrollsToRow(t *testing.T) {
 		})
 	}
 }
+
+// A column's own TextStyle replaces the grid's in its cells, so the
+// rows fit it too; a hidden column's style does not count. With every
+// column hidden the grid still shows the first, so its style counts.
+// A column with no ID is not shown.
+func TestDataGridRowsFitAColumnTextStyle(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		hidden []string
+		noID   bool
+		want   float32
+	}{
+		{name: "shown", want: 39},
+		{name: "hidden", hidden: []string{"val"}, want: 30},
+		{name: "all hidden, first shown", hidden: []string{"name", "val"}, want: 39},
+		{name: "no ID", noID: true, want: 30},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+			w.SetTextMeasurer(dataGridScaleTextMeasurer{})
+			w.BackingScale = 1
+			cfg := dataGridFitCfg()
+			big := gg.DefaultDataGridStyle.TextStyle
+			big.Size = 28
+			cfg.Columns[1].TextStyle = &big
+			if c.noID {
+				cfg.Columns[1].ID = ""
+			}
+			if c.hidden != nil {
+				cfg.HiddenColumnIDs = map[string]bool{}
+				for _, id := range c.hidden {
+					cfg.HiddenColumnIDs[id] = true
+				}
+				// The shown one is the first in this order.
+				cfg.ColumnOrder = []string{"val", "name"}
+			}
+			if got := dataGridResolveInputCfg(w, cfg).RowHeight; !near(got, c.want, 0.01) {
+				t.Errorf("row %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+// The header label's wrapper clips the title. It takes no border of
+// its own, so the 28 px title keeps its whole 32.2 px line.
+func TestDataGridHeaderLabelKeepsItsLine(t *testing.T) {
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 400})
+	w.SetTextMeasurer(dataGridScaleTextMeasurer{})
+	w.BackingScale = 1
+	cfg := dataGridFitCfg()
+	dataGridLargeText(&cfg, 28)
+	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+	root := w.TestRender(nil)
+	cell, ok := root.FindByID(dataGridHeaderCellID("g", "name"))
+	if !ok {
+		t.Fatal("header cell not found")
+	}
+	found := false
+	for i := range cell.Children {
+		k := cell.Children[i].Shape
+		if !k.Clip {
+			continue
+		}
+		found = true
+		if room := k.Height - k.Padding.Height() - 2*k.SizeBorder; room < 28*1.15-0.01 {
+			t.Errorf("label wrapper leaves %v px for a %v px line", room, 28*1.15)
+		}
+	}
+	if !found {
+		t.Fatal("label wrapper not found")
+	}
+}
+
+// dataGridParentOf returns the shape whose child has the absolute ID id.
+func dataGridParentOf(l *gg.Layout, id string) (*gg.Shape, bool) {
+	for i := range l.Children {
+		if l.Children[i].Shape.ID == id {
+			return l.Shape, true
+		}
+		if p, ok := dataGridParentOf(&l.Children[i], id); ok {
+			return p, true
+		}
+	}
+	return nil, false
+}
+
+// The wrappers around a cell editor and around the header's reorder
+// buttons are structural: they take no border, which would take room
+// from the editor and the buttons (#1456).
+func TestDataGridControlWrappersTakeNoBorder(t *testing.T) {
+	t.Run("cell editor", func(t *testing.T) {
+		w := editBlurOpen(t)
+		root := w.TestRender(nil)
+		cell, ok := root.FindByID(gg.ScopeID("g", "cell", "2", "email"))
+		if !ok || len(cell.Children) == 0 {
+			t.Fatal("editing cell not found")
+		}
+		if b := cell.Children[0].Shape.SizeBorder; b != 0 {
+			t.Errorf("editor wrapper border %v, want 0", b)
+		}
+	})
+	t.Run("reorder buttons", func(t *testing.T) {
+		w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+		cfg := dataGridFitCfg()
+		cfg.Columns[0].Width = gg.SomeF(200)
+		cfg.Columns[0].Reorderable = true
+		cfg.OnColumnOrderChange = func([]string, gg.EventCtx) {}
+		w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
+		w.SetFocus(dataGridHeaderCellID("g", "name"))
+		w.TestRender(nil)
+		root := w.TestRender(nil)
+		row, ok := dataGridParentOf(root, gg.ScopeID("g", dataGridReorderLeftScope, "name"))
+		if !ok {
+			t.Fatal("reorder buttons not found")
+		}
+		if row.SizeBorder != 0 {
+			t.Errorf("reorder wrapper border %v, want 0", row.SizeBorder)
+		}
+	})
+}

@@ -532,9 +532,10 @@ func dataGridDetailToggleControl(cfg *DataGridCfg, rowID string, expanded, enabl
 	style := dataGridIndicatorTextStyle(cfg.TextStyle)
 	if !enabled {
 		return gg.Row(gg.ContainerCfg{
-			Width:   dataGridHeaderControlWidth,
-			Sizing:  gg.FixedFill,
-			Padding: gg.NoPadding,
+			Width:      dataGridHeaderControlWidth,
+			Sizing:     gg.FixedFill,
+			Padding:    gg.NoPadding,
+			SizeBorder: gg.NoBorder,
 			Content: []gg.View{
 				gg.Text(gg.TextCfg{
 					Text:      label,

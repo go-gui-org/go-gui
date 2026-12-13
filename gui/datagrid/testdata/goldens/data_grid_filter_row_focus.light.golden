@@ -39,15 +39,15 @@ Clip xy=1.00,69.00 wh=506.00,67.00
 Rect xy=1.00,69.00 wh=120.00,34.00 color=#ffffffff fill
 StrokeRect xy=1.00,69.00 wh=120.00,34.00 color=#d8dde4ff thickness=1.00
 Clip xy=7.00,72.00 wh=108.00,28.00
-Clip xy=8.00,73.00 wh=106.00,26.00
-Text xy=8.00,78.00 wh=0.00,0.00 color=#1a1d21ff text="Name" size=14.00 tw=32.00
+Clip xy=7.00,72.00 wh=108.00,28.00
+Text xy=7.00,78.00 wh=0.00,0.00 color=#1a1d21ff text="Name" size=14.00 tw=32.00
 Clip xy=7.00,72.00 wh=108.00,28.00
 Clip xy=1.00,69.00 wh=506.00,67.00
 Rect xy=120.00,69.00 wh=120.00,34.00 color=#ffffffff fill
 StrokeRect xy=120.00,69.00 wh=120.00,34.00 color=#d8dde4ff thickness=1.00
 Clip xy=126.00,72.00 wh=108.00,28.00
-Clip xy=127.00,73.00 wh=106.00,26.00
-Text xy=127.00,78.00 wh=0.00,0.00 color=#1a1d21ff text="Value" size=14.00 tw=40.00
+Clip xy=126.00,72.00 wh=108.00,28.00
+Text xy=126.00,78.00 wh=0.00,0.00 color=#1a1d21ff text="Value" size=14.00 tw=40.00
 Clip xy=126.00,72.00 wh=108.00,28.00
 Clip xy=1.00,69.00 wh=506.00,67.00
 Rect xy=1.00,102.00 wh=260.00,34.00 color=#ffffffff radius=6.00 fill
