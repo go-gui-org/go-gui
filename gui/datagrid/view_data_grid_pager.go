@@ -160,7 +160,7 @@ func dataGridPagerNextButton(cfg *DataGridCfg, onPageChange func(int, gg.EventCt
 }
 
 func dataGridPagerSpacer() gg.View {
-	return gg.Row(gg.ContainerCfg{Sizing: gg.FillFill, Padding: gg.NoPadding})
+	return gg.Row(gg.ContainerCfg{Sizing: gg.FillFill, Padding: gg.NoPadding, SizeBorder: gg.NoBorder})
 }
 
 func dataGridPagerRowsStatus(cfg *DataGridCfg, rowsText string) gg.View {
@@ -168,8 +168,9 @@ func dataGridPagerRowsStatus(cfg *DataGridCfg, rowsText string) gg.View {
 		Sizing: gg.FitFill,
 		// Role, not a Theme copy: SpacingSmall.Or resolves against
 		// the frame theme with no copy (see Spacing.Or).
-		Padding: gg.NewPadding(0, gg.SpacingSmall.Or(6), 0, 0),
-		VAlign:  gg.VAlignMiddle,
+		Padding:    gg.NewPadding(0, gg.SpacingSmall.Or(6), 0, 0),
+		SizeBorder: gg.NoBorder, // a wrapper: a border would add to the pager's height
+		VAlign:     gg.VAlignMiddle,
 		Content: []gg.View{
 			gg.Text(gg.TextCfg{
 				Text:      rowsText,
@@ -208,18 +209,19 @@ func dataGridJumpContextFromPager(pctx dataGridPagerContext) dataGridJumpContext
 
 func dataGridPagerJumpInput(cfg *DataGridCfg, inputID string, focusID string, jumpText string, jumpEnabled bool, jumpCtx dataGridJumpContext, gridFocusID string) gg.View {
 	return gg.Input(gg.InputCfg{
-		ID:          inputID,
-		Text:        jumpText,
-		Placeholder: "#",
-		Disabled:    !jumpEnabled,
-		Width:       dataGridJumpInputWidth,
-		Sizing:      gg.FixedFill,
-		Padding:     gg.NoPadding,
-		SizeBorder:  gg.NoBorder,
-		Radius:      gg.NoRadius,
-		Color:       cfg.ColorFilter,
-		Colors:      gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border},
-		TextStyle:   cfg.TextStyleFilter,
+		ID:               inputID,
+		Text:             jumpText,
+		Placeholder:      "#",
+		PlaceholderStyle: dataGridPlaceholderStyle(cfg),
+		Disabled:         !jumpEnabled,
+		Width:            dataGridJumpInputWidth,
+		Sizing:           gg.FixedFill,
+		Padding:          gg.NoPadding,
+		SizeBorder:       gg.NoBorder,
+		Radius:           gg.NoRadius,
+		Color:            cfg.ColorFilter,
+		Colors:           gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border},
+		TextStyle:        cfg.TextStyleFilter,
 		OnTextChanged: func(inputText string, ctx gg.EventCtx) {
 			digits := dataGridJumpDigits(inputText)
 			dgJI := gg.StateMap[string, string](ctx.Window, nsDgJump, capModerate)

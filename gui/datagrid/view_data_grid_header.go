@@ -368,11 +368,12 @@ func dataGridFilterCell(cfg *DataGridCfg, col GridColumnCfg, width float32) gg.V
 		Spacing:     gg.NoSpacing,
 		Content: []gg.View{
 			gg.Input(gg.InputCfg{
-				ID:          inputID,
-				Text:        value,
-				Placeholder: placeholder,
-				Disabled:    disabled,
-				Sizing:      gg.FillFill,
+				ID:               inputID,
+				Text:             value,
+				Placeholder:      placeholder,
+				PlaceholderStyle: dataGridPlaceholderStyle(cfg),
+				Disabled:         disabled,
+				Sizing:           gg.FillFill,
 				// The cell is fixed at the column width, which is
 				// often narrower than the theme field floor. The
 				// floor is for standalone form fields; here it
@@ -457,12 +458,7 @@ func newDataGridFilterFit(cfg *DataGridCfg, w *gg.Window) dataGridFilterFit {
 	if !cfg.ShowFilterRow {
 		return dataGridFilterFit{}
 	}
-	line := cfg.TextStyleFilter.Size
-	if tm := w.TextMeasurer(); tm != nil {
-		if fh := tm.FontHeight(cfg.TextStyleFilter); fh > 0 {
-			line = fh
-		}
-	}
+	line := dataGridLineHeight(cfg.TextStyleFilter, w)
 	// The cell's own border takes room too, at its top and bottom.
 	room := dataGridFilterHeight(cfg) - 2*cfg.SizeBorder.Or(0) -
 		cfg.PaddingFilter.Or(gg.PaddingNone).Height() - 2*cfg.SizeBorderFilter.Or(0)

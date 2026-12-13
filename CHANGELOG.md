@@ -393,6 +393,22 @@ and this project adheres to
   reorder and pin arrows, and the arrow keys of a tab strip or segmented control
   now also follow the container's direction, not only the locale's.
 
+- **Data grid rows and header grow with large text (#1456).** A grid kept 30 and
+  34 px rows and header, or the heights the app set, whatever the text size, so
+  text of a large theme ran into the lines or was cut off, and so did the filter
+  row, which takes the header's height. Now the rows and the header are at least
+  one line of their text with its padding and border high, rounded up to whole
+  pixels; with `GroupBy`, rows also fit the header text that group rows show,
+  and with a filter row the header also fits a line of the filter text with the
+  input's border. An unset height stays 30 or 34 px where that is enough, so
+  grids at the default text size keep their heights. A height the app sets is
+  now a minimum in the same way: one set shorter than its text grows. The
+  toolbar, the pager and a source grid's loading or error band are never shorter
+  than their content: before, a short `HeaderHeight` cut off the search field's
+  border. The placeholders of the filter row and of the pager's jump field now
+  take the grid's text size, as the quick filter's did; before, they took the
+  theme's.
+
 - **A macOS window stays in front after a Space switch (#1502).** A go-gui
   window that was focused when you switched to another Space now gets focus back
   when you return, and stays above the other windows there. Before, macOS

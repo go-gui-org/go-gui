@@ -331,18 +331,19 @@ func dataGridSourcePagerJump(cfg *DataGridCfg, focusID string, state dataGridSou
 	return []gg.View{
 		dataGridPagerJumpLabel(cfg),
 		gg.Input(gg.InputCfg{
-			ID:          jumpInputID,
-			Text:        jumpText,
-			Placeholder: "#",
-			Disabled:    !jumpEnabled,
-			Width:       dataGridJumpInputWidth,
-			Sizing:      gg.FixedFill,
-			Padding:     gg.NoPadding,
-			SizeBorder:  gg.NoBorder,
-			Radius:      gg.NoRadius,
-			Color:       cfg.ColorFilter,
-			Colors:      gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border},
-			TextStyle:   cfg.TextStyleFilter,
+			ID:               jumpInputID,
+			Text:             jumpText,
+			Placeholder:      "#",
+			PlaceholderStyle: dataGridPlaceholderStyle(cfg),
+			Disabled:         !jumpEnabled,
+			Width:            dataGridJumpInputWidth,
+			Sizing:           gg.FixedFill,
+			Padding:          gg.NoPadding,
+			SizeBorder:       gg.NoBorder,
+			Radius:           gg.NoRadius,
+			Color:            cfg.ColorFilter,
+			Colors:           gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border},
+			TextStyle:        cfg.TextStyleFilter,
 			OnTextChanged: func(text string, ctx gg.EventCtx) {
 				digits := dataGridJumpDigits(text)
 				dgJI := gg.StateMap[string, string](ctx.Window, nsDgJump, capModerate)
@@ -362,8 +363,17 @@ func dataGridSourcePagerJump(cfg *DataGridCfg, focusID string, state dataGridSou
 	}
 }
 
+// dataGridSourceStatusRow is the band that says a source grid with no
+// rows is loading or failed. It is one row high, and at least what its
+// text needs. After another row it overlaps that row's bottom line and
+// starts its fill below it, so it needs that line's width more (issue
+// #1456).
 func dataGridSourceStatusRow(cfg *DataGridCfg, message string, afterRow bool) gg.View {
-	return dataGridBandRow(cfg, dataGridRowHeight(cfg, nil), afterRow, gg.ContainerCfg{
+	need := cfg.statusMin
+	if afterRow {
+		need += dataGridRowOverlap(cfg, need)
+	}
+	return dataGridBandRow(cfg, f32Max(dataGridRowHeight(cfg, nil), need), afterRow, gg.ContainerCfg{
 		Color:       cfg.ColorFilter,
 		ColorBorder: cfg.ColorsRow.Border,
 		Padding:     cfg.PaddingFilter,

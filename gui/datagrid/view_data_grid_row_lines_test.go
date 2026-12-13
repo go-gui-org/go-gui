@@ -361,7 +361,8 @@ func TestRowLinesOverlapKeepsStepForListHeights(t *testing.T) {
 // rows, each of them overlaps the next by one border, and the scroll
 // APIs count that: the row still ends exactly at the viewport bottom. The
 // End key goes through the grid's own scroll math, the others through
-// gg.ListHeights.
+// gg.ListHeights. The header is fixed by default since #1451, so the
+// grid asks for it to scroll.
 func TestRowLinesScrollIntoViewUnderScrollingBands(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -391,6 +392,7 @@ func TestRowLinesScrollIntoViewUnderScrollingBands(t *testing.T) {
 			w, _ := rowLinesGrid(t, 300, func(cfg *DataGridCfg) {
 				cfg.Sizing = gg.FillFixed
 				cfg.Height = 200
+				cfg.FreezeHeader = new(false)
 				cfg.ShowFilterRow = true
 				cfg.ShowColumnChooser = true
 				cfg.OnSelectionChange = func(GridSelection, gg.EventCtx) {}
@@ -408,35 +410,16 @@ func TestRowLinesScrollIntoViewUnderScrollingBands(t *testing.T) {
 	}
 }
 
-// A band in the scroll body shorter than the border would start the rows
-// above the body's top, where gg.ListHeights cannot follow (it counts a
-// StaticTop below 0 as 0). Rows do not overlap then, so the scroll APIs
-// and the arranged rows agree.
-func TestRowLinesShortHeaderKeepsScrollAligned(t *testing.T) {
-	w, _ := rowLinesGrid(t, 300, func(cfg *DataGridCfg) {
-		cfg.Sizing = gg.FillFixed
-		cfg.Height = 200
-		cfg.RowHeight = 30
-		cfg.HeaderHeight = 1
-		cfg.SizeBorder = gg.BorderPx(2)
-	})
-	if !ScrollToRowAt(w, "g", 150, 0) {
-		t.Fatal("ScrollToRowAt = false")
-	}
-	w.TestRender(nil)
-	layout := w.TestRender(nil)
-	body := rowLinesFind(t, layout, ScrollID("g")).Shape
-	top := body.Y + body.Padding.Top
-	row := rowLinesFind(t, layout, gg.ScopeID("g", "row", "150")).Shape
-	if !f32AlmostEqual(row.Y, top) {
-		t.Errorf("row 150 starts at %v, want the viewport top %v", row.Y, top)
-	}
-}
-
 // A short header limits the overlap only when a band of its height
 // scrolls with the rows. Frozen or hidden it cannot move the rows above
 // the body's top, so the rows keep sharing lines. A frozen filter row
 // sits in the header's band, out of the body, too (issue #1451).
+//
+// A scrolling band shorter than the border would start the rows above
+// the body's top, where gg.ListHeights cannot follow (it counts a
+// StaticTop below 0 as 0); with no overlap the scroll APIs and the
+// arranged rows agree. Since #1456 a grid built by New fits its header
+// to the text and the border, so only an unfitted cfg reaches this.
 func TestRowLinesShortHeaderOutsideBodyKeepsOverlap(t *testing.T) {
 	hide := false
 	for _, c := range []struct {
