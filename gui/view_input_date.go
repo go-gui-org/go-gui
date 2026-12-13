@@ -448,7 +448,14 @@ func inputDateTextField(
 // midnight; the predicate is promised the local day, as the grid's
 // cells pass it, so the day is moved to local first.
 func inputDateIsDisabled(t time.Time, cfg *InputDateCfg) bool {
-	return datePickerIsDisabled(datePickerLocalDay(t), &DatePickerCfg{
+	local := datePickerLocalDay(t)
+	// A day the zone skipped whole builds as the day after. The rules
+	// would check that day while OnSelect got the typed one: refuse it,
+	// as the grid disables its cell.
+	if local.Day() != t.Day() {
+		return true
+	}
+	return datePickerIsDisabled(local, &DatePickerCfg{
 		AllowedWeekdays: cfg.AllowedWeekdays,
 		AllowedMonths:   cfg.AllowedMonths,
 		AllowedYears:    cfg.AllowedYears,

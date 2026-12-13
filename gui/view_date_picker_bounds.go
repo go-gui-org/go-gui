@@ -51,15 +51,29 @@ func datePickerMonthInRange(cfg *DatePickerCfg, year, month int) bool {
 // one short. The first hour of the day that exists is taken instead,
 // so the year, month and day survive. The loop runs only on such a
 // day. A day a zone skipped whole (Pacific/Apia, 30 December 2011) has
-// no hour at all and comes back as the day after: callers that need
-// the day itself compare Day() with the day they asked for.
+// no hour at all and comes back as the start of the day after: callers
+// that need the day itself compare Day() with the day they asked for.
 func datePickerCivilDay(y int, m time.Month, d int) time.Time {
 	y, m, d = time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Date()
-	t := time.Date(y, m, d, 0, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
-	for h := 1; h < 24 && t.Day() != d; h++ {
-		t = time.Date(y, m, d, h, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+	if t, ok := datePickerDayStart(y, m, d); ok {
+		return t
 	}
+	// No zone skips two days running, so the next day exists.
+	ny, nm, nd := time.Date(y, m, d+1, 0, 0, 0, 0, time.UTC).Date()
+	t, _ := datePickerDayStart(ny, nm, nd)
 	return t
+}
+
+// datePickerDayStart returns the first whole local hour of y-m-d, and
+// false when the day has none.
+func datePickerDayStart(y int, m time.Month, d int) (time.Time, bool) {
+	for h := range 24 {
+		t := time.Date(y, m, d, h, 0, 0, 0, time.Local) //nolint:gosmopolitan // calendar widget uses local timezone
+		if t.Day() == d {
+			return t, true
+		}
+	}
+	return time.Time{}, false
 }
 
 // datePickerLocalDay returns the calendar day of t as a local time,
@@ -80,6 +94,13 @@ func datePickerClampDay(cfg *DatePickerCfg, d time.Time) time.Time {
 	if !cfg.MaxDate.IsZero() &&
 		datePickerDayKey(d) > datePickerDayKey(cfg.MaxDate) {
 		d = datePickerLocalDay(cfg.MaxDate)
+		// A MaxDate the zone skipped whole builds as the day after,
+		// past the bound; the last day inside it is the day before.
+		// A skipped MinDate already resolves forward, which is inside.
+		if d.Day() != cfg.MaxDate.Day() {
+			y, m, day := cfg.MaxDate.Date()
+			d = datePickerCivilDay(y, m, day-1)
+		}
 	}
 	return d
 }

@@ -79,12 +79,14 @@ func TestDatePickerDateDisabledPredicate(t *testing.T) {
 	}
 }
 
-// isLocalMidnight is what DateDisabled is promised: the day at local
-// midnight. The pointer compare is deliberate: time.Parse hands back
-// time.UTC, which is not time.Local even where Local is UTC.
-func isLocalMidnight(d time.Time) bool {
-	return d.Location() == time.Local &&
-		d.Hour() == 0 && d.Minute() == 0 && d.Second() == 0 && d.Nanosecond() == 0
+// isLocalDayStart is what DateDisabled is promised: the day at local
+// midnight, or at the first hour that exists where a clock change skips
+// midnight (America/Havana, 8 March 2026). The pointer compare is
+// deliberate: time.Parse hands back time.UTC, which is not time.Local
+// even where Local is UTC.
+func isLocalDayStart(d time.Time) bool {
+	y, m, day := d.Date()
+	return d.Location() == time.Local && d.Equal(datePickerCivilDay(y, m, day))
 }
 
 // What a rendered grid, adjacent cells included, hands the predicate.
@@ -97,7 +99,7 @@ func TestDatePickerPredicateGetsLocalMidnight(t *testing.T) {
 		ShowAdjacentMonths: true,
 		DateDisabled: func(d time.Time) bool {
 			calls++
-			if !isLocalMidnight(d) {
+			if !isLocalDayStart(d) {
 				bad = append(bad, d)
 			}
 			return false
@@ -372,7 +374,7 @@ func TestInputDateRejectsTypedDisabledDate(t *testing.T) {
 		// The typed path parses to UTC; the predicate must still get
 		// local midnight, as the grid gives it.
 		{"predicate gets local midnight", InputDateCfg{
-			DateDisabled: func(d time.Time) bool { return !isLocalMidnight(d) },
+			DateDisabled: func(d time.Time) bool { return !isLocalDayStart(d) },
 		}, "07042024", true},
 		{"in range", InputDateCfg{MinDate: dpDay(2024, 1, 1),
 			MaxDate: dpDay(2024, 12, 31)}, "07042024", true},
@@ -504,6 +506,35 @@ func TestDatePickerSkippedMidnightKeepsDay(t *testing.T) {
 	}
 }
 
+// In America/Havana midnight does not exist on 8 March 2026: the
+// predicate gets that day at 01:00, its first hour, and every other day
+// at midnight.
+func TestDatePickerPredicateGetsDayStartHavana(t *testing.T) {
+	if !inZone(t, "America/Havana", time.Date(2026, 3, 8, 0, 0, 0, 0, time.UTC)) {
+		return
+	}
+	var bad []time.Time
+	got8 := false
+	_ = generateViewLayout(DatePicker(DatePickerCfg{ID: "dp-hav",
+		Dates: []time.Time{datePickerCivilDay(2026, time.March, 10)},
+		DateDisabled: func(d time.Time) bool {
+			if !isLocalDayStart(d) {
+				bad = append(bad, d)
+			}
+			if d.Month() == time.March && d.Day() == 8 {
+				got8 = d.Hour() == 1
+			}
+			return false
+		},
+	}), &Window{})
+	if len(bad) > 0 {
+		t.Errorf("predicate got days off their start: %v", bad)
+	}
+	if !got8 {
+		t.Error("8 March did not reach the predicate at 01:00")
+	}
+}
+
 // Pacific/Apia skipped 30 December 2011 whole: the clocks went from the
 // 29th straight to the 31st. The arrow keys step over the missing day
 // in the direction of travel, and its grid cell is disabled.
@@ -537,6 +568,23 @@ func TestDatePickerMissingDayIsSkipped(t *testing.T) {
 	datePickerOnKeyDown(&pickCfg, &Event{KeyCode: KeyEnter}, w)
 	if picks != 0 {
 		t.Error("Enter on the missing 30th picked a day")
+	}
+
+	// Typed text naming the missing 30th is refused: the rules would
+	// check the 31st it builds as, while OnSelect would get the 30th.
+	if !inputDateIsDisabled(time.Date(2011, 12, 30, 0, 0, 0, 0, time.UTC), &InputDateCfg{}) {
+		t.Error("typed missing 30th accepted")
+	}
+	// A MaxDate on the missing 30th bounds at the 29th, not the 31st.
+	maxCfg := DatePickerCfg{ID: "dp-apia",
+		MaxDate: time.Date(2011, 12, 30, 0, 0, 0, 0, time.UTC)}
+	if d := datePickerClampDay(&maxCfg, datePickerCivilDay(2011, time.December, 31)); d.Day() != 29 {
+		t.Errorf("clamp to a missing MaxDate = %v, want the 29th", d)
+	}
+	sm.Set("dp-apia", datePickerState{ViewMonth: 12, ViewYear: 2011, FocusDay: 29})
+	datePickerOnKeyDown(&maxCfg, &Event{KeyCode: KeyRight}, w)
+	if s, _ := sm.Get("dp-apia"); s.FocusDay != 29 {
+		t.Errorf("Right past a missing MaxDate = %d, want 29", s.FocusDay)
 	}
 
 	// The 31st is selected: the missing 30th, which builds as the
