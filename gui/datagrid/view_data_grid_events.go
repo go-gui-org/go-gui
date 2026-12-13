@@ -50,13 +50,6 @@ func dataGridQuickFilterParts(cfg *DataGridCfg, w *gg.Window) []gg.View {
 	clearDisabled := value == "" || queryCallback == nil
 	debounce := cfg.QuickFilterDebounce
 
-	// The placeholder role's alpha on the caller's filter color: the
-	// hue stays the caller's, the amount of quiet is the theme's.
-	placeholderStyle := cfg.TextStyleFilter
-	c := cfg.TextStyleFilter.Color
-	placeholderStyle.Color = gg.RGBA(c.R, c.G, c.B,
-		gg.CurrentTheme().TextStylePlaceholder.Color.A)
-
 	return []gg.View{
 		gg.Input(gg.InputCfg{
 			ID:          inputID,
@@ -70,7 +63,7 @@ func dataGridQuickFilterParts(cfg *DataGridCfg, w *gg.Window) []gg.View {
 			Color:            cfg.ColorQuickFilter,
 			Colors:           gg.ColorSet{Hover: cfg.ColorQuickFilter},
 			TextStyle:        cfg.TextStyleFilter,
-			PlaceholderStyle: placeholderStyle,
+			PlaceholderStyle: dataGridPlaceholderStyle(cfg),
 			OnTextChanged: dataGridQuickFilterOnTextChanged(
 				gridID, inputID, query, queryCallback, debounce),
 		}),

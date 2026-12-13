@@ -6,29 +6,29 @@ Clip xy=1.00,1.00 wh=406.00,67.00
 Rect xy=1.00,1.00 wh=110.00,34.00 color=#ffffffff fill
 StrokeRect xy=1.00,1.00 wh=110.00,34.00 color=#d8dde4ff thickness=1.00
 Clip xy=7.00,4.00 wh=98.00,28.00
-Clip xy=8.00,5.00 wh=96.00,26.00
-Text xy=8.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C1" size=14.00
+Clip xy=7.00,4.00 wh=98.00,28.00
+Text xy=7.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C1" size=14.00
 Clip xy=7.00,4.00 wh=98.00,28.00
 Clip xy=1.00,1.00 wh=406.00,67.00
 Clip xy=111.00,1.00 wh=186.00,67.00
 Rect xy=50.00,1.00 wh=110.00,34.00 color=#ffffffff fill
 StrokeRect xy=50.00,1.00 wh=110.00,34.00 color=#d8dde4ff thickness=1.00
 Clip xy=111.00,4.00 wh=43.00,28.00
-Clip xy=111.00,5.00 wh=42.00,26.00
+Clip xy=111.00,4.00 wh=43.00,28.00
 Clip xy=111.00,4.00 wh=43.00,28.00
 Clip xy=111.00,1.00 wh=186.00,67.00
 Rect xy=159.00,1.00 wh=110.00,34.00 color=#ffffffff fill
 StrokeRect xy=159.00,1.00 wh=110.00,34.00 color=#d8dde4ff thickness=1.00
 Clip xy=165.00,4.00 wh=98.00,28.00
-Clip xy=166.00,5.00 wh=96.00,26.00
-Text xy=166.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C3" size=14.00
+Clip xy=165.00,4.00 wh=98.00,28.00
+Text xy=165.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C3" size=14.00
 Clip xy=165.00,4.00 wh=98.00,28.00
 Clip xy=111.00,1.00 wh=186.00,67.00
 Rect xy=268.00,1.00 wh=110.00,34.00 color=#ffffffff fill
 StrokeRect xy=268.00,1.00 wh=110.00,34.00 color=#d8dde4ff thickness=1.00
 Clip xy=274.00,4.00 wh=23.00,28.00
-Clip xy=275.00,5.00 wh=22.00,26.00
-Text xy=275.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C4" size=14.00
+Clip xy=274.00,4.00 wh=23.00,28.00
+Text xy=274.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C4" size=14.00
 Clip xy=274.00,4.00 wh=23.00,28.00
 Clip xy=111.00,1.00 wh=186.00,67.00
 Clip xy=0.00,0.00 wh=0.00,0.00
@@ -55,8 +55,8 @@ Clip xy=1.00,1.00 wh=406.00,67.00
 Rect xy=297.00,1.00 wh=110.00,34.00 color=#ffffffff fill
 StrokeRect xy=297.00,1.00 wh=110.00,34.00 color=#d8dde4ff thickness=1.00
 Clip xy=303.00,4.00 wh=98.00,28.00
-Clip xy=304.00,5.00 wh=96.00,26.00
-Text xy=304.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C2" size=14.00
+Clip xy=303.00,4.00 wh=98.00,28.00
+Text xy=303.00,8.20 wh=0.00,0.00 color=#1a1d21ff text="C2" size=14.00
 Clip xy=303.00,4.00 wh=98.00,28.00
 Clip xy=1.00,1.00 wh=406.00,67.00
 Rect xy=1.00,34.00 wh=406.00,34.00 color=#ffffffff radius=6.00 fill

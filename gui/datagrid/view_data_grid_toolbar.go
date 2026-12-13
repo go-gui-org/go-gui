@@ -66,10 +66,11 @@ func dataGridToolbarLines(w *gg.Window, cfg *DataGridCfg, crudEnabled bool) int 
 }
 
 // dataGridToolbarLineHeight is the height of one toolbar line: one
-// header. The controls in it fill it less dataGridBarInset at the top
-// and the bottom, so all of them have one height.
+// header, and at least what its controls need (issue #1456). The
+// controls in it fill it less dataGridBarInset at the top and the
+// bottom, so all of them have one height.
 func dataGridToolbarLineHeight(cfg *DataGridCfg) float32 {
-	return dataGridHeaderHeight(cfg)
+	return f32Max(dataGridHeaderHeight(cfg), cfg.toolbarMin)
 }
 
 // dataGridToolbar builds the toolbar in lines lines (1 or 2). crud is

@@ -288,6 +288,23 @@ type DataGridCfg struct {
 	// Unset takes the theme's, the border of its other inputs;
 	// gg.NoBorder shows the inputs as plain cells (issue #1451).
 	SizeBorderFilter gg.Border
+	// RowHeight and HeaderHeight are the heights of a row and of the
+	// header: unset 30 and 34 px. Either grows, in whole pixels, when
+	// it is too short for one line of its text with its padding and the
+	// border: TextStyle with PaddingCell for a row, TextStyleHeader with
+	// PaddingHeader for a shown header. A row also fits a line of a
+	// shown column's own TextStyle; with GroupBy a line of
+	// TextStyleHeader, which group rows show; and with the row delete
+	// button (ShowCRUDToolbar, AllowDelete) a line of TextStyleFilter,
+	// which its × shows. A style CellFormat returns is not measured.
+	// The filter row takes the header's height, so
+	// with ShowFilterRow the header also fits a line of TextStyleFilter
+	// with PaddingFilter and the input's border. A height the app sets
+	// is a minimum in the same way (issue #1456).
+	// The toolbar and the pager grow to hold their controls. The toolbar
+	// counts the theme's base border for them: with input or button
+	// borders a theme patch makes thicker, set a HeaderHeight that fits
+	// them (issue #1507).
 	// exportaudit:keep — caller-facing config (issue #372)
 	RowHeight       float32
 	HeaderHeight    float32
@@ -377,6 +394,15 @@ type DataGridCfg struct {
 	// filterFit is what the filter row's inputs give up to keep their
 	// text in a short row, computed once per frame.
 	filterFit dataGridFilterFit
+
+	// toolbarMin, pagerMin and statusMin are the heights a toolbar
+	// line, the pager and a source grid's loading or error band need
+	// for their content; placeholderAlpha is the theme's placeholder
+	// alpha. dataGridFitHeights works them out once per frame.
+	toolbarMin       float32
+	pagerMin         float32
+	statusMin        float32
+	placeholderAlpha uint8
 
 	// flexBase is the width of a row before flex columns take their
 	// share, or 0 in a grid with no flex column. The body and the frozen
@@ -546,6 +572,7 @@ func dataGridResolveInputCfg(w *gg.Window, cfg DataGridCfg) DataGridCfg {
 	applyDataGridDefaults(&cfg)
 	cfg.textDir = w.TextDir()
 	dataGridSnapBorder(&cfg, w.BackingScale)
+	dataGridFitHeights(&cfg, w)
 	cfg.ID = w.EffID(cfg.ID)
 	if len(cfg.RowsData) > 0 && cfg.DataSource == nil {
 		n := min(len(cfg.RowsData), maxDataConvLen)

@@ -26,6 +26,18 @@ func dataGridOneLine(s string) string {
 	}, s)
 }
 
+// dataGridPlaceholderStyle is the placeholder of the grid's inputs:
+// TextStyleFilter with the placeholder role's alpha on its color. The
+// hue stays the caller's, the amount of quiet is the theme's. Like the
+// input's text, it takes the grid's text size, not the theme's, so it
+// fits where that text fits (issue #1456).
+func dataGridPlaceholderStyle(cfg *DataGridCfg) gg.TextStyle {
+	s := cfg.TextStyleFilter
+	c := s.Color
+	s.Color = gg.RGBA(c.R, c.G, c.B, cfg.placeholderAlpha)
+	return s
+}
+
 func dataGridIndicatorTextStyle(base gg.TextStyle) gg.TextStyle {
 	s := base
 	s.Color = dataGridDimColor(base.Color)
@@ -114,11 +126,113 @@ func dataGridPagerEnabled(cfg *DataGridCfg, pageCount int) bool {
 	return cfg.PageSize > 0 && pageCount > 1
 }
 
+// dataGridPagerHeight is one row, and at least what the pager's
+// controls need (issue #1456).
 func dataGridPagerHeight(cfg *DataGridCfg) float32 {
 	if cfg.RowHeight > 0 {
-		return cfg.RowHeight
+		return f32Max(cfg.RowHeight, cfg.pagerMin)
 	}
-	return dataGridHeaderHeight(cfg)
+	return f32Max(dataGridHeaderHeight(cfg), cfg.pagerMin)
+}
+
+// dataGridLineHeight is the height of one line of text in style.
+// Without a text measurer the line is the text size.
+func dataGridLineHeight(style gg.TextStyle, w *gg.Window) float32 {
+	if tm := w.TextMeasurer(); tm != nil {
+		if fh := tm.FontHeight(style); fh > 0 {
+			return fh
+		}
+	}
+	return style.Size
+}
+
+// dataGridColumnLineHeight is the line height of a column's own
+// TextStyle, 0 without one. An empty style is measured as gg.Text
+// draws it: as the theme's text style.
+func dataGridColumnLineHeight(col *GridColumnCfg, w *gg.Window) float32 {
+	if col.TextStyle == nil {
+		return 0
+	}
+	style := *col.TextStyle
+	if style == (gg.TextStyle{}) {
+		style = gg.DefaultTextStyle
+	}
+	return dataGridLineHeight(style, w)
+}
+
+// dataGridFitHeights makes the row and the header at least as high as
+// one line of their text with its padding and the cell's border at the
+// top and the bottom: a height the app sets, or the 30 and 34 px of an
+// unset one, grows when the text needs more. The header fits its own
+// text only when it is shown. With GroupBy, a row also fits a line of
+// the header text, which group rows show; with the row delete button,
+// a line of the filter text, which its × shows. The filter row
+// takes the header's height, so with ShowFilterRow the header also fits
+// a line of the filter text with PaddingFilter and the borders of the
+// cell and of its input. It also works out what a line of controls
+// needs: in the toolbar one line of their text, their border and the
+// gap around them; in the pager, whose controls have no border, the
+// taller line of its texts and arrows and PaddingFilter; in a source
+// grid's loading or error band, one line of its text and PaddingFilter.
+// Each height is rounded up to whole device pixels (issue #1456).
+func dataGridFitHeights(cfg *DataGridCfg, w *gg.Window) {
+	scale := w.BackingScale
+	border := 2 * cfg.SizeBorder.Or(0)
+	headerLine := dataGridLineHeight(cfg.TextStyleHeader, w)
+	filterLine := dataGridLineHeight(cfg.TextStyleFilter, w)
+	padFilter := cfg.PaddingFilter.Or(gg.PaddingNone).Height()
+	// A shown column's own TextStyle replaces the grid's in its cells. A
+	// group row is one row high and shows header text.
+	line := dataGridLineHeight(cfg.TextStyle, w)
+	shown := false
+	for i := range cfg.Columns {
+		col := &cfg.Columns[i]
+		if col.ID == "" || cfg.HiddenColumnIDs[col.ID] {
+			continue
+		}
+		shown = true
+		line = f32Max(line, dataGridColumnLineHeight(col, w))
+	}
+	if !shown { // every column hidden: the grid still shows one
+		for _, col := range dataGridEffectiveColumns(cfg.Columns, cfg.ColumnOrder, cfg.HiddenColumnIDs) {
+			line = f32Max(line, dataGridColumnLineHeight(&col, w))
+		}
+	}
+	if len(cfg.GroupBy) > 0 {
+		line = f32Max(line, headerLine)
+	}
+	// A source grid shows the × only when its source deletes; the fit
+	// runs before the source is read, so it counts the × whenever the
+	// grid allows delete.
+	if dataGridCrudEnabled(cfg) && boolDefault(cfg.AllowDelete, true) {
+		line = f32Max(line, filterLine)
+	}
+	cfg.RowHeight = f32Max(cfg.RowHeight,
+		dataGridCeilPx(line+cfg.PaddingCell.Or(gg.PaddingNone).Height()+border, scale))
+	var header float32
+	if boolDefault(cfg.ShowHeader, true) {
+		header = headerLine + cfg.PaddingHeader.Or(gg.PaddingNone).Height() + border
+	}
+	if cfg.ShowFilterRow {
+		header = f32Max(header, filterLine+padFilter+border+2*cfg.SizeBorderFilter.Or(0))
+	}
+	cfg.HeaderHeight = f32Max(cfg.HeaderHeight, dataGridCeilPx(header, scale))
+	// One read of the theme: CurrentTheme copies the whole value.
+	th := gg.CurrentTheme()
+	cfg.placeholderAlpha = th.TextStylePlaceholder.Color.A
+	cfg.toolbarMin = dataGridCeilPx(filterLine+2*th.Cfg.SizeBorder+2*dataGridBarInset, scale)
+	cfg.pagerMin = dataGridCeilPx(f32Max(filterLine, headerLine)+padFilter, scale)
+	cfg.statusMin = dataGridCeilPx(filterLine+padFilter, scale)
+}
+
+// dataGridCeilPx rounds a height up to whole device pixels, so the
+// lines between rows and bands stay on pixel edges. A hair over a whole
+// pixel, from float noise, does not round up.
+func dataGridCeilPx(v, scale float32) float32 {
+	if !(v > 0) || !(scale > 0) || math.IsInf(float64(scale), 1) {
+		return v
+	}
+	return float32(math.Ceil(float64(v*scale)-1e-3)) / scale
 }
 
 func dataGridPagerPadding(cfg *DataGridCfg) gg.Padding {

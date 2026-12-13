@@ -174,6 +174,7 @@ func TestQuickFilterPlaceholderUsesThemeRole(t *testing.T) {
 		OnQueryChange:          func(_ GridQueryState, ctx gg.EventCtx) {},
 	}
 	applyDataGridDefaults(cfg)
+	dataGridFitHeights(cfg, w) // reads the placeholder alpha, as a build does
 	cfg.TextStyleFilter.Color = gg.RGB(10, 20, 30)
 	layout := gg.GenerateViewLayout(gg.Row(gg.ContainerCfg{Content: dataGridQuickFilterParts(cfg, w)}), w)
 	ly := findShapeByText(&layout, "Search here")

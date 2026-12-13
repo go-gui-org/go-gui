@@ -100,13 +100,14 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 
 	if headerControls.showLabel {
 		content = append(content, gg.Row(gg.ContainerCfg{
-			Sizing:  gg.FillFill,
-			Clip:    true,
-			Padding: gg.NoPadding,
-			HAlign:  col.Align,
-			VAlign:  gg.VAlignMiddle,
-			Spacing: gg.SpacingPx(6),
-			Content: labelContent,
+			Sizing:     gg.FillFill,
+			Clip:       true,
+			Padding:    gg.NoPadding,
+			SizeBorder: gg.NoBorder, // or it takes room from the label's line
+			HAlign:     col.Align,
+			VAlign:     gg.VAlignMiddle,
+			Spacing:    gg.SpacingPx(6),
+			Content:    labelContent,
 		}))
 	} else {
 		content = append(content, gg.Row(gg.ContainerCfg{
@@ -221,10 +222,11 @@ func dataGridReorderControls(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	}
 
 	return gg.Row(gg.ContainerCfg{
-		Padding: gg.NoPadding,
-		Spacing: gg.SpacingPx(dataGridHeaderReorderSpacing),
-		Width:   dataGridHeaderControlsWidth(true, false),
-		Sizing:  gg.FixedFill,
+		Padding:    gg.NoPadding,
+		SizeBorder: gg.NoBorder,
+		Spacing:    gg.SpacingPx(dataGridHeaderReorderSpacing),
+		Width:      dataGridHeaderControlsWidth(true, false),
+		Sizing:     gg.FixedFill,
 		Content: []gg.View{
 			dataGridOrderButton(gg.ScopeID(cfg.ID, dataGridReorderLeftScope, colID), leftArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover, cfg.sounds.selection, reorderCB(-1)),
 			dataGridOrderButton(gg.ScopeID(cfg.ID, dataGridReorderRightScope, colID), rightArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover, cfg.sounds.selection, reorderCB(1)),
@@ -368,11 +370,12 @@ func dataGridFilterCell(cfg *DataGridCfg, col GridColumnCfg, width float32) gg.V
 		Spacing:     gg.NoSpacing,
 		Content: []gg.View{
 			gg.Input(gg.InputCfg{
-				ID:          inputID,
-				Text:        value,
-				Placeholder: placeholder,
-				Disabled:    disabled,
-				Sizing:      gg.FillFill,
+				ID:               inputID,
+				Text:             value,
+				Placeholder:      placeholder,
+				PlaceholderStyle: dataGridPlaceholderStyle(cfg),
+				Disabled:         disabled,
+				Sizing:           gg.FillFill,
 				// The cell is fixed at the column width, which is
 				// often narrower than the theme field floor. The
 				// floor is for standalone form fields; here it
@@ -445,7 +448,10 @@ func dataGridFilterInputLook(cfg *DataGridCfg, enabled bool) dataGridFilterLook 
 
 // dataGridFilterFit is what the bordered inputs of the filter row give
 // up when the row is too short for their text: first the gap around
-// them, then the border. The zero value gives up nothing.
+// them, then the border. The zero value gives up nothing. Since #1456
+// dataGridFitHeights grows the header to hold the text and the border,
+// so a grid built by New gives up only the gap; dropBorder is a guard
+// for a cfg that was not fitted.
 type dataGridFilterFit struct {
 	dropInset  bool
 	dropBorder bool
@@ -457,12 +463,7 @@ func newDataGridFilterFit(cfg *DataGridCfg, w *gg.Window) dataGridFilterFit {
 	if !cfg.ShowFilterRow {
 		return dataGridFilterFit{}
 	}
-	line := cfg.TextStyleFilter.Size
-	if tm := w.TextMeasurer(); tm != nil {
-		if fh := tm.FontHeight(cfg.TextStyleFilter); fh > 0 {
-			line = fh
-		}
-	}
+	line := dataGridLineHeight(cfg.TextStyleFilter, w)
 	// The cell's own border takes room too, at its top and bottom.
 	room := dataGridFilterHeight(cfg) - 2*cfg.SizeBorder.Or(0) -
 		cfg.PaddingFilter.Or(gg.PaddingNone).Height() - 2*cfg.SizeBorderFilter.Or(0)

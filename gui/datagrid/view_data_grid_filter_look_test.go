@@ -84,13 +84,13 @@ func TestFilterFitShortRows(t *testing.T) {
 	}
 }
 
-// In a rendered grid with a short header the filter input drops its
-// border and fills its cell.
+// In a rendered grid a header the app sets too short for the filter
+// row grows to fit it, so the filter input keeps its border (#1456).
 func TestFilterInputShortHeaderRendered(t *testing.T) {
 	for _, c := range []struct {
 		h      float32
 		border float32
-	}{{34, 1}, {14, 0}} {
+	}{{34, 1}, {14, 1}} {
 		_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
 			cfg.ShowFilterRow = true
 			cfg.HeaderHeight = c.h
@@ -144,7 +144,9 @@ func TestFilterFitCountsCellBorder(t *testing.T) {
 
 // A frozen header and filter row too short for the rows' overlap do not
 // overlap. With a 1 px header and a 2 px border the overlap took the
-// whole band: it was 0 px high and neither row was built (#1451).
+// whole band: it was 0 px high and neither row was built (#1451). Since
+// #1456 a grid built by New fits its header to the text and the border,
+// so only an unfitted cfg reaches this.
 func TestFrozenHeaderBandTooShortToOverlap(t *testing.T) {
 	for _, c := range []struct {
 		header, band, overlap float32
@@ -163,11 +165,4 @@ func TestFrozenHeaderBandTooShortToOverlap(t *testing.T) {
 			t.Errorf("header %v: band %v, want %v", c.header, got, c.band)
 		}
 	}
-	_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
-		cfg.ShowFilterRow = true
-		cfg.HeaderHeight = 1
-		cfg.SizeBorder = gg.BorderPx(2)
-		cfg.Columns[0].Filterable = true
-	})
-	rowLinesFind(t, layout, gg.ScopeID("g", "filter", "name"))
 }

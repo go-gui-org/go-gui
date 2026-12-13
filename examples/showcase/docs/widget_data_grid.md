@@ -158,8 +158,8 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | DetailExpandedRowIDs   | map[string]bool     | Expanded detail row IDs                                                                |
 | QuickFilterPlaceholder | string              | Quick filter placeholder text                                                          |
 | QuickFilterDebounce    | time.Duration       | Quick filter debounce delay (200ms with DataSource, 0 otherwise. Negative = immediate) |
-| RowHeight              | float32             | Row height in pixels                                                                   |
-| HeaderHeight           | float32             | Header height in pixels                                                                |
+| RowHeight              | float32             | Row height in pixels (unset: 30); grows when the text needs more                       |
+| HeaderHeight           | float32             | Header height in pixels (unset: 34); grows when the text needs more                    |
 | Scrollable             | bool                | Opt into the scroll system (state keyed by ID)                                         |
 | Disabled               | bool                | Disable interaction                                                                    |
 | Invisible              | bool                | Hide without removing from layout                                                      |
