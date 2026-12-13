@@ -34,7 +34,7 @@ func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	}
 
 	highlighted := generateViewLayout(
-		selectOptionView(cfg, "s", NewSelectOption("B", "B"), 0, true), w)
+		selectOptionView(cfg, "s", NewSelectOption("B", "B"), 0, true, 0), w)
 	optionRow := highlighted.Children[0]
 	if len(optionRow.Children) < 2 {
 		t.Fatalf("option children = %d, want 2", len(optionRow.Children))
@@ -57,7 +57,7 @@ func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	}
 
 	plain := generateViewLayout(
-		selectOptionView(cfg, "s", NewSelectOption("B", "B"), 0, false), w)
+		selectOptionView(cfg, "s", NewSelectOption("B", "B"), 0, false, 0), w)
 	plainRow := plain.Children[0]
 	plainLabel := plainRow.Children[1].Shape.TC
 	if plainLabel == nil {
@@ -135,7 +135,7 @@ func TestSelectOptionViewOnClickFires(t *testing.T) {
 		TextStyle: DefaultTextStyle,
 	}
 	applySelectDefaults(cfg)
-	v := selectOptionView(cfg, cfg.ID, NewSelectOption("B", "B"), 1, false)
+	v := selectOptionView(cfg, cfg.ID, NewSelectOption("B", "B"), 1, false, 0)
 	cv := v.(*containerView)
 
 	w := &Window{}
@@ -612,7 +612,7 @@ func TestSelectOptionRowFillOrder(t *testing.T) {
 			}
 			w := &Window{}
 			layout := generateViewLayout(
-				selectOptionView(cfg, "s", NewSelectOption("B", "B"), 0, tc.highlighted), w)
+				selectOptionView(cfg, "s", NewSelectOption("B", "B"), 0, tc.highlighted, 0), w)
 			if tc.hover {
 				layout.Shape.events.OnHover(EventCtx{&layout, &Event{}, w})
 			}

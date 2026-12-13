@@ -13,7 +13,7 @@ Text xy=36.00,56.60 wh=0.00,0.00 color=#1a1d21ff text="\uf117" size=14.00
 Text xy=58.40,56.60 wh=0.00,0.00 color=#1a1d21ff text="Code" size=14.00
 Text xy=36.00,86.20 wh=0.00,0.00 color=#1a1d21ff text="\uf12f" size=14.00
 Text xy=58.40,86.20 wh=0.00,0.00 color=#1a1d21ff text="Home" size=14.00
-Text xy=36.00,115.80 wh=0.00,0.00 color=#1a1d21ff text="Plain" size=14.00
+Text xy=58.40,115.80 wh=0.00,0.00 color=#1a1d21ff text="Plain" size=14.00
 Clip xy=26.00,136.40 wh=138.00,7.00
 Clip xy=26.00,51.60 wh=138.00,88.80
 Clip xy=165.00,51.60 wh=7.00,88.80

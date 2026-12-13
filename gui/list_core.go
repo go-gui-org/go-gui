@@ -40,6 +40,39 @@ type listCoreCfg struct {
 	// virtualizer assumes one row height sets it when an icon is
 	// taller than the text, so rows with and without one match (#1476).
 	rowMinHeight float32
+	// iconWidth is the width of the icon column, from
+	// listCoreIconColumn over all items. Every icon takes this width,
+	// and with ShowIcons a row with no icon keeps it empty, so every
+	// label starts at the same x (#1520). 0 reserves no column.
+	iconWidth float32
+}
+
+// listCoreIconColumn returns the width of the widest item icon drawn
+// in base, or 0 when no item has an icon. It measures all items, not
+// only the filtered or visible ones, so the column does not change
+// width as the query or the scroll position changes. A subheading
+// draws no icon, so it is not measured.
+func listCoreIconColumn(items []listCoreItem, base TextStyle, w *Window) float32 {
+	iconBase := textIconStyle(base)
+	var widest float32
+	for i := range items {
+		if items[i].isSubheading || items[i].Icon.isZero() {
+			continue
+		}
+		widest = max(widest, iconSlotWidth(items[i].Icon, iconBase, w))
+	}
+	return widest
+}
+
+// iconColumnSpacer holds an empty icon column of the given width, for
+// a row with no icon in a list where other rows have one.
+func iconColumnSpacer(width float32) View {
+	return Row(ContainerCfg{
+		Width:      width,
+		Sizing:     FixedFit,
+		Padding:    NoPadding,
+		SizeBorder: NoBorder,
+	})
 }
 
 // listCorePrepared holds pre-computed filter results for a frame.
@@ -467,8 +500,13 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 	if cfg.ShowIcons && !item.Icon.isZero() {
 		// The icon draws in the theme icon family at the row's size and
 		// color. In the row's body face a Feather codepoint (Private Use
-		// Area) has no glyph and draws as tofu (#1476).
-		content = append(content, iconSlot(item.Icon, textIconStyle(ts), 0))
+		// Area) has no glyph and draws as tofu (#1476). Each glyph has
+		// its own advance width, so the slot takes the column width:
+		// with 0 each label started at a different x (#1520).
+		content = append(content,
+			iconSlot(item.Icon, textIconStyle(ts), cfg.iconWidth))
+	} else if cfg.ShowIcons && cfg.iconWidth > 0 {
+		content = append(content, iconColumnSpacer(cfg.iconWidth))
 	}
 
 	content = append(content, Text(TextCfg{

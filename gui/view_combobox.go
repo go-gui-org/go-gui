@@ -32,6 +32,9 @@ type comboboxItemsCache struct {
 	iconRowPad   Padding
 	iconRowTheme uint64
 	iconRowSet   bool
+	// iconColW is the icon column width (listCoreIconColumn),
+	// measured under the iconRow keys (#1520).
+	iconColW float32
 }
 
 type comboboxViewKey struct {
@@ -43,6 +46,7 @@ type comboboxViewKey struct {
 	hl          int
 	filteredN   int
 	rowH        float32
+	iconW       float32
 }
 
 // ComboboxCfg configures a combobox view with typeahead filtering.
@@ -187,6 +191,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		cache.iconRowStyle != cfg.TextStyle || cache.iconRowPad != pad ||
 		cache.iconRowTheme != guiTheme.id {
 		cache.iconRowH = comboboxIconRowHeight(cache.items, cfg.TextStyle, pad, w)
+		cache.iconColW = listCoreIconColumn(cache.items, cfg.TextStyle, w)
 		cache.iconRowHash = optionsHash
 		cache.iconRowStyle = cfg.TextStyle
 		cache.iconRowPad = pad
@@ -227,6 +232,9 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		// Only an option with a set Icon draws one (#1476).
 		ShowIcons:    true,
 		rowMinHeight: rowFloor,
+		// Every icon takes the width of the widest one, so the labels
+		// line up (#1520).
+		iconWidth: cache.iconColW,
 		OnItemClick: func(itemID string, _ int, ctx EventCtx) {
 			// Consumed, as Select's option rows are: an unhandled row
 			// press blurs the widget that holds focus, the field
@@ -286,6 +294,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			hl:          hl,
 			filteredN:   len(filtered),
 			rowH:        rowH,
+			iconW:       cache.iconColW,
 			theme:       guiTheme.Name,
 		}
 		dropdownContent := cache.views
@@ -663,15 +672,20 @@ func comboboxWidestLabel(
 	items []listCoreItem, style TextStyle, w *Window,
 ) float32 {
 	var widest float32
-	iconBase := textIconStyle(style)
-	gap := defaultContainerStyle.Spacing
+	// A row with an icon is wider by the icon and the row's gap
+	// (#1476). Every icon takes the column width, and a row with no
+	// icon keeps the column empty, so all item rows are wider by the
+	// column when any item has an icon (#1520).
+	var iconCol float32
+	if column := listCoreIconColumn(items, style, w); column > 0 {
+		iconCol = column + defaultContainerStyle.Spacing
+	}
 	for i := range items {
 		// A row shows its line breaks as spaces (#1452).
 		width := w.TextWidth(singleLineDisplayText(items[i].Label), style)
-		// A row with an icon is wider by the icon and the row's gap
-		// (#1476).
-		if !items[i].Icon.isZero() {
-			width += iconSlotWidth(items[i].Icon, iconBase, w) + gap
+		// A subheading draws no icon column.
+		if !items[i].isSubheading {
+			width += iconCol
 		}
 		widest = f32Max(widest, width)
 	}

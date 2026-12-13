@@ -8,6 +8,15 @@ type cmdPaletteItemsCache struct {
 	scored     []listCoreScored
 	views      []View
 	sourceHash uint64
+	// iconW is the icon column width (listCoreIconColumn), measured
+	// when the items hashed to iconHash under iconStyle and the theme
+	// iconTheme. Cached so an open palette does not remeasure every
+	// icon on every frame (#1520).
+	iconW     float32
+	iconHash  uint64
+	iconStyle TextStyle
+	iconTheme uint64
+	iconSet   bool
 }
 
 type cmdPaletteViewKey struct {
@@ -19,6 +28,7 @@ type cmdPaletteViewKey struct {
 	hl         int
 	filteredN  int
 	rowH       float32
+	iconW      float32
 }
 
 // CommandPaletteItem represents one action in the palette.
@@ -163,6 +173,17 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 	// Index space: the *filtered* items, so it moves with the query.
 	listHeightRegisterUniform(w, scrollID, len(filtered), rowH, 0, 0)
 
+	// Every icon takes the width of the widest one, so the labels
+	// line up (#1520).
+	if !cache.iconSet || cache.iconHash != cache.sourceHash ||
+		cache.iconStyle != cfg.TextStyle || cache.iconTheme != guiTheme.id {
+		cache.iconW = listCoreIconColumn(cache.items, cfg.TextStyle, w)
+		cache.iconHash = cache.sourceHash
+		cache.iconStyle = cfg.TextStyle
+		cache.iconTheme = guiTheme.id
+		cache.iconSet = true
+	}
+
 	onAction := cfg.OnAction
 	paletteID := id
 	onDismiss := cfg.OnDismiss
@@ -178,6 +199,7 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		PaddingItem: PaddingTwoFive,
 		ShowDetails: true,
 		ShowIcons:   true,
+		iconWidth:   cache.iconW,
 		OnItemClick: func(itemID string, _ int, ctx EventCtx) {
 			if onAction != nil {
 				onAction(itemID, EventCtx{nil, ctx.Event, ctx.Window})
@@ -197,6 +219,7 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		hl:         hl,
 		filteredN:  len(filtered),
 		rowH:       rowH,
+		iconW:      cache.iconW,
 		theme:      guiTheme.Name,
 	}
 	resultViews := cache.views
