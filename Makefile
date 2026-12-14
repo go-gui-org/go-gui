@@ -22,7 +22,7 @@ LINT_BIN = $(LINT_DIR)/golangci-lint
 LINT_ARGS ?=
 
 .PHONY: build-linux build-windows build-macos build-wasm build-ios build-android build-examples \
-	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate test-race-cover prepush prepush-full prepush-light review check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files test-window-check deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
+	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate prepush-race prepush-cover prepush prepush-full prepush-light review check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files test-window-check deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
 
 # Desktop builds are cgo-free: backend/gl uses X11/xgb + purego EGL on Linux
 # and Win32 syscalls on Windows (#155), and the Metal backend calls AppKit and
@@ -296,36 +296,43 @@ coverage-gate:
 	go test -count=1 -coverprofile=build/coverage-gate.out ./gui/...
 	go run ./tools/coverage gate build/coverage-gate.out
 
-# test-race and coverage-gate in one test run, for prepush. Running them
-# separately compiles and runs the gui/ tests two times (~36s + ~13s);
-# one -race -coverprofile run takes ~35s.
+# test-race and coverage-gate for prepush, as two targets that
+# prepush-full runs at the same time. CI keeps them apart too: its Test
+# job runs -race with no coverage, its Coverage job coverage with no
+# -race.
 #
-# Two packages cannot give coverage under -race, so they run a second,
-# un-raced pass. Without it their statements count as uncovered and the
-# total drops below what CI's coverage job measures:
+# They used to share one -race -coverprofile run. -race forces
+# -covermode=atomic, and the race detector checks every atomic counter
+# add, so tests that drive many frames in a loop ran 6-7 times slower:
+# the gui package took ~198s that way, against ~39s for -race alone and
+# ~33s for coverage alone.
+#
+# prepush-race leaves out two packages that -race cannot run:
 #   - gui/backend/gl: -race needs cgo, and cgo crashes gl (see test-race).
 #   - gui/audio: its TestMain exits before any test under -race (upstream
 #     oto init race, gui/audio/audio_test.go).
-# -race forces -covermode=atomic, so the un-raced pass uses atomic too;
-# the profiles must share one mode to be merged. The merged profile keeps
-# only gui/ lines, to match the ./gui/... scope of coverage-gate.
+# prepush-cover runs both, gl with CGO_ENABLED=0. Its profiles share the
+# default set mode, so they merge into one. The merged profile keeps
+# only gui/ lines, to match the ./gui/... scope of coverage-gate and CI.
 #
 # No -count=1, unlike test and test-race: Go's test cache serves a
 # package whose sources, env vars and read files did not change. A
-# prepush re-run after a non-Go fix (CHANGELOG, lint) then takes ~8s
-# instead of ~50s. CI's own test jobs keep their -count flags.
-COV_DIR = /tmp/go-gui-prepush-cov
-test-race-cover:
-	@rm -rf $(COV_DIR) && mkdir -p $(COV_DIR)
-	go test -race -timeout=10m -coverprofile=$(COV_DIR)/race.out \
+# prepush re-run after a non-Go fix (CHANGELOG, lint) then takes seconds
+# instead of minutes. CI's own test jobs keep their -count flags.
+prepush-race:
+	go test -race -timeout=10m \
 	  $$(go list ./... | grep -v -e '/gui/backend/gl$$' -e '/gui/audio$$')
-	CGO_ENABLED=0 go test -timeout=5m -covermode=atomic \
+
+COV_DIR = /tmp/go-gui-prepush-cov
+prepush-cover:
+	@rm -rf $(COV_DIR) && mkdir -p $(COV_DIR)
+	go test -timeout=10m -coverprofile=$(COV_DIR)/gui.out \
+	  $$(go list ./gui/... | grep -v -e '/gui/backend/gl$$')
+	CGO_ENABLED=0 go test -timeout=5m \
 	  -coverprofile=$(COV_DIR)/gl.out ./gui/backend/gl/
-	go test -timeout=5m -covermode=atomic \
-	  -coverprofile=$(COV_DIR)/audio.out ./gui/audio/
-	@{ echo 'mode: atomic'; \
-	  grep -h '^github.com/go-gui-org/go-gui/gui/' $(COV_DIR)/race.out \
-	    $(COV_DIR)/gl.out $(COV_DIR)/audio.out; } > $(COV_DIR)/merged.out
+	@{ echo 'mode: set'; \
+	  grep -h '^github.com/go-gui-org/go-gui/gui/' $(COV_DIR)/gui.out \
+	    $(COV_DIR)/gl.out; } > $(COV_DIR)/merged.out
 	go run ./tools/coverage gate $(COV_DIR)/merged.out
 
 # Keep-a-Changelog shape: breaking API changes must be under ### Changed with BREAKING label.
@@ -387,7 +394,7 @@ prepush:
 
 prepush-full:
 	@MAKE="$(MAKE)" go run ./tools/runparallel \
-	  test-race-cover lint lint-windows lint-js cross-compile export-audit
+	  prepush-race prepush-cover lint lint-windows lint-js cross-compile export-audit
 
 # The tests that read Markdown: guide snippets, embedded sources and the
 # CHANGELOG shape. `check` has already run vet, so a missing //go:embed file
