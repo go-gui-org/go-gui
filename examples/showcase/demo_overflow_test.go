@@ -49,7 +49,7 @@ func TestOverflowPanelDemoOverflowsAtFullHD(t *testing.T) {
 // cannot shrink and the ⋮ trigger can end up out of view (#1528 review).
 // The caption must wrap and carry no minimum width.
 func TestOverflowPanelDemoCaptionWraps(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 	layout := gui.GenerateViewLayout(demoOverflowPanel(w), w)
 
 	var caption *gui.Layout

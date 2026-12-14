@@ -248,7 +248,7 @@ func TestTreeTitleBarSpacerHasNoBorder(t *testing.T) {
 }
 
 func TestDemoTreeWrapsIntroText(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 
 	layout := gui.GenerateViewLayout(demoTree(w), w)
 	if len(layout.Children) < 2 {
@@ -270,7 +270,7 @@ func TestDetailPanelSummaryWraps(t *testing.T) {
 	app := newShowcaseApp()
 	app.SelectedGroup = groupData
 	app.SelectedComponent = "tree"
-	w := gui.NewWindow(gui.WindowCfg{State: app})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app})
 
 	layout := gui.GenerateViewLayout(detailPanel(w), w)
 	if len(layout.Children) < 2 {
@@ -290,7 +290,7 @@ func TestDetailPanelWelcomeWrappersHaveNoBorder(t *testing.T) {
 	app := newShowcaseApp()
 	app.SelectedGroup = groupStart
 	app.SelectedComponent = "welcome"
-	w := gui.NewWindow(gui.WindowCfg{State: app})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app})
 
 	layout := gui.GenerateViewLayout(detailPanel(w), w)
 	if got, want := layout.Shape.SizeBorder, float32(0); got != want {
@@ -338,7 +338,7 @@ func TestDemoWelcomePanelHasNoBorder(t *testing.T) {
 // because its columns are wider than the panel (#1293). It was Fit
 // before, which grew it past a narrow panel (#642).
 func TestDemoDataSourceGridFillsPanel(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 	layout := gui.GenerateViewLayout(demoDataSource(w), w)
 	grid, ok := layout.FindByID("catalog-data-source")
 	if !ok {
@@ -372,7 +372,7 @@ func TestShowcaseDataGridApplyQuery(t *testing.T) {
 // maker page. They are built from one shared helper, so a wiring
 // mistake would drop all of them at once rather than fail visibly.
 func TestThemeGenFieldsPresent(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 	layout := gui.GenerateViewLayout(demoThemeGen(w), w)
 
 	for _, id := range []string{
@@ -639,7 +639,7 @@ func TestDetailPanel_BumpsAbortCounterWhenNavigatingAwayFromTree(t *testing.T) {
 	app.TreeLazyNodes = map[string][]gui.TreeNodeCfg{
 		"remote_a": {{ID: "a", Text: "a"}},
 	}
-	w := gui.NewWindow(gui.WindowCfg{State: app})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app})
 
 	// Staying on "tree" should not bump the abort counter or clear
 	// lazy nodes.
@@ -695,7 +695,7 @@ func TestDemoPagesHaveNoIDDefects(t *testing.T) {
 // components it is built from. Generating it is what proves the
 // composable controls survive a real app's state wiring.
 func TestDemoColorPickerBuildsComponents(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 	layout := gui.GenerateViewLayout(demoColorPicker(w), w)
 
 	for _, id := range []string{
@@ -916,7 +916,7 @@ func TestDemoBoxSizedCentersLabel(t *testing.T) {
 // fill. On ColorActive (a light gray on light themes) the white label
 // all but vanished.
 func TestThemeGenSelectedStrategyUsesAccent(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 	layout := gui.GenerateViewLayout(demoThemeGen(w), w)
 	theme := gui.CurrentTheme()
 
