@@ -8,8 +8,10 @@ package gui
 // them: Button, Switch, Toggle, Radio, DatePicker, InputDate, Input,
 // NumericInput, Select, Combobox, Listbox, VirtualList, Tree, Slider,
 // ContextMenu, Menubar, Table, ExpandPanel. The flat per-state Color*
-// Cfg fields the last twelve used to carry are gone (issue #721); the
-// flat Color survives as the shorthand for Base.
+// Cfg fields the last twelve used to carry are gone (issue #721). The
+// flat Color survives, but it is not the same as Base: it sets only
+// the resting fill and does not back Hover, Click or Focus (see
+// resolved).
 //
 // Zero value is "nothing specified": every field falls back, and a
 // ColorSet a caller never touches changes nothing.

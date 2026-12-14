@@ -152,8 +152,8 @@ type SelectCfg struct {
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
 	Color         Color
-	// Colors sets the per-state colors. Color above is the
-	// shorthand for Colors.Base and wins over it.
+	// Colors sets the per-state colors. Color above sets only the resting
+	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors      ColorSet
 	ColorSelect Color
 	// ColorSelectSubtle is the tint behind the highlighted option

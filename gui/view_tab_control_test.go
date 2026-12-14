@@ -308,7 +308,7 @@ func TestTabControlKeydownCharCodeOnlyIsInert(t *testing.T) {
 }
 
 // A caller's ColorsTab must survive resolution and reach the tab
-// button's own set, with ColorTab acting as the shorthand for Base
+// button's own set, with ColorTab setting the resting fill over Base
 // (issue #720).
 func TestTabControlColorsTabReachTabButton(t *testing.T) {
 	base := RGB(1, 0, 0)

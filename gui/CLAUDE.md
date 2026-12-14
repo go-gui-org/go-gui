@@ -131,7 +131,9 @@ On Cfg structs use plain `Color`, never `Opt[Color]`: `Color{}` is unset and
 (`gui/color_set.go`) groups per-state colors; `Flat(c)` is the "one appearance"
 case. **`Colors` is the only spelling for per-state colors; no Cfg has
 `ColorHover`/`ColorFocus`/`ColorBorder`/`ColorBorderFocus` fields.** The flat
-`Color` is the shorthand for `Colors.Base` and wins over it. Setting
+`Color` sets only the resting fill. Unlike `Colors.Base`, it does not back
+Hover, Click or Focus: those use `Colors.Base` when set, else the theme. When
+both are set, `Color` wins for the resting fill (`ColorSet.resolved`). Setting
 `Colors.Border` alone also pins `BorderFocus` to it (`ColorSet.resolve`); spell
 `BorderFocus` too when the theme's focus border should stay.
 

@@ -76,7 +76,10 @@ type BreadcrumbCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorTrail Color
 	// ColorsCrumb sets the crumbs' per-state colors. ColorCrumb
-	// below is the shorthand for ColorsCrumb.Base and wins over it.
+	// below sets only the resting fill. Unlike ColorsCrumb.Base, it
+	// does not back Hover, Click or Focus: those use ColorsCrumb.Base
+	// when set, else the theme. When both are set, ColorCrumb wins
+	// for the resting fill.
 	// ColorsCrumb.Selected and ColorsCrumb.Disabled theme the
 	// current and disabled crumbs (#741). Unset takes the theme
 	// defaults.

@@ -112,8 +112,10 @@ type ButtonCfg struct {
 	// Colors sets the per-state colors. Flat(c) covers the common
 	// "keep one appearance" case in a single line.
 	//
-	// Color above is the shorthand for Colors.Base and wins over it
-	// when both are set.
+	// Color above sets only the resting fill. Unlike Colors.Base, it
+	// does not back Hover, Click or Focus: those use Colors.Base when
+	// set, else the theme. When both are set, Color wins for the
+	// resting fill.
 	Colors ColorSet
 
 	HAlign Opt[HorizontalAlign]

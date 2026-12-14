@@ -102,8 +102,10 @@ type TabControlCfg struct {
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorContentBorder Color
-	// ColorsTab sets the tabs' per-state colors. ColorTab below is
-	// the shorthand for ColorsTab.Base and wins over it.
+	// ColorsTab sets the tabs' per-state colors. ColorTab below sets
+	// only the resting fill. Unlike ColorsTab.Base, it does not back
+	// Hover, Click or Focus: those use ColorsTab.Base when set, else
+	// the theme. When both are set, ColorTab wins for the resting fill.
 	// ColorsTab.Selected and ColorsTab.Disabled theme the selected
 	// and disabled tabs (#741). Unset takes the theme defaults.
 	// exportaudit:keep — caller-facing config (issue #372)

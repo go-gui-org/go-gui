@@ -1691,7 +1691,7 @@ func TestSplitterIDsAreUniquePerInstance(t *testing.T) {
 }
 
 // A caller's ColorsHandle/ColorsButton must survive resolution, with
-// ColorHandle/ColorButton acting as the shorthand for Base and the
+// ColorHandle/ColorButton setting the resting fill over Base and the
 // theme filling anything still unset (issue #720).
 func TestSplitterDefaultsResolveHandleAndButtonSets(t *testing.T) {
 	handleBase := RGB(1, 0, 0)
