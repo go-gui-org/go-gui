@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **`NoMinWidthFloor` on `SelectCfg` and `InputDateCfg` (#1493).** As on
+  `InputCfg`, it keeps the theme's field minimum width
+  (`Theme.SizeFieldMinWidth`, 160 px by default) off a field with no `MinWidth`,
+  so the field can fit a box narrower than that, such as a data grid cell.
+
 - **`Window.TextDir` for widget code (#1515).** It returns the text direction of
   the widget that is being generated: the nearest container's `TextDir`, else
   the locale's. A widget that selects a glyph by direction calls it from
@@ -389,6 +394,25 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **The cells of an edited data grid row look like the other cells (#1493).**
+  Before, the editors had no padding, so the text moved to the cell's edge when
+  editing started. They drew in the theme's input text, not in the grid's or the
+  column's `TextStyle`, so an editor could be taller than its row. They kept the
+  theme's 160 px field minimum width, so in a narrow column an editor ran over
+  the next cell. The checkbox and date editors sat at the top of the row, and
+  the date editor kept its rounded border. Now each editor uses the font and
+  size of the cell's text and `PaddingCell`, fits its column and sits in the
+  middle of the row. Its text keeps the theme's field color, because the editor
+  keeps the theme's field background. The date editor is square and borderless
+  like the others, and its calendar opens square too, as the list of a `Select`
+  editor does. A checkbox editor is one line of the cell's text high, and no
+  wider than its cell. A right-aligned column (`Align: HAlignEnd`) is still
+  edited from the left.
+
+- **A date field taller than its line shows the date in the middle (#1493).**
+  Before, an `InputDate` with a `Height`, or one that fills a taller box, showed
+  its date and calendar button at the top. An `Input` already centered its text.
 
 - **Labels in rows with icons line up in `CommandPalette`, `Combobox` and
   `Select` (#1520).** Each icon glyph has its own advance width, so before, each

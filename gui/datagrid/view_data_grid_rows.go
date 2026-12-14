@@ -238,7 +238,13 @@ func dataGridBuildRowCells(dctx dataGridCtx, rowData GridRow, rowIdx int, isEdit
 		}
 		if isEditingCell {
 			editorFocusID := dataGridCellEditorFocusID(cfg, len(columns), rowIdx, colIdx)
-			cellContent = append(cellContent, dataGridCellEditorView(cfg, rowID, rowIdx, col, value, editorFocusID, focusID, w))
+			// The editor gets the cell's width less the detail toggle's
+			// beside it: an editing cell has no spacing.
+			editorWidth := dataGridColumnWidthFor(col, columnWidths)
+			if colIdx == 0 && detailEnabled {
+				editorWidth -= dataGridHeaderControlWidth
+			}
+			cellContent = append(cellContent, dataGridCellEditorView(cfg, rowID, rowIdx, col, value, baseTextStyle, editorWidth, editorFocusID, focusID, w))
 		} else {
 			cellContent = append(cellContent, gg.Text(gg.TextCfg{
 				Text:      value,

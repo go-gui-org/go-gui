@@ -32,7 +32,12 @@ func dataGridOneLine(s string) string {
 // input's text, it takes the grid's text size, not the theme's, so it
 // fits where that text fits (issue #1456).
 func dataGridPlaceholderStyle(cfg *DataGridCfg) gg.TextStyle {
-	s := cfg.TextStyleFilter
+	return dataGridQuietStyle(cfg, cfg.TextStyleFilter)
+}
+
+// dataGridQuietStyle is s with the placeholder role's alpha on its
+// color.
+func dataGridQuietStyle(cfg *DataGridCfg, s gg.TextStyle) gg.TextStyle {
 	c := s.Color
 	s.Color = gg.RGBA(c.R, c.G, c.B, cfg.placeholderAlpha)
 	return s
