@@ -200,11 +200,11 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 			},
 		})
 	case GridCellEditorCheckbox:
-		checked := dataGridEditorBoolValue(value)
-		box, boxPad := dataGridCheckboxFit(cfg, dataGridLineHeight(textStyle, w), width)
-		wrapperPadding = boxPad
 		editorTrueValue := cmp.Or(col.EditorTrueValue, "true")
 		editorFalseValue := cmp.Or(col.EditorFalseValue, "false")
+		checked := dataGridEditorBoolValue(value, editorTrueValue, editorFalseValue)
+		box, boxPad := dataGridCheckboxFit(cfg, dataGridLineHeight(textStyle, w), width)
+		wrapperPadding = boxPad
 		editor = gg.Checkbox(gg.CheckboxCfg{
 			ID:       editorID,
 			Selected: checked,
@@ -229,7 +229,7 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 				// toggles before the next frame must cancel out.
 				current := dataGridLatestCellValue(gridID, crudEnabled, rowID, colID, value, ctx.Window)
 				nextValue := editorFalseValue
-				if !dataGridEditorBoolValue(current) {
+				if !dataGridEditorBoolValue(current, editorTrueValue, editorFalseValue) {
 					nextValue = editorTrueValue
 				}
 				dataGridCommitCellEdit(gridID, crudEnabled, onCellEdit, rowID, rowIdx, colID, nextValue, ctx.Event, ctx.Window)
@@ -748,14 +748,6 @@ func dataGridKeepEndedEdit(state *dataGridEditState, gridID string, w *gg.Window
 	state.OrigDirty = crud.DirtyRowIDs[state.OrigRowID]
 	state.OrigCarried = true
 	state.Written = nil
-}
-
-func dataGridEditorBoolValue(value string) bool {
-	switch strings.TrimSpace(strings.ToLower(value)) {
-	case "1", "true", "yes", "y", "on":
-		return true
-	}
-	return false
 }
 
 // dataGridSameDay reports two set dates on the same calendar day.
