@@ -613,6 +613,10 @@ type multiWindowChildState struct {
 }
 
 func demoMultiWindow(w *gui.Window) gui.View {
+	if onWeb {
+		return platformNotice("Multiple windows are not available on the web. " +
+			"The browser runs one window per page.")
+	}
 	t := gui.CurrentTheme()
 	app := appState(w)
 
@@ -746,6 +750,9 @@ func multiWindowStatus(t gui.Theme, active bool) gui.View {
 }
 
 func demoPrinting(w *gui.Window) gui.View {
+	if onWeb {
+		return platformNotice("Print and PDF export are not available on the web.")
+	}
 	t := gui.CurrentTheme()
 	app := appState(w)
 	return gui.Column(gui.ContainerCfg{

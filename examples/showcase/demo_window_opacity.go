@@ -12,6 +12,10 @@ import (
 // is visible on the frame, the title bar and every panel at once —
 // which is exactly what tells it apart from per-pixel transparency.
 func demoWindowOpacity(w *gui.Window) gui.View {
+	if onWeb {
+		return platformNotice("Window opacity is not available on the web. " +
+			"The browser controls the page, not the window.")
+	}
 	t := gui.CurrentTheme()
 	app := appState(w)
 

@@ -4,19 +4,8 @@ package main
 
 import "github.com/go-gui-org/go-gui/gui"
 
-func demoAudio(w *gui.Window) gui.View {
-	t := gui.CurrentTheme()
-	return gui.Column(gui.ContainerCfg{
-		Sizing:  gui.FillFit,
-		Padding: gui.NoPadding,
-		Content: []gui.View{
-			gui.Text(gui.TextCfg{
-				Text:      "Audio not available on this platform.",
-				TextStyle: t.TextStyleBody,
-				Mode:      gui.TextModeWrap,
-			}),
-		},
-	})
+func demoAudio(_ *gui.Window) gui.View {
+	return platformNotice("Audio not available on this platform.")
 }
 
 // widgetSoundControls has no audio backend on these targets, so the
