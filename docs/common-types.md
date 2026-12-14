@@ -164,10 +164,13 @@ gui.Text(gui.TextCfg{Text: "Alert", TextStyle: style})
 ```
 
 `style.Bold()` returns a bold copy. A zero `TextStyle` is unset and the widget
-uses its theme style. A `TextStyle` that is not zero replaces the theme style
-fully: in a style with only `Color` set, the other fields are zero — and a zero
-size falls back to the default text size, not the theme role's size. That is why
-you start from a theme style.
+uses its theme style. In most widgets, for example `Text`, `Select` and
+`Listbox`, a `TextStyle` that is not zero replaces the theme style fully: in a
+style with only `Color` set, the other fields are zero — and a zero size falls
+back to the default text size, not the theme role's size. That is why you start
+from a theme style. `Checkbox`, `Radio`, `Switch` and `SegmentedControl` merge
+the style instead: each zero field, for example `Size` or `Family`, takes the
+value of the widget's own style.
 
 The theme gives styles by role, for example `TextStyleBody`, `TextStyleTitle`,
 `TextStyleCaption`, `TextStyleCode`, `TextStyleSecondary` and
@@ -286,12 +289,12 @@ view is skipped.
 
 The value that each event callback gets: `func(ctx gui.EventCtx)`.
 
-| Field or method | Meaning                                                                      |
-| --------------- | ---------------------------------------------------------------------------- |
-| `ctx.Window`    | The window. Read app state with `gui.State[App](ctx.Window)`                 |
-| `ctx.Event`     | The input event. `nil` in `AmendLayout` and `OnScroll`                       |
-| `ctx.Layout`    | The laid-out shape of the widget. `nil` in data callbacks such as `OnSelect` |
-| `ctx.Consume()` | Mark the event as handled, so parents do not get it                          |
+| Field or method | Meaning                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `ctx.Window`    | The window. Read app state with `gui.State[App](ctx.Window)`                              |
+| `ctx.Event`     | The input event. `nil` in `AmendLayout`, `OnScroll` and data callbacks such as `OnSelect` |
+| `ctx.Layout`    | The laid-out shape of the widget. `nil` in data callbacks such as `OnSelect`              |
+| `ctx.Consume()` | Mark the event as handled, so parents do not get it                                       |
 
 A callback that acts on an event calls `ctx.Consume()`. Nothing calls it for
 you.
