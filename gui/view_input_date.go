@@ -79,7 +79,12 @@ type InputDateCfg struct {
 	Height        float32
 	MinWidth      float32
 	MaxWidth      float32
-	Color         Color
+	// NoMinWidthFloor keeps the theme's field minimum width
+	// (Theme.SizeFieldMinWidth) off a date field with no MinWidth or
+	// Width, as InputCfg.NoMinWidthFloor does for an Input. For a field
+	// that must fit a narrow fixed box, such as a data grid cell editor.
+	NoMinWidthFloor bool
+	Color           Color
 	// Colors sets the per-state colors. Color above is the
 	// shorthand for Colors.Base and wins over it.
 	Colors      ColorSet
@@ -353,9 +358,11 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 		Height:      cfg.Height,
 		MinWidth:    cfg.MinWidth,
 		MaxWidth:    cfg.MaxWidth,
-		Disabled:    cfg.Disabled,
-		Invisible:   cfg.Invisible,
-		Content:     content,
+		// A field taller than its line shows the date in the middle.
+		VAlign:    VAlignMiddle,
+		Disabled:  cfg.Disabled,
+		Invisible: cfg.Invisible,
+		Content:   content,
 		// An open calendar closes once focus leaves the field, so a
 		// second date field's calendar does not open over this one
 		// (#1212). The backdrop covers only the field, not the window.
@@ -774,7 +781,9 @@ func applyInputDateDefaults(cfg *InputDateCfg) {
 	if cfg.TextStyle == (TextStyle{}) {
 		cfg.TextStyle = d.TextStyle
 	}
-	cfg.MinWidth = fieldMinWidth(cfg.MinWidth, cfg.Width)
+	if !cfg.NoMinWidthFloor {
+		cfg.MinWidth = fieldMinWidth(cfg.MinWidth, cfg.Width)
+	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
 		cfg.PlaceholderStyle = withRoleAlpha(
 			d.TextStyle, guiTheme.TextStylePlaceholder)

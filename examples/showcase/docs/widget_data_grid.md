@@ -247,7 +247,9 @@ A row with an `Editable` column goes into edit mode on a double-click on an
 editable cell, or on F2, which puts the cursor in the first editable cell of the
 selected row. The CRUD toolbar's Add button and the Insert key add a row in edit
 mode. Each change is written as it is made, to `OnCellEdit` or to the CRUD
-working copy.
+working copy. An editor looks like the cell it replaces: it uses the font and
+size of the cell's text and its padding, and fits the column. A right-aligned
+column is edited from the left.
 
 | Key or action           | What happens                                                     |
 | ----------------------- | ---------------------------------------------------------------- |

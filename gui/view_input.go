@@ -184,10 +184,10 @@ type InputCfg struct {
 	// NoMinWidthFloor opts a composed inner Input out of the theme
 	// field min-width floor. Set only by widgets that wrap an Input
 	// as a text layer inside their own sized control -- NumericInput,
-	// InputDate, and the data grid filter cell -- where the outer
-	// container already carries the sizing and a second floor on the
-	// fill-sized inner shape would push the whole control wider than
-	// its cell. Leave it false on a standalone form field, where the
+	// InputDate, and the data grid's filter cells and cell editors --
+	// where the outer container already carries the sizing and a
+	// second floor on the fill-sized inner shape would push the whole
+	// control wider than its cell. Leave it false on a standalone form field, where the
 	// floor keeps an empty field the width of a filled one.
 	NoMinWidthFloor bool
 

@@ -86,7 +86,24 @@ func dataGridBatchWrite(state *dataGridEditState, rowID, colID, value string) {
 	state.Batch[colID] = value
 }
 
-func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col GridColumnCfg, value string, editorFocusID, gridFocusID string, _ *gg.Window) gg.View {
+// dataGridCellEditorView builds the editor of one cell of the editing
+// row, width wide: the cell's width less what shares the cell. It looks like the cell it replaces (#1493):
+// it draws in the font and size of the cell's textStyle, keeps the text
+// inset by PaddingCell, takes no border of its own, fits the column
+// however narrow, and sits in the middle of the row.
+func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col GridColumnCfg, value string, textStyle gg.TextStyle, width float32, editorFocusID, gridFocusID string, w *gg.Window) gg.View {
+	// An empty style draws as the theme's text in a cell (gg.Text), and
+	// as an input's own text in an editor: give the editor the cell's.
+	if textStyle == (gg.TextStyle{}) {
+		textStyle = gg.DefaultTextStyle
+	}
+	// An editor keeps the theme's field background, so it keeps the
+	// theme's text color on it: the grid's color is for the grid's own
+	// background, and white grid text would be white on a white field.
+	textStyle.Color = gg.DefaultTextStyle.Color
+	// An empty editor measures and draws in its placeholder style, which
+	// would otherwise be the theme's text size, not the cell's.
+	placeholderStyle := dataGridQuietStyle(cfg, textStyle)
 	editorID := editorFocusID
 	colID := col.ID
 	gridID := cfg.ID
@@ -113,6 +130,10 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		ctx.Consume()
 	}
 
+	// A checkbox does not fill the cell, so the wrapper insets it as
+	// the cell insets its text; the other editors inset their own text
+	// and fill the cell.
+	wrapperPadding := gg.NoPadding
 	var editor gg.View
 	switch col.Editor {
 	case GridCellEditorSelect:
@@ -126,14 +147,17 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 			selectVal = []string{value}
 		}
 		editor = gg.Select(gg.SelectCfg{
-			ID:         editorID,
-			Selected:   selectVal,
-			Items:      options,
-			Sizing:     gg.FillFill,
-			Padding:    gg.NoPadding,
-			SizeBorder: gg.NoBorder,
-			Radius:     gg.NoRadius,
-			OnKeyDown:  onKeyDown,
+			ID:               editorID,
+			Selected:         selectVal,
+			Items:            options,
+			TextStyle:        textStyle,
+			PlaceholderStyle: placeholderStyle,
+			Sizing:           gg.FillFill,
+			NoMinWidthFloor:  true,
+			Padding:          cfg.PaddingCell,
+			SizeBorder:       gg.NoBorder,
+			Radius:           gg.NoRadius,
+			OnKeyDown:        onKeyDown,
 			OnSelect: func(selected []string, ctx gg.EventCtx) {
 				nextValue := ""
 				if len(selected) > 0 {
@@ -145,12 +169,20 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 	case GridCellEditorDate:
 		date := dataGridParseEditorDate(value)
 		editor = gg.InputDate(gg.InputDateCfg{
-			ID:        editorID,
-			Date:      date,
-			Sizing:    gg.FillFill,
-			Padding:   gg.NoPadding,
-			OnKeyDown: onKeyDown,
-			OnEnter:   onEnter,
+			ID:               editorID,
+			Date:             date,
+			TextStyle:        textStyle,
+			PlaceholderStyle: placeholderStyle,
+			Sizing:           gg.FillFill,
+			NoMinWidthFloor:  true,
+			Padding:          cfg.PaddingCell,
+			// Square and borderless, like the other editors. The
+			// calendar it opens takes the same border and corners, as
+			// the list of a Select does.
+			SizeBorder:   gg.NoBorder,
+			RadiusBorder: gg.NoRadius,
+			OnKeyDown:    onKeyDown,
+			OnEnter:      onEnter,
 			OnSelect: func(dates []time.Time, ctx gg.EventCtx) {
 				if len(dates) == 0 {
 					return
@@ -169,12 +201,17 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		})
 	case GridCellEditorCheckbox:
 		checked := dataGridEditorBoolValue(value)
+		box, boxPad := dataGridCheckboxFit(cfg, dataGridLineHeight(textStyle, w), width)
+		wrapperPadding = boxPad
 		editorTrueValue := cmp.Or(col.EditorTrueValue, "true")
 		editorFalseValue := cmp.Or(col.EditorFalseValue, "false")
 		editor = gg.Checkbox(gg.CheckboxCfg{
 			ID:       editorID,
 			Selected: checked,
 			Padding:  gg.NoPadding,
+			Size:     gg.SomeF(box),
+			// The check keeps the theme's 4 px to the box edge.
+			TextStyle: dataGridCheckStyle(box),
 			// Forwarded, not resolved: Toggle picks the on/off role
 			// from its own state (issue #467).
 			Sound:         cfg.Sound,
@@ -200,12 +237,15 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		})
 	default: // GridCellEditorText
 		editor = gg.Input(gg.InputCfg{
-			ID:         editorID,
-			Text:       value,
-			Sizing:     gg.FillFill,
-			Padding:    gg.NoPadding,
-			SizeBorder: gg.NoBorder,
-			Radius:     gg.NoRadius,
+			ID:               editorID,
+			Text:             value,
+			TextStyle:        textStyle,
+			PlaceholderStyle: placeholderStyle,
+			Sizing:           gg.FillFill,
+			NoMinWidthFloor:  true,
+			Padding:          cfg.PaddingCell,
+			SizeBorder:       gg.NoBorder,
+			Radius:           gg.NoRadius,
 			OnTextChanged: func(text string, ctx gg.EventCtx) {
 				e := &gg.Event{}
 				dataGridCommitCellEdit(gridID, crudEnabled, onCellEdit, rowID, rowIdx, colID, text, e, ctx.Window)
@@ -217,9 +257,10 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 
 	return gg.Row(gg.ContainerCfg{
 		Sizing:     gg.FillFill,
-		Padding:    gg.NoPadding,
+		Padding:    wrapperPadding,
 		SizeBorder: gg.NoBorder,
 		Spacing:    gg.NoSpacing,
+		VAlign:     gg.VAlignMiddle,
 		Content:    []gg.View{editor},
 	})
 }

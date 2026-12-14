@@ -182,3 +182,23 @@ func TestFieldMinWidthFloorYieldsToStatedWidth(t *testing.T) {
 		t.Errorf("min width = %f, want 0 for a stated Width", in.MinWidth)
 	}
 }
+
+// NoMinWidthFloor keeps the floor off a field that must fit a narrow
+// fixed box, such as a data grid cell editor (#1493).
+func TestFieldMinWidthFloorOptOut(t *testing.T) {
+	in := InputCfg{ID: "in", NoMinWidthFloor: true}
+	applyInputDefaults(&in)
+	if in.MinWidth != 0 {
+		t.Errorf("Input min width = %f, want 0", in.MinWidth)
+	}
+	sel := SelectCfg{ID: "sel", NoMinWidthFloor: true}
+	applySelectDefaults(&sel)
+	if sel.MinWidth != 0 {
+		t.Errorf("Select min width = %f, want 0", sel.MinWidth)
+	}
+	date := InputDateCfg{ID: "date", NoMinWidthFloor: true}
+	applyInputDateDefaults(&date)
+	if date.MinWidth != 0 {
+		t.Errorf("InputDate min width = %f, want 0", date.MinWidth)
+	}
+}
