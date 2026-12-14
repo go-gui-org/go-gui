@@ -329,7 +329,14 @@ coverage-gate:
 # prepush re-run after a non-Go fix (CHANGELOG, lint) then takes seconds
 # instead of minutes. CI's own test jobs keep their -count flags. The
 # temp folders keep fixed names, so the env vars do not miss the cache.
-test_tmp = d="$${TMPDIR:-$${TMP:-/tmp}}/go-gui-prepush-$(1)"; \
+#
+# The folder name is short on purpose. On macOS TMPDIR is already about
+# 50 bytes (/var/folders/xx/.../T/), and gui/instance tests make a Unix
+# socket under os.TempDir: a socket path is limited to 103 bytes there,
+# and go-gui-prepush-race/ pushed it past the limit. The trailing slash
+# of the caller's TMPDIR is removed first, so the path has no "//":
+# tests that compare a path from t.TempDir with a cleaned one fail on it.
+test_tmp = d="$${TMPDIR:-$${TMP:-/tmp}}"; d="$${d%/}/ggp-$(1)"; \
 	mkdir -p "$$d" && TMPDIR="$$d" TMP="$$d" TEMP="$$d"
 
 prepush-race:
