@@ -10,7 +10,7 @@ import (
 
 func dataGridGroupHeaderRowView(cfg *DataGridCfg, entry dataGridDisplayRow, rowHeight float32, afterRow bool) gg.View {
 	depthPad := float32(entry.GroupDepth) * dataGridGroupIndentStep
-	label := entry.GroupColTitle + ": " + entry.GroupValue
+	label := entry.GroupColTitle + ": " + dataGridShownGroupValue(cfg, entry)
 	if boolDefault(cfg.ShowGroupCounts, true) {
 		label += " (" + strconv.Itoa(entry.GroupCount) + ")"
 	}
@@ -247,7 +247,7 @@ func dataGridBuildRowCells(dctx dataGridCtx, rowData GridRow, rowIdx int, isEdit
 			cellContent = append(cellContent, dataGridCellEditorView(cfg, rowID, rowIdx, col, value, baseTextStyle, editorWidth, editorFocusID, focusID, w))
 		} else {
 			cellContent = append(cellContent, gg.Text(gg.TextCfg{
-				Text:      value,
+				Text:      dataGridShownValue(&columns[colIdx], value, dctx.cfg.dateFormat),
 				Mode:      gg.TextModeSingleLine,
 				TextStyle: textStyle,
 			}))

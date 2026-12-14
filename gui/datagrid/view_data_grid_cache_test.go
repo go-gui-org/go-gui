@@ -316,7 +316,7 @@ func TestGroupRangesSingleGroup(t *testing.T) {
 		{ID: "r2", Cells: map[string]string{"cat": "A"}},
 		{ID: "r3", Cells: map[string]string{"cat": "A"}},
 	}
-	got := dataGridGroupRanges(rows, []int{0, 1, 2}, []string{"cat"})
+	got := dataGridGroupRanges(rows, []int{0, 1, 2}, []string{"cat"}, nil)
 	// All same value → one range covering all.
 	if len(got) == 0 {
 		t.Error("expected at least one range entry")
@@ -330,7 +330,7 @@ func TestGroupRangesMultiple(t *testing.T) {
 		{ID: "r3", Cells: map[string]string{"cat": "B"}},
 		{ID: "r4", Cells: map[string]string{"cat": "C"}},
 	}
-	got := dataGridGroupRanges(rows, []int{0, 1, 2, 3}, []string{"cat"})
+	got := dataGridGroupRanges(rows, []int{0, 1, 2, 3}, []string{"cat"}, nil)
 	// Should have range entries for A (0:0), B (1:2), C (3:3).
 	keyA := dataGridGroupRangeKey(0, 0)
 	keyB := dataGridGroupRangeKey(0, 1)
@@ -347,7 +347,7 @@ func TestGroupRangesMultiple(t *testing.T) {
 }
 
 func TestGroupRangesEmpty(t *testing.T) {
-	got := dataGridGroupRanges(nil, nil, nil)
+	got := dataGridGroupRanges(nil, nil, nil, nil)
 	if len(got) != 0 {
 		t.Errorf("got %d entries, want 0", len(got))
 	}

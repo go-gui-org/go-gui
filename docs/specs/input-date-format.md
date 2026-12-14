@@ -26,19 +26,19 @@ unexported struct type. Neither lets two fields in one form differ.
 ## Decision: A
 
 The smallest surface. It reuses the formatter that was already there
-(`LocaleFormatDate`, `localeDatePadFormat`, `localeDateMaskPattern`,
-`localeParseDate`, all in `gui/locale_format.go`), so there is no second format
-path to keep in step. Two date fields in one form can differ, which a global
-cannot express. The locale stays the default, so an app that wants an app-wide
-change still sets the locale.
+(`LocaleFormatDate` in `gui/locale_format.go`; `Pad`, `MaskPattern` and `Parse`
+in `gui/internal/datefmt`, which the data grid's date columns share since
+#1522), so there is no second format path to keep in step. Two date fields in
+one form can differ, which a global cannot express. The locale stays the
+default, so an app that wants an app-wide change still sets the locale.
 
 ## Shape
 
 `InputDateCfg.DateFormat` takes the token language the locale bundles already
 use: `YYYY`, `MM`, `M`, `DD`, `D` and literal separators.
 
-`inputDateFormat` (`gui/view_input_date.go`) is the one resolve point. It pads
-`M` to `MM` and `D` to `DD`, and falls back to the locale when the field is
+`inputDateFormat` (`gui/view_input_date_format.go`) is the one resolve point. It
+pads `M` to `MM` and `D` to `DD`, and falls back to the locale when the field is
 empty. `GenerateLayout` calls it once per frame and threads the result to the
 display text, the mask, the placeholder and the parse. Re-deriving the format at
 each site is how the four drift apart, so none of them reads the locale directly
@@ -47,8 +47,8 @@ any more.
 `requireDateFormat` panics from the `InputDate` factory on a format the field
 cannot honour: a month-name token (`MMM`, `MMMM`), a 2-digit year (`YY` without
 `YYYY`), a time token (`HH`, `mm`, `ss` — the display path substitutes them but
-`localeParseDate` leaves them as literals, so a commit can never round-trip), or
-a format with no `YYYY`, `MM` or `DD`. This matches the `RequireID` precedent in
+`datefmt.Parse` leaves them as literals, so a commit can never round-trip), or a
+format with no `YYYY`, `MM` or `DD`. This matches the `RequireID` precedent in
 `gui/state_registry.go`.
 
 The `opticalDigitCenter: true` assumption stays true because of that check.

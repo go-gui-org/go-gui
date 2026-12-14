@@ -21,6 +21,9 @@ type GridDataRequest struct {
 	Query     GridQueryState
 	GridID    string
 	RequestID uint64
+	// dates names the grid's date columns. The grid sets it; a request
+	// built anywhere else leaves it empty (#1522).
+	dates dataGridDateQuery
 }
 
 // GridDataResult is the response from FetchData.
@@ -157,7 +160,7 @@ func dataGridSourceInMemoryFetch(
 	if err := dataGridSourceSleepWithAbort(req.Signal, latencyMs); err != nil {
 		return GridDataResult{}, err
 	}
-	filtered := dataGridSourceApplyQuery(rows, req.Query)
+	filtered := dataGridSourceApplyQueryDates(rows, req.Query, &req.dates)
 	limit := max(1, min(dataGridSourceMaxPageLimit,
 		nonZero(defaultLimit, 100)))
 	var start, end int
@@ -328,12 +331,22 @@ func dataGridSourceIsDecimal(input string) bool {
 	return true
 }
 
-// dataGridSourceApplyQuery filters and sorts rows in memory.
+// dataGridSourceApplyQuery filters and sorts rows in memory, with
+// every column's values as text.
+func dataGridSourceApplyQuery(
+	rows []GridRow, query GridQueryState,
+) []GridRow {
+	return dataGridSourceApplyQueryDates(rows, query, &dataGridDateQuery{})
+}
+
+// dataGridSourceApplyQueryDates filters and sorts rows in memory.
+// The columns dates names are date columns: a filter also matches
+// their shown date, and a sort orders them by day (#1522).
 // Mirrors the ORM guards: over-long quick filters are truncated
 // and filter lists capped, so a pasted megabyte cannot wedge the
 // per-keystroke path the way the ORM path already prevents.
-func dataGridSourceApplyQuery(
-	rows []GridRow, query GridQueryState,
+func dataGridSourceApplyQueryDates(
+	rows []GridRow, query GridQueryState, dates *dataGridDateQuery,
 ) []GridRow {
 	if len(query.QuickFilter) > dataGridMaxQuickFilterLen {
 		query.QuickFilter = dataGridTruncateRunes(query.QuickFilter, dataGridMaxQuickFilterLen)
@@ -350,6 +363,7 @@ func dataGridSourceApplyQuery(
 	var filtered []GridRow
 	if hasFilters {
 		needle := strings.ToLower(query.QuickFilter)
+		dm := newDataGridDateMatcher(dates)
 		lowered := make([]gridFilterLowered, len(query.Filters))
 		for i, f := range query.Filters {
 			lowered[i] = gridFilterLowered{
@@ -357,11 +371,14 @@ func dataGridSourceApplyQuery(
 				op:    f.Op,
 				value: strings.ToLower(f.Value),
 			}
+			if dm != nil {
+				lowered[i].day = dates.filterDay(f.ColID, f.Op, lowered[i].value)
+			}
 		}
 		filtered = make([]GridRow, 0, len(rows))
 		for _, row := range rows {
 			if dataGridSourceRowMatchesQuery(
-				row, needle, lowered) {
+				row, needle, lowered, dm) {
 				filtered = append(filtered, row)
 			}
 		}
@@ -379,47 +396,22 @@ func dataGridSourceApplyQuery(
 	for i := range idxs {
 		idxs[i] = i
 	}
-	if len(query.Sorts) == 1 {
-		s0 := query.Sorts[0]
-		keys := make([]string, n)
-		for i, row := range filtered {
-			keys[i] = row.Cells[s0.ColID]
-		}
-		dir := 1
-		if s0.Dir == GridSortDesc {
-			dir = -1
-		}
-		slices.SortFunc(idxs, func(a, b int) int {
-			ka, kb := keys[a], keys[b]
-			if ka == kb {
-				return cmp.Compare(a, b)
-			}
-			return dir * cmp.Compare(ka, kb)
-		})
-	} else {
-		sorts := query.Sorts
-		keyCols := make([][]string, len(sorts))
-		for si, s := range sorts {
-			col := make([]string, n)
-			for i, row := range filtered {
-				col[i] = row.Cells[s.ColID]
-			}
-			keyCols[si] = col
-		}
-		slices.SortFunc(idxs, func(a, b int) int {
-			for si, s := range sorts {
-				ka := keyCols[si][a]
-				kb := keyCols[si][b]
-				if c := cmp.Compare(ka, kb); c != 0 {
-					if s.Dir != GridSortAsc {
-						return -c
-					}
-					return c
-				}
-			}
-			return cmp.Compare(a, b)
-		})
+	sorts := query.Sorts
+	keys := make([]dataGridSortKey, len(sorts))
+	for si, s := range sorts {
+		keys[si] = newDataGridSortKey(filtered, s.ColID, dates.isDateCol(s.ColID))
 	}
+	slices.SortFunc(idxs, func(a, b int) int {
+		for si, s := range sorts {
+			if c := keys[si].compare(a, b); c != 0 {
+				if s.Dir == GridSortDesc {
+					return -c
+				}
+				return c
+			}
+		}
+		return cmp.Compare(a, b)
+	})
 	result := make([]GridRow, n)
 	for i, idx := range idxs {
 		result[i] = filtered[idx]
@@ -431,15 +423,24 @@ type gridFilterLowered struct {
 	colID string
 	op    string
 	value string
+	// day is set for an equals filter on a date column whose text is
+	// a shown date: the filter then finds that day only.
+	day time.Time
 }
 
+// dataGridSourceRowMatchesQuery reports whether row passes the quick
+// filter and every column filter. dm, nil without date columns, also
+// matches a date cell by its shown date.
 func dataGridSourceRowMatchesQuery(
 	row GridRow, needle string, filters []gridFilterLowered,
+	dm *dataGridDateMatcher,
 ) bool {
 	if needle != "" {
 		matched := false
-		for _, value := range row.Cells {
-			if gridContainsLower(value, needle) {
+		for colID, value := range row.Cells {
+			if gridContainsLower(value, needle) ||
+				(dm != nil && dm.q.isDateCol(colID) &&
+					dm.matches(value, "contains", needle)) {
 				matched = true
 				break
 			}
@@ -450,22 +451,34 @@ func dataGridSourceRowMatchesQuery(
 	}
 	for _, f := range filters {
 		cell := row.Cells[f.colID]
-		var matched bool
-		switch f.op {
-		case "equals":
-			matched = gridEqualsLower(cell, f.value)
-		case "starts_with":
-			matched = gridStartsWithLower(cell, f.value)
-		case "ends_with":
-			matched = gridEndsWithLower(cell, f.value)
-		default:
-			matched = gridContainsLower(cell, f.value)
+		if !f.day.IsZero() {
+			if !dm.day(cell).Equal(f.day) {
+				return false
+			}
+			continue
 		}
-		if !matched {
+		if !gridFilterMatch(f.op, cell, f.value) &&
+			(dm == nil || !dm.q.isDateCol(f.colID) ||
+				!dm.matches(cell, f.op, f.value)) {
 			return false
 		}
 	}
 	return true
+}
+
+// gridFilterMatch applies a column filter's op to cell. needle must
+// already be lowered. An unknown op means contains.
+func gridFilterMatch(op, cell, needle string) bool {
+	switch op {
+	case "equals":
+		return gridEqualsLower(cell, needle)
+	case "starts_with":
+		return gridStartsWithLower(cell, needle)
+	case "ends_with":
+		return gridEndsWithLower(cell, needle)
+	default:
+		return gridContainsLower(cell, needle)
+	}
 }
 
 // gridContainsLower checks haystack.toLower().contains(needle)

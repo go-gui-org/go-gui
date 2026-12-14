@@ -210,6 +210,21 @@ and this project adheres to
 
 ### Changed
 
+- **A data grid date column shows, filters and sorts its values as dates
+  (#1522).** A column with `Editor: GridCellEditorDate` stores dates as
+  `M/D/YYYY`, but its cells showed that text while the date editor showed the
+  locale's date, the filter did not find what either one showed, and the sort
+  put `10/1/2025` before `2/5/2026`. Now the cells, group headers and the
+  double-click auto-fit show the locale's short date (`4.3.2023` in German), and
+  rows group by day, so `3/4/2023` and `2023-03-04` are one group. With an
+  `InMemoryDataSource`, the filter row and the quick filter also match the shown
+  date, with or without leading zeros; an `equals` filter that holds a shown
+  date finds that day only. The sort orders the column by day, with values that
+  are not dates after all dates. The stored value stays `M/D/YYYY` for
+  `OnCellEdit`, `CellFormat`, copy and export. A grid given plain `Rows` still
+  leaves filtering and sorting to the app. `GridColumnCfg` now documents its
+  editor fields, and the showcase guide has an Editors section.
+
 - **BREAKING: a data grid's `RowHeight` and `HeaderHeight` are a minimum
   (#1456).** A height the app set used to be used as it is, so with larger text
   the text ran into the lines or was cut off. Now a set height grows, as an

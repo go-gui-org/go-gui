@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -93,70 +92,6 @@ func appendPadN(sb *strings.Builder, v, width int) {
 		sb.WriteByte('0')
 	}
 	sb.WriteString(s)
-}
-
-// localeDatePadFormat promotes M→MM, D→DD in a date format.
-// Month-name tokens are sheltered first so MMMM never gains
-// digits.
-func localeDatePadFormat(format string) string {
-	r := strings.ReplaceAll(format, "MMMM", "\x01")
-	r = strings.ReplaceAll(r, "MMM", "\x02")
-	if !strings.Contains(r, "MM") {
-		r = strings.ReplaceAll(r, "M", "MM")
-	}
-	if !strings.Contains(r, "DD") {
-		r = strings.ReplaceAll(r, "D", "DD")
-	}
-	r = strings.ReplaceAll(r, "\x01", "MMMM")
-	r = strings.ReplaceAll(r, "\x02", "MMM")
-	return r
-}
-
-// localeDateMaskPattern converts a numeric date format to a mask
-// pattern: YYYY→9999, MM→99, DD→99, separators pass through.
-// Month-name formats have no fixed-width digit mask; the names
-// pass through as literals. Masked fields take numeric formats
-// only (requireDateFormat enforces that); this stays total so
-// previews and tests never corrupt the names.
-func localeDateMaskPattern(format string) string {
-	r := localeDatePadFormat(format)
-	r = strings.ReplaceAll(r, "MMMM", "\x01")
-	r = strings.ReplaceAll(r, "MMM", "\x02")
-	r = strings.ReplaceAll(r, "YYYY", "9999")
-	r = strings.ReplaceAll(r, "MM", "99")
-	r = strings.ReplaceAll(r, "DD", "99")
-	r = strings.ReplaceAll(r, "\x01", "MMMM")
-	r = strings.ReplaceAll(r, "\x02", "MMM")
-	return r
-}
-
-// localeParseDate parses a date string using locale format tokens.
-// Converts locale tokens (YYYY or YY, MM, M, DD, D, HH, mm, ss)
-// to a Go reference-time layout and parses. Month names (MMM,
-// MMMM) have no fixed parse: they return an explicit error
-// instead of a wrong date.
-func localeParseDate(text, format string) (time.Time, error) {
-	if strings.Contains(format, "MMM") {
-		return time.Time{}, errors.New(
-			"localeParseDate: month-name formats do not parse")
-	}
-	layout := format
-	layout = strings.ReplaceAll(layout, "YYYY", "2006")
-	layout = strings.ReplaceAll(layout, "YY", "06")
-	if strings.Contains(layout, "MM") {
-		layout = strings.ReplaceAll(layout, "MM", "01")
-	} else {
-		layout = strings.ReplaceAll(layout, "M", "1")
-	}
-	if strings.Contains(layout, "DD") {
-		layout = strings.ReplaceAll(layout, "DD", "02")
-	} else {
-		layout = strings.ReplaceAll(layout, "D", "2")
-	}
-	layout = strings.ReplaceAll(layout, "HH", "15")
-	layout = strings.ReplaceAll(layout, "mm", "04")
-	layout = strings.ReplaceAll(layout, "ss", "05")
-	return time.Parse(layout, text)
 }
 
 // LocaleRowsFmt formats "Rows start-end/total" with locale digit

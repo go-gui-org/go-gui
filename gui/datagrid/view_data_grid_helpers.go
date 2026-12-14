@@ -663,3 +663,11 @@ func dataGridCellSnap(cfg *DataGridCfg) gg.SnapRule {
 	}
 	return gg.SnapRuleNone
 }
+
+// boolDefault returns *p if non-nil, else def.
+func boolDefault(p *bool, def bool) bool {
+	if p != nil {
+		return *p
+	}
+	return def
+}

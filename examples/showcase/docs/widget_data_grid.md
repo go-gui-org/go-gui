@@ -173,19 +173,27 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 
 ## GridColumnCfg
 
-| Property    | Type            | Description                                         |
-| ----------- | --------------- | --------------------------------------------------- |
-| ID          | string          | Column identifier                                   |
-| Title       | string          | Header text                                         |
-| Width       | float32         | Column width                                        |
-| Flex        | float32         | Share of the width the columns leave free (0: none) |
-| Sortable    | bool            | Enable sorting                                      |
-| Filterable  | bool            | Enable filtering                                    |
-| Editable    | bool            | Enable inline editing                               |
-| Resizable   | bool            | Enable drag-resize                                  |
-| Reorderable | bool            | Enable drag-reorder                                 |
-| Pin         | GridColumnPin   | Stay left or right                                  |
-| Align       | HorizontalAlign | Cell alignment                                      |
+| Property         | Type               | Description                                               |
+| ---------------- | ------------------ | --------------------------------------------------------- |
+| ID               | string             | Column identifier                                         |
+| Title            | string             | Header text                                               |
+| Width            | Opt[float32]       | Column width                                              |
+| MinWidth         | Opt[float32]       | Narrowest the column gets                                 |
+| MaxWidth         | Opt[float32]       | Widest the column gets                                    |
+| Flex             | float32            | Share of the width the columns leave free (0: none)       |
+| TextStyle        | *TextStyle         | Text style of the column's cells (nil: the grid's)        |
+| Sortable         | bool               | Enable sorting                                            |
+| Filterable       | bool               | Enable filtering                                          |
+| Editable         | bool               | Enable inline editing                                     |
+| Editor           | GridCellEditorKind | Editor for the column's cells (see Editors below)         |
+| EditorOptions    | []string           | Choices of a select editor                                |
+| EditorTrueValue  | string             | What a checkbox editor writes when checked ("true")       |
+| EditorFalseValue | string             | What a checkbox editor writes when unchecked ("false")    |
+| DefaultValue     | string             | The column's value in a row the toolbar's Add button adds |
+| Resizable        | bool               | Enable drag-resize                                        |
+| Reorderable      | bool               | Enable drag-reorder                                       |
+| Pin              | GridColumnPin      | Stay left or right                                        |
+| Align            | HorizontalAlign    | Cell alignment                                            |
 
 ## Pinned Columns
 
@@ -260,6 +268,57 @@ column is edited from the left.
 
 Escape takes back only the cell it is pressed in. To drop every unsaved change
 of a CRUD grid, use its Cancel button.
+
+## Editors
+
+`Editor` picks the editor an `Editable` column opens on its cells. Every editor
+reads the cell's stored value and writes a string back.
+
+| Editor                         | What the user gets           | Reads                                    | Writes                                  |
+| ------------------------------ | ---------------------------- | ---------------------------------------- | --------------------------------------- |
+| `GridCellEditorText` (default) | A text field                 | The cell's text                          | The text as typed                       |
+| `GridCellEditorSelect`         | A list of `EditorOptions`    | The cell's value, selected in the list   | The option picked                       |
+| `GridCellEditorDate`           | A date field with a calendar | `M/D/YYYY`, `YYYY-MM-DD` or RFC 3339     | `M/D/YYYY`                              |
+| `GridCellEditorCheckbox`       | A checkbox                   | Checked for `EditorTrueValue`, see below | `EditorTrueValue` or `EditorFalseValue` |
+
+A select with no `EditorOptions` lists only the cell's current value. The date
+field shows the locale's short date with leading zeros, `03/04/2023` in English
+and `04.03.2023` in German.
+
+A checkbox writes `true` and `false` unless `EditorTrueValue` and
+`EditorFalseValue` say otherwise. A cell shows checked when it holds
+`EditorTrueValue`, unchecked when it holds `EditorFalseValue`, ignoring case and
+surrounding spaces. Any other value shows checked when it is `1`, `true`, `yes`,
+`y` or `on`.
+
+### Date columns
+
+A column with `Editor: GridCellEditorDate` is a date column, also when it is not
+`Editable`. Its cells store `M/D/YYYY`, and the grid shows them in the locale's
+short date: `3/4/2023` in English, `4.3.2023` in German. Group headers and the
+double-click auto-fit use the shown date too. Rows group by day, so one date
+stored in two spellings, such as `3/4/2023` and `2023-03-04`, or with a time, is
+one group. A value that is not a date shows as stored. Every date column and its
+editor use the active locale's short date: a column has no date format of its
+own.
+
+With an `InMemoryDataSource`, the grid's filter and sort treat the column as
+dates:
+
+- **Filter.** The filter row and the quick filter find a date by its stored
+  value or by its shown date, with or without leading zeros. In German, `04.03`
+  and `4.3` both find `3/4/2023`. It is a text match, so `4.3` also finds
+  `14.3.2023`. A `GridFilter` with `Op: "equals"` whose text is a shown date
+  finds that day only, however the cell stores it. In French, `3/4/2023` then
+  finds April 3, not March 4 stored as `3/4/2023`.
+- **Sort.** Dates sort by day. Values that are not dates, empty cells included,
+  come after all dates. Descending reverses the whole order.
+
+The stored value never changes: `OnCellEdit`, `CellFormat`, copy and export all
+see `M/D/YYYY`. A grid given plain `Rows` leaves filtering and sorting to the
+app. To match what the cells show, format a date with
+`gui.LocaleFormatDate(t, gui.CurrentLocale().Date.ShortDate)`. The ORM data
+source filters and sorts as the database stores the dates.
 
 ## Detail rows
 

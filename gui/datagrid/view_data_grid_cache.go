@@ -46,7 +46,8 @@ func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIn
 	}
 	var groupRanges map[string]int
 	if len(groupCols) > 0 && len(visibleIndices) > 0 {
-		groupRanges = dataGridGroupRanges(cfg.Rows, visibleIndices, groupCols)
+		groupRanges = dataGridGroupRanges(cfg.Rows, visibleIndices, groupCols,
+			dataGridGroupDateCols(groupCols, columns))
 	} else {
 		groupRanges = map[string]int{}
 	}
@@ -62,7 +63,7 @@ func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIn
 	return pres
 }
 
-func dataGridPresentationSignature(cfg *DataGridCfg, _ []GridColumnCfg, visibleIndices []int, groupCols []string, valueCols []string, groupTitles map[string]string) uint64 {
+func dataGridPresentationSignature(cfg *DataGridCfg, columns []GridColumnCfg, visibleIndices []int, groupCols []string, valueCols []string, groupTitles map[string]string) uint64 {
 	h := gg.Fnv64Offset
 	if len(groupCols) == 0 && len(cfg.Aggregates) == 0 && cfg.DetailRowView == nil {
 		h = gg.Fnv64Str(h, cfg.ID)
@@ -90,6 +91,11 @@ func dataGridPresentationSignature(cfg *DataGridCfg, _ []GridColumnCfg, visibleI
 		h = gg.Fnv64Byte(h, 0x1f)
 		h = gg.Fnv64Str(h, groupTitles[colID])
 		h = gg.Fnv64Byte(h, 0x1f)
+		// A date column groups by day: a column that becomes one, or
+		// stops being one, groups its rows anew.
+		if dataGridIsDateCol(columns, colID) {
+			h = gg.Fnv64Byte(h, 'd')
+		}
 	}
 	h = gg.Fnv64Byte(h, 0x1e)
 	for _, agg := range cfg.Aggregates {
@@ -156,14 +162,15 @@ func dataGridPresentationRows(cfg *DataGridCfg, columns []GridColumnCfg, rowIndi
 	groupTitles := dataGridGroupTitles(columns)
 	var groupRanges map[string]int
 	if len(groupCols) > 0 && len(visibleIndices) > 0 {
-		groupRanges = dataGridGroupRanges(cfg.Rows, visibleIndices, groupCols)
+		groupRanges = dataGridGroupRanges(cfg.Rows, visibleIndices, groupCols,
+			dataGridGroupDateCols(groupCols, columns))
 	} else {
 		groupRanges = map[string]int{}
 	}
 	return dataGridPresentationRowsWithGroupRanges(cfg, columns, visibleIndices, groupCols, groupRanges, groupTitles)
 }
 
-func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg, visibleIndices []int, groupCols []string, groupRanges map[string]int, groupTitles map[string]string) dataGridPresentation {
+func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, columns []GridColumnCfg, visibleIndices []int, groupCols []string, groupRanges map[string]int, groupTitles map[string]string) dataGridPresentation {
 	rows := make([]dataGridDisplayRow, 0, len(visibleIndices)+8)
 	dataToDisplay := make(map[int]int, len(visibleIndices))
 	var details []int
@@ -186,7 +193,11 @@ func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg
 		return dataGridPresentation{Rows: rows, DataToDisplay: dataToDisplay, Details: details}
 	}
 
-	prevValues := make([]string, len(groupCols))
+	// A group header shows the value of its group's first row; rows
+	// stay in one group while their keys match (dataGridGroupKey).
+	isDate := dataGridGroupDateCols(groupCols, columns)
+	prevKeys := make([]string, len(groupCols))
+	keys := make([]string, len(groupCols))
 	values := make([]string, len(groupCols))
 	hasPrev := false
 
@@ -194,13 +205,14 @@ func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg
 		row := cfg.Rows[rowIdx]
 		for i, colID := range groupCols {
 			values[i] = row.Cells[colID]
+			keys[i] = dataGridGroupKey(row, colID, isDate, i)
 		}
 		changeDepth := -1
 		if !hasPrev {
 			changeDepth = 0
 		} else {
-			for depth, value := range values {
-				if value != prevValues[depth] {
+			for depth, key := range keys {
+				if key != prevKeys[depth] {
 					changeDepth = depth
 					break
 				}
@@ -243,7 +255,7 @@ func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, _ []GridColumnCfg
 				DataRowIdx: rowIdx,
 			})
 		}
-		copy(prevValues, values)
+		copy(prevKeys, keys)
 		hasPrev = true
 	}
 	return dataGridPresentation{Rows: rows, DataToDisplay: dataToDisplay, Details: details}
@@ -285,7 +297,9 @@ func dataGridGroupRangeKey(depth, startIdx int) string {
 	return strconv.Itoa(depth) + ":" + strconv.Itoa(startIdx)
 }
 
-func dataGridGroupRanges(rows []GridRow, indices []int, groupCols []string) map[string]int {
+// dataGridGroupRanges maps each group's start to its last row. isDate,
+// from dataGridGroupDateCols, marks the group columns that group by day.
+func dataGridGroupRanges(rows []GridRow, indices []int, groupCols []string, isDate []bool) map[string]int {
 	ranges := map[string]int{}
 	if len(indices) == 0 || len(groupCols) == 0 {
 		return ranges
@@ -293,13 +307,13 @@ func dataGridGroupRanges(rows []GridRow, indices []int, groupCols []string) map[
 	starts := make([]int, len(groupCols))
 	values := make([]string, len(groupCols))
 	for depth, colID := range groupCols {
-		values[depth] = rows[indices[0]].Cells[colID]
+		values[depth] = dataGridGroupKey(rows[indices[0]], colID, isDate, depth)
 	}
 	for i := 1; i < len(indices); i++ {
 		row := rows[indices[i]]
 		changeDepth := -1
 		for depth, colID := range groupCols {
-			if row.Cells[colID] != values[depth] {
+			if dataGridGroupKey(row, colID, isDate, depth) != values[depth] {
 				changeDepth = depth
 				break
 			}
@@ -312,7 +326,7 @@ func dataGridGroupRanges(rows []GridRow, indices []int, groupCols []string) map[
 		}
 		for dep := changeDepth; dep < len(groupCols); dep++ {
 			starts[dep] = i
-			values[dep] = row.Cells[groupCols[dep]]
+			values[dep] = dataGridGroupKey(row, groupCols[dep], isDate, dep)
 		}
 	}
 	last := len(indices) - 1

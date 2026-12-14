@@ -8,13 +8,36 @@ import (
 
 func dataGridSourceRequestKey(cfg *DataGridCfg, state dataGridSourceState, kind GridPaginationKind, querySig uint64) string {
 	limit := dataGridPageLimit(cfg)
+	var key string
 	switch kind {
 	case GridPaginationCursor:
-		return "k:cursor|cursor:" + state.CurrentCursor + "|limit:" + strconv.Itoa(limit) + "|q:" + strconv.FormatUint(querySig, 10)
+		key = "k:cursor|cursor:" + state.CurrentCursor + "|limit:" + strconv.Itoa(limit) + "|q:" + strconv.FormatUint(querySig, 10)
 	default: // offset
 		end := state.OffsetStart + limit
-		return "k:offset|start:" + strconv.Itoa(state.OffsetStart) + "|end:" + strconv.Itoa(end) + "|q:" + strconv.FormatUint(querySig, 10)
+		key = "k:offset|start:" + strconv.Itoa(state.OffsetStart) + "|end:" + strconv.Itoa(end) + "|q:" + strconv.FormatUint(querySig, 10)
 	}
+	return key
+}
+
+// dataGridSourceQuerySig is the signature of what a fetch asks for:
+// the query, and with a date column the date format and the date
+// column IDs, because InMemoryDataSource filters and sorts date columns
+// by the dates they show (#1522). A change fetches again from the first
+// page, as a new query does.
+func dataGridSourceQuerySig(cfg *DataGridCfg) uint64 {
+	h := gridQuerySignature(cfg.Query)
+	if cfg.dateFormat == "" {
+		return h
+	}
+	h = gg.Fnv64Byte(h, 0x1e)
+	h = gg.Fnv64Str(h, cfg.dateFormat)
+	for i := range cfg.Columns {
+		if cfg.Columns[i].Editor == GridCellEditorDate {
+			h = gg.Fnv64Byte(h, 0x1f)
+			h = gg.Fnv64Str(h, cfg.Columns[i].ID)
+		}
+	}
+	return h
 }
 
 func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind GridPaginationKind, requestKey string, state *dataGridSourceState, w *gg.Window) {
@@ -47,6 +70,7 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		Page:      page,
 		Signal:    controller.Signal,
 		RequestID: nextRequestID,
+		dates:     newDataGridDateQuery(cfg.Columns, cfg.dateFormat),
 	}
 	state.Loading = true
 	state.LoadError = ""
