@@ -406,9 +406,9 @@ and this project adheres to
   middle of the row. Its text keeps the theme's field color, because the editor
   keeps the theme's field background. The date editor is square and borderless
   like the others, and its calendar opens square too, as the list of a `Select`
-  editor does. A checkbox editor is one line of the cell's text high, and no
-  wider than its cell. A right-aligned column (`Align: HAlignEnd`) is still
-  edited from the left.
+  editor does. A checkbox editor is one line of the cell's text high and no
+  wider than its cell, and its check scales with the box. A right-aligned column
+  (`Align: HAlignEnd`) is still edited from the left.
 
 - **A date field taller than its line shows the date in the middle (#1493).**
   Before, an `InputDate` with a `Height`, or one that fills a taller box, showed

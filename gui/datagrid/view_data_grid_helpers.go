@@ -35,6 +35,32 @@ func dataGridPlaceholderStyle(cfg *DataGridCfg) gg.TextStyle {
 	return dataGridQuietStyle(cfg, cfg.TextStyleFilter)
 }
 
+// dataGridCheckboxFit is the edge of a checkbox editor's box in a cell
+// width wide, and the inset beside it. The box is a line of the cell's
+// text high: about the theme's box with the theme's text, and never
+// taller than the row, which fits that line. It is never wider than the
+// cell leaves inside its borders and insets either: an editing cell
+// does not clip, so a wider box would cover the next cell. With no
+// width left after the insets, the box drops them: a Fixed box of size
+// 0 would fit its content instead. It is at least 1 px.
+func dataGridCheckboxFit(cfg *DataGridCfg, line, width float32) (float32, gg.Padding) {
+	pad := cfg.PaddingCell.Or(gg.PaddingNone)
+	inner := width - 2*cfg.SizeBorder.Or(0)
+	if inner-pad.Width() < 1 {
+		pad = gg.NewPadding(pad.Top, 0, pad.Bottom, 0)
+	}
+	return max(1, min(line, inner-pad.Width())), pad
+}
+
+// dataGridCheckStyle is the style of the check in a checkbox box px
+// wide: the theme's text, 4 px smaller than the box, as the theme sizes
+// its own box (at least 1 px: a 0 size draws at a fixed 14 px).
+func dataGridCheckStyle(box float32) gg.TextStyle {
+	s := gg.DefaultTextStyle
+	s.Size = max(1, box-4)
+	return s
+}
+
 // dataGridQuietStyle is s with the placeholder role's alpha on its
 // color.
 func dataGridQuietStyle(cfg *DataGridCfg, s gg.TextStyle) gg.TextStyle {

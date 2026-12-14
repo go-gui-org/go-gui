@@ -130,6 +130,10 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		ctx.Consume()
 	}
 
+	// A checkbox does not fill the cell, so the wrapper insets it as
+	// the cell insets its text; the other editors inset their own text
+	// and fill the cell.
+	wrapperPadding := gg.NoPadding
 	var editor gg.View
 	switch col.Editor {
 	case GridCellEditorSelect:
@@ -197,19 +201,17 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		})
 	case GridCellEditorCheckbox:
 		checked := dataGridEditorBoolValue(value)
+		box, boxPad := dataGridCheckboxFit(cfg, dataGridLineHeight(textStyle, w), width)
+		wrapperPadding = boxPad
 		editorTrueValue := cmp.Or(col.EditorTrueValue, "true")
 		editorFalseValue := cmp.Or(col.EditorFalseValue, "false")
 		editor = gg.Checkbox(gg.CheckboxCfg{
 			ID:       editorID,
 			Selected: checked,
 			Padding:  gg.NoPadding,
-			// A line of the cell's text high: about the theme's box
-			// with the theme's text, and never taller than the row,
-			// which fits that line. Never wider than the cell leaves
-			// inside its borders and insets either: an editing cell
-			// does not clip, so a wider box would cover the next cell.
-			Size: gg.SomeF(max(0, min(dataGridLineHeight(textStyle, w),
-				width-2*cfg.SizeBorder.Or(0)-cfg.PaddingCell.Or(gg.PaddingNone).Width()))),
+			Size:     gg.SomeF(box),
+			// The check keeps the theme's 4 px to the box edge.
+			TextStyle: dataGridCheckStyle(box),
 			// Forwarded, not resolved: Toggle picks the on/off role
 			// from its own state (issue #467).
 			Sound:         cfg.Sound,
@@ -253,13 +255,6 @@ func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col Grid
 		})
 	}
 
-	// A checkbox does not fill the cell, so the wrapper insets it as
-	// the cell insets its text; the other editors inset their own text
-	// and fill the cell.
-	wrapperPadding := gg.NoPadding
-	if col.Editor == GridCellEditorCheckbox {
-		wrapperPadding = cfg.PaddingCell
-	}
 	return gg.Row(gg.ContainerCfg{
 		Sizing:     gg.FillFill,
 		Padding:    wrapperPadding,

@@ -276,6 +276,90 @@ func TestDataGridCheckboxEditorFitsBesideTheDetailToggle(t *testing.T) {
 	}
 }
 
+// editLookCheckFontSize is the font size of the text the frame draws
+// inside box, and false when it draws none there.
+func editLookCheckFontSize(w *gg.Window, box *gg.Shape) (float32, bool) {
+	for _, c := range w.Renderers() {
+		if c.Kind == gg.RenderText && c.Text != "" && c.Text != " " &&
+			c.X >= box.X && c.X <= box.X+box.Width && c.Y >= box.Y && c.Y <= box.Y+box.Height {
+			return c.FontSize, true
+		}
+	}
+	return 0, false
+}
+
+// The check mark scales with a capped checkbox editor, keeping the
+// theme's 4 px between glyph and box: in a 40 px column with 8 px
+// insets the box is 22 px, so the check is 18 px, not the theme's 14 px
+// in a box too small for it at 11 px (#1493).
+func TestDataGridCheckboxEditorCheckFitsTheBox(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		width float32
+		text  float32
+	}{{"capped", 40, 40}, {"small text", 100, 10}} {
+		t.Run(c.name, func(t *testing.T) {
+			w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
+			w.SetTextMeasurer(dataGridScaleTextMeasurer{})
+			w.BackingScale = 1
+			cfg := editLookCfg()
+			dataGridLargeText(&cfg, c.text)
+			cfg.PaddingCell = gg.NewPadding(2, 8, 2, 8)
+			cfg.Columns[3].Width = gg.SomeF(c.width)
+			cfg.Columns[3].MinWidth = gg.SomeF(c.width)
+			cfg.Rows[1].Cells["on"] = "true"
+			root := editLookRender(t, w, cfg)
+			checkbox := editLookFind(t, root, gg.ScopeIDN("g", dataGridEditFocusScope, 3))
+			box := checkbox.Children[0].Shape
+			size, ok := editLookCheckFontSize(w, box)
+			if !ok {
+				t.Fatal("no check drawn in the box")
+			}
+			if want := box.Height - 4; !near(size, want, 0.01) {
+				t.Errorf("check %v px in a %v px box, want %v", size, box.Height, want)
+			}
+		})
+	}
+}
+
+// With no width left after the insets, a checkbox editor drops the
+// insets rather than take a zero size, which a Fixed box reads as "fit
+// the content": in a 30 px column with a 28 px left inset it is the 28
+// px inside the borders, and stays inside the cell (#1493).
+func TestDataGridCheckboxEditorWithNoWidthLeft(t *testing.T) {
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
+	cfg := editLookCfg()
+	cfg.PaddingCell = gg.NewPadding(2, 0, 2, 28)
+	cfg.Columns[3].Width = gg.SomeF(30)
+	cfg.Columns[3].MinWidth = gg.SomeF(30)
+	root := editLookRender(t, w, cfg)
+	cell := editLookFind(t, root, gg.ScopeID("g", "cell", "b", "on")).Shape
+	checkbox := editLookFind(t, root, gg.ScopeIDN("g", dataGridEditFocusScope, 3))
+	box := checkbox.Children[0].Shape
+	border := gg.DefaultDataGridStyle.SizeBorder
+	if box.X < cell.X+border-0.01 || box.X+box.Width > cell.X+cell.Width-border+0.01 {
+		t.Errorf("box x %v..%v, outside the cell's inner %v..%v",
+			box.X, box.X+box.Width, cell.X+border, cell.X+cell.Width-border)
+	}
+	if box.Width <= 0 {
+		t.Errorf("box width %v, want a box", box.Width)
+	}
+}
+
+// A column with no width inside its borders still gets a 1 px box, not
+// a 0 px one that a Fixed box reads as "fit the content" (#1493).
+func TestDataGridCheckboxEditorInAColumnWithNoInnerWidth(t *testing.T) {
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
+	cfg := editLookCfg()
+	cfg.Columns[3].Width = gg.SomeF(2)
+	cfg.Columns[3].MinWidth = gg.SomeF(2)
+	root := editLookRender(t, w, cfg)
+	checkbox := editLookFind(t, root, gg.ScopeIDN("g", dataGridEditFocusScope, 3))
+	if box := checkbox.Children[0].Shape; !near(box.Width, 1, 0.01) {
+		t.Errorf("box width %v, want 1", box.Width)
+	}
+}
+
 func TestGoldenDataGridEditedRow(t *testing.T) {
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 500, Height: 200})
 	cfg := editLookCfg()
