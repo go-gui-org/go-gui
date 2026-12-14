@@ -97,7 +97,7 @@ func check(root string) ([]finding, error) {
 		if !strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		src, err := os.ReadFile(path)
+		src, err := os.ReadFile(path) // #nosec G304 -- path comes from WalkDir over the repo tree, not from input
 		if err != nil {
 			return err
 		}
