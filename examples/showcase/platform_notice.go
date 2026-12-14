@@ -16,8 +16,9 @@ var onWeb = runtime.GOOS == "js"
 func platformNotice(text string) gui.View {
 	t := gui.CurrentTheme()
 	return gui.Column(gui.ContainerCfg{
-		Sizing:  gui.FillFit,
-		Padding: gui.NoPadding,
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
 				Text:      text,

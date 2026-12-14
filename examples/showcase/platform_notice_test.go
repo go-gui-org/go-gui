@@ -28,22 +28,22 @@ func TestPlatformNoticeOnWeb(t *testing.T) {
 	}
 	for _, web := range []bool{true, false} {
 		for _, tc := range cases {
-			t.Run(fmt.Sprintf("%s/web=%v", tc.name, web), func(t *testing.T) {
+			t.Run(fmt.Sprintf("%s/web=%v", tc.name, web), func(subT *testing.T) {
 				saved := onWeb
 				onWeb = web
-				t.Cleanup(func() { onWeb = saved })
+				subT.Cleanup(func() { onWeb = saved })
 
-				w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
+				w := gui.NewTestWindow(subT, gui.WindowCfg{State: newShowcaseApp()})
 				layout := gui.GenerateViewLayout(tc.demo(w), w)
 				ids, texts := collectIDsAndTexts(&layout)
 
 				hasNotice := strings.Contains(texts, tc.notice)
 				if hasNotice != web {
-					t.Errorf("onWeb=%v: notice shown = %v, want %v", web, hasNotice, web)
+					subT.Errorf("onWeb=%v: notice shown = %v, want %v", web, hasNotice, web)
 				}
 				for _, id := range tc.controls {
 					if ids[id] == web {
-						t.Errorf("onWeb=%v: control %q present = %v, want %v",
+						subT.Errorf("onWeb=%v: control %q present = %v, want %v",
 							web, id, ids[id], !web)
 					}
 				}
