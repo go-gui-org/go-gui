@@ -58,13 +58,18 @@ widget has this type.
 | Selected    | The item is selected (a tab, a row, a crumb)      |
 | Disabled    | The widget is disabled                            |
 
-An unset field takes the theme value. Border does not fall back to Base. If you
-set Border and not BorderFocus, the focus border is also Border.
+When `Colors.Base` is set, an unset Hover, Click or Focus uses Base. Border does
+not fall back to Base. If you set Border and not BorderFocus, the focus border
+is also Border. Any other unset field takes the theme value.
 
 `gui.Flat(c)` sets Base, Hover, Click, Focus and both borders to `c`, so the
 widget does not change on hover, press or focus. It leaves Selected and Disabled
-unset. A flat `Color` field on a widget is a short form of `Colors.Base`. If
-both are set, `Color` is used.
+unset.
+
+A widget's flat `Color` field sets only the resting color. It is not the same as
+`Colors.Base`: with `Color` set, an unset Hover, Click or Focus takes the theme
+value, so the widget still changes on hover, press and focus. If both `Color`
+and `Colors.Base` are set, `Color` is used.
 
 ## Padding
 
@@ -230,16 +235,21 @@ it from there. For example, a dropdown below its field has
 
 One icon: a glyph from an icon font, or a small SVG.
 
-| Field   | Meaning                                                          |
-| ------- | ---------------------------------------------------------------- |
-| Glyph   | The character to draw, for example `gui.IconFolder`              |
-| Family  | The icon font. Empty: the theme icon font                        |
-| SvgData | SVG source. When set, it is used and Glyph is not                |
-| Size    | Size in px. 0: the size of the place the icon is in              |
-| Color   | Tint. Unset: the color of the place. An SVG keeps its own colors |
+| Field   | Meaning                                             |
+| ------- | --------------------------------------------------- |
+| Glyph   | The character to draw, for example `gui.IconFolder` |
+| Family  | The icon font. Empty: the theme icon font           |
+| SvgData | SVG source. When set, it is used and Glyph is not   |
+| Size    | Size in px. 0: the size of the place the icon is in |
+| Color   | Tint. Unset: the color of the place (see below)     |
 
-The zero value draws no icon. Unset `Family`, `Size` and `Color` take the
-surrounding style.
+An SVG keeps its own colors only when `Color` is unset. When `Color` is set, it
+tints the SVG, and `ColorTransparent` hides it.
+
+A zero `IconCfg` draws nothing in a standalone `gui.Icon`. On a widget field, a
+zero `IconCfg` gives the widget's own default icon: for example, a ThemePicker
+draws `IconPalette`. Unset `Family`, `Size` and `Color` take the surrounding
+style.
 
 ## SoundCue
 
