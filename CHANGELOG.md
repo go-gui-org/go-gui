@@ -395,6 +395,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A data grid checkbox column with its own `EditorTrueValue` can be unchecked
+  (#1533).** The checkbox editor wrote `EditorTrueValue` and `EditorFalseValue`,
+  but decided whether to show a check from a fixed list (`1`, `true`, `yes`,
+  `y`, `on`). With `EditorTrueValue: "ja"` a click wrote `ja`, the box still
+  showed unchecked, and every later click wrote `ja` again. Now the column's own
+  true and false values are read first, ignoring case and surrounding spaces.
+  Any other value still falls back to the list, so cells that hold `true` or `1`
+  keep working.
+
 - **The cells of an edited data grid row look like the other cells (#1493).**
   Before, the editors had no padding, so the text moved to the cell's edge when
   editing started. They drew in the theme's input text, not in the grid's or the

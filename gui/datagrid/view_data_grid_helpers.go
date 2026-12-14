@@ -61,6 +61,26 @@ func dataGridCheckStyle(box float32) gg.TextStyle {
 	return s
 }
 
+// dataGridEditorBoolValue reports whether the checkbox editor shows a
+// check for value. The column's own true and false values come first,
+// so a column that writes "ja" also reads it back (#1533). Any other
+// value falls back to the common spellings, so cells that hold "true"
+// or "1" keep working. Case and surrounding spaces are ignored.
+func dataGridEditorBoolValue(value, trueValue, falseValue string) bool {
+	v := strings.TrimSpace(value)
+	if strings.EqualFold(v, strings.TrimSpace(trueValue)) {
+		return true
+	}
+	if strings.EqualFold(v, strings.TrimSpace(falseValue)) {
+		return false
+	}
+	switch strings.ToLower(v) {
+	case "1", "true", "yes", "y", "on":
+		return true
+	}
+	return false
+}
+
 // dataGridQuietStyle is s with the placeholder role's alpha on its
 // color.
 func dataGridQuietStyle(cfg *DataGridCfg, s gg.TextStyle) gg.TextStyle {
