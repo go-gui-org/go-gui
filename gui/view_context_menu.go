@@ -63,8 +63,8 @@ type ContextMenuCfg struct {
 	// item's fill. Unset takes the theme's.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorTextOnSelect Color
-	// Colors sets the per-state colors. Color above is the
-	// shorthand for Colors.Base and wins over it.
+	// Colors sets the per-state colors. Color above sets only the resting
+	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
 
 	// Container passthrough (outer wrapper).

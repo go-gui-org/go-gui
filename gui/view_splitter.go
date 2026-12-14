@@ -148,11 +148,13 @@ type SplitterCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusBorder Radius
 	Focusable    bool
-	// ColorsHandle sets the handle's per-state colors; ColorHandle
-	// below is the shorthand for ColorsHandle.Base and wins over
-	// it. ColorsButton and ColorButton do the same for the collapse
-	// buttons. ColorGrip and ColorButtonIcon are single colors and
-	// stay flat. Unset takes the theme defaults.
+	// ColorsHandle sets the handle's per-state colors. ColorHandle
+	// below sets only the resting fill. Unlike ColorsHandle.Base, it
+	// does not back Hover, Click or Focus: those use ColorsHandle.Base
+	// when set, else the theme. When both are set, ColorHandle wins
+	// for the resting fill. ColorsButton and ColorButton do the same
+	// for the collapse buttons. ColorGrip and ColorButtonIcon are
+	// single colors and stay flat. Unset takes the theme defaults.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorsHandle ColorSet
 	// exportaudit:keep — caller-facing config (issue #372)

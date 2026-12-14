@@ -105,16 +105,16 @@ gui.Button(gui.ButtonCfg{
 
 ## Appearance
 
-| Property   | Type         | Description                                                      |
-| ---------- | ------------ | ---------------------------------------------------------------- |
-| Padding    | Padding      | Inner padding                                                    |
-| Radius     | Radius       | Corner radius                                                    |
-| SizeBorder | Border       | Border width                                                     |
-| Color      | Color        | Resting background (shorthand for `Colors.Base`)                 |
-| Colors     | ColorSet     | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus |
-| BlurRadius | float32      | Background blur radius                                           |
-| Shadow     | *BoxShadow   | Drop shadow; see Box Shadows                                     |
-| Gradient   | *GradientDef | Background gradient; see Gradient                                |
+| Property   | Type         | Description                                                                                       |
+| ---------- | ------------ | ------------------------------------------------------------------------------------------------- |
+| Padding    | Padding      | Inner padding                                                                                     |
+| Radius     | Radius       | Corner radius                                                                                     |
+| SizeBorder | Border       | Border width                                                                                      |
+| Color      | Color        | Resting background (resting only; hover, press and focus come from `Colors.Base`, else the theme) |
+| Colors     | ColorSet     | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus                                  |
+| BlurRadius | float32      | Background blur radius                                                                            |
+| Shadow     | *BoxShadow   | Drop shadow; see Box Shadows                                                                      |
+| Gradient   | *GradientDef | Background gradient; see Gradient                                                                 |
 
 ## Events
 

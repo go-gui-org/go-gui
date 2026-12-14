@@ -116,19 +116,19 @@ that names a disabled day is refused.
 
 ## Appearance
 
-| Property         | Type                                                   | Description                                                      |
-| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------- |
-| Padding          | Padding                                                | Inner padding                                                    |
-| SizeBorder       | Border                                                 | Border width                                                     |
-| CellSpacing      | Spacing                                                | Gap between calendar day cells                                   |
-| Radius           | Radius                                                 | Corner radius                                                    |
-| RadiusBorder     | Radius                                                 | Outer border radius                                              |
-| Color            | Color                                                  | Background color (shorthand for `Colors.Base`)                   |
-| Colors           | ColorSet                                               | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus |
-| ColorSelect      | Color                                                  | Selected date highlight                                          |
-| TextStyle        | TextStyle                                              | Text styling                                                     |
-| PlaceholderStyle | TextStyle                                              | Placeholder text styling                                         |
-| DayStyle         | func(time.Time, DatePickerDayState) DatePickerDayStyle | Per-day calendar colors, as on DatePicker                        |
+| Property         | Type                                                   | Description                                                                                     |
+| ---------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Padding          | Padding                                                | Inner padding                                                                                   |
+| SizeBorder       | Border                                                 | Border width                                                                                    |
+| CellSpacing      | Spacing                                                | Gap between calendar day cells                                                                  |
+| Radius           | Radius                                                 | Corner radius                                                                                   |
+| RadiusBorder     | Radius                                                 | Outer border radius                                                                             |
+| Color            | Color                                                  | Background color (resting only; hover, press and focus come from `Colors.Base`, else the theme) |
+| Colors           | ColorSet                                               | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus                                |
+| ColorSelect      | Color                                                  | Selected date highlight                                                                         |
+| TextStyle        | TextStyle                                              | Text styling                                                                                    |
+| PlaceholderStyle | TextStyle                                              | Placeholder text styling                                                                        |
+| DayStyle         | func(time.Time, DatePickerDayState) DatePickerDayStyle | Per-day calendar colors, as on DatePicker                                                       |
 
 ## Events
 

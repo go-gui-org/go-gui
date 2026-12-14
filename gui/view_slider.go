@@ -51,8 +51,8 @@ type SliderCfg struct {
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorLeft Color
-	// Colors sets the per-state colors. Color above is the
-	// shorthand for Colors.Base and wins over it.
+	// Colors sets the per-state colors. Color above sets only the resting
+	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
 	Sizing Sizing
 	// RoundValue snaps the thumb and reported value to integer
