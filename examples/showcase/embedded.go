@@ -200,7 +200,7 @@ var relatedExampleMap = map[string][]string{
 	"column_demo":         {"examples/showcase/demo_layout.go"},
 	"stack":               {"examples/showcase/demo_stack.go", "examples/stack/main.go"},
 	"wrap":                {"examples/showcase/demo_layout.go"},
-	"overflow_panel":      {"examples/showcase/demo_layout.go"},
+	"overflow_panel":      {"examples/showcase/demo_overflow.go"},
 	"side_panel":          {"examples/showcase/demo_layout.go"},
 	"dock_panel":          {"examples/showcase/demo_dock_layout.go", "examples/dock_layout/main.go"},
 	"multi_window":        {"examples/showcase/demo_layout.go", "examples/multi_window/main.go"},
