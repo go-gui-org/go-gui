@@ -301,8 +301,8 @@ func demoSegmentedControl(w *gui.Window) gui.View {
 }
 
 // selectLanguageOptions pairs a display label with a stable value. The
-// field shows the label; "Selected:" above prints the values the app
-// state holds.
+// field shows the label; the line above the selects prints the values
+// the app state holds.
 var selectLanguageOptions = []gui.SelectOption{
 	gui.NewSelectOption("Go", "go"),
 	gui.NewSelectOption("Rust", "rust"),
@@ -323,7 +323,8 @@ func demoSelect(w *gui.Window) gui.View {
 		Padding: gui.NoPadding,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
-				Text:      fmt.Sprintf("Selected: %v", app.SelectValue),
+				Text: fmt.Sprintf("Single: %v   Multi: %v",
+					app.SelectValue, app.SelectMultiValue),
 				TextStyle: t.TextStyleBody,
 			}),
 			sectionLabel(t, "Single Select"),
@@ -340,11 +341,11 @@ func demoSelect(w *gui.Window) gui.View {
 			gui.Select(gui.SelectCfg{
 				ID:             "select-multi",
 				Placeholder:    "Pick languages",
-				Selected:       app.SelectValue,
+				Selected:       app.SelectMultiValue,
 				SelectMultiple: true,
 				Options:        selectLanguageOptions,
 				OnSelect: func(sel []string, ctx gui.EventCtx) {
-					appState(ctx.Window).SelectValue = sel
+					appState(ctx.Window).SelectMultiValue = sel
 				},
 			}),
 		},
