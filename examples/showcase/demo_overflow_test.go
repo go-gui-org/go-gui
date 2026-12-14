@@ -42,3 +42,40 @@ func TestOverflowPanelDemoOverflowsAtFullHD(t *testing.T) {
 			visible, hidden)
 	}
 }
+
+// TestOverflowPanelDemoCaptionWraps: a single-line caption takes the
+// width of its whole line as its minimum. The demo's column passes that
+// minimum up, so on a detail pane narrower than the sentence the panel
+// cannot shrink and the ⋮ trigger can end up out of view (#1528 review).
+// The caption must wrap and carry no minimum width.
+func TestOverflowPanelDemoCaptionWraps(t *testing.T) {
+	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	layout := gui.GenerateViewLayout(demoOverflowPanel(w), w)
+
+	var caption *gui.Layout
+	var find func(l *gui.Layout)
+	find = func(l *gui.Layout) {
+		if caption != nil {
+			return
+		}
+		if l.Shape != nil && l.Shape.TC != nil &&
+			strings.HasPrefix(l.Shape.TC.Text, "Width capped") {
+			caption = l
+			return
+		}
+		for i := range l.Children {
+			find(&l.Children[i])
+		}
+	}
+	find(&layout)
+	if caption == nil {
+		t.Fatal("overflow demo caption not found")
+	}
+	if caption.Shape.TC.TextMode != gui.TextModeWrap {
+		t.Errorf("caption TextMode = %v, want TextModeWrap", caption.Shape.TC.TextMode)
+	}
+	if caption.Shape.MinWidth != 0 {
+		t.Errorf("caption MinWidth = %v, want 0 (no full-line minimum)",
+			caption.Shape.MinWidth)
+	}
+}

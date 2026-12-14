@@ -43,9 +43,13 @@ func demoOverflowPanel(_ *gui.Window) gui.View {
 		Padding:    gui.NoPadding,
 		Spacing:    gui.SpacingSmall,
 		Content: []gui.View{
+			// Wrap, not single-line: a single-line caption takes its
+			// whole line as a minimum width, and the column passes that
+			// up, so the panel could not shrink on a narrow pane.
 			gui.Text(gui.TextCfg{
 				Text:      "Width capped at 400 px so the last items move into the ⋮ menu.",
 				TextStyle: t.TextStyleSecondary,
+				Mode:      gui.TextModeWrap,
 			}),
 			gui.Row(gui.ContainerCfg{
 				Sizing:     gui.FillFit,
