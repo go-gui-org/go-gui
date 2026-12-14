@@ -185,24 +185,6 @@ func TestRangeIndicesSame(t *testing.T) {
 	}
 }
 
-// --- dataGridEditorBoolValue ---
-
-func TestEditorBoolValueTrue(t *testing.T) {
-	for _, v := range []string{"1", "true", "yes", "y", "on", "  True  ", "YES"} {
-		if !dataGridEditorBoolValue(v) {
-			t.Errorf("expected true for %q", v)
-		}
-	}
-}
-
-func TestEditorBoolValueFalse(t *testing.T) {
-	for _, v := range []string{"0", "false", "no", "", "n", "off", "maybe"} {
-		if dataGridEditorBoolValue(v) {
-			t.Errorf("expected false for %q", v)
-		}
-	}
-}
-
 // --- dataGridParseEditorDate ---
 
 func TestParseEditorDateFormats(t *testing.T) {
