@@ -14,7 +14,7 @@ import (
 // frame, so a later FrameFn renders only if something marked a refresh.
 func newOcclusionTestBackend(t *testing.T, win xproto.Window) *Backend {
 	t.Helper()
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 100, Height: 100})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 100, Height: 100})
 	w.SetView(func(_ *gui.Window) gui.View {
 		return gui.Column(gui.ContainerCfg{})
 	})

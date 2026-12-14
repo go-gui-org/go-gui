@@ -41,9 +41,10 @@ func requireWayland(t *testing.T) {
 	t.Skip("no WAYLAND_DISPLAY")
 }
 
-func waylandTestWindow(cfg gui.WindowCfg) *gui.Window {
+func waylandTestWindow(t *testing.T, cfg gui.WindowCfg) *gui.Window {
+	t.Helper()
 	cfg.State = new(int)
-	w := gui.NewWindow(cfg)
+	w := newBackendTestWindow(t, cfg)
 	w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 	return w
 }
@@ -54,7 +55,7 @@ func newWaylandTestBackend(t *testing.T, cfg gui.WindowCfg) *Backend {
 	t.Helper()
 	requireWayland(t)
 	t.Setenv("GOGUI_WAYLAND", "1")
-	b, err := New(waylandTestWindow(cfg))
+	b, err := New(waylandTestWindow(t, cfg))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -154,7 +155,7 @@ func TestStatesHave(t *testing.T) {
 func TestWaylandFallbackNoCompositor(t *testing.T) {
 	t.Setenv("GOGUI_WAYLAND", "1")
 	t.Setenv("WAYLAND_DISPLAY", "gogui-no-such-display")
-	b, ok := tryWayland(waylandTestWindow(gui.WindowCfg{}))
+	b, ok := tryWayland(waylandTestWindow(t, gui.WindowCfg{}))
 	if ok || b != nil {
 		t.Fatal("tryWayland succeeded with no compositor")
 	}
@@ -322,7 +323,7 @@ func TestWaylandRunCloses(t *testing.T) {
 			d.conn.Wake()
 		}()
 	}}
-	w := waylandTestWindow(cfg)
+	w := waylandTestWindow(t, cfg)
 	w.SetView(func(_ *gui.Window) gui.View {
 		frames++
 		return gui.Column(gui.ContainerCfg{})
@@ -356,7 +357,7 @@ func TestWaylandRunAppTwoWindows(t *testing.T) {
 	// The display is read on the loop's goroutine and handed over, so
 	// the test can Wake the loop without racing on wlShared.
 	disp := make(chan *wlDisplay, 1)
-	first := waylandTestWindow(gui.WindowCfg{OnInit: func(*gui.Window) {
+	first := waylandTestWindow(t, gui.WindowCfg{OnInit: func(*gui.Window) {
 		disp <- wlShared
 		app.OpenWindow(gui.WindowCfg{State: new(int), Title: "second",
 			OnInit: func(w *gui.Window) { second <- w }})
@@ -408,7 +409,7 @@ func TestWaylandRunAppFallbackStaysX11(t *testing.T) {
 	}
 	defer func() { newWaylandBackendFunc = old }()
 
-	_ = runAppE(gui.NewApp(), waylandTestWindow(gui.WindowCfg{}))
+	_ = runAppE(gui.NewApp(), waylandTestWindow(t, gui.WindowCfg{}))
 	if tries != 0 {
 		t.Errorf("the X11 RunApp loop tried Wayland %d times after declining it", tries)
 	}
@@ -432,7 +433,7 @@ func TestWaylandRunAppFirstWindowFallsBack(t *testing.T) {
 	}
 	defer func() { newWaylandBackendFunc = old }()
 
-	err := runAppE(gui.NewApp(), waylandTestWindow(gui.WindowCfg{}))
+	err := runAppE(gui.NewApp(), waylandTestWindow(t, gui.WindowCfg{}))
 	if tries != 1 {
 		t.Fatalf("Wayland window tries = %d, want 1", tries)
 	}

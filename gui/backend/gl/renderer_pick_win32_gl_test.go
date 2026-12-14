@@ -62,7 +62,7 @@ func TestUnsetWithMesaKeepsGL(t *testing.T) {
 	}
 
 	l := newAutoProcess(t)
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 64, Height: 64})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 64, Height: 64})
 	w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 	b, err := New(w)
 	skipNoWindow(t, err)

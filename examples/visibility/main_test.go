@@ -8,22 +8,23 @@ import (
 	"github.com/go-gui-org/go-gui/gui"
 )
 
-func newTestWindow() *gui.Window {
+func newTestWindow(t *testing.T) *gui.Window {
+	t.Helper()
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{State: &App{}, Width: 560, Height: 420})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: &App{}, Width: 560, Height: 420})
 	w.OnEvent = onEvent
 	return w
 }
 
 func TestMainViewNoPanic(t *testing.T) {
-	w := newTestWindow()
+	w := newTestWindow(t)
 	_ = mainView(w).GenerateLayout(w)
 }
 
 // A minimize and the restore each reach the handler once, and the log
 // says which way the window went.
 func TestOcclusionIsLogged(t *testing.T) {
-	w := newTestWindow()
+	w := newTestWindow(t)
 	app := gui.State[App](w)
 
 	gui.DispatchWindowOccluded(w, true)
@@ -40,7 +41,7 @@ func TestOcclusionIsLogged(t *testing.T) {
 
 // The app's own Hide counts too, with IsVisible false.
 func TestHideIsLogged(t *testing.T) {
-	w := newTestWindow()
+	w := newTestWindow(t)
 	app := gui.State[App](w)
 	w.Hide()
 	if app.Changes != 1 || !strings.Contains(app.Log[0], "IsVisible false") {

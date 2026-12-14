@@ -10,12 +10,16 @@ import (
 )
 
 func TestRendersToPNG(t *testing.T) {
+	// gui.NewWindow, not gui.NewTestWindow: this test shows the headless
+	// path an app takes, where soft.RenderToPNG runs OnInit itself.
+	// NewTestWindow would run OnInit first. The cleanup is added by hand.
 	w := gui.NewWindow(gui.WindowCfg{
 		State:  &App{Clicks: 3},
 		Width:  320,
 		Height: 200,
 		OnInit: func(win *gui.Window) { win.SetView(mainView) },
 	})
+	t.Cleanup(w.WindowCleanup)
 	t.Cleanup(func() { soft.Release(w) })
 
 	path := filepath.Join(t.TempDir(), "shot.png")

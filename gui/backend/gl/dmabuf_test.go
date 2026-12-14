@@ -59,7 +59,7 @@ vec4 frag_color = vec4(texture(iChannel0, p).r, texture(iChannel1, p).rg, 1.0);`
 // importer, and only Linux can have one.
 func TestBackendReportsDMABufImport(t *testing.T) {
 	t.Setenv("GOGUI_RENDERER", "gl")
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 64, Height: 64})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 64, Height: 64})
 	w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 	b, err := New(w)
 	if err != nil || b == nil {
@@ -138,7 +138,7 @@ func TestRefusedImportReleasesFrame(t *testing.T) {
 	// The window stops reporting that it imports, so the producer sends
 	// its next frames with UpdatePlanes, and views that read the flag
 	// rebuild.
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 8, Height: 8})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 8, Height: 8})
 	builds := 0
 	w.SetView(func(*gui.Window) gui.View { builds++; return gui.Column(gui.ContainerCfg{}) })
 	w.FrameFn()

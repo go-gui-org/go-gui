@@ -20,7 +20,7 @@ func TestAttachDeliversForwardedArgsToOnOpen(t *testing.T) {
 	// os.Args[1:] of a test binary is -test.* flags only, which
 	// ParseOpenArgs skips, so this launch dispatches nothing itself.
 	l.Attach(app)
-	w := gui.NewWindow(gui.WindowCfg{})
+	w := gui.NewTestWindow(t, gui.WindowCfg{})
 	app.Register(1, w)
 
 	file := filepath.Join(t.TempDir(), "doc.txt")
@@ -52,7 +52,7 @@ func TestAttachNilLockDispatchesOwnArgs(t *testing.T) {
 	calls := 0
 	app.OnOpen = func(*gui.App, gui.OpenEvent) { calls++ }
 	l.Attach(app)
-	w := gui.NewWindow(gui.WindowCfg{})
+	w := gui.NewTestWindow(t, gui.WindowCfg{})
 	app.Register(1, w)
 	w.FrameFn()
 	if calls != 0 {

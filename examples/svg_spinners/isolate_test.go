@@ -31,7 +31,7 @@ func TestIsolatedViewNoPanic(t *testing.T) {
 	// Not parallel: the tests in this package share process-global
 	// theme state via gui.SetTheme, so parallel subtests race.
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		Width:  520,
 		Height: 640,
 	})

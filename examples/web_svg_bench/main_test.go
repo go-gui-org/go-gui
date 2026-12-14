@@ -13,7 +13,7 @@ func TestMainViewNoPanic(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
 	app := newBenchApp(func(string) string { return "" })
 	app.Rows = 3
-	w := gui.NewWindow(gui.WindowCfg{State: app, Width: 1000, Height: 700})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 1000, Height: 700})
 	_ = mainView(w).GenerateLayout(w)
 }
 
@@ -38,7 +38,7 @@ func TestBenchTransformParam(t *testing.T) {
 		t.Error("an unset or unknown xf must leave cells untransformed")
 	}
 	app := newBenchApp(func(k string) string { return map[string]string{"xf": "persp", "rows": "2"}[k] })
-	w := gui.NewWindow(gui.WindowCfg{State: app, Width: 1000, Height: 700})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 1000, Height: 700})
 	_ = mainView(w).GenerateLayout(w)
 }
 

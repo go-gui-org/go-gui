@@ -217,7 +217,7 @@ func TestHandleResize(t *testing.T) {
 
 func TestFrameBgDefaultsToTheme(t *testing.T) {
 	fs, _ := newTestFS()
-	w := gui.NewWindow(gui.WindowCfg{})
+	w := gui.NewTestWindow(t, gui.WindowCfg{})
 	w.Config.BgColor = gui.Color{} // explicit zero: unset
 	r, g, b, a := fs.FrameBg(w)
 	theme := gui.CurrentTheme()
@@ -237,7 +237,7 @@ func TestFrameBgDefaultsToTheme(t *testing.T) {
 
 func TestFrameBgExplicitColor(t *testing.T) {
 	fs, _ := newTestFS()
-	w := gui.NewWindow(gui.WindowCfg{})
+	w := gui.NewTestWindow(t, gui.WindowCfg{})
 	w.Config.BgColor = gui.RGB(255, 128, 64)
 	r, g, b, a := fs.FrameBg(w)
 	// 128/255 and 64/255 do not round-trip through float32
@@ -344,7 +344,7 @@ func TestFlushText(t *testing.T) {
 // EventResized, so a rotated window kept laying out at its first size.
 func TestResizeWindowTellsWindow(t *testing.T) {
 	fs, br := newTestFS()
-	win := gui.NewWindow(gui.WindowCfg{})
+	win := gui.NewTestWindow(t, gui.WindowCfg{})
 
 	fs.ResizeWindow(win, 400, 800, 2)
 	if w, h := win.WindowSize(); w != 400 || h != 800 {

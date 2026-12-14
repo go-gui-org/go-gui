@@ -6,6 +6,10 @@ import (
 	"github.com/go-gui-org/go-gui/gui"
 )
 
+// ExampleStream uses gui.NewWindow: an Example has no testing.T to pass
+// to gui.NewTestWindow. Its deferred WindowCleanup does the same teardown
+// (#1529). The comment sits outside the snippet the guides quote.
+
 // doc:snippet-begin stream
 //
 // Feed a background producer into the window through Stream: each

@@ -28,7 +28,7 @@ func TestNewWrapsGPUContextError(t *testing.T) {
 	}
 	defer func() { createContextFunc = old }()
 
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,
@@ -116,7 +116,7 @@ func TestGDIGenericIsGPUContextError(t *testing.T) {
 	defer func() { createContextFunc = old }()
 
 	newOnGeneric := func() error {
-		w := gui.NewWindow(gui.WindowCfg{
+		w := newBackendTestWindow(t, gui.WindowCfg{
 			State:  new(int),
 			Width:  200,
 			Height: 200,
@@ -209,7 +209,7 @@ func TestFirstGLAttemptOfProcess(t *testing.T) {
 
 	t.Setenv("GOGUI_RENDERER", "gl")
 	attempt := func() (string, error) {
-		b, err := New(gui.NewWindow(gui.WindowCfg{State: new(int), Width: 200, Height: 200}))
+		b, err := New(newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 200, Height: 200}))
 		if err == nil {
 			b.Destroy()
 			return "came up", nil
@@ -243,7 +243,7 @@ func TestFirstGLAttemptOfProcess(t *testing.T) {
 func newWithFailingInit(t *testing.T, seam *bool) error {
 	t.Helper()
 	t.Setenv("GOGUI_RENDERER", "gl")
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,

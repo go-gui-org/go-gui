@@ -17,7 +17,7 @@ import (
 // something marked a refresh.
 func newWlOcclusionTestWindow(t *testing.T) *wlWindow {
 	t.Helper()
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 100, Height: 100})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 100, Height: 100})
 	w.SetView(func(_ *gui.Window) gui.View {
 		return gui.Column(gui.ContainerCfg{})
 	})

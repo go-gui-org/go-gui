@@ -204,7 +204,7 @@ func assertFallback(t *testing.T, b *Backend, w *gui.Window, l *logCapture, step
 func TestFallbackOnRefusedContext(t *testing.T) {
 	l := newAutoProcess(t)
 	calls := refuseContexts(t)
-	w := gui.NewWindow(fallbackCfg())
+	w := newBackendTestWindow(t, fallbackCfg())
 	b := openFallback(t, w)
 	if *calls != 1 {
 		t.Errorf("%d context attempts, want 1", *calls)
@@ -226,14 +226,14 @@ func TestOpenGL32LoadFailure(t *testing.T) {
 
 	t.Run("unset", func(t *testing.T) {
 		l := newAutoProcess(t)
-		w := gui.NewWindow(fallbackCfg())
+		w := newBackendTestWindow(t, fallbackCfg())
 		b := openFallback(t, w)
 		assertFallback(t, b, w, l, "load opengl32.dll", cause.Error())
 	})
 	t.Run("gl", func(t *testing.T) {
 		resetProcessRenderer(t)
 		t.Setenv("GOGUI_RENDERER", "gl")
-		b, err := New(gui.NewWindow(fallbackCfg()))
+		b, err := New(newBackendTestWindow(t, fallbackCfg()))
 		if err == nil {
 			b.Destroy()
 			t.Fatal("New without an opengl32.dll returned no error")
@@ -272,7 +272,7 @@ func TestFallbackOnGDIGeneric(t *testing.T) {
 	}
 	t.Cleanup(func() { createContextFunc = old })
 
-	w := gui.NewWindow(fallbackCfg())
+	w := newBackendTestWindow(t, fallbackCfg())
 	b, err := New(w)
 	if b != nil {
 		t.Cleanup(b.Destroy)
@@ -312,7 +312,7 @@ func TestPipelineFailureDoesNotFallBack(t *testing.T) {
 	}
 	t.Cleanup(func() { initPipelinesFunc = old })
 
-	b, err := New(gui.NewWindow(fallbackCfg()))
+	b, err := New(newBackendTestWindow(t, fallbackCfg()))
 	if !reached {
 		if b != nil {
 			b.Destroy()
@@ -349,7 +349,7 @@ func TestRendererGLReportsError(t *testing.T) {
 			t.Setenv("GOGUI_RENDERER", value)
 			calls := refuseContexts(t)
 			soft := countSoftSetups(t)
-			b, err := New(gui.NewWindow(fallbackCfg()))
+			b, err := New(newBackendTestWindow(t, fallbackCfg()))
 			if err == nil {
 				b.Destroy()
 				t.Fatal("New with a refused context returned no error")
@@ -388,7 +388,7 @@ func TestFallbackSoftFailure(t *testing.T) {
 	}
 	t.Cleanup(func() { newSoftPresentWin32Func = old })
 
-	b, err := New(gui.NewWindow(fallbackCfg()))
+	b, err := New(newBackendTestWindow(t, fallbackCfg()))
 	if err == nil {
 		b.Destroy()
 		t.Fatal("New returned no error when neither renderer can run")
@@ -415,7 +415,7 @@ func TestFallbackSoftFailure(t *testing.T) {
 func TestFallbackKeepsHiddenStart(t *testing.T) {
 	newAutoProcess(t)
 	refuseContexts(t)
-	w := gui.NewWindow(fallbackCfg())
+	w := newBackendTestWindow(t, fallbackCfg())
 	w.Hide()
 	b := openFallback(t, w)
 	if !b.plat.softMode {
@@ -438,7 +438,7 @@ func TestFallbackKeepsQueuedPlacement(t *testing.T) {
 	newAutoProcess(t)
 	refuseContexts(t)
 	const x, y, width, height = 140, 120, 260, 180
-	w := gui.NewWindow(fallbackCfg())
+	w := newBackendTestWindow(t, fallbackCfg())
 	w.SetPosition(x, y)
 	w.SetWindowSize(width, height)
 	b := openFallback(t, w)
@@ -480,7 +480,7 @@ func TestFallbackRunsOnInitOnce(t *testing.T) {
 				w.SetView(softWin32View)
 				w.Close()
 			}
-			err := loop.run(gui.NewWindow(cfg))
+			err := loop.run(newBackendTestWindow(t, cfg))
 			skipNoWindow(t, err)
 			if err != nil {
 				t.Fatalf("%s: %v", loop.name, err)
@@ -593,7 +593,7 @@ func TestFallbackPublishesWinningReportsOnly(t *testing.T) {
 	if frameless {
 		cfg.Decorations = gui.DecorationNone
 	}
-	w := gui.NewWindow(cfg)
+	w := newBackendTestWindow(t, cfg)
 	w.SetWindowOpacity(0.5)
 	b := openFallback(t, w)
 	assertFallback(t, b, w, l, "create WGL context", errRefused.Error())
@@ -611,11 +611,11 @@ func TestFallbackPublishesWinningReportsOnly(t *testing.T) {
 func TestSoftProcessMakesNoGLAttempt(t *testing.T) {
 	l := newAutoProcess(t)
 	calls := refuseContexts(t)
-	openFallback(t, gui.NewWindow(fallbackCfg()))
+	openFallback(t, newBackendTestWindow(t, fallbackCfg()))
 	if *calls != 1 {
 		t.Fatalf("%d context attempts for the first window, want 1", *calls)
 	}
-	second := openFallback(t, gui.NewWindow(fallbackCfg()))
+	second := openFallback(t, newBackendTestWindow(t, fallbackCfg()))
 	if !second.plat.softMode || second.plat.soft == nil {
 		t.Fatal("the second window is not on the CPU renderer")
 	}
@@ -633,7 +633,7 @@ func TestSoftProcessMakesNoGLAttempt(t *testing.T) {
 // for the first window, Mesa's under tools/glrendertest.
 func TestLaterWindowGLFailureReturnsError(t *testing.T) {
 	l := newAutoProcess(t)
-	first, err := New(gui.NewWindow(fallbackCfg()))
+	first, err := New(newBackendTestWindow(t, fallbackCfg()))
 	if err != nil {
 		t.Skipf("the first window does not come up: %v", err)
 	}
@@ -643,7 +643,7 @@ func TestLaterWindowGLFailureReturnsError(t *testing.T) {
 	}
 	calls := refuseContexts(t)
 	soft := countSoftSetups(t)
-	b, err := New(gui.NewWindow(fallbackCfg()))
+	b, err := New(newBackendTestWindow(t, fallbackCfg()))
 	if err == nil {
 		b.Destroy()
 		t.Fatal("a later window with a refused context opened")
@@ -740,14 +740,14 @@ func TestWindowFromAppearanceHook(t *testing.T) {
 				var r result
 				var second *Backend
 				var secondWin *gui.Window
-				w := gui.NewWindow(fallbackCfg())
+				w := newBackendTestWindow(t, fallbackCfg())
 				w.FollowSystemAppearance(gui.ThemeLight, gui.ThemeDark)
 				w.OnSystemAppearance(func(gui.Appearance) {
 					r.hooks++
 					if r.hooks != 1 {
 						return
 					}
-					secondWin = gui.NewWindow(fallbackCfg())
+					secondWin = newBackendTestWindow(t, fallbackCfg())
 					second, r.second.err = New(secondWin)
 					r.chosen = chosenRenderer()
 				})
@@ -867,7 +867,7 @@ func (o *iconWarningWriter) Write(p []byte) (int, error) {
 // goroutine and the timeout are as in TestWindowFromAppearanceHook.
 func TestWindowFromLogWriter(t *testing.T) {
 	t.Setenv("GOGUI_RENDERER", "gl")
-	probeWin := gui.NewWindow(fallbackCfg())
+	probeWin := newBackendTestWindow(t, fallbackCfg())
 	probe, err := New(probeWin)
 	skipNoWindow(t, err)
 	if err != nil {
@@ -897,7 +897,7 @@ func TestWindowFromLogWriter(t *testing.T) {
 		var secondWin *gui.Window
 		log.SetOutput(&iconWarningWriter{l: l, open: func() {
 			r.wrote = true
-			secondWin = gui.NewWindow(fallbackCfg())
+			secondWin = newBackendTestWindow(t, fallbackCfg())
 			second, r.second.err = New(secondWin)
 			processRenderer.mu.Lock()
 			r.chosen, r.deciding = processRenderer.chosen, processRenderer.deciding
@@ -905,7 +905,7 @@ func TestWindowFromLogWriter(t *testing.T) {
 		}})
 		cfg := fallbackCfg()
 		cfg.IconPNG = []byte("not a PNG")
-		w := gui.NewWindow(cfg)
+		w := newBackendTestWindow(t, cfg)
 		first, ferr := New(w)
 		r.first.err = ferr
 		log.SetOutput(l)
@@ -966,7 +966,7 @@ func TestFallbackLogsBadIconOnce(t *testing.T) {
 	refuseContexts(t)
 	cfg := fallbackCfg()
 	cfg.IconPNG = []byte("not a png")
-	w := gui.NewWindow(cfg)
+	w := newBackendTestWindow(t, cfg)
 	b := openFallback(t, w)
 	assertFallback(t, b, w, l, "create WGL context", errRefused.Error())
 	if n := strings.Count(l.String(), iconWarning); n != 1 {
@@ -1034,7 +1034,7 @@ func TestPipelineFailureReportsNoVSync(t *testing.T) {
 	// openWin32Backend is New after the thread lock, so take it as New does.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	w := gui.NewWindow(fallbackCfg())
+	w := newBackendTestWindow(t, fallbackCfg())
 	b, err := openWin32Backend(w, rendererEnvGL)
 	if !reached {
 		if b != nil {

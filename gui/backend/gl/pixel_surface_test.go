@@ -68,7 +68,7 @@ func BenchmarkPixelSurfaceUpload(b *testing.B) {
 	b.Setenv("GOGUI_RENDERER", "gl")
 	for _, size := range [][2]int{{1280, 720}, {1920, 1080}, {3840, 2160}} {
 		b.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(b *testing.B) {
-			window := gui.NewWindow(gui.WindowCfg{Width: 64, Height: 64})
+			window := newBackendTestWindow(b, gui.WindowCfg{Width: 64, Height: 64})
 			native, err := New(window)
 			if err != nil {
 				b.Skipf("OpenGL unavailable: %v", err)

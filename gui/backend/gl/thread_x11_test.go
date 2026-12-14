@@ -49,7 +49,7 @@ func TestNewErrorReleasesThread(t *testing.T) {
 	t.Setenv("DISPLAY", ":65000")
 	var newErr error
 	alive := threadSurvives(t, func() {
-		w := gui.NewWindow(gui.WindowCfg{State: new(int)})
+		w := newBackendTestWindow(t, gui.WindowCfg{State: new(int)})
 		_, newErr = New(w)
 	})
 	if newErr == nil {
@@ -67,7 +67,7 @@ func TestDestroyReleasesThread(t *testing.T) {
 	t.Setenv("GOGUI_RENDERER", "gl")
 	var newErr error
 	alive := threadSurvives(t, func() {
-		w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 64, Height: 64})
+		w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 64, Height: 64})
 		w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 		b, err := New(w)
 		if err != nil {

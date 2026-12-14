@@ -84,7 +84,7 @@ func openSwayIdleWindow(t *testing.T, appID string) *Backend {
 	t.Helper()
 	requireWayland(t)
 	t.Setenv("GOGUI_WAYLAND", "1")
-	b, err := New(waylandTestWindow(gui.WindowCfg{Width: 200, Height: 150, WMClass: appID}))
+	b, err := New(waylandTestWindow(t, gui.WindowCfg{Width: 200, Height: 150, WMClass: appID}))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

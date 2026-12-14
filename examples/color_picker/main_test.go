@@ -11,7 +11,7 @@ func TestMainViewNoPanic(t *testing.T) {
 	// (applyTheme writes the default*Style mirrors), which is documented
 	// frame-thread-only and races any other test touching theme state.
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State: &App{
 			Color:      gui.HSLA{H: 210, S: 0.7, L: 0.55, A: 0.85},
 			ShowPacked: true,

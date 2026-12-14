@@ -7,8 +7,9 @@ import (
 )
 
 // newViewWindow is a window showing mainView with app as its state.
-func newViewWindow(app *App) *gui.Window {
-	w := gui.NewWindow(gui.WindowCfg{
+func newViewWindow(t *testing.T, app *App) *gui.Window {
+	t.Helper()
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:   app,
 		Width:   windowW,
 		Height:  windowH,
@@ -78,7 +79,7 @@ func TestSpeedLabel(t *testing.T) {
 // path a real key press takes when no focused widget claims it.
 func TestControlKeys(t *testing.T) {
 	a := newApp()
-	w := newViewWindow(a)
+	w := newViewWindow(t, a)
 	press := func(k gui.KeyCode) {
 		t.Helper()
 		e := &gui.Event{Type: gui.EventKeyDown, KeyCode: k}
@@ -113,7 +114,7 @@ func TestControlKeys(t *testing.T) {
 // labels follow the state, which needs the view refresh they ask for.
 func TestControlButtons(t *testing.T) {
 	a := newApp()
-	w := newViewWindow(a)
+	w := newViewWindow(t, a)
 	click := func(id string) {
 		t.Helper()
 		if err := w.TestClick(id); err != nil {
@@ -139,7 +140,7 @@ func TestControlButtons(t *testing.T) {
 func TestCloseButtonClearsSelection(t *testing.T) {
 	a := newApp()
 	a.Selected = marsIndexForTest()
-	w := newViewWindow(a)
+	w := newViewWindow(t, a)
 	ids := w.ResolveID("close")
 	if len(ids) != 1 {
 		t.Fatalf("close button IDs %v, want exactly one", ids)
@@ -186,7 +187,7 @@ func TestSheetWidth(t *testing.T) {
 
 func TestStatRowsNarrowStacksCards(t *testing.T) {
 	t.Parallel()
-	w := gui.NewWindow(gui.WindowCfg{State: newApp(), Width: 390, Height: 700})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newApp(), Width: 390, Height: 700})
 	theme := gui.CurrentTheme()
 	wide := statRows(&planets[earthIndex], theme, false).GenerateLayout(w)
 	if len(wide.Children) != 6 {
@@ -232,7 +233,7 @@ func TestNarrowSheetFitsWindow(t *testing.T) {
 	const phoneW = 390
 	a := newApp()
 	a.Selected = earthIndex
-	w := gui.NewWindow(gui.WindowCfg{State: a, Width: phoneW, Height: windowH})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: a, Width: phoneW, Height: windowH})
 	root := w.TestRender(mainView)
 	sheet := findShape(root, "solar_facts")
 	if sheet == nil {

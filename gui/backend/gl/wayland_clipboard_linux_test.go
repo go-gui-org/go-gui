@@ -193,7 +193,7 @@ func TestWaylandClipboard(t *testing.T) {
 		r.pastedPrimary = run("wl-paste", "-n", "-p")
 		res <- r
 	}
-	w := waylandTestWindow(gui.WindowCfg{
+	w := waylandTestWindow(t, gui.WindowCfg{
 		OnInit: func(w *gui.Window) { go steps(w, wlShared) },
 	})
 	done := make(chan error, 1)

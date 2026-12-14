@@ -31,7 +31,7 @@ func newTestApp() *App {
 
 func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  newApp(),
 		Width:  windowW,
 		Height: windowH,
@@ -43,7 +43,7 @@ func TestSelectedViewNoPanic(t *testing.T) {
 	t.Parallel()
 	app := newApp()
 	app.Selected = saturnIndex
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  app,
 		Width:  windowW,
 		Height: windowH,
@@ -57,7 +57,7 @@ func TestSunPanelNoPanic(t *testing.T) {
 	t.Parallel()
 	app := newApp()
 	app.Selected = selSun
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  app,
 		Width:  windowW,
 		Height: windowH,

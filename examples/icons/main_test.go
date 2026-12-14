@@ -9,7 +9,7 @@ import (
 
 func TestMainViewNoPanic(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{State: &App{}, Width: 560, Height: 560})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: &App{}, Width: 560, Height: 560})
 	_ = mainView(w).GenerateLayout(w)
 }
 
@@ -26,7 +26,7 @@ func TestCustomIcon(t *testing.T) {
 		t.Fatalf("customIcon = %+v, want %+v", icon, want)
 	}
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State: &App{Custom: icon}, Width: 560, Height: 560,
 	})
 	_ = mainView(w).GenerateLayout(w)

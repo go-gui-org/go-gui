@@ -25,7 +25,7 @@ func TestNewWrapsGPUDisplayError(t *testing.T) {
 	}
 	defer func() { eglInitDisplayNFunc = old }()
 
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,
@@ -61,7 +61,7 @@ func TestNewWrapsGPUSurfaceError(t *testing.T) {
 	}
 	defer func() { eglCreateSurfaceContextFunc = old }()
 
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,

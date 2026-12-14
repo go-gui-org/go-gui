@@ -24,7 +24,7 @@ func BenchmarkScrollFrame(b *testing.B) {
 				return ""
 			})
 			// The headless web runs' viewport.
-			w := gui.NewWindow(gui.WindowCfg{State: app, Width: 982, Height: 604})
+			w := gui.NewTestWindow(b, gui.WindowCfg{State: app, Width: 982, Height: 604})
 			w.SetSvgParser(svg.New())
 			w.TestRender(mainView)
 			// Warm the tessellation cache across the whole grid.

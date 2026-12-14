@@ -42,7 +42,7 @@ func TestRendererMatchesPixelGoldens(t *testing.T) {
 					t.Fatalf("RenderToImage: %v", err)
 				}
 
-				w := gui.NewWindow(gui.WindowCfg{
+				w := newBackendTestWindow(t, gui.WindowCfg{
 					Width:  pixelGoldenW,
 					Height: pixelGoldenH,
 					OnInit: func(w *gui.Window) { w.SetView(c.build) },
@@ -101,7 +101,7 @@ func textView(_ *gui.Window) gui.View {
 // pass hides the problem.
 func TestRendererColdAtlasSinglePass(t *testing.T) {
 	const ww, wh = 480, 320
-	ref := gui.NewWindow(gui.WindowCfg{Width: ww, Height: wh,
+	ref := newBackendTestWindow(t, gui.WindowCfg{Width: ww, Height: wh,
 		OnInit: func(w *gui.Window) { w.SetView(textView) }})
 	want, err := RenderToImage(ref, 1)
 	if err != nil {
@@ -109,7 +109,7 @@ func TestRendererColdAtlasSinglePass(t *testing.T) {
 	}
 	t.Cleanup(func() { Release(ref) })
 
-	w := gui.NewWindow(gui.WindowCfg{Width: ww, Height: wh,
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: ww, Height: wh,
 		OnInit: func(w *gui.Window) { w.SetView(textView) }})
 	w.Config.OnInit(w)
 	lr, err := NewRenderer(w, 1)
@@ -133,7 +133,7 @@ func TestRendererColdAtlasSinglePass(t *testing.T) {
 // new w*h*4 buffer per call; a live window at 60 fps cannot.
 func TestRendererReusesBuffer(t *testing.T) {
 	const ww, wh = 640, 480
-	w := gui.NewWindow(gui.WindowCfg{Width: ww, Height: wh,
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: ww, Height: wh,
 		OnInit: func(w *gui.Window) { w.SetView(textView) }})
 	w.Config.OnInit(w)
 	lr, err := NewRenderer(w, 1)
@@ -184,7 +184,7 @@ func TestRendererDrawAllocs(t *testing.T) {
 		t.Skip("AllocsPerRun is process-wide and unstable under race instrumentation")
 	}
 	const ww, wh = 640, 480
-	w := gui.NewWindow(gui.WindowCfg{Width: ww, Height: wh,
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: ww, Height: wh,
 		OnInit: func(w *gui.Window) { w.SetView(textView) }})
 	w.Config.OnInit(w)
 	lr, err := NewRenderer(w, 1)
@@ -208,7 +208,7 @@ func TestRendererDrawAllocs(t *testing.T) {
 // it reuses that buffer. Stale full-size layers from the old size must not
 // survive into the new one (bind drops the pool).
 func TestRendererResize(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{Width: 200, Height: 100,
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: 200, Height: 100,
 		OnInit: func(w *gui.Window) { w.SetView(textView) }})
 	w.Config.OnInit(w)
 	lr, err := NewRenderer(w, 1)
@@ -246,7 +246,7 @@ func TestRendererSetScale(t *testing.T) {
 	const ww, wh = 240, 160
 	cfg := gui.WindowCfg{Width: ww, Height: wh,
 		OnInit: func(w *gui.Window) { w.SetView(textView) }}
-	w := gui.NewWindow(cfg)
+	w := newBackendTestWindow(t, cfg)
 	w.Config.OnInit(w)
 	lr, err := NewRenderer(w, 1)
 	if err != nil {
@@ -279,7 +279,7 @@ func TestRendererSetScale(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Draw at 2x: %v", err)
 	}
-	ref := gui.NewWindow(cfg)
+	ref := newBackendTestWindow(t, cfg)
 	want, err := RenderToImage(ref, 2)
 	if err != nil {
 		t.Fatalf("RenderToImage at 2x: %v", err)
@@ -295,7 +295,7 @@ func TestRendererSetScale(t *testing.T) {
 func TestRenderToImageRescaleKeepsMeasurer(t *testing.T) {
 	cfg := gui.WindowCfg{Width: 200, Height: 120,
 		OnInit: func(w *gui.Window) { w.SetView(textView) }}
-	w := gui.NewWindow(cfg)
+	w := newBackendTestWindow(t, cfg)
 	t.Cleanup(func() { Release(w) })
 	if _, err := RenderToImage(w, 1); err != nil {
 		t.Fatalf("RenderToImage 1x: %v", err)
@@ -308,7 +308,7 @@ func TestRenderToImageRescaleKeepsMeasurer(t *testing.T) {
 	if w.TextMeasurer() != before {
 		t.Error("a rescale replaced the window's text measurer")
 	}
-	ref := gui.NewWindow(cfg)
+	ref := newBackendTestWindow(t, cfg)
 	t.Cleanup(func() { Release(ref) })
 	want, err := RenderToImage(ref, 2)
 	if err != nil {
@@ -324,7 +324,7 @@ func TestRendererRejectsBadInput(t *testing.T) {
 	if _, err := NewRenderer(nil, 1); err == nil {
 		t.Error("NewRenderer(nil) did not fail")
 	}
-	w := gui.NewWindow(gui.WindowCfg{Width: 50, Height: 50})
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: 50, Height: 50})
 	nan := float32(math.NaN())
 	lr, err := NewRenderer(w, nan)
 	if err != nil {
@@ -354,7 +354,7 @@ func TestRendererRejectsBadInput(t *testing.T) {
 // SetScale (a backend's destroy racing a queued frame) must fail or no-op
 // instead of shaping text through a freed system or dereferencing nil.
 func TestRendererAfterRelease(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{Width: 20, Height: 20})
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: 20, Height: 20})
 	lr, err := NewRenderer(w, 1)
 	if err != nil {
 		t.Fatalf("NewRenderer: %v", err)

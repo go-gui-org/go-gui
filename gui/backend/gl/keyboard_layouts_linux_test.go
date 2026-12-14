@@ -64,7 +64,7 @@ func newKbHarness(t *testing.T, layout, variant string) *kbHarness {
 		client.Destroy()
 	})
 	h := &kbHarness{t: t, server: server}
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		State: new(int), Width: 100, Height: 100,
 		OnEvent: func(e *gui.Event, _ *gui.Window) {
 			switch e.Type {

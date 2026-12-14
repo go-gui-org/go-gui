@@ -12,7 +12,7 @@ import (
 // frame-thread-only and races any other test touching theme state.
 func TestMainViewNoPanic(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &appState{},
 		Width:  320,
 		Height: 220,
@@ -72,7 +72,7 @@ func TestSnapshotSize(t *testing.T) {
 // Not t.Parallel: see TestMainViewNoPanic (SetTheme is not race-safe).
 func TestMainViewWithDebugTimeTravel(t *testing.T) {
 	gui.SetTheme(gui.ThemeLight.WithPadding(false))
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:           &appState{Count: 7},
 		Title:           "Counter",
 		Width:           320,
@@ -92,7 +92,7 @@ func TestMainViewWithDebugTimeTravel(t *testing.T) {
 // Not t.Parallel: see TestMainViewNoPanic (SetTheme is not race-safe).
 func TestStateMutations(t *testing.T) {
 	gui.SetTheme(gui.ThemeLight.WithPadding(false))
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:           &appState{Count: 0},
 		Width:           320,
 		Height:          220,

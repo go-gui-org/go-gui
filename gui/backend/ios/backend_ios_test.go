@@ -40,7 +40,7 @@ func newTestBackend(t *testing.T) (*Backend, objc.ID) {
 	if layer == 0 {
 		t.Fatal("CAMetalLayer alloc/init returned nil")
 	}
-	iosWindow = gui.NewWindow(gui.WindowCfg{})
+	iosWindow = gui.NewTestWindow(t, gui.WindowCfg{})
 	// The layer is an ObjC object, not Go memory: pass its address bits
 	// as the pointer UIKit would hand over.
 	initBackend(*(*unsafe.Pointer)(unsafe.Pointer(&layer)), 100, 100, 2)

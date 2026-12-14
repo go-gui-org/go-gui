@@ -44,7 +44,7 @@ func TestDataGridLines(t *testing.T) {
 	}
 	for i, s := range []float32{1.25, 1.3, 1.5, 2.6, 1.25, 1.3, 1.5, 2.6, 1.25, 1.3, 1.5, 2.6} {
 		v := variants[i/4]
-		w := gui.NewWindow(gui.WindowCfg{Width: 500, Height: 400, State: new(int)})
+		w := newBackendTestWindow(t, gui.WindowCfg{Width: 500, Height: 400, State: new(int)})
 		w.SetView(func(w *gui.Window) gui.View {
 			cfg := datagrid.DataGridCfg{ID: "g", SizeBorder: gui.BorderPx(1),
 				Columns: cols, Rows: rows}

@@ -27,7 +27,7 @@ func newAutoX11(t *testing.T) *Backend {
 	}
 	t.Setenv("GOGUI_RENDERER", "")
 	resetAutoProbe(t, probeGLRenderer)
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 64, Height: 64})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 64, Height: 64})
 	w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 	b, err := newX11(w)
 	if err != nil {
@@ -126,7 +126,7 @@ func TestAutoPickSoftInitFailureFallsBackToGL(t *testing.T) {
 		softSkip(t, "x11 connect: %v", kerr)
 	}
 	t.Cleanup(keep.Close)
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 64, Height: 64})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 64, Height: 64})
 	w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 	b, err := newX11(w)
 	if err != nil {
@@ -154,7 +154,7 @@ func TestAutoPickSoftInitFailureAfterEGLFailure(t *testing.T) {
 		return nil, softErr
 	}
 	t.Cleanup(func() { newSoftPresentFunc = old })
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 64, Height: 64})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 64, Height: 64})
 	w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 	b, err := newX11(w)
 	if err == nil {

@@ -9,7 +9,7 @@ import (
 func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{Status: "Running."},
 		Width:  500,
 		Height: 300,
@@ -26,8 +26,8 @@ func TestQuitFromTrayClosesEveryWindow(t *testing.T) {
 	app := gui.NewApp()
 	app.ExitMode = gui.ExitOnTrayRemoved
 	hideOnClose := func(w *gui.Window) { w.Hide() }
-	first := gui.NewWindow(gui.WindowCfg{State: &App{}, OnCloseRequest: hideOnClose})
-	second := gui.NewWindow(gui.WindowCfg{State: &App{}, OnCloseRequest: hideOnClose})
+	first := gui.NewTestWindow(t, gui.WindowCfg{State: &App{}, OnCloseRequest: hideOnClose})
+	second := gui.NewTestWindow(t, gui.WindowCfg{State: &App{}, OnCloseRequest: hideOnClose})
 	app.Register(1, first)
 	app.Register(2, second)
 
@@ -45,7 +45,7 @@ func TestQuitFromTrayClosesEveryWindow(t *testing.T) {
 // tray menu's "Show Window".
 func TestCloseHidesToTheTray(t *testing.T) {
 	t.Parallel()
-	w := gui.NewWindow(gui.WindowCfg{State: &App{Tray: &gui.SystemTrayHandle{}}})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: &App{Tray: &gui.SystemTrayHandle{}}})
 
 	hideToTrayOrClose(w)
 
@@ -62,7 +62,7 @@ func TestCloseHidesToTheTray(t *testing.T) {
 // cannot hide a window, needs a real backend and is checked by hand.
 func TestCloseWithoutTrayCloses(t *testing.T) {
 	t.Parallel()
-	w := gui.NewWindow(gui.WindowCfg{State: &App{}})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: &App{}})
 
 	hideToTrayOrClose(w)
 
