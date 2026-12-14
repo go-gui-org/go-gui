@@ -54,6 +54,19 @@ gui.Select(gui.SelectCfg{
 Combobox. On a Select the icon sits between the check mark and the label; a
 Combobox row has no check mark. The closed field shows the label only.
 
+## SelectOption
+
+| Field | Type    | Description                               |
+| ----- | ------- | ----------------------------------------- |
+| Label | string  | Text the user sees                        |
+| Value | string  | What `Selected` and `OnSelect` carry      |
+| Icon  | IconCfg | Icon before the label in the dropdown row |
+
+| Constructor                   | Result                                  |
+| ----------------------------- | --------------------------------------- |
+| NewSelectOption(label, value) | An option                               |
+| NewSelectSubheading(label)    | A section header. It cannot be selected |
+
 ## Key Properties
 
 | Property       | Type           | Description                         |

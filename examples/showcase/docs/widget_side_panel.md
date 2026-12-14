@@ -64,12 +64,12 @@ gui.SidePanel(gui.SidePanelCfg{
 
 ## Appearance
 
-| Property | Type       | Description      |
-| -------- | ---------- | ---------------- |
-| Color    | Color      | Background color |
-| Shadow   | *BoxShadow | Drop shadow      |
-| Radius   | float32    | Corner radius    |
-| Padding  | Padding    | Inner padding    |
+| Property | Type       | Description                  |
+| -------- | ---------- | ---------------------------- |
+| Color    | Color      | Background color             |
+| Shadow   | *BoxShadow | Drop shadow; see Box Shadows |
+| Radius   | float32    | Corner radius                |
+| Padding  | Padding    | Inner padding                |
 
 ## Animation
 

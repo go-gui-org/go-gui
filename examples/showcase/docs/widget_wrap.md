@@ -46,15 +46,15 @@ gui.Wrap(gui.ContainerCfg{
 
 ## Appearance
 
-| Property    | Type         | Description         |
-| ----------- | ------------ | ------------------- |
-| Color       | Color        | Background color    |
-| ColorBorder | Color        | Border color        |
-| SizeBorder  | Border       | Border width        |
-| Radius      | Radius       | Corner radius       |
-| Opacity     | float32      | Opacity (0..1)      |
-| Shadow      | *BoxShadow   | Drop shadow         |
-| Gradient    | *GradientDef | Background gradient |
+| Property    | Type         | Description                       |
+| ----------- | ------------ | --------------------------------- |
+| Color       | Color        | Background color                  |
+| ColorBorder | Color        | Border color                      |
+| SizeBorder  | Border       | Border width                      |
+| Radius      | Radius       | Corner radius                     |
+| Opacity     | float32      | Opacity (0..1)                    |
+| Shadow      | *BoxShadow   | Drop shadow; see Box Shadows      |
+| Gradient    | *GradientDef | Background gradient; see Gradient |
 
 ## Events
 

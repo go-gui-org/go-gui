@@ -492,6 +492,7 @@ var demoEntries = []DemoEntry{
 	{ID: "commands", Label: "Commands & Hotkeys", Group: groupStart, Summary: "Centralized command registry with keyboard shortcuts, menu integration, and command palette.", Tags: []string{"command", "hotkey", "shortcut", "keyboard", "palette"}},
 	{ID: "sound", Label: "Sound Feedback", Group: groupApp, Summary: "Opt-in interaction sounds: semantic cues, an injected player, per-widget override.", Tags: []string{"sound", "audio", "cue", "feedback", "click", "beep", "volume"}},
 	{ID: "dx_cheat_sheet", Label: "DX Cheat Sheet", Group: groupStart, Summary: "The few places where the obvious reading of the API is wrong, and how to find them.", Tags: []string{"tips", "gotchas", "focus", "id", "hover", "pitfalls", "help"}},
+	{ID: "common_types", Label: commonTypesLabel, Group: groupStart, Summary: "The types that many widget guides use: Padding, Color, Sizing, TextStyle and more.", Tags: []string{"types", "reference", "padding", "color", "sizing", "spacing", "radius", "border", "textstyle", "opt"}},
 
 	{ID: "color_picker", Label: "Color Picker", Group: groupEntry, Summary: "Pick RGBA and optional HSV values.", Tags: []string{"color", "hsv", "rgba"}},
 	{ID: "date_picker", Label: "Date Picker", Group: groupEntry, Summary: "Select one or many dates from a calendar.", Tags: []string{"calendar", "dates", "selection"}},

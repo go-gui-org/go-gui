@@ -47,9 +47,9 @@ gui.Rectangle(gui.RectangleCfg{
 
 ## Appearance
 
-| Property       | Type         | Description            |
-| -------------- | ------------ | ---------------------- |
-| Gradient       | *GradientDef | Gradient fill          |
-| BorderGradient | *GradientDef | Gradient border        |
-| Shadow         | *BoxShadow   | Drop shadow            |
-| Shader         | *Shader      | Custom fragment shader |
+| Property       | Type         | Description                   |
+| -------------- | ------------ | ----------------------------- |
+| Gradient       | *GradientDef | Gradient fill; see Gradient   |
+| BorderGradient | *GradientDef | Gradient border; see Gradient |
+| Shadow         | *BoxShadow   | Drop shadow; see Box Shadows  |
+| Shader         | *Shader      | Custom fragment shader        |

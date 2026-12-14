@@ -16,6 +16,13 @@ func componentDoc(id string) string {
 	return widgetDocs()[key]
 }
 
+// commonTypesDoc is the Common Types page, read once. docsSection
+// appends it to every widget guide on every frame, and docPageSource
+// copies the file on each call.
+var commonTypesDoc = sync.OnceValue(func() string {
+	return docPageSource("common_types")
+})
+
 // widgetDocs loads every widget doc on first use. A file that does not
 // read is left out, so its page shows no docs section.
 var widgetDocs = sync.OnceValue(func() map[string]string {

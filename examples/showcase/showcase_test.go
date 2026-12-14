@@ -112,6 +112,7 @@ var docPageExempt = map[string]bool{
 	"commands":       true,
 	"sound":          true,
 	"dx_cheat_sheet": true,
+	"common_types":   true,
 }
 
 func TestComponentDocsExist(t *testing.T) {
@@ -135,7 +136,7 @@ func TestDocPagesExist(t *testing.T) {
 			t.Errorf("expected doc page for %s", id)
 		}
 	}
-	for _, id := range []string{"welcome", "commands", "sound", "dx_cheat_sheet"} {
+	for _, id := range []string{"welcome", "commands", "sound", "dx_cheat_sheet", "common_types"} {
 		if doc := docPageSource(id); doc == "" {
 			t.Errorf("expected doc page for %s", id)
 		}
