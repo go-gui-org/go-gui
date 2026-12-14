@@ -19,8 +19,9 @@ gate (`make coverage-gate`: 70% total + per-package floors), and the export
 audit. CI and the Makefile share the coverage thresholds via `tools/coverage`.
 After `make check`, the other steps run at the same time (`tools/runparallel`).
 The output of each step prints as one block when all steps are done, followed by
-a pass/fail summary. The race tests and the coverage gate share one test run
-(`make test-race-cover`).
+a pass/fail summary. The race tests (`make prepush-race`) and the coverage gate
+(`make prepush-cover`) are two runs side by side, as in CI: coverage under
+`-race` made the tests several times slower.
 
 A branch that changes only Markdown and `.github/` files gets a light gate:
 `make check` and the tests that read Markdown (`make prepush-light`).
