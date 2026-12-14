@@ -39,17 +39,23 @@ gui.Menu(w, gui.MenubarCfg{
 
 ## MenuItemCfg
 
-| Property   | Type                         | Description                |
-| ---------- | ---------------------------- | -------------------------- |
-| ID         | string                       | Action identifier          |
-| Text       | string                       | Display label              |
-| Submenu    | []MenuItemCfg                | Nested submenu items       |
-| CustomView | View                         | Custom rendered content    |
-| Separator  | bool                         | Render as separator line   |
-| Padding    | Padding                      | Item padding override      |
-| Action     | func(*MenuItemCfg, EventCtx) | Item-level action callback |
+| Property   | Type                         | Description                                    |
+| ---------- | ---------------------------- | ---------------------------------------------- |
+| ID         | string                       | Action identifier                              |
+| Text       | string                       | Display label                                  |
+| Submenu    | []MenuItemCfg                | Nested submenu items                           |
+| CustomView | View                         | Custom rendered content                        |
+| Separator  | bool                         | Render as separator line                       |
+| CommandID  | string                       | Registered command: label, shortcut and action |
+| Padding    | Padding                      | Item padding override                          |
+| Action     | func(*MenuItemCfg, EventCtx) | Item-level action callback                     |
 
-Helper constructors: MenuItemText, MenuSeparator, MenuSubtitle, MenuSubmenu.
+| Helper                               | Result                                   |
+| ------------------------------------ | ---------------------------------------- |
+| MenuItemText(id, text)               | An item with `ID` and `Text`             |
+| MenuSeparator()                      | A separator line                         |
+| MenuSubtitle(text)                   | A section heading. It cannot be selected |
+| MenuSubmenu(id, text, []MenuItemCfg) | An item that opens `Submenu`             |
 
 ## MenubarCfg Key Properties
 

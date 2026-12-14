@@ -72,6 +72,19 @@ gui.Combobox(gui.ComboboxCfg{
 })
 ```
 
+## SelectOption
+
+| Field | Type    | Description                               |
+| ----- | ------- | ----------------------------------------- |
+| Label | string  | Text the user sees                        |
+| Value | string  | What `Value` and `OnSelect` carry         |
+| Icon  | IconCfg | Icon before the label in the dropdown row |
+
+| Constructor                   | Result                                     |
+| ----------------------------- | ------------------------------------------ |
+| NewSelectOption(label, value) | An option                                  |
+| NewSelectSubheading(label)    | A section header. A Combobox leaves it out |
+
 ## Key Properties
 
 | Property          | Type           | Description                     |

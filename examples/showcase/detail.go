@@ -89,6 +89,16 @@ func detailPanel(w *gui.Window) gui.View {
 	})
 }
 
+// commonTypesLabel is the catalog label of the Common Types page.
+const commonTypesLabel = "Common Types"
+
+// commonTypesDocID is the leaf ID of the Common Types page at the end
+// of each widget guide. It is the same on every page, so the appendix
+// keeps one document state instead of one per widget. The parsed blocks
+// are shared either way: the Markdown parse cache is keyed by source
+// and style, not by ID.
+const commonTypesDocID = "doc-common-types"
+
 // docsSection is the "Documentation" heading and the page's widget
 // doc. Its ID is the target of the title bar's docs link.
 func docsSection(w *gui.Window, id, doc string) gui.View {
@@ -107,6 +117,18 @@ func docsSection(w *gui.Window, id, doc string) gui.View {
 			w.Markdown(gui.MarkdownCfg{
 				ID:      "doc-" + id,
 				Source:  doc,
+				Padding: gui.NoPadding,
+				Style:   style,
+			}),
+			// The property tables name types such as Padding and Color
+			// without explaining them. The Common Types page explains
+			// them (#1536); it goes under every guide, so a reader does
+			// not leave the widget to look a type up. A relative
+			// markdown link opens nothing in the showcase.
+			line(),
+			w.Markdown(gui.MarkdownCfg{
+				ID:      commonTypesDocID,
+				Source:  commonTypesDoc(),
 				Padding: gui.NoPadding,
 				Style:   style,
 			}),
@@ -308,6 +330,9 @@ func componentDemo(w *gui.Window, id string) gui.View {
 	}
 	if id == "dx_cheat_sheet" {
 		return showcaseMarkdownPanel(w, "showcase-dx-cheat-sheet", docPageSource("dx_cheat_sheet"))
+	}
+	if id == "common_types" {
+		return showcaseMarkdownPanel(w, "showcase-common-types", docPageSource("common_types"))
 	}
 	if id == "sound" {
 		// The controls go above the guide: a doc-only page cannot turn

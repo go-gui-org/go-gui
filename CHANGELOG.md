@@ -10,6 +10,17 @@ and this project adheres to
 
 ### Added
 
+- **A Common Types page in the showcase and in `docs/common-types.md` (#1536).**
+  The widget guides name types such as `Padding`, `Color`, `Sizing`,
+  `TextStyle`, `ColorSet` and `Opt[T]` in their property tables, but did not
+  tell what they are or how to make one. The new page tells this once, for each
+  type. In the showcase, each widget guide now ends with this page, so a reader
+  does not leave the widget to look up a type. A type that only one widget — or
+  one pair of widgets — uses is explained in that widget's guide: the Select and
+  Combobox guides now have a `SelectOption` table, and the Menus guide has a
+  table of the item helpers (`MenuItemText`, `MenuSeparator`, `MenuSubtitle`,
+  `MenuSubmenu`) and the `CommandID` field.
+
 - **`NoMinWidthFloor` on `SelectCfg` and `InputDateCfg` (#1493).** As on
   `InputCfg`, it keeps the theme's field minimum width
   (`Theme.SizeFieldMinWidth`, 160 px by default) off a field with no `MinWidth`,

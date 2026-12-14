@@ -21,6 +21,7 @@ var docMirrors = []struct {
 	mirror    string
 }{
 	{"../../docs/dx-cheat-sheet.md", "docs/dx_cheat_sheet.md"},
+	{"../../docs/common-types.md", "docs/common_types.md"},
 }
 
 // TestDocMirrors fails when a mirror and its canonical file differ.
