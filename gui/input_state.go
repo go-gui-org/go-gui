@@ -174,7 +174,7 @@ type InputCommitReason uint8
 // distinguishing "the user pressed Enter" from "focus moved on".
 const (
 	// InputCommitEnter is the user finalizing the text: Enter on a
-	// single-line field, or an IME finalize.
+	// single-line field.
 	// exportaudit:keep — OnTextCommit parameter value for app authors
 	InputCommitEnter InputCommitReason = iota
 	// InputCommitBlur is the field losing focus with the text as it

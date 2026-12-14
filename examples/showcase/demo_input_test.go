@@ -83,3 +83,94 @@ func TestInputLargeTextField(t *testing.T) {
 	}
 	w.TestRender(nil)
 }
+
+// inputOneID resolves a leaf ID on the Input page to its one effective
+// ID, or fails the test.
+func inputOneID(t *testing.T, w *gui.Window, leaf string) string {
+	t.Helper()
+	ids := w.ResolveID(leaf)
+	if len(ids) != 1 {
+		t.Fatalf("ResolveID(%s) = %q, want one match", leaf, ids)
+	}
+	return ids[0]
+}
+
+// Enter in the Commit field trims the text through PostCommitNormalize,
+// then OnTextCommit stores it with the Enter reason, and the line under
+// the field says so (#1534).
+func TestInputCommitFieldStoresTrimmedTextOnEnter(t *testing.T) {
+	app := newShowcaseApp()
+	w := inputTestWindow(t, app)
+	id := inputOneID(t, w, "input-commit")
+
+	if err := w.TestType(id, "  bob  "); err != nil {
+		t.Fatalf("TestType: %v", err)
+	}
+	if app.InputCommitted != "" {
+		t.Fatalf("InputCommitted = %q before Enter, want empty", app.InputCommitted)
+	}
+	if err := w.TestKey(id, gui.KeyEnter, gui.ModNone); err != nil {
+		t.Fatalf("TestKey: %v", err)
+	}
+	if app.InputCommitted != "bob" {
+		t.Errorf("InputCommitted = %q, want %q", app.InputCommitted, "bob")
+	}
+	if app.InputCommitReason != gui.InputCommitEnter {
+		t.Errorf("InputCommitReason = %v, want InputCommitEnter", app.InputCommitReason)
+	}
+	if app.InputCommitText != "bob" {
+		t.Errorf("InputCommitText = %q, want the normalized %q", app.InputCommitText, "bob")
+	}
+
+	_, texts := collectIDsAndTexts(w.TestRender(mainView))
+	if !strings.Contains(texts, `Committed "bob" on Enter`) {
+		t.Errorf("no commit line for Enter in the rendered page")
+	}
+}
+
+// Moving focus out of the Commit field commits with the blur reason.
+func TestInputCommitFieldCommitsOnBlur(t *testing.T) {
+	app := newShowcaseApp()
+	w := inputTestWindow(t, app)
+	id := inputOneID(t, w, "input-commit")
+
+	if err := w.TestType(id, "ann"); err != nil {
+		t.Fatalf("TestType: %v", err)
+	}
+	if err := w.TestFocus(inputOneID(t, w, "input-text")); err != nil {
+		t.Fatalf("TestFocus: %v", err)
+	}
+	w.TestRender(nil)
+	if app.InputCommitted != "ann" || app.InputCommitReason != gui.InputCommitBlur {
+		t.Errorf("commit = (%q, %v), want (%q, InputCommitBlur)",
+			app.InputCommitted, app.InputCommitReason, "ann")
+	}
+}
+
+// The Read-only field takes focus, but typing and paste do not change
+// its text (#1534).
+func TestInputReadOnlyFieldRefusesEdits(t *testing.T) {
+	app := newShowcaseApp()
+	want := app.InputReadOnly
+	if want == "" {
+		t.Fatal("InputReadOnly starts empty; the demo needs a fixed value")
+	}
+	w := inputTestWindow(t, app)
+	id := inputOneID(t, w, "input-read-only")
+
+	if err := w.TestType(id, "xyz"); err != nil {
+		t.Fatalf("TestType: %v", err)
+	}
+	if !w.IsFocus(id) {
+		t.Errorf("read-only field does not hold focus after TestType")
+	}
+	w.SetClipboardGetFn(func() string { return "pasted" })
+	// The platform's paste modifier, so the paste really runs under any
+	// key binding mode.
+	if err := w.TestKey(id, gui.KeyV, gui.ShortcutModifier()); err != nil {
+		t.Fatalf("TestKey: %v", err)
+	}
+	if app.InputReadOnly != want {
+		t.Errorf("InputReadOnly = %q, want it left at %q", app.InputReadOnly, want)
+	}
+}

@@ -86,6 +86,14 @@ type ShowcaseApp struct {
 	SegmentValue string
 	SegmentView  string
 
+	// InputCommitText is the Commit field's live text. InputCommitted
+	// and InputCommitReason hold what its OnTextCommit last received.
+	InputCommitText   string
+	InputCommitted    string
+	InputCommitReason gui.InputCommitReason
+	// InputReadOnly is the Read-only field's fixed value.
+	InputReadOnly string
+
 	ComboboxValue      string
 	ComboboxIconValue  string
 	SvgSpinnerCategory string
@@ -349,6 +357,7 @@ func newShowcaseApp() *ShowcaseApp {
 		StackOrder:           [3]int{0, 1, 2},
 		HTMLSource:           htmlDemoSource,
 		InputMultiline:       "Now is the time for all good men to come to the aid of their country",
+		InputReadOnly:        "ACCT-0042-7731",
 		RadioValue:           "go",
 		GroupAlign:           "left",
 		SegmentValue:         "week",

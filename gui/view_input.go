@@ -12,15 +12,23 @@ const animIDDragScroll = "input-drag-scroll"
 // # Text change pipeline
 //
 // On each keystroke: PreTextChange (optional pre-filter) → text
-// updated → OnTextChanged → re-render. On commit (Enter, blur, or
-// IME finalize): PostCommitNormalize → OnTextCommit.
+// updated → OnTextChanged → re-render. On commit (single-line Enter
+// or blur): PostCommitNormalize → OnTextCommit.
 type InputCfg struct {
 	// Label names this field. Empty renders exactly as before: no
 	// wrapper and no extra shape. Set, it stacks above the field in
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
-	Label            string
-	TextStyle        TextStyle
+	Label string
+
+	// TextStyle sets the font, size and color of the text. The zero
+	// value takes the theme's default text style. A set Label also
+	// uses it.
+	TextStyle TextStyle
+
+	// PlaceholderStyle sets the style of Placeholder, which shows
+	// while Text is empty. The zero value takes the theme's
+	// placeholder style.
 	PlaceholderStyle TextStyle
 
 	// OnTextChanged fires after every text change. Use for
@@ -28,14 +36,32 @@ type InputCfg struct {
 	OnTextChanged func(string, EventCtx)
 
 	// OnTextCommit fires when the user finalizes input: pressing
-	// Enter, losing focus (blur), or completing IME composition.
-	// The InputCommitReason indicates the trigger.
+	// Enter in a single-line field, or the field losing focus (blur).
+	// The InputCommitReason indicates the trigger. The end of an IME
+	// composition is an edit, not a commit: it fires OnTextChanged.
 	OnTextCommit func(string, InputCommitReason, EventCtx)
 
-	OnEnter   func(EventCtx)
+	// OnEnter fires when the user presses Enter in a single-line
+	// field. It fires after PostCommitNormalize and OnTextCommit. If
+	// OnEnter does not consume the event, the field then submits the
+	// Form around it. In InputMultiline mode, Enter puts in a newline
+	// and OnEnter does not fire.
+	OnEnter func(EventCtx)
+
+	// OnKeyDown gets the keys the field does not handle itself (for
+	// example Up/Down in a single-line field, or F-keys). Keys the
+	// field uses for editing and navigation do not reach it. Escape
+	// is the exception: the field clears its selection and then
+	// passes Escape on to OnKeyDown.
 	OnKeyDown func(EventCtx)
-	OnKeyUp   func(EventCtx)
-	OnBlur    func(EventCtx)
+
+	// OnKeyUp fires on a key release while the field has focus.
+	OnKeyUp func(EventCtx)
+
+	// OnBlur fires when the field loses focus, after the blur
+	// commit (OnTextCommit with InputCommitBlur). Both calls are
+	// deferred out of the frame lock, so ctx.Layout is nil.
+	OnBlur func(EventCtx)
 
 	// PreTextChange is called before text changes. Return
 	// (adjusted, true) to accept (adjusted may differ from
@@ -66,8 +92,16 @@ type InputCfg struct {
 	// exportaudit:keep — caller-facing config (issue #1187)
 	OnPasteRejected func(text string, ctx EventCtx)
 
-	ID          string `gui:"auto"`
-	Text        string
+	ID string `gui:"auto"`
+
+	// Text is the value the field shows. The app owns it: store the
+	// new text in OnTextChanged and pass it back here on the next
+	// frame, or the edit does not stay.
+	Text string
+
+	// Placeholder shows in PlaceholderStyle while Text is empty. It
+	// also becomes the accessible label when A11YLabel and Label are
+	// unset.
 	Placeholder string
 
 	// MaxLength caps the field's text in runes; 0 takes the default,
@@ -98,11 +132,13 @@ type InputCfg struct {
 	Radius     Radius
 	SizeBorder Border
 	Width      float32
-	Height     float32
-	MinWidth   float32
-	MaxWidth   float32
-	MinHeight  float32
-	MaxHeight  float32
+	// Height fixes the field height. It is mostly useful with
+	// InputMultiline. A single-line field sizes to its text.
+	Height    float32
+	MinWidth  float32
+	MaxWidth  float32
+	MinHeight float32
+	MaxHeight float32
 
 	// FocusDisabled opts the field out of the focus system. Inputs
 	// are focusable by default; set this to exclude the field from
@@ -151,13 +187,19 @@ type InputCfg struct {
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
 
+	// Sizing sets how the field sizes on each axis (FitFit, FillFit,
+	// and so on). With a Label, the wrapper around label and field
+	// takes only the width mode, and its height always fits them. An
+	// unset Sizing makes the wrapper FitFit.
 	Sizing Sizing
 
-	// MaskPreset selects a built-in input mask (date, phone, etc.).
+	// MaskPreset selects a built-in input mask: phone, card number,
+	// card expiry or CVC. See the InputMaskPreset constants. For a
+	// date, use InputDate.
 	MaskPreset InputMaskPreset
 
-	// Mode controls input behavior: single-line, multiline, or
-	// search with clear button. See InputMode constants.
+	// Mode selects single-line (the zero value) or multiline
+	// behavior. See the InputMode constants.
 	Mode InputMode
 
 	// IsPassword masks displayed characters with dots/bullets.
@@ -207,7 +249,12 @@ type InputCfg struct {
 	// SpellCheck enables platform spell checking. Mac only.
 	SpellCheck bool
 
-	Disabled  bool
+	// Disabled greys the field out and removes it from focus and
+	// input. Compare ReadOnly, which keeps focus and selection.
+	Disabled bool
+
+	// Invisible hides the field: it draws nothing and cannot take
+	// focus. A set Label still draws.
 	Invisible bool
 }
 

@@ -19,7 +19,7 @@ func demoInput(w *gui.Window) gui.View {
 		Padding: gui.NoPadding,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
-				Text:      "Accessibility: supports IME composition, keyboard tab focus, masked input, and multiline editing.",
+				Text:      "Accessibility: supports IME composition, keyboard tab focus, masked input, multiline editing, built-in labels, and read-only fields.",
 				TextStyle: t.TextStyleBody,
 				Mode:      gui.TextModeWrap,
 			}),
@@ -69,6 +69,47 @@ func demoInput(w *gui.Window) gui.View {
 				MaskPreset:  gui.MaskExpiryMMYY,
 				OnTextChanged: func(s string, ctx gui.EventCtx) {
 					appState(ctx.Window).InputExpiry = s
+				},
+			})),
+			// Label is the field's own label: it stacks above the field
+			// and names it for assistive tech, with no wrapper row.
+			gui.Input(gui.InputCfg{
+				ID:          "input-commit",
+				Label:       "Name",
+				Sizing:      gui.FillFit,
+				Text:        app.InputCommitText,
+				Placeholder: "Type, then press Enter or Tab away...",
+				OnTextChanged: func(s string, ctx gui.EventCtx) {
+					appState(ctx.Window).InputCommitText = s
+				},
+				// Runs before OnTextCommit. The trimmed text also goes
+				// back through OnTextChanged, so the field shows it.
+				PostCommitNormalize: func(s string, _ gui.InputCommitReason) string {
+					return strings.TrimSpace(s)
+				},
+				// Enter or focus lost. A blur commit runs after the
+				// frame, so it uses ctx.Window only (ctx.Layout is nil).
+				OnTextCommit: func(s string, reason gui.InputCommitReason, ctx gui.EventCtx) {
+					st := appState(ctx.Window)
+					st.InputCommitted = s
+					st.InputCommitReason = reason
+				},
+			}),
+			gui.Text(gui.TextCfg{
+				Text:      inputCommitLine(app),
+				TextStyle: t.TextStyleSecondary,
+				Mode:      gui.TextModeWrap,
+			}),
+			// ReadOnly keeps focus, selection and copy, and blocks every
+			// edit. OnTextChanged is wired only to show that it never
+			// fires: typing and paste leave the value alone.
+			labeledRow(t, "Read-only", gui.Input(gui.InputCfg{
+				ID:       "input-read-only",
+				Sizing:   gui.FillFit,
+				Text:     app.InputReadOnly,
+				ReadOnly: true,
+				OnTextChanged: func(s string, ctx gui.EventCtx) {
+					appState(ctx.Window).InputReadOnly = s
 				},
 			})),
 			labeledRow(t, "Multiline", gui.Input(gui.InputCfg{
@@ -147,6 +188,18 @@ func demoInput(w *gui.Window) gui.View {
 			})),
 		},
 	})
+}
+
+// inputCommitLine describes the Commit field's last OnTextCommit.
+func inputCommitLine(app *ShowcaseApp) string {
+	if app.InputCommitted == "" {
+		return "Nothing committed yet."
+	}
+	how := "on Enter"
+	if app.InputCommitReason == gui.InputCommitBlur {
+		how = "on focus lost"
+	}
+	return fmt.Sprintf("Committed %q %s", app.InputCommitted, how)
 }
 
 // largeSampleText returns about 100 KB of numbered lines for the Large
