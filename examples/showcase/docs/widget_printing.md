@@ -97,3 +97,8 @@ printing.
 | ErrorCode    | string         | Error code if failed  |
 | ErrorMessage | string         | Human-readable error  |
 | PDFPath      | string         | Path to generated PDF |
+
+## Platforms
+
+Not supported on the web. Both print paths write a PDF to a file first, and the
+browser has no file system.

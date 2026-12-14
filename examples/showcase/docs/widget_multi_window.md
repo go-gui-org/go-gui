@@ -84,3 +84,8 @@ w.App().Broadcast(func(other *gui.Window) {
 - QueueCommand is safe to call from any goroutine.
 - Close is atomic and safe to call from any goroutine.
 - Each window has its own typed state slot via State[T](w).
+
+## Platforms
+
+Not supported on the web. The browser runs one window per page, so `OpenWindow`
+opens nothing there.
