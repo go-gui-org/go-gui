@@ -17,7 +17,7 @@ func TestOverflowPanelDemoItemsReadable(t *testing.T) {
 	t.Cleanup(func() { gui.SetTheme(prev) })
 	for _, theme := range []gui.Theme{gui.ThemeDark, gui.ThemeLight} {
 		gui.SetTheme(theme)
-		w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+		w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 		layout := gui.GenerateViewLayout(demoOverflowPanel(w), w)
 		n := 0
 		var walk func(l *gui.Layout)
@@ -81,7 +81,7 @@ func wcagContrast(a, b gui.Color) float64 {
 // the one held to 4.5:1 on the page.
 func TestMultiWindowStatusReadable(t *testing.T) {
 	for _, theme := range []gui.Theme{gui.ThemeDark, gui.ThemeLight} {
-		w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+		w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 		l := gui.GenerateViewLayout(multiWindowStatus(theme, true), w)
 		c := overflowLabelColor(&l, theme)
 		for _, bg := range []gui.Color{theme.ColorBackground, theme.ColorPanel} {

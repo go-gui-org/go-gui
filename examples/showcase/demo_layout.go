@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -206,38 +205,6 @@ func demoWrapPanel(_ *gui.Window) gui.View {
 		Spacing: gui.SpacingMedium,
 		Padding: gui.NoPadding,
 		Content: views,
-	})
-}
-
-func demoOverflowPanel(w *gui.Window) gui.View {
-	t := gui.CurrentTheme()
-	// The subtle washes are made to sit under body text. The raw status
-	// colors are fills for a badge or toast accent: under the body
-	// color they read at about 2:1.
-	colors := []gui.Color{
-		t.ColorActive, t.ColorSuccessSubtle, t.ColorWarningSubtle, t.ColorErrorSubtle,
-		t.ColorActive, t.ColorSuccessSubtle, t.ColorWarningSubtle, t.ColorErrorSubtle,
-	}
-	items := make([]gui.OverflowItem, len(colors))
-	for i := range items {
-		label := fmt.Sprintf("Item %d", i+1)
-		items[i] = gui.OverflowItem{
-			ID: label,
-			View: gui.Button(gui.ButtonCfg{
-				// Per item: a constant ID here would give all eight
-				// buttons one tab stop and one state slot.
-				ID:      "demo_layout_demo_overflow_panel_" + strconv.Itoa(i),
-				Color:   colors[i],
-				Content: []gui.View{gui.Text(gui.TextCfg{Text: label})},
-			}),
-			Text:   label,
-			Action: func(_ *gui.MenuItemCfg, ctx gui.EventCtx) {},
-		}
-	}
-	return gui.OverflowPanel(gui.OverflowPanelCfg{
-		ID:        "overflow_panel_demo",
-		Focusable: true,
-		Items:     items,
 	})
 }
 

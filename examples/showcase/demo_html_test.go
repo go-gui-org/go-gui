@@ -10,7 +10,7 @@ import (
 // editor and the live preview, and that the preview starts from the
 // sample snippet in the app state.
 func TestDemoHTMLBuildsSourceAndPreview(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{State: newShowcaseApp()})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: newShowcaseApp()})
 	layout := gui.GenerateViewLayout(demoHTML(w), w)
 	for _, id := range []string{"html-source", "html-preview"} {
 		if _, ok := layout.FindByID(id); !ok {

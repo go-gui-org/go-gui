@@ -123,7 +123,7 @@ func TestDocsAppendOnlyToWidgetPages(t *testing.T) {
 	appendsDocs := func(id string) bool {
 		app := newShowcaseApp()
 		app.SelectedComponent = id
-		w := gui.NewWindow(gui.WindowCfg{State: app})
+		w := gui.NewTestWindow(t, gui.WindowCfg{State: app})
 		return hasShapeID(gui.GenerateViewLayout(detailPanel(w), w), docsSectionID)
 	}
 	// Control: a widget page does append its doc, so the probe works.
