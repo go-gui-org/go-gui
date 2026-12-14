@@ -319,29 +319,30 @@ coverage-gate:
 # and TEMP on Windows, which os.TempDir reads). Both run the same
 # packages at the same time, and some tests write fixed names under
 # os.TempDir: the image cache tests in gui write a fixture and delete
-# it, so a shared folder let one run delete the other's file.
+# it, so a shared folder let one run delete the other's file. The folder
+# sits inside the caller's own temp folder, not a fixed /tmp path: go
+# test builds and runs the test binaries there, and a caller whose /tmp
+# is mounted noexec points TMPDIR somewhere else.
 #
 # No -count=1, unlike test and test-race: Go's test cache serves a
 # package whose sources, env vars and read files did not change. A
 # prepush re-run after a non-Go fix (CHANGELOG, lint) then takes seconds
 # instead of minutes. CI's own test jobs keep their -count flags. The
 # temp folders keep fixed names, so the env vars do not miss the cache.
-test_tmp = TMPDIR=$(1) TMP=$(1) TEMP=$(1)
+test_tmp = d="$${TMPDIR:-$${TMP:-/tmp}}/go-gui-prepush-$(1)"; \
+	mkdir -p "$$d" && TMPDIR="$$d" TMP="$$d" TEMP="$$d"
 
-RACE_TMP = /tmp/go-gui-prepush-race-tmp
 prepush-race:
-	@mkdir -p $(RACE_TMP)
-	$(call test_tmp,$(RACE_TMP)) go test -race -timeout=10m \
+	$(call test_tmp,race) go test -race -timeout=10m \
 	  $$(go list ./... | grep -v -e '/gui/backend/gl$$' -e '/gui/audio$$')
 
 COV_DIR = /tmp/go-gui-prepush-cov
-COV_TMP = /tmp/go-gui-prepush-cover-tmp
 prepush-cover:
-	@rm -rf $(COV_DIR) && mkdir -p $(COV_DIR) $(COV_TMP)
-	$(call test_tmp,$(COV_TMP)) go test -timeout=10m \
+	@rm -rf $(COV_DIR) && mkdir -p $(COV_DIR)
+	$(call test_tmp,cover) go test -timeout=10m \
 	  -coverprofile=$(COV_DIR)/gui.out \
 	  $$(go list ./gui/... | grep -v -e '/gui/backend/gl$$')
-	$(call test_tmp,$(COV_TMP)) CGO_ENABLED=0 go test -timeout=5m \
+	$(call test_tmp,cover) CGO_ENABLED=0 go test -timeout=5m \
 	  -coverprofile=$(COV_DIR)/gl.out ./gui/backend/gl/
 	@{ echo 'mode: set'; \
 	  grep -h '^github.com/go-gui-org/go-gui/gui/' $(COV_DIR)/gui.out \
