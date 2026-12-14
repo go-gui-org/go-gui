@@ -22,6 +22,7 @@ var docPageFiles = map[string]string{
 	"commands":       "docs/commands.md",
 	"sound":          "docs/widget_sound.md",
 	"dx_cheat_sheet": "docs/dx_cheat_sheet.md",
+	"common_types":   "docs/common_types.md",
 }
 
 func loadEmbeddedLocales() {

@@ -113,8 +113,8 @@ gui.Button(gui.ButtonCfg{
 | Color      | Color        | Resting background (shorthand for `Colors.Base`)                 |
 | Colors     | ColorSet     | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus |
 | BlurRadius | float32      | Background blur radius                                           |
-| Shadow     | *BoxShadow   | Drop shadow                                                      |
-| Gradient   | *GradientDef | Background gradient                                              |
+| Shadow     | *BoxShadow   | Drop shadow; see Box Shadows                                     |
+| Gradient   | *GradientDef | Background gradient; see Gradient                                |
 
 ## Events
 

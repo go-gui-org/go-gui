@@ -67,21 +67,21 @@ gui.Column(gui.ContainerCfg{
 
 ## Appearance
 
-| Property       | Type         | Description                   |
-| -------------- | ------------ | ----------------------------- |
-| Color          | Color        | Background color              |
-| ColorBorder    | Color        | Border color                  |
-| SizeBorder     | Border       | Border width                  |
-| Radius         | Radius       | Corner radius                 |
-| Opacity        | float32      | Opacity (0..1)                |
-| BlurRadius     | float32      | Background blur radius        |
-| Shadow         | *BoxShadow   | Drop shadow                   |
-| Gradient       | *GradientDef | Background gradient           |
-| BorderGradient | *GradientDef | Border gradient               |
-| Shader         | *Shader      | Custom shader                 |
-| Title          | string       | Group-box label in the border |
-| TitleBG        | Color        | Background behind title text  |
-| TitleCorner    | TitleCorner  | Corner of the title           |
+| Property       | Type         | Description                       |
+| -------------- | ------------ | --------------------------------- |
+| Color          | Color        | Background color                  |
+| ColorBorder    | Color        | Border color                      |
+| SizeBorder     | Border       | Border width                      |
+| Radius         | Radius       | Corner radius                     |
+| Opacity        | float32      | Opacity (0..1)                    |
+| BlurRadius     | float32      | Background blur radius            |
+| Shadow         | *BoxShadow   | Drop shadow; see Box Shadows      |
+| Gradient       | *GradientDef | Background gradient; see Gradient |
+| BorderGradient | *GradientDef | Border gradient; see Gradient     |
+| Shader         | *Shader      | Custom shader                     |
+| Title          | string       | Group-box label in the border     |
+| TitleBG        | Color        | Background behind title text      |
+| TitleCorner    | TitleCorner  | Corner of the title               |
 
 ## Floating
 
