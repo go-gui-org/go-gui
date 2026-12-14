@@ -67,9 +67,10 @@ widget does not change on hover, press or focus. It leaves Selected and Disabled
 unset.
 
 A widget's flat `Color` field sets only the resting color. It is not the same as
-`Colors.Base`: with `Color` set, an unset Hover, Click or Focus takes the theme
-value, so the widget still changes on hover, press and focus. If both `Color`
-and `Colors.Base` are set, `Color` is used.
+`Colors.Base`: an unset Hover, Click or Focus never uses `Color`. It uses
+`Colors.Base` when that is set, and the theme value when it is not. If both
+`Color` and `Colors.Base` are set, `Color` is the resting color and
+`Colors.Base` is the hover, press and focus color.
 
 ## Padding
 
@@ -244,12 +245,13 @@ One icon: a glyph from an icon font, or a small SVG.
 | Color   | Tint. Unset: the color of the place (see below)     |
 
 An SVG keeps its own colors only when `Color` is unset. When `Color` is set, it
-tints the SVG, and `ColorTransparent` hides it.
+tints the SVG paths, but SVG text keeps its own color. `ColorTransparent` hides
+the whole SVG, text included.
 
 A zero `IconCfg` draws nothing in a standalone `gui.Icon`. On a widget field, a
-zero `IconCfg` gives the widget's own default icon: for example, a ThemePicker
-draws `IconPalette`. Unset `Family`, `Size` and `Color` take the surrounding
-style.
+zero `IconCfg` gives a default icon only if the widget has one: a ThemePicker
+draws `IconPalette`, and a Button draws no icon. Unset `Family`, `Size` and
+`Color` take the surrounding style.
 
 ## SoundCue
 
