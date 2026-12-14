@@ -63,9 +63,10 @@ func dataGridShownGroupValue(cfg *DataGridCfg, entry dataGridDisplayRow) string 
 type dataGridDateQuery struct {
 	colIDs []string
 	// formats is the locale's short date without and with leading
-	// zeros. The cell shows the locale's own spelling, the date editor
-	// the padded one; a filter matches either.
-	formats [2]string
+	// zeros, then the locale's own format when it is neither, such as
+	// DD.M.YYYY: that is what the cell shows. The date editor shows
+	// the padded one. A filter matches any of them.
+	formats [3]string
 }
 
 // newDataGridDateQuery names the date columns of columns. format is
@@ -80,9 +81,12 @@ func newDataGridDateQuery(columns []GridColumnCfg, format string) dataGridDateQu
 	if len(q.colIDs) == 0 {
 		return q
 	}
-	q.formats = [2]string{
+	q.formats = [3]string{
 		datefmt.Unpad(format),
 		datefmt.Pad(format),
+	}
+	if format != q.formats[0] && format != q.formats[1] {
+		q.formats[2] = format
 	}
 	return q
 }
@@ -117,11 +121,11 @@ type dataGridDateMatcher struct {
 	shown map[string]dataGridDateForms
 }
 
-// dataGridDateForms is one stored value's date without and with
-// leading zeros, and its day. All are zero when the value is not a
-// date.
+// dataGridDateForms is one stored value's date in each of the query's
+// formats, and its day. All are zero when the value is not a date; a
+// text is empty for an empty format.
 type dataGridDateForms struct {
-	text [2]string
+	text [3]string
 	day  time.Time
 }
 
@@ -133,9 +137,9 @@ func newDataGridDateMatcher(q *dataGridDateQuery) *dataGridDateMatcher {
 	return &dataGridDateMatcher{q: q, shown: map[string]dataGridDateForms{}}
 }
 
-// forms returns value's date without and with leading zeros, and false
+// forms returns value's date in each of the query's formats, and false
 // when value is not a date.
-func (m *dataGridDateMatcher) forms(value string) ([2]string, bool) {
+func (m *dataGridDateMatcher) forms(value string) ([3]string, bool) {
 	f := m.lookup(value)
 	return f.text, f.text[0] != ""
 }
@@ -151,9 +155,10 @@ func (m *dataGridDateMatcher) lookup(value string) dataGridDateForms {
 	}
 	var f dataGridDateForms
 	if t := dataGridParseEditorDate(value); !t.IsZero() {
-		f.text = [2]string{
-			gg.LocaleFormatDate(t, m.q.formats[0]),
-			gg.LocaleFormatDate(t, m.q.formats[1]),
+		for i, format := range m.q.formats {
+			if format != "" {
+				f.text[i] = gg.LocaleFormatDate(t, format)
+			}
 		}
 		f.day = dataGridDay(t)
 	}
@@ -169,7 +174,12 @@ func (m *dataGridDateMatcher) matches(value, op, needle string) bool {
 	if !ok {
 		return false
 	}
-	return gridFilterMatch(op, f[0], needle) || gridFilterMatch(op, f[1], needle)
+	for _, text := range f {
+		if text != "" && gridFilterMatch(op, text, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 // dataGridSortKey holds one sort column's values for the rows being

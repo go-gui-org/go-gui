@@ -257,7 +257,7 @@ func TestDataGridFetchRequestNamesDateColumns(t *testing.T) {
 		if !slices.Equal(req.dates.colIDs, []string{"day"}) {
 			t.Fatalf("date columns = %q, want [day]", req.dates.colIDs)
 		}
-		if req.dates.formats != [2]string{"D.M.YYYY", "DD.MM.YYYY"} {
+		if req.dates.formats != [3]string{"D.M.YYYY", "DD.MM.YYYY", ""} {
 			t.Fatalf("formats = %q, want the grid's date format", req.dates.formats)
 		}
 	case <-time.After(5 * time.Second):
@@ -501,5 +501,31 @@ func TestDataGridDateEqualsFilterFindsShownDay(t *testing.T) {
 	useLocale(t, "en-US")
 	if got := filter("equals", "3/4/2023"); !slices.Equal(got, []string{"mar4", "mar4iso"}) {
 		t.Errorf("en-US equals 3/4/2023 = %q, want [mar4 mar4iso]", got)
+	}
+}
+
+// A locale whose short date mixes padding, such as DD.M.YYYY, shows
+// 04.3.2023. The filter finds the date as the cell shows it, besides
+// the plain and the padded spelling.
+func TestDataGridDateFilterMatchesMixedPadding(t *testing.T) {
+	saved := gg.CurrentLocale()
+	t.Cleanup(func() { gg.SetLocale(saved) })
+	l := saved
+	l.Date.ShortDate = "DD.M.YYYY"
+	gg.SetLocale(l)
+	q := newDataGridDateQuery([]GridColumnCfg{{ID: "day", Editor: GridCellEditorDate}},
+		gg.CurrentLocale().Date.ShortDate)
+	if q.formats != [3]string{"D.M.YYYY", "DD.MM.YYYY", "DD.M.YYYY"} {
+		t.Fatalf("formats = %q", q.formats)
+	}
+	rows := []GridRow{
+		{ID: "1", Cells: map[string]string{"day": "3/4/2023"}},
+		{ID: "2", Cells: map[string]string{"day": "5/6/2024"}},
+	}
+	for _, needle := range []string{"04.3", "4.3", "04.03"} {
+		got := dataGridSourceApplyQueryDates(rows, GridQueryState{QuickFilter: needle}, &q)
+		if len(got) != 1 || got[0].ID != "1" {
+			t.Errorf("quick filter %q found %d rows, want row 1", needle, len(got))
+		}
 	}
 }

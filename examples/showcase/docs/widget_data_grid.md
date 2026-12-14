@@ -294,13 +294,13 @@ surrounding spaces. Any other value shows checked when it is `1`, `true`, `yes`,
 ### Date columns
 
 A column with `Editor: GridCellEditorDate` is a date column, also when it is not
-`Editable`. Its cells store `M/D/YYYY`, and the grid shows them in the locale's
-short date: `3/4/2023` in English, `4.3.2023` in German. Group headers and the
-double-click auto-fit use the shown date too. Rows group by day, so one date
-stored in two spellings, such as `3/4/2023` and `2023-03-04`, or with a time, is
-one group. A value that is not a date shows as stored. Every date column and its
-editor use the active locale's short date: a column has no date format of its
-own.
+`Editable`. Its date editor writes `M/D/YYYY`, and the grid shows each date in
+the locale's short date: `3/4/2023` in English, `4.3.2023` in German. Group
+headers and the double-click auto-fit use the shown date too. Rows group by day,
+so one date stored in two spellings, such as `3/4/2023` and `2023-03-04`, or
+with a time, is one group. A value that is not a date shows as stored. Every
+date column and its editor use the active locale's short date: a column has no
+date format of its own.
 
 With an `InMemoryDataSource`, the grid's filter and sort treat the column as
 dates:
@@ -314,9 +314,10 @@ dates:
 - **Sort.** Dates sort by day. Values that are not dates, empty cells included,
   come after all dates. Descending reverses the whole order.
 
-The stored value never changes: `OnCellEdit`, `CellFormat`, copy and export all
-see `M/D/YYYY`. A grid given plain `Rows` leaves filtering and sorting to the
-app. To match what the cells show, format a date with
+The grid never changes the stored value: `CellFormat`, copy and export see it as
+stored, such as `2023-03-04`. An edit sends `OnCellEdit` the editor's
+`M/D/YYYY`. A grid given plain `Rows` leaves filtering and sorting to the app.
+To match what the cells show, format a date with
 `gui.LocaleFormatDate(t, gui.CurrentLocale().Date.ShortDate)`. The ORM data
 source filters and sorts as the database stores the dates.
 
