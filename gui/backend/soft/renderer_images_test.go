@@ -61,7 +61,7 @@ func TestRendererImageCacheBounded(t *testing.T) {
 	const frames = 40
 
 	src := ""
-	w := gui.NewWindow(gui.WindowCfg{Width: ww, Height: wh,
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: ww, Height: wh,
 		MaxTextureBytes: budget,
 		OnInit: func(w *gui.Window) {
 			w.SetView(func(*gui.Window) gui.View { return centeredImage(src) })
@@ -103,7 +103,7 @@ func TestRendererMemImageReregistered(t *testing.T) {
 	t.Cleanup(func() { gui.DropImage(key) })
 
 	src := gui.UseImage(key, side, side, solidPix(side, side, 255, 0, 0))
-	w := gui.NewWindow(gui.WindowCfg{Width: ww, Height: wh,
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: ww, Height: wh,
 		OnInit: func(w *gui.Window) {
 			w.SetView(func(*gui.Window) gui.View { return centeredImage(src) })
 		}})

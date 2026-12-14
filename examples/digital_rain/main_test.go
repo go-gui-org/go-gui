@@ -10,7 +10,7 @@ import (
 func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{Delay: 200 * time.Millisecond},
 		Width:  800,
 		Height: 600,

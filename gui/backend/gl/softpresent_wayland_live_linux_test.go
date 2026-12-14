@@ -148,7 +148,7 @@ func TestSoftWaylandPixelsMatchRenderToImage(t *testing.T) {
 	}
 	pw, ph := int(sp.last.w), int(sp.last.h)
 
-	ref := gui.NewWindow(cfg)
+	ref := newBackendTestWindow(t, cfg)
 	want, err := soft.RenderToImage(ref, b.dpiScale)
 	if err != nil {
 		t.Fatalf("RenderToImage: %v", err)
@@ -185,7 +185,7 @@ func TestSoftWaylandAutoPick(t *testing.T) {
 	// Not newWaylandTestBackend: its requireWayland would pin gl again.
 	t.Setenv("GOGUI_RENDERER", "")
 	t.Setenv("GOGUI_WAYLAND", "1")
-	b, err := New(waylandTestWindow(gui.WindowCfg{Width: 200, Height: 120}))
+	b, err := New(waylandTestWindow(t, gui.WindowCfg{Width: 200, Height: 120}))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

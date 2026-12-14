@@ -39,7 +39,7 @@ func seededApp() *App {
 
 func buildView(t *testing.T, app *App) gui.Layout {
 	t.Helper()
-	w := gui.NewWindow(gui.WindowCfg{State: app, Width: 1100, Height: 700})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 1100, Height: 700})
 	// GenerateViewLayout recurses the whole tree, exercising every cell and
 	// chart builder (nil backend: TextMeasurer/SvgParser are nil, as in all
 	// headless example tests).

@@ -8,7 +8,7 @@ import (
 
 func TestMainViewNoPanic(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:       &App{Decoration: gui.DecorationNone},
 		Width:       440,
 		Height:      280,
@@ -22,7 +22,7 @@ func TestMainViewNoPanic(t *testing.T) {
 
 func TestHiddenTitlebarLabel(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:       &App{Decoration: gui.DecorationHiddenTitlebar},
 		Width:       440,
 		Height:      280,

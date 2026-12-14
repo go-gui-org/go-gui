@@ -141,7 +141,7 @@ func benchWholeFrame(b *testing.B, sel int) {
 	for range 120 {
 		tick(a, wallTickSecs)
 	}
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(b, gui.WindowCfg{
 		State:  a,
 		Width:  windowW,
 		Height: windowH,
@@ -171,7 +171,7 @@ func benchWholeFrameRenderOnly(b *testing.B, sel int) {
 	for range 120 {
 		tick(a, wallTickSecs)
 	}
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(b, gui.WindowCfg{
 		State:  a,
 		Width:  windowW,
 		Height: windowH,
@@ -204,7 +204,7 @@ func BenchmarkWholeFrameRenderOnlyJupiter(b *testing.B) {
 func TestRenderOnlyTickRedrawsCanvas(t *testing.T) {
 	a := newApp()
 	a.CanvasW, a.CanvasH = windowW, windowH
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  a,
 		Width:  windowW,
 		Height: windowH,
@@ -245,7 +245,7 @@ func canvasTriangleSum(w *gui.Window) float64 {
 func TestSelectBodyRefreshesView(t *testing.T) {
 	a := newApp()
 	a.CanvasW, a.CanvasH = windowW, windowH
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  a,
 		Width:  windowW,
 		Height: windowH,

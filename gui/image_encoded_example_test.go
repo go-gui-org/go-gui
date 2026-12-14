@@ -45,7 +45,7 @@ func TestEncodedImageExample(t *testing.T) {
 	if mi, ok := gui.LookupImage(logoSrc); !ok || mi.W != 128 || mi.H != 128 {
 		t.Fatalf("registered logo = %dx%d ok=%t, want 128x128", mi.W, mi.H, ok)
 	}
-	w := gui.NewWindow(gui.WindowCfg{Width: 300, Height: 200})
+	w := gui.NewTestWindow(t, gui.WindowCfg{Width: 300, Height: 200})
 	if got := logoView().GenerateLayout(w).Shape.Resource; got != logoSrc {
 		t.Errorf("Image Resource = %q, want %q", got, logoSrc)
 	}

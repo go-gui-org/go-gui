@@ -54,7 +54,7 @@ func softWin32Skip(t *testing.T, format string, args ...any) {
 func newSoftWin32Test(t *testing.T, cfg gui.WindowCfg) (*Backend, *gui.Window) {
 	t.Helper()
 	t.Setenv("GOGUI_RENDERER", "soft")
-	w := gui.NewWindow(cfg)
+	w := newBackendTestWindow(t, cfg)
 	b, err := New(w)
 	if err != nil {
 		if strings.Contains(err.Error(), "CreateWindowExW") {
@@ -153,7 +153,7 @@ func readWindow(t *testing.T, hwnd uintptr, width, height int32) []byte {
 // window must show.
 func renderReference(t *testing.T, b *Backend, cfg gui.WindowCfg) []byte {
 	t.Helper()
-	ref := gui.NewWindow(cfg)
+	ref := newBackendTestWindow(t, cfg)
 	want, err := soft.RenderToImage(ref, b.dpiScale)
 	if err != nil {
 		t.Fatalf("RenderToImage: %v", err)

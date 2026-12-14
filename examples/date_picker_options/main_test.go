@@ -9,7 +9,7 @@ import (
 func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{WeekdaysLen: "one"},
 		Width:  1200,
 		Height: 950,
@@ -23,7 +23,7 @@ func TestMainViewNoPanic(t *testing.T) {
 // two at once race under -race.
 func TestMainViewBoundsNoPanic(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State: &App{WeekdaysLen: "one",
 			DisablePast: true, Next60Days: true, BlockThirteens: true,
 			MarkPaydays: true},

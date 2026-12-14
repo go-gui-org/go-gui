@@ -13,7 +13,7 @@ func TestMainViewNoPanic(t *testing.T) {
 	app.AllRows = makeRows(100)
 	app.Columns = makeColumns()
 	rebuildSource(app)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  app,
 		Width:  1240,
 		Height: 760,

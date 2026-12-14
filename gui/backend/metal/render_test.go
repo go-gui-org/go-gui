@@ -33,7 +33,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestSmokeRenderPipeline(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,
@@ -77,7 +77,7 @@ func TestSmokeRenderPipeline(t *testing.T) {
 }
 
 func TestBackendRenderSmoke(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,

@@ -10,7 +10,7 @@ func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
 	gui.SetTheme(gui.ThemeDark)
 	gui.SetMarkdownExternalAPIsEnabled(true)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{},
 		Width:  600,
 		Height: 600,

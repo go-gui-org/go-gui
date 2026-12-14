@@ -15,7 +15,7 @@ import (
 func TestTableGridLinesOneThickness(t *testing.T) {
 	line := gui.RGB(255, 0, 0)
 	for _, s := range []float32{1.25, 1.3, 1.5, 2.6} {
-		w := gui.NewWindow(gui.WindowCfg{Width: 500, Height: 400, State: new(int)})
+		w := newBackendTestWindow(t, gui.WindowCfg{Width: 500, Height: 400, State: new(int)})
 		w.SetView(func(w *gui.Window) gui.View {
 			var data [][]string
 			for range 8 {
@@ -76,7 +76,7 @@ func TestTableFrozenHeaderNoGap(t *testing.T) {
 	// paddings and scales.
 	for _, pad := range []float32{2, 2.3, 2.6, 3.1, 3.5} {
 		for _, s := range []float32{1.25, 1.3, 1.5, 1.75, 2.6} {
-			w := gui.NewWindow(gui.WindowCfg{Width: 400, Height: 300, State: new(int)})
+			w := newBackendTestWindow(t, gui.WindowCfg{Width: 400, Height: 300, State: new(int)})
 			w.SetView(func(w *gui.Window) gui.View {
 				data := [][]string{{"a", "b"}, {"c", "d"}, {"e", "f"}}
 				cfg := gui.TableCfgFromData(data)

@@ -118,7 +118,7 @@ func TestFullscreenChangedFeedsIsFullscreen(t *testing.T) {
 	androidWindow = nil
 	FullscreenChanged(true) // no window yet: no panic
 
-	androidWindow = gui.NewWindow(gui.WindowCfg{})
+	androidWindow = gui.NewTestWindow(t, gui.WindowCfg{})
 	FullscreenChanged(true)
 	if !androidWindow.IsFullscreen() {
 		t.Fatal("IsFullscreen() = false after FullscreenChanged(true)")
@@ -133,7 +133,7 @@ func TestCleanUpKeepsWindow(t *testing.T) {
 	// A new activity in the same process reuses the window (#1246).
 	saved := androidWindow
 	defer func() { androidWindow = saved }()
-	w := gui.NewWindow(gui.WindowCfg{})
+	w := gui.NewTestWindow(t, gui.WindowCfg{})
 	androidWindow = w
 	CleanUp() //nolint:staticcheck // the deprecated call is what this tests
 	if androidWindow != w {

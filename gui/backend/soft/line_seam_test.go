@@ -18,7 +18,7 @@ func TestNoSeamBesideSeparator(t *testing.T) {
 	for _, s := range []float32{1.25, 1.3, 1.5, 1.75, 2.6} {
 		for i := range 20 {
 			above := 20 + float32(i)/10
-			w := gui.NewWindow(gui.WindowCfg{Width: 40, Height: 60, State: new(int)})
+			w := newBackendTestWindow(t, gui.WindowCfg{Width: 40, Height: 60, State: new(int)})
 			w.SetView(func(*gui.Window) gui.View {
 				box := func(h float32) gui.View {
 					return gui.Rectangle(gui.RectangleCfg{
@@ -71,7 +71,7 @@ func TestDataGridHeaderFillKeepsBorder(t *testing.T) {
 				cols[c] = datagrid.GridColumnCfg{ID: id, Title: id,
 					Width: gui.Some(width)}
 			}
-			w := gui.NewWindow(gui.WindowCfg{Width: 300, Height: 120, State: new(int)})
+			w := newBackendTestWindow(t, gui.WindowCfg{Width: 300, Height: 120, State: new(int)})
 			w.SetView(func(w *gui.Window) gui.View {
 				cfg := datagrid.DataGridCfg{ID: "g", SizeBorder: gui.BorderPx(1),
 					Columns: cols, Rows: []datagrid.GridRow{{ID: "0"}}}

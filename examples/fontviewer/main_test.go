@@ -11,7 +11,7 @@ import (
 // frame-thread-only and races any other test touching theme state.
 func TestMainViewNoPanic(t *testing.T) {
 	gui.SetTheme(gui.ThemeLight.WithPadding(false))
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &FontViewerState{FontSize: initialFontSize, Sample: "The quick brown fox"},
 		Width:  initialWinW,
 		Height: initialWinH,
@@ -135,7 +135,7 @@ func TestRandomPangramExcludes(t *testing.T) {
 func TestMainViewEmptyCatalog(t *testing.T) {
 	gui.SetTheme(gui.ThemeLight)
 	// Families is nil, Loaded is false → empty state shows "No system fonts".
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &FontViewerState{FontSize: initialFontSize},
 		Width:  initialWinW,
 		Height: initialWinH,

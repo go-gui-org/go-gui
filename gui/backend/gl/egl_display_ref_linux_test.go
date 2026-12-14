@@ -129,7 +129,7 @@ func TestNewX11HoldsEGLDisplay(t *testing.T) {
 
 	// newX11, not New: New tries Wayland first when WAYLAND_DISPLAY is set,
 	// and that path never reaches the stubbed display init.
-	b, err := newX11(gui.NewWindow(gui.WindowCfg{State: new(int), Width: 100, Height: 100}))
+	b, err := newX11(newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 100, Height: 100}))
 	if err == nil {
 		b.Destroy()
 		t.Fatal("New with a failing surface returned nil error")

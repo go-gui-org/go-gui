@@ -13,7 +13,7 @@ func TestMainViewNoPanic(t *testing.T) {
 	for i := range msgs {
 		msgs[i] = newMessage(i)
 	}
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{Messages: msgs},
 		Width:  520,
 		Height: 620,
@@ -28,7 +28,7 @@ func TestJumpToIndexIsAddressable(t *testing.T) {
 	for i := range msgs {
 		msgs[i] = newMessage(i)
 	}
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{Messages: msgs},
 		Width:  520,
 		Height: 620,

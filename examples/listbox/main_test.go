@@ -15,7 +15,7 @@ func TestMainViewNoPanic(t *testing.T) {
 		id := fmt.Sprintf("%05d", i)
 		items = append(items, gui.NewListboxOption(id, id+" text", id))
 	}
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{Items: items},
 		Width:  240,
 		Height: 420,

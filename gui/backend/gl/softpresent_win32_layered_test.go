@@ -195,7 +195,7 @@ func TestSoftWin32TransparentFramedIsOpaque(t *testing.T) {
 		cfg := softWin32Cfg()
 		cfg.Transparent = true
 		cfg.Decorations = deco
-		w := gui.NewWindow(cfg)
+		w := newBackendTestWindow(t, cfg)
 		var rep windowReports
 		b, err := newSoftWin32(w, &rep, nil)
 		if err != nil {
@@ -308,7 +308,7 @@ func TestSoftWin32LayeredShowsDesktop(t *testing.T) {
 					})
 				}}
 			back, bw := newSoftWin32Test(t, bcfg)
-			lw := gui.NewWindow(layeredCfg(false))
+			lw := newBackendTestWindow(t, layeredCfg(false))
 			if hidden {
 				lw.Hide()
 			}
@@ -497,7 +497,7 @@ func TestWin32ResizeBeforeRun(t *testing.T) {
 				return view(w)
 			})
 		}
-		return gui.NewWindow(cfg)
+		return newBackendTestWindow(t, cfg)
 	}
 	check := func(t *testing.T, s seen, inApp bool) {
 		t.Helper()

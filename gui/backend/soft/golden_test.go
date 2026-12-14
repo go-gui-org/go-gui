@@ -144,7 +144,7 @@ func renderPixelGolden(
 	t *testing.T, theme gui.Theme, c pixelCase,
 ) (*image.RGBA, error) {
 	t.Helper()
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		Width:  pixelGoldenW,
 		Height: pixelGoldenH,
 		OnInit: func(w *gui.Window) { w.SetView(c.build) },

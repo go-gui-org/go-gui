@@ -35,6 +35,10 @@ func TestNewIncludesActivation(t *testing.T) {
 //
 // Panics on failure so the failure is reported clearly before the
 // standard test runner output.
+//
+// It runs before m.Run and has no testing.T, so it cannot use
+// gui.NewTestWindow. Each window it makes defers WindowCleanup instead,
+// so no window stays live while the package tests run (#1529).
 func runMainThreadTests() {
 	// 1. activateApp must not crash — validates the ObjC function
 	//    exists, compiles, links, and can be called.
@@ -82,6 +86,7 @@ func runMainThreadTests() {
 		var got []gui.OpenEvent
 		app.OnOpen = func(_ *gui.App, ev gui.OpenEvent) { got = append(got, ev) }
 		w := gui.NewWindow(gui.WindowCfg{State: new(int)})
+		defer w.WindowCleanup()
 		app.Register(1, w)
 		openApp.Store(app)
 		if !testDelegateOpenURLs() {
@@ -124,6 +129,7 @@ func runMainThreadTests() {
 		Width:  200,
 		Height: 200,
 	})
+	defer w.WindowCleanup()
 	b, err := New(w)
 	if err != nil {
 		panic("metal.New with activation: " + err.Error())
@@ -141,6 +147,7 @@ func runMainThreadTests() {
 		// axis is left unconstrained rather than pinned to zero.
 		MinWidth: 300, MinHeight: 250, MaxWidth: 900,
 	})
+	defer lw.WindowCleanup()
 	lb, err := New(lw)
 	if err != nil {
 		panic("metal.New with size limits: " + err.Error())
@@ -268,6 +275,7 @@ func runMainThreadTests() {
 	//     appearance the first frame on screen had. That is checked by
 	//     hand (docs/specs/system-appearance.md).
 	dw := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 200, Height: 200})
+	defer dw.WindowCleanup()
 	dw.TitlebarDark(true)
 	db, err := New(dw)
 	if err != nil {
@@ -285,6 +293,7 @@ func runMainThreadTests() {
 		panic("metal.New: a window that was not hidden is not on screen")
 	}
 	hw := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 200, Height: 200})
+	defer hw.WindowCleanup()
 	hw.Hide()
 	hb, err := New(hw)
 	if err != nil {

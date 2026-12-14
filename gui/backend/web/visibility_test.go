@@ -14,7 +14,7 @@ import (
 // document.hidden (issue #1170). A document without the property, and a
 // repeat of the same state, send nothing.
 func TestSyncPageHidden(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{})
+	w := gui.NewTestWindow(t, gui.WindowCfg{})
 	events := 0
 	w.OnEvent = func(e *gui.Event, _ *gui.Window) {
 		if e.Type == gui.EventVisibilityChanged {

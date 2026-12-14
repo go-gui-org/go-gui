@@ -14,7 +14,7 @@ func TestMainViewNoPanic(t *testing.T) {
 	app.EmitterX = canvasW / 2
 	app.EmitterY = float32(windowH) * 0.7
 	app.Particles = make([]Particle, 0, maxParticles)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  app,
 		Width:  windowW,
 		Height: windowH,

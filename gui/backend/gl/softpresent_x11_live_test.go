@@ -71,7 +71,7 @@ func newSoftX11(t *testing.T, cfg gui.WindowCfg) (*Backend, *gui.Window) {
 		softSkip(t, "no DISPLAY; the test needs an X server")
 	}
 	t.Setenv("GOGUI_RENDERER", "soft")
-	w := gui.NewWindow(cfg)
+	w := newBackendTestWindow(t, cfg)
 	b, err := newX11(w)
 	if err != nil {
 		softSkip(t, "x11 soft window: %v", err)
@@ -308,7 +308,7 @@ func assertSoftX11Pixels(t *testing.T, b *Backend, cfg gui.WindowCfg) {
 		t.Fatalf("GetImage: %v", err)
 	}
 
-	ref := gui.NewWindow(cfg)
+	ref := newBackendTestWindow(t, cfg)
 	want, err := soft.RenderToImage(ref, b.dpiScale)
 	if err != nil {
 		t.Fatalf("RenderToImage: %v", err)

@@ -12,7 +12,7 @@ func TestDeliverOpenSplitsFilesAndURLs(t *testing.T) {
 	app := gui.NewApp()
 	var got []gui.OpenEvent
 	app.OnOpen = func(_ *gui.App, ev gui.OpenEvent) { got = append(got, ev) }
-	w := gui.NewWindow(gui.WindowCfg{})
+	w := gui.NewTestWindow(t, gui.WindowCfg{})
 	app.Register(1, w)
 
 	deliverOpen(app,

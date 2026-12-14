@@ -23,7 +23,7 @@ import (
 // newWin builds a headless window whose root is view.
 func newWin(t *testing.T, w, h int, view func(*gui.Window) gui.View) *gui.Window {
 	t.Helper()
-	win := gui.NewWindow(gui.WindowCfg{
+	win := newBackendTestWindow(t, gui.WindowCfg{
 		Width:   w,
 		Height:  h,
 		BgColor: gui.RGB(0, 0, 0),
@@ -162,7 +162,7 @@ func redView(w *gui.Window) gui.View {
 
 func TestRenderScaleChangeRebuilds(t *testing.T) {
 	onInit := 0
-	win := gui.NewWindow(gui.WindowCfg{
+	win := newBackendTestWindow(t, gui.WindowCfg{
 		Width:   100,
 		Height:  100,
 		BgColor: gui.RGB(0, 0, 0),
@@ -243,7 +243,7 @@ func TestRenderToImagePixelCap(t *testing.T) {
 	// Both sides are inside maxDimension, so only the area cap can
 	// reject this. A 5K window at scale 2 (59M pixels) must still
 	// render, so the case has to be far larger than that.
-	win := gui.NewWindow(gui.WindowCfg{
+	win := newBackendTestWindow(t, gui.WindowCfg{
 		Width:   16000,
 		Height:  9000,
 		BgColor: gui.RGB(0, 0, 0),
@@ -260,7 +260,7 @@ func TestRenderToImagePixelCap(t *testing.T) {
 }
 
 func TestRenderToImageZeroSizeWindow(t *testing.T) {
-	win := gui.NewWindow(gui.WindowCfg{})
+	win := newBackendTestWindow(t, gui.WindowCfg{})
 	t.Cleanup(func() { Release(win) })
 	if _, err := RenderToImage(win, 1); err == nil {
 		t.Fatal("zero-size window: want error")

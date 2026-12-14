@@ -9,7 +9,7 @@ import (
 )
 
 func TestSmokeRenderPipeline(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,

@@ -38,7 +38,7 @@ func newPixelCaseRenderer(
 	tb testing.TB, c pixelCase, th pixelTheme,
 ) (*Renderer, *gui.Window) {
 	tb.Helper()
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(tb, gui.WindowCfg{
 		Width:  pixelGoldenW,
 		Height: pixelGoldenH,
 		OnInit: func(w *gui.Window) { w.SetView(c.build) },

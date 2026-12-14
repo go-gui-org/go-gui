@@ -111,7 +111,7 @@ func TestGLWin32FramelessStartSize(t *testing.T) {
 	for _, c := range framelessCases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("GOGUI_RENDERER", "gl")
-			w := gui.NewWindow(framelessCfg(c))
+			w := newBackendTestWindow(t, framelessCfg(c))
 			b, err := New(w)
 			if err != nil {
 				// No GL context on this runner: a skip, which

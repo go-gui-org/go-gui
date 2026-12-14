@@ -11,7 +11,7 @@ import (
 // Layout snaps line widths to the device scale, which a window learns when a
 // frame is drawn. A new scale must rebuild the layout (#1436).
 func TestRendererScaleChangeRebuildsLayout(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{Width: 100, Height: 100, State: new(int)})
+	w := newBackendTestWindow(t, gui.WindowCfg{Width: 100, Height: 100, State: new(int)})
 	lr, err := NewRenderer(w, 1.25)
 	if err != nil {
 		t.Fatal(err)

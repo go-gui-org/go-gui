@@ -9,7 +9,7 @@ import (
 func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State: &AppState{
 			SidebarWidth: 200,
 			BoxX:         50,
@@ -27,7 +27,7 @@ func TestMainViewNoDuplicateIDs(t *testing.T) {
 	// snapshots by effective ID, so two shapes sharing one make each
 	// other's geometry the start of the lerp.
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State: &AppState{
 			SidebarWidth: 200,
 			BoxX:         50,

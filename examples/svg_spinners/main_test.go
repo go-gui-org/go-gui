@@ -9,7 +9,7 @@ import (
 func TestMainViewNoPanic(t *testing.T) {
 	// Not parallel: see TestIsolatedViewNoPanic — shared theme state.
 	gui.SetTheme(gui.ThemeDark)
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		Width:  520,
 		Height: 640,
 	})

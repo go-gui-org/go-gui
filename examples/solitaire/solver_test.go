@@ -166,7 +166,7 @@ func TestSolveMatchesBruteForce(t *testing.T) {
 // analyzeAndWait runs one check and applies its result.
 func analyzeAndWait(t *testing.T, app *App) *gui.Window {
 	t.Helper()
-	w := gui.NewWindow(gui.WindowCfg{State: app, Width: 640, Height: 740})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 640, Height: 740})
 	w.TestRender(mainView)
 	app.analyze(w)
 	for deadline := time.Now().Add(5 * time.Second); app.Game.State == StatePlaying; {
@@ -204,7 +204,7 @@ func TestLoseOverlayBlocksClicks(t *testing.T) {
 	g := shuffleGame()
 	g.Stock = []Card{down(Clubs, 4)}
 	g.State = StateLost
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{Game: g, Screen: ScreenPlaying},
 		Width:  640,
 		Height: 740,

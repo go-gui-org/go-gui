@@ -49,7 +49,7 @@ func TestGLWin32FadeOnOwnDCClass(t *testing.T) {
 			back, bw := newSoftWin32Test(t, solidCfg(bd))
 			t.Setenv("GOGUI_RENDERER", "gl")
 			cfg := solidCfg(fg)
-			gw := gui.NewWindow(cfg)
+			gw := newBackendTestWindow(t, cfg)
 			if early {
 				gw.SetWindowOpacity(0.5)
 			}

@@ -329,7 +329,7 @@ func TestWaylandKeyboard(t *testing.T) {
 		w.Close()
 		d.conn.Wake()
 	}
-	w := waylandTestWindow(gui.WindowCfg{
+	w := waylandTestWindow(t, gui.WindowCfg{
 		OnInit: func(w *gui.Window) { go inject(w, wlShared) },
 		OnEvent: func(e *gui.Event, _ *gui.Window) {
 			mu.Lock()

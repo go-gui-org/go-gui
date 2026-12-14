@@ -60,7 +60,11 @@ func TestScreenshotCfgSkipsStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := screenshotCfg()
+	// gui.NewWindow, not gui.NewTestWindow: this test needs the real
+	// settings store, and it runs OnInit once by hand. NewTestWindow
+	// would swap in the in-memory store and run OnInit a second time.
 	w := gui.NewWindow(cfg)
+	t.Cleanup(w.WindowCleanup)
 	cfg.OnInit(w)
 	if _, err = os.Stat(filepath.Join(cfgDir, info.ID)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("screenshot run touched the settings dir (stat err %v)", err)

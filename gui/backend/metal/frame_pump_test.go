@@ -35,12 +35,15 @@ func TestFramePumpNestedMode(t *testing.T) {
 // mode, where its only act used to be an early return.
 //
 // Panics on failure, matching runMainThreadTests.
+// Like runMainThreadTests, it has no testing.T, so its window defers
+// WindowCleanup in place of gui.NewTestWindow (#1529).
 func runFramePumpMainThreadTests() {
 	w := gui.NewWindow(gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,
 	})
+	defer w.WindowCleanup()
 	w.SetView(func(_ *gui.Window) gui.View {
 		return gui.Rectangle(gui.RectangleCfg{
 			Width:  100,

@@ -15,7 +15,7 @@ import (
 // so tests observe that field to distinguish emit from suppress.
 func newCharTestBackend(t *testing.T) *Backend {
 	t.Helper()
-	w := gui.NewWindow(gui.WindowCfg{State: new(int), Width: 100, Height: 100})
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 100, Height: 100})
 	w.SetView(func(_ *gui.Window) gui.View {
 		return gui.Column(gui.ContainerCfg{})
 	})
@@ -215,7 +215,7 @@ func TestDPIChangedBoundsDegenerate(t *testing.T) {
 func newKeyTestBackend(t *testing.T) (*Backend, *[]gui.Event) {
 	t.Helper()
 	var got []gui.Event
-	w := gui.NewWindow(gui.WindowCfg{
+	w := newBackendTestWindow(t, gui.WindowCfg{
 		State: new(int), Width: 100, Height: 100,
 		OnEvent: func(e *gui.Event, _ *gui.Window) {
 			if e.Type == gui.EventKeyDown || e.Type == gui.EventKeyUp {

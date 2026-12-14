@@ -358,14 +358,14 @@ func TestWaylandNoFrameFallsBack(t *testing.T) {
 	// DISPLAY set but no X server answers: falling back would start
 	// nothing, so the window opens with no frame.
 	x11Reachable = func() bool { return false }
-	stale, err := newWaylandBackend(waylandTestWindow(gui.WindowCfg{}))
+	stale, err := newWaylandBackend(waylandTestWindow(t, gui.WindowCfg{}))
 	if err != nil {
 		t.Fatalf("stale DISPLAY: %v, want a frameless window", err)
 	}
 	stale.Destroy()
 
 	x11Reachable = func() bool { return true }
-	if b, err := newWaylandBackend(waylandTestWindow(gui.WindowCfg{})); !errors.Is(err, errWaylandNoFrame) {
+	if b, err := newWaylandBackend(waylandTestWindow(t, gui.WindowCfg{})); !errors.Is(err, errWaylandNoFrame) {
 		if b != nil {
 			b.Destroy()
 		}
@@ -376,7 +376,7 @@ func TestWaylandNoFrameFallsBack(t *testing.T) {
 	}
 
 	t.Setenv("GOGUI_WAYLAND", "1")
-	b, err := newWaylandBackend(waylandTestWindow(gui.WindowCfg{}))
+	b, err := newWaylandBackend(waylandTestWindow(t, gui.WindowCfg{}))
 	if err != nil {
 		t.Fatalf("GOGUI_WAYLAND=1: %v", err)
 	}

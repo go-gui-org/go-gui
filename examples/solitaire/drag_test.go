@@ -79,7 +79,7 @@ func TestDropOnFoundationByCardPosition(t *testing.T) {
 // Drop targets use colX in window coordinates, so the board must
 // draw its cards there.
 func TestBoardUsesWindowCoordinates(t *testing.T) {
-	w := gui.NewWindow(gui.WindowCfg{
+	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &App{Game: deadGame(), Screen: ScreenPlaying},
 		Width:  640,
 		Height: 740,
@@ -110,7 +110,7 @@ func TestDragGhostDrawsAtDropPosition(t *testing.T) {
 	app := dragged(g, 10, 20)
 	app.Screen = ScreenPlaying
 	app.DragMouseX, app.DragMouseY = 410, 520
-	w := gui.NewWindow(gui.WindowCfg{State: app, Width: 640, Height: 740})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 640, Height: 740})
 	root := w.TestRender(mainView)
 	var found bool
 	var walk func(l *gui.Layout)
@@ -158,7 +158,7 @@ func TestDropAfterDragEnded(t *testing.T) {
 // N deals a new game, so the held cards no longer exist.
 func TestNewGameCancelsDrag(t *testing.T) {
 	app := &App{Game: NewGame(DrawOne, nil), Screen: ScreenPlaying, DragActive: true}
-	w := gui.NewWindow(gui.WindowCfg{State: app})
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app})
 	handleEvent(&gui.Event{Type: gui.EventKeyDown, KeyCode: gui.KeyN}, w)
 	if app.DragActive {
 		t.Error("drag still active after a new deal")

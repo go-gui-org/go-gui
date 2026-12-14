@@ -32,12 +32,15 @@ func TestLiveResizePresentationGuard(t *testing.T) {
 // the resize tracking loop would.
 //
 // Panics on failure, matching runMainThreadTests.
+// Like runMainThreadTests, it has no testing.T, so its window defers
+// WindowCleanup in place of gui.NewTestWindow (#1529).
 func runLiveResizePresentationTests() {
 	w := gui.NewWindow(gui.WindowCfg{
 		State:  new(int),
 		Width:  200,
 		Height: 200,
 	})
+	defer w.WindowCleanup()
 	w.SetView(func(_ *gui.Window) gui.View {
 		return gui.Rectangle(gui.RectangleCfg{
 			Width:  100,

@@ -22,7 +22,7 @@ LINT_BIN = $(LINT_DIR)/golangci-lint
 LINT_ARGS ?=
 
 .PHONY: build-linux build-windows build-macos build-wasm build-ios build-android build-examples \
-	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate test-race-cover prepush prepush-full prepush-light review check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
+	package-linux package-windows package-macos release clean test test-race vet lint lint-bin lint-cross lint-windows lint-js cross-compile coverage-gate test-race-cover prepush prepush-full prepush-light review check bench bench-gate deps-doc deps-doc-check security gosec govulncheck large-files test-window-check deadcode generate-check tidy-check workflow-audit cov-report license-check ergonomics-audit ergo-ids ergo-pointeramend ergo-style ergonomics-audit-fix ergonomics-audit-fix-dry fmt-md fmt-md-check wayland-selftest
 
 # Desktop builds are cgo-free: backend/gl uses X11/xgb + purego EGL on Linux
 # and Win32 syscalls on Windows (#155), and the Metal backend calls AppKit and
@@ -344,9 +344,15 @@ changelog-entry-check:
 theme-surface-check:
 	@go run ./tools/themesurfacecheck/
 
+# Test windows: a test builds its window with gui.NewTestWindow, which
+# tears it down when the test ends. gui.NewWindow in a _test.go file is
+# allowed only in the files listed in the tool (issue #1529).
+test-window-check:
+	@go run ./tools/testwindowcheck/
+
 # Run non-duplicated validation steps for CI gate.
 # test and lint run as separate CI jobs with OS matrices.
-check: vet deps-doc-check large-files generate-check tidy-check fmt-md-check changelog-check changelog-entry-check theme-surface-check ergo-ids ergo-pointeramend ergo-style
+check: vet deps-doc-check large-files generate-check tidy-check fmt-md-check changelog-check changelog-entry-check theme-surface-check test-window-check ergo-ids ergo-pointeramend ergo-style
 
 # Run all validation steps: test, vet, lint, and gate checks.
 check-all: test lint check
