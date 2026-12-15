@@ -33,9 +33,9 @@ func testCompileMSL(src string) int {
 }
 
 // testEdgeCoverage draws a diagonal triangle edge through the main
-// render pass and returns how many edge pixels are partly covered.
+// render pass. Partial is how many edge pixels are partly covered:
 // -1 = no Metal device, -2 = setup failed. See
 // TestTriangleEdgesAntialiased.
-func testEdgeCoverage() int {
+func testEdgeCoverage() edgeProbeResult {
 	return edgeCoverageProbe(msl.Source)
 }
