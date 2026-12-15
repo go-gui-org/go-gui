@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"time"
 )
 
-// Setting GOGUI_IBUS_DEBUG dumps every raw UpdatePreeditText body to
-// stderr.
+// Setting GOGUI_IBUS_DEBUG dumps every raw UpdatePreeditText body, and
+// every failed input-context call, to stderr.
 //
 // Which IBusAttribute marks the focused clause is engine convention
 // rather than specification, so the only way to know what an engine
@@ -26,4 +27,14 @@ func debugDumpPreedit(body []any) {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "IBUS preedit body: %#v\n", body)
+}
+
+// debugCallFailure reports a failed input-context call and what the
+// client did about it. A slow engine is the usual cause of an IME that
+// "stops working", and the elapsed time is the evidence (#1556).
+func debugCallFailure(method string, elapsed time.Duration, err error, outcome string) {
+	if !debugPreedit() {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "IBUS %s failed after %v: %v; %s\n", method, elapsed, err, outcome)
 }
