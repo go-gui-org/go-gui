@@ -90,10 +90,9 @@ func TestDisabledClientStopsConsuming(t *testing.T) {
 	c.SetCursorLocation(1, 2, 3, 4)
 }
 
-// A stalled event loop must not grow the queue without bound. Preedit
-// updates are transient — the engine resends them on the next key — so
-// they are dropped first, while a commit evicts the oldest preedit
-// rather than being lost.
+// A stalled event loop must not grow the queue without bound. A queued
+// preedit is superseded by any later one, so the oldest preedit is
+// evicted to make room for an incoming preedit or commit.
 func TestPushQueueLimit(t *testing.T) {
 	c := &Client{}
 
@@ -104,13 +103,18 @@ func TestPushQueueLimit(t *testing.T) {
 		t.Fatalf("queue holds %d events, want %d", n, queueLimit)
 	}
 
-	// An incoming preedit at the limit is dropped outright.
+	// An incoming preedit at the limit evicts the oldest preedit: it is
+	// the newest state and must reach the caller.
 	for range queueLimit {
 		c.push(Event{Kind: KindPreedit, Text: "x"})
 	}
-	c.push(Event{Kind: KindPreedit, Text: "x"})
-	if n := len(c.Drain(nil)); n != queueLimit {
-		t.Fatalf("preedit not dropped at the limit: %d events queued", n)
+	c.push(Event{Kind: KindPreedit, Text: "newest"})
+	evs := c.Drain(nil)
+	if len(evs) != queueLimit {
+		t.Fatalf("queue past the limit: %d events queued", len(evs))
+	}
+	if evs[queueLimit-1].Text != "newest" {
+		t.Fatalf("newest preedit dropped at the limit; last = %+v", evs[queueLimit-1])
 	}
 
 	// A commit at the limit evicts the oldest preedit instead.
@@ -118,7 +122,7 @@ func TestPushQueueLimit(t *testing.T) {
 		c.push(Event{Kind: KindPreedit, Text: "x"})
 	}
 	c.push(Event{Kind: KindCommit, Text: "keep"})
-	evs := c.Drain(nil)
+	evs = c.Drain(nil)
 	if len(evs) != queueLimit || evs[queueLimit-1].Kind != KindCommit {
 		t.Fatalf("commit not kept: %d events, last = %+v", len(evs), evs[queueLimit-1])
 	}

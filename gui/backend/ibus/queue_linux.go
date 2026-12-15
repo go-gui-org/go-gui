@@ -68,13 +68,15 @@ func (c *Client) pushLocked(e Event) bool {
 		return false
 	}
 	if len(c.queue) >= queueLimit {
-		// Full. Preedit is transient state, so an incoming preedit is
-		// dropped outright and a commit evicts the oldest preedit
-		// instead of being lost. If nothing is evictable the new event
-		// is dropped too: the queue must never grow past the bound.
-		if e.Kind == KindPreedit {
-			return false
-		}
+		// Full. A queued preedit is superseded by any later one, so the
+		// oldest preedit is evicted to make room, whatever arrives. An
+		// incoming preedit must not be the one dropped: it is the newest
+		// state (often the clear after a commit or HidePreeditText), the
+		// cache already holds it, and dropping it would leave the caller
+		// drawing a composition that no longer exists. A commit is
+		// never discarded while a preedit can go instead. If nothing is
+		// evictable the new event is dropped: the queue must never grow
+		// past the bound.
 		for i := range c.queue {
 			if c.queue[i].Kind == KindPreedit {
 				copy(c.queue[i:], c.queue[i+1:])
