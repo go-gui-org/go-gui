@@ -4,6 +4,7 @@ package ibus
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -36,10 +37,23 @@ const (
 	// can tell key release from key press.
 	releaseMask = 1 << 30
 
-	// A key press must not stall the frame. The daemon is on a local
-	// socket, so this is generous; exceeding it means something is
-	// wrong and the client latches off rather than hanging the UI.
-	callTimeout = 100 * time.Millisecond
+	// A key press must not stall the frame, but an engine is allowed to
+	// be slow now and then: rime routinely answers in 10-70ms and spikes
+	// past that while it loads a dictionary or writes user data (#1556).
+	// A timeout is therefore transient, not fatal; failLimit and
+	// failBackoff bound what a daemon that stays slow can cost.
+	callTimeout = 200 * time.Millisecond
+
+	// After failLimit consecutive key presses fail without the transport
+	// being lost, presses skip the input method for failBackoff. The
+	// first press after the backoff is a single probe: if it fails too,
+	// the backoff starts again at once and doubles, up to maxBackoff. A
+	// daemon that stays hung therefore costs failLimit stalled keys, then
+	// one per backoff (1s, 2s, 4s ... 30s), never a stall on every key. A
+	// press that succeeds, or a FocusIn, starts the count over.
+	failLimit   = 3
+	failBackoff = time.Second
+	maxBackoff  = 30 * time.Second
 
 	// queueLimit bounds the queue when the event loop stalls. Preedit
 	// updates are transient state the engine resends on the next key,
@@ -86,11 +100,25 @@ type Client struct {
 	preeditCursor int32
 	preeditSelLen int32
 
-	// disabled latches on the first transport failure. Recovering a
-	// half-dead input method is not worth the complexity: dropping back
-	// to the raw keysym path keeps plain typing working, which is the
-	// behaviour that must never regress.
+	// disabled latches when the transport is lost: the connection was
+	// closed or broke, which no retry can mend. A slow or refused call is
+	// not a lost transport and never latches (#1556): latching on a
+	// timeout killed the input method for the window's life while the
+	// engine still held a live composition. Dropping back to the raw
+	// keysym path keeps plain typing working, which is the behaviour that
+	// must never regress.
 	disabled atomic.Bool
+
+	// Backoff state for a daemon that keeps failing presses; see
+	// failLimit. ProcessKey and FocusIn both run on the main thread, so
+	// these need no lock.
+	failures int       // consecutive failed presses
+	backoffs int       // consecutive backoffs; sizes the next one
+	retryAt  time.Time // presses skip the engine until then
+
+	// now replaces time.Now when set, so tests can step past the
+	// backoff. Nil in production; read it through clock.
+	now func() time.Time
 }
 
 // New connects to an input method and creates an input context for it.
@@ -293,35 +321,133 @@ func displaySuffix() string {
 // ProcessKey offers a key to the input method and reports whether it was
 // consumed. A consumed key must not also be handled by the caller: the
 // engine owns navigation and editing keys while a composition is live.
+//
+// A press is the one call that waits for its reply, because the answer
+// decides whether the caller types the key itself. When that reply does
+// not come in time the engine may still act on the key: its commit and
+// preedit arrive later as signals, which keep being queued. What the
+// caller does meanwhile follows the composition state:
+//
+//   - a live preedit means the engine owns the keys, so the press is
+//     reported consumed rather than typed as a stray Latin letter into
+//     the middle of a composition;
+//   - with no preedit the press is reported unconsumed, so plain typing
+//     keeps working however the input method behaves.
 func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
-	if c == nil || c.disabled.Load() {
+	if c == nil || c.disabled.Load() || c.ctx == nil {
 		return false
 	}
+	if !c.retryAt.IsZero() {
+		if c.clock().Before(c.retryAt) {
+			// Backing off a daemon that keeps failing; see failLimit.
+			return false
+		}
+		c.retryAt = time.Time{}
+	}
+	start := c.clock()
 	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 	defer cancel()
 
+	method := ifaceContext + ".ProcessKeyEvent"
+	call := c.ctx.CallWithContext(ctx, method, 0, keyval, keycode, state)
+	if call.Err != nil {
+		return c.pressFailed(method, start, call.Err)
+	}
+	// The call went through, so the transport and the engine are both
+	// alive whatever the reply's shape: a malformed one is treated as
+	// "not consumed" but is no reason to back off.
+	c.failures, c.backoffs = 0, 0
 	var consumed bool
-	err := c.ctx.CallWithContext(
-		ctx, ifaceContext+".ProcessKeyEvent", 0, keyval, keycode, state,
-	).Store(&consumed)
-	if err != nil {
-		c.disabled.Store(true)
+	if err := call.Store(&consumed); err != nil {
+		debugCallFailure(method, c.clock().Sub(start), err, "reply ignored")
 		return false
 	}
 	return consumed
 }
 
-// ProcessKeyRelease offers a key release to the input method. The result
-// is ignored: releases never suppress the caller's own handling.
+// pressFailed handles a ProcessKeyEvent that got no usable reply and
+// returns what ProcessKey reports to its caller.
+func (c *Client) pressFailed(method string, start time.Time, err error) bool {
+	elapsed := c.clock().Sub(start)
+	if fatal(err) {
+		c.disabled.Store(true)
+		debugCallFailure(method, elapsed, err, "transport lost; disabled")
+		return false
+	}
+	c.mu.Lock()
+	composing := c.preedit != ""
+	c.mu.Unlock()
+
+	c.failures++
+	if c.failures < failLimit {
+		debugCallFailure(method, elapsed, err, "retrying on next key")
+		if !composing {
+			// The caller types this key itself, but the engine still has
+			// the press and may act on it late: a composition it starts
+			// would repeat the letter already typed. Reset goes out on the
+			// same connection after the press, so the engine drops that
+			// composition and the raw letter is the only copy. A key the
+			// engine commits outright (CJK punctuation) cannot be taken
+			// back this way; that rarer double is accepted over losing
+			// the key.
+			c.call("Reset")
+		}
+		return composing
+	}
+	// Keep failures at the limit rather than clearing it: the probe press
+	// after this backoff then backs off again on its own if it fails,
+	// instead of granting a hung daemon failLimit fresh stalls.
+	c.failures = failLimit - 1
+	c.retryAt = c.clock().Add(backoffFor(c.backoffs))
+	c.backoffs++
+	debugCallFailure(method, elapsed, err, "backing off")
+	// Reset in every case: with no preedit, the caller types this key
+	// and a late composition from it would repeat the letter (as for the
+	// failures above); with one, keys bypass the engine during the
+	// backoff and would land in it. Reset is best effort, since the
+	// engine may be what is stuck.
+	c.call("Reset")
+	if composing {
+		// The empty preedit tells the caller to stop drawing the
+		// abandoned composition. The key that started the backoff then
+		// falls through to the caller like every key after it.
+		c.setPreedit("", 0, 0)
+	}
+	return false
+}
+
+// backoffFor returns the length of backoff number n (from 0):
+// failBackoff doubled n times, capped at maxBackoff.
+func backoffFor(n int) time.Duration {
+	d := failBackoff
+	for range n {
+		if d >= maxBackoff/2 {
+			return maxBackoff
+		}
+		d *= 2
+	}
+	return d
+}
+
+// ProcessKeyRelease offers a key release to the input method. Releases
+// never suppress the caller's own handling, so nothing waits for the
+// engine's answer: the release is sent without asking for a reply and
+// the frame never stalls on it.
 func (c *Client) ProcessKeyRelease(keyval, keycode, state uint32) {
+	c.call("ProcessKeyEvent", keyval, keycode, state|releaseMask)
+}
+
+// FocusIn tells the input method this context is now active. It also
+// ends any backoff: focusing a text field is the user asking for the
+// input method, so the next press tries it again at once.
+func (c *Client) FocusIn() {
 	if c == nil {
 		return
 	}
-	c.ProcessKey(keyval, keycode, state|releaseMask)
+	c.failures, c.backoffs = 0, 0
+	c.retryAt = time.Time{}
+	c.call("FocusIn")
 }
-
-// FocusIn tells the input method this context is now active.
-func (c *Client) FocusIn() { c.call("FocusIn") }
 
 // FocusOut abandons any live composition and tells the input method
 // this context is no longer active. The reset comes first so a
@@ -347,25 +473,78 @@ func (c *Client) Close() {
 	if c == nil {
 		return
 	}
-	c.disabled.Store(true)
+	// Destroy goes out before the latch: call is a no-op on a latched
+	// client, so the old order never sent it. It asks for no reply, so
+	// Close does not wait on the engine either.
 	c.call("Destroy")
-	_ = c.conn.Close()
+	c.disabled.Store(true)
+	// A Client built as a literal (tests) has no connection.
+	if c.conn != nil {
+		_ = c.conn.Close()
+	}
 	c.wg.Wait()
 }
 
-// call invokes a fire-and-forget input-context method, latching the
-// client off if the transport fails.
+// call sends a fire-and-forget input-context method. No reply is asked
+// for, so the frame never waits on the engine's answer. Messages share
+// one connection and go out in order, so a release or caret move still
+// reaches the engine after the press that preceded it.
+//
+// The write itself is still synchronous: godbus writes to the socket on
+// the caller's goroutine with no timeout. During a backoff the daemon
+// may have stopped reading, and every release would then fill the
+// socket buffer until a later write blocks the main thread for good. So
+// while backing off only Reset and Destroy go out; they are rare (focus
+// changes, close) and needed to abandon a composition. Everything else
+// is dropped: the engine is not being offered keys, so releases and
+// caret moves for it mean nothing.
+//
+// Only ErrClosed reaches this caller as an error. godbus hands any other
+// write failure (EPIPE, ECONNRESET) to its pending-call table, which
+// holds nothing for a reply-less send, so a broken socket is not seen
+// here. It still latches the client off: through readSignals, which
+// exits when the connection dies, or through the next ProcessKey.
 func (c *Client) call(method string, args ...any) {
-	if c == nil || c.disabled.Load() {
+	if c == nil || c.disabled.Load() || c.ctx == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
-	defer cancel()
-	if err := c.ctx.CallWithContext(
-		ctx, ifaceContext+"."+method, 0, args...,
-	).Err; err != nil {
-		c.disabled.Store(true)
+	if c.backingOff() && method != "Reset" && method != "Destroy" {
+		return
 	}
+	call := c.ctx.Go(ifaceContext+"."+method, dbus.FlagNoReplyExpected, nil, args...)
+	if call != nil && call.Err != nil && fatal(call.Err) {
+		c.disabled.Store(true)
+		debugCallFailure(method, 0, call.Err, "transport lost; disabled")
+	}
+}
+
+// backingOff reports whether presses are currently skipping the engine.
+func (c *Client) backingOff() bool {
+	return !c.retryAt.IsZero() && c.clock().Before(c.retryAt)
+}
+
+// fatal reports whether err means the transport is gone. A timeout or
+// cancellation is a slow engine and an error reply is a refused call;
+// both leave the connection usable. Anything else (ErrClosed, a broken
+// socket) means no later call can succeed.
+func fatal(err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return false
+	}
+	// godbus delivers an error reply as a dbus.Error value; the pointer
+	// form is what its own constructors return, so accept both.
+	var errVal dbus.Error
+	var errPtr *dbus.Error
+	return !errors.As(err, &errVal) && !errors.As(err, &errPtr)
+}
+
+// clock returns the current time: the injected clock when set, else
+// time.Now.
+func (c *Client) clock() time.Time {
+	if c.now == nil {
+		return time.Now()
+	}
+	return c.now()
 }
 
 // --- signals ---

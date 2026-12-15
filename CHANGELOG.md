@@ -510,6 +510,26 @@ and this project adheres to
   its `Look`, so an ID-less widget that the `Look` builds takes no count, and
   later ID-less widgets of that kind renumber. Give such widgets an `ID`.
 
+- **IBus and fcitx5 input keeps working after a slow call (#1556).** On X11, a
+  single input-method call over 100 ms turned the IBus client off until the app
+  restarted. After that, keys were typed as plain Latin letters, the engine's
+  late commit was dropped, and its candidate window stayed open. rime often
+  answers in 70 ms, so a short stall was enough. Now only a lost connection
+  turns the client off. A timeout is retried on the next key, and the limit is
+  200 ms. A timed-out key during a composition counts as consumed, so no stray
+  letter lands in the preedit. A timed-out key with no composition is typed
+  as-is and the engine is reset, so a late composition does not repeat it. If
+  three key presses in a row time out, the client skips the input method for one
+  second, then tries one key. Each failed try doubles the pause, up to 30
+  seconds. A hung daemon therefore stalls three keys, then one key per pause,
+  never every key. When a pause starts, the engine is reset and any open
+  composition is dropped, so raw keys do not land in it. A `FocusIn` retries at
+  once. Key releases, caret moves and focus changes no longer wait for a reply,
+  and during a pause they are not sent at all, so a daemon that has stopped
+  reading cannot fill the socket and freeze the UI. `Destroy` is now sent on
+  close; before, it was never sent. `GOGUI_IBUS_DEBUG=1` logs each failed call
+  with its timing.
+
 - **Ten widget guides list only real color fields (#1550).** The Combobox,
   Expand Panel, Listbox, Numeric Input, Select, Slider, Tree, Menus and Context
   Menu guides listed `ColorHover`, `ColorFocus`, `ColorClick`, `ColorBorder` or
