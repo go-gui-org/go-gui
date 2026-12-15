@@ -362,6 +362,10 @@ func TestDataGridCheckboxEditorInAColumnWithNoInnerWidth(t *testing.T) {
 
 func TestGoldenDataGridEditedRow(t *testing.T) {
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 500, Height: 200})
+	// The focused editor's caret blinks on the wall clock. The manual
+	// clock holds it still, so the golden does not depend on how long
+	// the frames took.
+	w.TestStep(0)
 	cfg := editLookCfg()
 	editLookRender(t, w, cfg)
 	w.TestGolden(t, gg.GoldenCfg{Name: "data_grid_edited_row", Dir: "testdata/goldens"})
