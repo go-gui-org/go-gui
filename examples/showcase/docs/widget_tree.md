@@ -127,15 +127,13 @@ func filesTree(nodes []gui.TreeNodeCfg) gui.View {
 
 ## Appearance
 
-| Property    | Type    | Description             |
-| ----------- | ------- | ----------------------- |
-| Color       | Color   | Background color        |
-| ColorHover  | Color   | Hover background        |
-| ColorFocus  | Color   | Focused node background |
-| ColorBorder | Color   | Border color            |
-| Padding     | Padding | Inner padding           |
-| SizeBorder  | Border  | Border width            |
-| Radius      | Radius  | Corner radius           |
+| Property   | Type     | Description                                          |
+| ---------- | -------- | ---------------------------------------------------- |
+| Color      | Color    | Resting fill only; wins over Colors.Base             |
+| Colors     | ColorSet | Per-state colors; Hover and Focus paint the node row |
+| Padding    | Padding  | Inner padding                                        |
+| SizeBorder | Border   | Border width                                         |
+| Radius     | Radius   | Corner radius                                        |
 
 ## Events
 

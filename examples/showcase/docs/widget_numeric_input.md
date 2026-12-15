@@ -50,17 +50,15 @@ gui.NumericInput(gui.NumericInputCfg{
 
 ## Appearance
 
-| Property         | Type      | Description               |
-| ---------------- | --------- | ------------------------- |
-| Padding          | Padding   | Inner padding             |
-| Radius           | Radius    | Corner radius             |
-| SizeBorder       | Border    | Border width              |
-| Color            | Color     | Background color          |
-| ColorHover       | Color     | Background on hover       |
-| ColorBorder      | Color     | Border color              |
-| ColorBorderFocus | Color     | Border color when focused |
-| TextStyle        | TextStyle | Text styling              |
-| PlaceholderStyle | TextStyle | Placeholder text styling  |
+| Property         | Type      | Description                                      |
+| ---------------- | --------- | ------------------------------------------------ |
+| Padding          | Padding   | Inner padding                                    |
+| Radius           | Radius    | Corner radius                                    |
+| SizeBorder       | Border    | Border width                                     |
+| Color            | Color     | Resting fill only; wins over Colors.Base         |
+| Colors           | ColorSet  | Per-state colors: fill, hover, focus, border ... |
+| TextStyle        | TextStyle | Text styling                                     |
+| PlaceholderStyle | TextStyle | Placeholder text styling                         |
 
 ## Events
 

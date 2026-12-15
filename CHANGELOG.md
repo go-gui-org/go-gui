@@ -421,6 +421,16 @@ and this project adheres to
 
 ### Fixed
 
+- **Ten widget guides list only real color fields (#1550).** The Combobox,
+  Expand Panel, Listbox, Numeric Input, Select, Slider, Tree, Menus and Context
+  Menu guides listed `ColorHover`, `ColorFocus`, `ColorClick`, `ColorBorder` or
+  `ColorBorderFocus`. These fields were removed in v0.78 (#721), so a copied row
+  did not compile. The guides now list `Colors` (a `ColorSet`) for the per-state
+  colors, and say that `Color` sets only the resting fill and wins over
+  `Colors.Base`. The Color Picker guide listed six `ColorPickerStyle` fields
+  that the type does not export; it now lists `TextStyle`, `SizeBorder`,
+  `Radius` and `Colors`.
+
 - **The Input guide and `InputCfg` doc comments match the code (#1534).** The
   showcase guide listed `ColorHover`, `ColorBorder` and `ColorBorderFocus`,
   which no Cfg has; the per-state colors are `Colors` (a `ColorSet`), and
