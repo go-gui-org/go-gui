@@ -1,7 +1,7 @@
 package gui
 
 import (
-	"fmt"
+	"cmp"
 	"math"
 	"slices"
 	"strconv"
@@ -10,46 +10,29 @@ import (
 	"unicode/utf8"
 )
 
-// LocaleFormatDate formats a date using locale-aware month
-// substitution. MMMM -> full month, MMM -> short month.
-// Other tokens use a simple V-style token replacement:
+// FormatDate formats t by pattern, such as l.Date.ShortDate, with l's
+// month names. The pattern tokens are YYYY, MMMM (full month name), MMM
+// (short month name), MM and DD (two digits), M, D, HH, mm and ss; all
+// other text is copied as it is. A month name that l does not set is
+// the English one.
 //
-//	YYYY->year, M->month, D->day, HH->hour, mm->minute,
-//	ss->second.
-func LocaleFormatDate(t time.Time, format string) string {
-	return localeDateReplace(t, format, CurrentLocale())
-}
-
-// localeDateReplace performs single-pass V-style date token
-// substitution. Tokens: YYYY, MMMM (full month), MMM (short
-// month), MM (zero-padded month), M (month), DD (zero-padded
-// day), D (day), HH, mm, ss. A single left-to-right scan with
-// longest-match takes MMMM before MMM before MM before M, so
-// month names never see their letters re-scanned.
-func localeDateReplace(t time.Time, format string, loc Locale) string {
-	monthIdx := int(t.Month()) - 1
-	monthValid := monthIdx >= 0 && monthIdx < 12
+// The scan goes left to right once and takes the longest token, so
+// MMMM is found before MMM, MM and M, and the letters of a month name
+// are never read as tokens.
+func (l Locale) FormatDate(t time.Time, pattern string) string {
 	var sb strings.Builder
-	sb.Grow(len(format) + 8)
-	for i := 0; i < len(format); {
-		rest := format[i:]
+	sb.Grow(len(pattern) + 8)
+	for i := 0; i < len(pattern); {
+		rest := pattern[i:]
 		switch {
 		case strings.HasPrefix(rest, "YYYY"):
 			appendPadN(&sb, t.Year(), 4)
 			i += 4
 		case strings.HasPrefix(rest, "MMMM"):
-			if monthValid {
-				sb.WriteString(loc.MonthsFull[monthIdx])
-			} else {
-				sb.WriteString("MMMM")
-			}
+			sb.WriteString(cmp.Or(l.MonthsFull[t.Month()-1], t.Month().String()))
 			i += 4
 		case strings.HasPrefix(rest, "MMM"):
-			if monthValid {
-				sb.WriteString(loc.MonthsShort[monthIdx])
-			} else {
-				sb.WriteString("MMM")
-			}
+			sb.WriteString(cmp.Or(l.MonthsShort[t.Month()-1], t.Month().String()[:3]))
 			i += 3
 		case strings.HasPrefix(rest, "MM"):
 			appendPad2(&sb, int(t.Month()))
@@ -94,57 +77,18 @@ func appendPadN(sb *strings.Builder, v, width int) {
 	sb.WriteString(s)
 }
 
-// LocaleRowsFmt formats "Rows start-end/total" with locale digit
-// grouping.
-func LocaleRowsFmt(start, end, total int) string {
-	loc := CurrentLocale()
-	return fmt.Sprintf("%s %s-%s/%s",
-		loc.StrRows,
-		formatGroupedInt(start, loc),
-		formatGroupedInt(end, loc),
-		formatGroupedInt(total, loc))
-}
-
-// LocalePageFmt formats "Page current/total" with locale digit
-// grouping.
-func LocalePageFmt(page, total int) string {
-	loc := CurrentLocale()
-	return fmt.Sprintf("%s %s/%s",
-		loc.StrPage,
-		formatGroupedInt(page, loc),
-		formatGroupedInt(total, loc))
-}
-
-// LocaleMatchesFmt formats "Matches count/total" with locale
-// digit grouping on the count. Total stays a string so callers
-// can pass "?" for an unknown total.
-func LocaleMatchesFmt(count int, total string) string {
-	loc := CurrentLocale()
-	return fmt.Sprintf("%s %s/%s",
-		loc.StrMatches, formatGroupedInt(count, loc), total)
-}
-
-// formatGroupedInt renders v with the locale's group separator
-// and sizes (see NumberFormat.GroupSizes). The sign uses the
-// locale's minus sign.
-func formatGroupedInt(v int, loc Locale) string {
-	// An int has at most 19 digits and a sign, so both buffers
-	// below always suffice and stay on the stack.
+// FormatInt formats v with l's digit grouping and minus sign: 1234567
+// is "1,234,567" in en-US and "1.234.567" in de-DE.
+func (l Locale) FormatInt(v int) string {
+	// An int has at most 19 digits and a sign, so the buffer always
+	// suffices and stays on the stack.
 	var buf [20]byte
 	digits := strconv.AppendInt(buf[:0], int64(v), 10)
 	neg := v < 0
 	if neg {
 		digits = digits[1:]
 	}
-	var breaksBuf [20]int
-	breaks := groupBreaks(breaksBuf[:0], len(digits), loc.Number.GroupSizes)
-	var sb strings.Builder
-	sb.Grow(len(digits) + (len(breaks)+1)*utf8.UTFMax)
-	if neg {
-		sb.WriteRune(loc.Number.MinusSign)
-	}
-	writeGroupedDigits(&sb, digits, loc.Number.GroupSep, breaks)
-	return sb.String()
+	return formatDigits(neg, digits, nil, l.Number, CurrencyFormat{})
 }
 
 // groupBreaks appends to dst the offsets in an n-digit integer
@@ -191,75 +135,77 @@ func writeGroupedDigits(sb *strings.Builder, digits []byte, sep rune, breaks []i
 // 0-20 range LocaleParse accepts for currency decimals.
 const localeNumberDecimalsMax = 20
 
-// LocaleFormatNumber formats v with the active locale's decimal
-// separator, digit grouping and minus sign. It rounds to decimals
-// fraction digits, clamped to 0-20. An exact tie such as 2.5
-// rounds to even, the same as NumericInput. A value that rounds
-// to zero has no minus sign. NaN and ±Inf come back as "NaN",
-// "+Inf" and "-Inf", with no grouping. It reads the active locale
-// without a deep copy, so view code can call it every frame.
-// exportaudit:keep — documented public API (widget_locale.md).
-func LocaleFormatNumber(v float64, decimals int) string {
+// FormatNumber formats v with l's decimal separator, digit grouping and
+// minus sign. It rounds to maxDecimals fraction digits and drops
+// trailing zeros down to minDecimals of them: (v, 2, 2) always shows
+// two, (v, 0, 4) shows up to four. Both are limited to 0-20. When
+// minDecimals is the larger one, it counts for both.
+//
+// An exact tie such as 2.5 rounds to even, the same as NumericInput. A
+// value that rounds to zero has no minus sign. NaN and ±Inf come back
+// as "NaN", "+Inf" and "-Inf", with no grouping. A number symbol that l
+// does not set is the en-US one.
+func (l Locale) FormatNumber(v float64, minDecimals, maxDecimals int) string {
 	// A zero CurrencyFormat has no symbol: the number alone.
-	return localeFormatNumber(v, decimals, CurrentLocale().Number, CurrencyFormat{})
+	return formatFloat(v, minDecimals, maxDecimals, l.Number, CurrencyFormat{})
 }
 
-// LocaleFormatCurrency formats v as an amount in the active
-// locale's currency: Currency.Decimals fraction digits, the
-// number rules of LocaleFormatNumber, and Currency.Symbol before
-// or after the number by Currency.Position. Currency.Spacing puts
-// a space between the symbol and the number. The minus sign goes
-// first ("-$5.00", "-5,00 €"). An empty Symbol formats the number
-// alone.
+// FormatCurrency formats v as an amount in l's currency:
+// Currency.Decimals fraction digits, the number rules of FormatNumber,
+// and Currency.Symbol before or after the number by Currency.Position.
+// Currency.Spacing puts a space between the symbol and the number. The
+// minus sign goes first ("-$5.00", "-5,00 €"). An empty Symbol formats
+// the number alone.
 // exportaudit:keep — documented public API (widget_locale.md).
-func LocaleFormatCurrency(v float64) string {
-	loc := CurrentLocale()
-	return localeFormatNumber(v, loc.Currency.Decimals, loc.Number, loc.Currency)
+func (l Locale) FormatCurrency(v float64) string {
+	d := l.Currency.Decimals
+	return formatFloat(v, d, d, l.Number, l.Currency)
 }
 
-// localeFormatNumber is the shared body of LocaleFormatNumber and
-// LocaleFormatCurrency. It reads only c's Symbol, Position and
-// Spacing; an empty Symbol formats the number alone.
-func localeFormatNumber(v float64, decimals int, nf NumberFormat, c CurrencyFormat) string {
+// formatFloat is the shared body of FormatNumber and FormatCurrency.
+func formatFloat(v float64, minDecimals, maxDecimals int, nf NumberFormat, c CurrencyFormat) string {
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return strconv.FormatFloat(v, 'f', -1, 64)
 	}
-	decimals = min(max(decimals, 0), localeNumberDecimalsMax)
-
-	// Zero runes come from a hand-built Locale. Fall back to the
-	// en-US symbols, the same as NumericInput, so the output never
-	// holds NUL bytes. A group separator equal to the decimal
-	// separator would make the text ambiguous, so grouping is off.
-	decimalSep := nf.DecimalSep
-	if decimalSep == 0 {
-		decimalSep = '.'
-	}
-	groupSep := nf.GroupSep
-	if groupSep == 0 {
-		groupSep = ','
-	}
-	if groupSep == decimalSep {
-		groupSep = 0
-	}
-	minus := nf.MinusSign
-	if minus == 0 {
-		minus = '-'
-	}
+	minDecimals = max(minDecimals, 0)
+	maxDecimals = min(max(maxDecimals, minDecimals), localeNumberDecimalsMax)
 
 	// Format the magnitude on the stack. 64 bytes hold any value
 	// below about 1e40 with 20 decimals; a larger one spills to
 	// the heap.
 	var buf [64]byte
-	digits := strconv.AppendFloat(buf[:0], math.Abs(v), 'f', decimals, 64)
-	intDigits, fracDigits := digits, digits[:0]
-	if dot := slices.Index(digits, '.'); dot >= 0 {
-		intDigits, fracDigits = digits[:dot], digits[dot+1:]
-	}
+	digits := strconv.AppendFloat(buf[:0], math.Abs(v), 'f', maxDecimals, 64)
 	// A value that rounds to zero (-0.001 at 2 decimals, or -0)
 	// prints without a sign: "-0.00" reads as a real negative.
 	neg := v < 0 && slices.ContainsFunc(digits, func(b byte) bool {
 		return b >= '1' && b <= '9'
 	})
+	intDigits, fracDigits := digits, digits[:0]
+	if dot := slices.Index(digits, '.'); dot >= 0 {
+		intDigits, fracDigits = digits[:dot], digits[dot+1:]
+	}
+	for len(fracDigits) > minDecimals && fracDigits[len(fracDigits)-1] == '0' {
+		fracDigits = fracDigits[:len(fracDigits)-1]
+	}
+	return formatDigits(neg, intDigits, fracDigits, nf, c)
+}
+
+// formatDigits writes a number whose digits are ready, with nf's
+// symbols and grouping. Every number the locale formats goes through
+// it, so a whole number and a decimal one never disagree. It reads only
+// c's Symbol, Position and Spacing; an empty Symbol formats the number
+// alone.
+func formatDigits(neg bool, intDigits, fracDigits []byte, nf NumberFormat, c CurrencyFormat) string {
+	// Zero runes come from a Locale that SetLocale did not fill. Fall
+	// back to the en-US symbols, the same as NumericInput, so the
+	// output never holds NUL bytes. A group separator equal to the
+	// decimal separator would make the text ambiguous, so grouping is
+	// off.
+	decimalSep := cmp.Or(nf.DecimalSep, '.')
+	groupSep := cmp.Or(nf.GroupSep, ',')
+	if groupSep == decimalSep {
+		groupSep = 0
+	}
 
 	// 32 break slots cover any int-sized integer part; a longer one
 	// (above about 1e32) spills to the heap, which is rare.
@@ -274,9 +220,9 @@ func localeFormatNumber(v float64, decimals int, nf NumberFormat, c CurrencyForm
 	var sb strings.Builder
 	// Separators, the minus sign and the decimal separator are each
 	// at most utf8.UTFMax bytes; +1 is the affix space.
-	sb.Grow(len(digits) + (len(breaks)+2)*utf8.UTFMax + len(affix) + 1)
+	sb.Grow(len(intDigits) + len(fracDigits) + (len(breaks)+2)*utf8.UTFMax + len(affix) + 1)
 	if neg {
-		sb.WriteRune(minus)
+		sb.WriteRune(cmp.Or(nf.MinusSign, '-'))
 	}
 	// Any position other than AffixSuffix is a prefix. A bad value
 	// from a hand-built Locale then still shows the symbol, in the
@@ -300,11 +246,4 @@ func localeFormatNumber(v float64, decimals int, nf NumberFormat, c CurrencyForm
 		sb.WriteString(affix)
 	}
 	return sb.String()
-}
-
-// LocaleT looks up a translation key in the current locale.
-// Returns the key itself when not found.
-// exportaudit:keep — documented public API (showcase docs)
-func LocaleT(key string) string {
-	return CurrentLocale().T(key)
 }

@@ -26,7 +26,7 @@ unexported struct type. Neither lets two fields in one form differ.
 ## Decision: A
 
 The smallest surface. It reuses the formatter that was already there
-(`LocaleFormatDate` in `gui/locale_format.go`; `Pad`, `MaskPattern` and `Parse`
+(`Locale.FormatDate` in `gui/locale_format.go`; `Pad`, `MaskPattern` and `Parse`
 in `gui/internal/datefmt`, which the data grid's date columns share since
 #1522), so there is no second format path to keep in step. Two date fields in
 one form can differ, which a global cannot express. The locale stays the

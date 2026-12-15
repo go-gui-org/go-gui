@@ -459,9 +459,10 @@ func demoDatePicker(w *gui.Window) gui.View {
 	app := appState(w)
 	selected := "none"
 	if len(app.DatePickerDates) > 0 {
+		loc := gui.CurrentLocale()
 		parts := make([]string, 0, len(app.DatePickerDates))
 		for _, date := range app.DatePickerDates {
-			parts = append(parts, gui.LocaleFormatDate(date, gui.CurrentLocale().Date.ShortDate))
+			parts = append(parts, loc.FormatDate(date, loc.Date.ShortDate))
 		}
 		selected = strings.Join(parts, ", ")
 	}
@@ -496,6 +497,7 @@ func demoDatePicker(w *gui.Window) gui.View {
 
 func demoDatePickerRoller(w *gui.Window) gui.View {
 	app := appState(w)
+	loc := gui.CurrentLocale()
 	return gui.Column(gui.ContainerCfg{
 		Sizing:  gui.FillFit,
 		Spacing: gui.SpacingMedium,
@@ -510,7 +512,7 @@ func demoDatePickerRoller(w *gui.Window) gui.View {
 				},
 			}),
 			gui.Text(gui.TextCfg{
-				Text:      "Selected: " + gui.LocaleFormatDate(app.RollerDate, gui.CurrentLocale().Date.LongDate),
+				Text:      "Selected: " + loc.FormatDate(app.RollerDate, loc.Date.LongDate),
 				TextStyle: gui.CurrentTheme().TextStyleBody,
 			}),
 		},
@@ -519,6 +521,7 @@ func demoDatePickerRoller(w *gui.Window) gui.View {
 
 func demoInputDate(w *gui.Window) gui.View {
 	app := appState(w)
+	loc := gui.CurrentLocale()
 	return gui.Column(gui.ContainerCfg{
 		Sizing:  gui.FitFit,
 		Spacing: gui.SpacingMedium,
@@ -537,7 +540,7 @@ func demoInputDate(w *gui.Window) gui.View {
 				},
 			}),
 			gui.Text(gui.TextCfg{
-				Text:      "Selected: " + gui.LocaleFormatDate(app.InputDate, gui.CurrentLocale().Date.ShortDate),
+				Text:      "Selected: " + loc.FormatDate(app.InputDate, loc.Date.ShortDate),
 				TextStyle: gui.CurrentTheme().TextStyleBody,
 			}),
 			// The same date through a field-level DateFormat. The

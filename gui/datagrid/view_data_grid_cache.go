@@ -20,6 +20,16 @@ func dataGridFnv64U64(h, val uint64) uint64 {
 	return (h ^ val) * gg.Fnv64Prime
 }
 
+func dataGridFnv64NumberFormat(h uint64, n gg.NumberFormat) uint64 {
+	for _, r := range [...]rune{n.DecimalSep, n.GroupSep, n.MinusSign} {
+		h = dataGridFnv64U64(h, uint64(r))
+	}
+	for _, size := range n.GroupSizes {
+		h = dataGridFnv64U64(h, uint64(size))
+	}
+	return h
+}
+
 // --- Presentation building ---
 
 func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIndices []int, w *gg.Window) dataGridPresentation {
@@ -105,6 +115,11 @@ func dataGridPresentationSignature(cfg *DataGridCfg, columns []GridColumnCfg, vi
 		h = gg.Fnv64Byte(h, 0x1f)
 		h = gg.Fnv64Str(h, agg.Label)
 		h = gg.Fnv64Byte(h, 0x1f)
+	}
+	// The cached rows hold the totals as text, so another number format
+	// makes them anew.
+	if len(cfg.Aggregates) > 0 {
+		h = dataGridFnv64NumberFormat(h, gg.CurrentLocale().Number)
 	}
 	detailEnabled := cfg.DetailRowView != nil
 	if detailEnabled {
@@ -373,7 +388,7 @@ func dataGridAggregateLabel(agg GridAggregateCfg) string {
 // check that every index is in range.
 func dataGridAggregateValue(rows []GridRow, indices []int, agg GridAggregateCfg) (string, bool) {
 	if agg.Op == GridAggregateCount {
-		return strconv.Itoa(len(indices)), true
+		return gg.CurrentLocale().FormatInt(len(indices)), true
 	}
 	if agg.ColID == "" {
 		return "", false
@@ -414,7 +429,8 @@ func dataGridAggregateValue(rows []GridRow, indices []int, agg GridAggregateCfg)
 			}
 		}
 	}
-	return dataGridFormatNumber(result), true
+	// Up to 4 decimals: sums of cell values carry float noise.
+	return gg.CurrentLocale().FormatNumber(result, 0, 4), true
 }
 
 func dataGridParseNumber(value string) (float64, bool) {
@@ -430,15 +446,6 @@ func dataGridParseNumber(value string) (float64, bool) {
 		return 0, false
 	}
 	return n, true
-}
-
-func dataGridFormatNumber(value float64) string {
-	text := strconv.FormatFloat(value, 'f', 4, 64)
-	for strings.Contains(text, ".") && strings.HasSuffix(text, "0") {
-		text = text[:len(text)-1]
-	}
-	text = strings.TrimSuffix(text, ".")
-	return text
 }
 
 // --- Assembly functions ---

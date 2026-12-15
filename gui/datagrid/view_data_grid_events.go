@@ -1,8 +1,6 @@
 package datagrid
 
 import (
-	"fmt"
-	"strconv"
 	"time"
 
 	gg "github.com/go-gui-org/go-gui/gui"
@@ -153,13 +151,12 @@ func dataGridQuickFilterOnTextChanged(
 }
 
 func dataGridQuickFilterMatchesText(cfg *DataGridCfg) string {
-	if cfg.RowCount != nil {
-		return gg.LocaleMatchesFmt(len(cfg.Rows), strconv.Itoa(*cfg.RowCount))
+	loc := gg.CurrentLocale()
+	text := loc.StrMatches + " " + loc.FormatInt(len(cfg.Rows))
+	if cfg.RowCount != nil || dataGridHasSource(cfg) {
+		text += "/" + dataGridTotalText(loc, cfg.RowCount)
 	}
-	if dataGridHasSource(cfg) {
-		return gg.LocaleMatchesFmt(len(cfg.Rows), "?")
-	}
-	return fmt.Sprintf("%s %d", gg.CurrentLocale().StrMatches, len(cfg.Rows))
+	return text
 }
 
 // --- Column chooser ---

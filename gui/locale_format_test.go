@@ -9,9 +9,6 @@ import (
 )
 
 func TestLocaleFormatDate(t *testing.T) {
-	saved := CurrentLocale()
-	t.Cleanup(func() { SetLocale(saved) })
-
 	tests := []struct {
 		name   string
 		locale Locale
@@ -40,8 +37,7 @@ func TestLocaleFormatDate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			SetLocale(tt.locale)
-			got := LocaleFormatDate(tt.date, tt.format)
+			got := tt.locale.FormatDate(tt.date, tt.format)
 			if got != tt.want {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
@@ -49,61 +45,39 @@ func TestLocaleFormatDate(t *testing.T) {
 	}
 }
 
-func TestLocaleFmt(t *testing.T) {
-	saved := CurrentLocale()
-	t.Cleanup(func() { SetLocale(saved) })
-	SetLocale(LocaleEnUS)
-
-	t.Run("rows", func(t *testing.T) {
-		got := LocaleRowsFmt(1, 50, 200)
-		if got != "Rows 1-50/200" {
-			t.Fatalf("got %q", got)
+// A Locale that SetLocale never filled must not print a blank month
+// name. The fallback is the en-US name, for each name on its own.
+func TestLocaleFormatDateUnsetMonthNames(t *testing.T) {
+	partial := Locale{MonthsFull: [12]string{2: "maart"}}
+	for m := time.January; m <= time.December; m++ {
+		day := time.Date(2026, m, 14, 0, 0, 0, 0, time.UTC)
+		want := LocaleEnUS.FormatDate(day, "MMMM MMM")
+		if got := (Locale{}).FormatDate(day, "MMMM MMM"); got != want {
+			t.Errorf("month %d = %q, want %q", m, got, want)
 		}
-	})
-	t.Run("page", func(t *testing.T) {
-		got := LocalePageFmt(3, 10)
-		if got != "Page 3/10" {
-			t.Fatalf("got %q", got)
+		if m == time.March {
+			want = "maart Mar"
 		}
-	})
-	t.Run("matches", func(t *testing.T) {
-		got := LocaleMatchesFmt(5, "100")
-		if got != "Matches 5/100" {
-			t.Fatalf("got %q", got)
+		if got := partial.FormatDate(day, "MMMM MMM"); got != want {
+			t.Errorf("partial list, month %d = %q, want %q", m, got, want)
 		}
-	})
-}
-
-func TestLocaleFmtGrouped(t *testing.T) {
-	saved := CurrentLocale()
-	t.Cleanup(func() { SetLocale(saved) })
-	SetLocale(LocaleDeDE)
-
-	if got := LocaleRowsFmt(1, 1234567, 2000000); got != "Zeilen 1-1.234.567/2.000.000" {
-		t.Fatalf("got %q", got)
-	}
-	if got := LocalePageFmt(3, 10); got != "Seite 3/10" {
-		t.Fatalf("got %q", got)
-	}
-	if got := LocaleMatchesFmt(1500, "?"); got != "Treffer 1.500/?" {
-		t.Fatalf("got %q", got)
 	}
 }
 
-func TestFormatGroupedInt(t *testing.T) {
+func TestLocaleFormatInt(t *testing.T) {
 	en := LocaleEnUS
-	if got := formatGroupedInt(1234567, en); got != "1,234,567" {
+	if got := en.FormatInt(1234567); got != "1,234,567" {
 		t.Fatalf("got %q", got)
 	}
-	if got := formatGroupedInt(-1234567, en); got != "-1,234,567" {
+	if got := en.FormatInt(-1234567); got != "-1,234,567" {
 		t.Fatalf("got %q", got)
 	}
-	if got := formatGroupedInt(999, en); got != "999" {
+	if got := en.FormatInt(999); got != "999" {
 		t.Fatalf("got %q", got)
 	}
 	in := LocaleEnUS
 	in.Number.GroupSizes = [2]int{3, 2}
-	if got := formatGroupedInt(12345678, in); got != "1,23,45,678" {
+	if got := in.FormatInt(12345678); got != "1,23,45,678" {
 		t.Fatalf("got %q", got)
 	}
 	// A multi-byte separator must survive intact: reversing the
@@ -111,8 +85,37 @@ func TestFormatGroupedInt(t *testing.T) {
 	fr := LocaleEnUS
 	fr.Number.GroupSep = ' '
 	fr.Number.MinusSign = '−'
-	if got := formatGroupedInt(-1234567, fr); got != "−1 234 567" {
+	if got := fr.FormatInt(-1234567); got != "−1 234 567" {
 		t.Fatalf("got %q", got)
+	}
+	if got := strings.ReplaceAll(en.FormatInt(math.MinInt), ",", ""); got != strconv.Itoa(math.MinInt) {
+		t.Fatalf("smallest int: got %q", got)
+	}
+	if got := (Locale{}).FormatInt(-1234567); got != "-1,234,567" {
+		t.Fatalf("unset symbols: got %q, want the en-US ones", got)
+	}
+}
+
+// A whole number and a decimal one take the same symbols. A JSON locale
+// that sets only its decimal separator to "," has "," for both: neither
+// is grouped, because "12,345" would read as a decimal number.
+func TestLocaleFormatIntMatchesFormatNumber(t *testing.T) {
+	l, err := LocaleParse(`{"id": "x", "number": {"decimal_sep": ","}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := l.FormatInt(12345); got != "12345" {
+		t.Errorf("FormatInt = %q, want 12345", got)
+	}
+	if got := l.FormatNumber(12345.5, 2, 2); got != "12345,50" {
+		t.Errorf("FormatNumber = %q, want 12345,50", got)
+	}
+	for _, loc := range []Locale{l, LocaleEnUS, LocaleDeDE, LocaleFrFR, LocaleArSA, {}} {
+		for _, v := range []int{0, 7, -999, 1000, -1234567} {
+			if i, f := loc.FormatInt(v), loc.FormatNumber(float64(v), 0, 0); i != f {
+				t.Errorf("%s: FormatInt(%d) = %q, FormatNumber = %q", loc.ID, v, i, f)
+			}
+		}
 	}
 }
 
@@ -123,31 +126,28 @@ func TestLocaleT(t *testing.T) {
 	SetLocale(Locale{}.WithTranslations(map[string]string{
 		"greeting": "hello",
 	}))
-	if got := LocaleT("greeting"); got != "hello" {
+	if got := CurrentLocale().T("greeting"); got != "hello" {
 		t.Fatalf("got %q, want hello", got)
 	}
-	if got := LocaleT("missing"); got != "missing" {
+	if got := CurrentLocale().T("missing"); got != "missing" {
 		t.Fatalf("got %q, want missing", got)
 	}
 }
 
-// LocaleT runs in view code per label per frame; reading the active
-// locale must not deep-copy the Translations map on each lookup.
+// Views look up a text per label per frame. Reading the app's locale must
+// not copy its translations on each lookup.
 func TestLocaleTDoesNotAllocate(t *testing.T) {
 	saved := CurrentLocale()
 	t.Cleanup(func() { SetLocale(saved) })
 	SetLocale(Locale{}.WithTranslations(map[string]string{"k": "v"}))
 	if got := testing.AllocsPerRun(100, func() {
-		_ = LocaleT("k")
+		_ = CurrentLocale().T("k")
 	}); got != 0 {
 		t.Errorf("allocs = %v, want 0", got)
 	}
 }
 
 func TestLocaleFormatNumber(t *testing.T) {
-	saved := CurrentLocale()
-	t.Cleanup(func() { SetLocale(saved) })
-
 	indian := LocaleEnUS
 	indian.Number.GroupSizes = [2]int{3, 2}
 	// A multi-byte group separator and minus sign must survive intact.
@@ -200,19 +200,49 @@ func TestLocaleFormatNumber(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			SetLocale(tt.loc)
-			if got := LocaleFormatNumber(tt.v, tt.decimals); got != tt.want {
-				t.Fatalf("LocaleFormatNumber(%v, %d) = %q, want %q",
+			if got := tt.loc.FormatNumber(tt.v, tt.decimals, tt.decimals); got != tt.want {
+				t.Fatalf("FormatNumber(%v, %d, %[2]d) = %q, want %q",
 					tt.v, tt.decimals, got, tt.want)
 			}
 		})
 	}
 }
 
-func TestLocaleFormatCurrency(t *testing.T) {
-	saved := CurrentLocale()
-	t.Cleanup(func() { SetLocale(saved) })
+// Between the two limits, only trailing zeros go.
+func TestLocaleFormatNumberDecimalRange(t *testing.T) {
+	for _, tt := range []struct {
+		v                        float64
+		minDecimals, maxDecimals int
+		want                     string
+	}{
+		{1234.5, 0, 4, "1.234,5"},
+		{1234, 0, 4, "1.234"},
+		{1200, 0, 0, "1.200"},
+		{0, 0, 4, "0"},
+		{1.23456789, 0, 4, "1,2346"},
+		{1.10, 0, 4, "1,1"},
+		{1.05, 0, 4, "1,05"},
+		{0.1 + 0.2, 0, 4, "0,3"},
+		{1.5, 2, 4, "1,50"},
+		{1.23456, 2, 4, "1,2346"},
+		{-0.00001, 0, 4, "0"},
+		{-0.00001, 2, 4, "0,00"},
+		{-1000.10, 0, 4, "-1.000,1"},
+		// The minimum counts for both when it is the larger one.
+		{1.239, 2, 0, "1,24"},
+		{1, 2, -5, "1,00"},
+		{12.6, -3, -1, "13"},
+		{1, 25, 30, "1," + strings.Repeat("0", 20)},
+		{1.5, 0, 25, "1,5"},
+	} {
+		if got := LocaleDeDE.FormatNumber(tt.v, tt.minDecimals, tt.maxDecimals); got != tt.want {
+			t.Errorf("FormatNumber(%v, %d, %d) = %q, want %q",
+				tt.v, tt.minDecimals, tt.maxDecimals, got, tt.want)
+		}
+	}
+}
 
+func TestLocaleFormatCurrency(t *testing.T) {
 	noDecimals := LocaleEnUS
 	noDecimals.Currency.Decimals = 0
 	noSymbol := LocaleEnUS
@@ -245,9 +275,8 @@ func TestLocaleFormatCurrency(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			SetLocale(tt.loc)
-			if got := LocaleFormatCurrency(tt.v); got != tt.want {
-				t.Fatalf("LocaleFormatCurrency(%v) = %q, want %q",
+			if got := tt.loc.FormatCurrency(tt.v); got != tt.want {
+				t.Fatalf("FormatCurrency(%v) = %q, want %q",
 					tt.v, got, tt.want)
 			}
 		})
@@ -255,21 +284,21 @@ func TestLocaleFormatCurrency(t *testing.T) {
 }
 
 // Views call these per label per frame. The result string is the only
-// allocation: the active locale is read without a deep copy and the
+// allocation: reading the app's locale copies no data behind it and the
 // digits are formatted on the stack.
 func TestLocaleFormatNumberCurrencyAllocs(t *testing.T) {
 	saved := CurrentLocale()
 	t.Cleanup(func() { SetLocale(saved) })
 	SetLocale(LocaleDeDE)
 	if got := testing.AllocsPerRun(100, func() {
-		_ = LocaleFormatNumber(-1234567.891, 2)
+		_ = CurrentLocale().FormatNumber(-1234567.891, 2, 2)
 	}); got != 1 {
-		t.Errorf("LocaleFormatNumber allocs = %v, want 1", got)
+		t.Errorf("FormatNumber allocs = %v, want 1", got)
 	}
 	if got := testing.AllocsPerRun(100, func() {
-		_ = LocaleFormatCurrency(-1234567.891)
+		_ = CurrentLocale().FormatCurrency(-1234567.891)
 	}); got != 1 {
-		t.Errorf("LocaleFormatCurrency allocs = %v, want 1", got)
+		t.Errorf("FormatCurrency allocs = %v, want 1", got)
 	}
 	// Groups of 1 with a 3-byte separator put more separator bytes
 	// than digits. The builder is sized from the real break count,
@@ -279,18 +308,18 @@ func TestLocaleFormatNumberCurrencyAllocs(t *testing.T) {
 	ones.Number.GroupSep = '\u2009' // 3 bytes in UTF-8
 	SetLocale(ones)
 	if got := testing.AllocsPerRun(100, func() {
-		_ = LocaleFormatCurrency(-1234567891234.5)
+		_ = CurrentLocale().FormatCurrency(-1234567891234.5)
 	}); got != 1 {
-		t.Errorf("LocaleFormatCurrency [1] groups allocs = %v, want 1", got)
+		t.Errorf("FormatCurrency [1] groups allocs = %v, want 1", got)
 	}
 }
 
 // The data grid formats row, page and match counts each frame. The
 // digits go through a stack buffer, so the result is the only
 // allocation.
-func TestFormatGroupedIntAllocs(t *testing.T) {
+func TestLocaleFormatIntAllocs(t *testing.T) {
 	if got := testing.AllocsPerRun(100, func() {
-		_ = formatGroupedInt(-1234567, LocaleEnUS)
+		_ = LocaleEnUS.FormatInt(-1234567)
 	}); got != 1 {
 		t.Errorf("allocs = %v, want 1", got)
 	}
@@ -298,7 +327,7 @@ func TestFormatGroupedIntAllocs(t *testing.T) {
 	ones.Number.GroupSizes = [2]int{1}
 	ones.Number.GroupSep = '\u2009' // 3 bytes in UTF-8
 	if got := testing.AllocsPerRun(100, func() {
-		_ = formatGroupedInt(-1234567891234, ones)
+		_ = ones.FormatInt(-1234567891234)
 	}); got != 1 {
 		t.Errorf("[1] groups allocs = %v, want 1", got)
 	}

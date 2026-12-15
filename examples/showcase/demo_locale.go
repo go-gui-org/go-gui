@@ -19,7 +19,7 @@ const localeNumDecimals = 2
 const localeLabelWidth = 180
 
 // localeTranslationKeys are the app strings the Locale page looks up
-// with LocaleT. Each key is its own English text: LocaleT gives back
+// with the locale's T. Each key is its own English text: T gives back
 // the key when the locale has no entry, so en-US needs no
 // translations block. The de-DE, ar-SA and ja-JP files in locales/
 // translate each one.
@@ -51,7 +51,7 @@ func demoLocale(w *gui.Window) gui.View {
 
 	translations := make([]gui.View, 0, len(localeTranslationKeys))
 	for _, key := range localeTranslationKeys {
-		translations = append(translations, localeRow(key, gui.LocaleT(key)))
+		translations = append(translations, localeRow(key, loc.T(key)))
 	}
 
 	return gui.Column(gui.ContainerCfg{
@@ -63,7 +63,7 @@ func demoLocale(w *gui.Window) gui.View {
 				Text: "The locale sets number and date formats, the " +
 					"strings built into widgets and the text direction. " +
 					"It does not translate an app's own text: the app " +
-					"looks up its strings with LocaleT. Pick a locale " +
+					"looks up its strings with the locale's T. Pick a locale " +
 					"here or with the button under the catalog.",
 				TextStyle: t.TextStyleBody,
 				Mode:      gui.TextModeWrap,
@@ -87,11 +87,11 @@ func demoLocale(w *gui.Window) gui.View {
 			sectionLabel(t, "Formats"),
 			localeRow("Locale ID", loc.ID),
 			localeRow("Text direction", dir),
-			localeRow("Number", gui.LocaleFormatNumber(1234567.891, 2)),
-			localeRow("Currency", gui.LocaleFormatCurrency(-1234.5)),
-			localeRow("Short date", gui.LocaleFormatDate(localeSampleDate, loc.Date.ShortDate)),
-			localeRow("Long date", gui.LocaleFormatDate(localeSampleDate, loc.Date.LongDate)),
-			localeRow("Month and year", gui.LocaleFormatDate(localeSampleDate, loc.Date.MonthYear)),
+			localeRow("Number", loc.FormatNumber(1234567.891, 2, 2)),
+			localeRow("Currency", loc.FormatCurrency(-1234.5)),
+			localeRow("Short date", loc.FormatDate(localeSampleDate, loc.Date.ShortDate)),
+			localeRow("Long date", loc.FormatDate(localeSampleDate, loc.Date.LongDate)),
+			localeRow("Month and year", loc.FormatDate(localeSampleDate, loc.Date.MonthYear)),
 			localeRow("First day of week", loc.WeekdaysFull[loc.Date.FirstDayOfWeek%7]),
 			localeRow("Weekdays", strings.Join(loc.WeekdaysMed[:], " ")),
 			localeRow("Months", strings.Join(loc.MonthsShort[:], " ")),
@@ -100,15 +100,15 @@ func demoLocale(w *gui.Window) gui.View {
 			localeRow("Dialog", strings.Join([]string{loc.StrOK, loc.StrCancel, loc.StrYes, loc.StrNo}, " · ")),
 			localeRow("Actions", strings.Join([]string{loc.StrSave, loc.StrDelete, loc.StrSearch, loc.StrReset, loc.StrSubmit}, " · ")),
 			localeRow("Data grid", strings.Join([]string{
-				gui.LocaleRowsFmt(1, 50, 12500),
-				gui.LocalePageFmt(1, 250),
-				gui.LocaleMatchesFmt(1200, "?"),
+				loc.StrRows + " 1-50/" + loc.FormatInt(12500),
+				loc.StrPage + " 1/" + loc.FormatInt(250),
+				loc.StrMatches + " " + loc.FormatInt(1200) + "/?",
 				loc.StrColumns,
 			}, " · ")),
 
 			sectionLabel(t, "App translations"),
 			gui.Text(gui.TextCfg{
-				Text: "Keys looked up with LocaleT, from the translations " +
+				Text: "Keys looked up with T, from the translations " +
 					"block of each locale file. A key with no entry " +
 					"comes back as itself, so en-US needs no block.",
 				TextStyle: t.TextStyleSecondary,

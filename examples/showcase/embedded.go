@@ -69,7 +69,7 @@ func setShowcaseLocale(w *gui.Window, idx int) {
 	// so the Locale page's input takes the committed value, formatted
 	// the new way.
 	if v, ok := app.LocaleNumValue.Value(); ok {
-		app.LocaleNumText = gui.LocaleFormatNumber(v, localeNumDecimals)
+		app.LocaleNumText = locale.FormatNumber(v, localeNumDecimals, localeNumDecimals)
 	}
 }
 

@@ -63,7 +63,7 @@ if err == nil {
 ## App Translations
 
 Built-in strings come from the locale. An app's own strings do not: put them in
-a `translations` block in the locale file and look each one up with `LocaleT`.
+a `translations` block in the locale file and look each one up with `T`.
 
 ```json
 "translations": {
@@ -72,8 +72,12 @@ a `translations` block in the locale file and look each one up with `LocaleT`.
 }
 ```
 
-`LocaleT(key)` returns the key itself when the active locale has no entry. Use
-the English text as the key, and an en-US app needs no block at all.
+```go
+label := gui.CurrentLocale().T("Cart")
+```
+
+`T` returns the key itself when the locale has no entry. Use the English text as
+the key, and an en-US app needs no block at all.
 
 To add texts in code, use `WithTranslations`. It returns a new locale with the
 texts added to those it already has. `T` looks up a key in any locale, also one
@@ -175,20 +179,40 @@ label := de.T("Cart") // "Warenkorb"
 | StrBadFileName     | "Enter a file name, not a path." | Bad save name               |
 | StrNotAFolder      | "Not a folder: %s"               | Bad path (format)           |
 
-## Format Numbers and Currency
+## Format Numbers, Currency and Dates
 
-`LocaleFormatNumber(v, decimals)` and `LocaleFormatCurrency(v)` format a value
-with the active locale. Use them for text in a `Text`, a table cell or a label.
-They read the locale without a copy, so a view can call them every frame.
+A `Locale` formats values for a `Text`, a table cell or a label. Take the app's
+locale with `CurrentLocale`; a view can do that every frame.
 
-| Call                                 | en-US          | de-DE          |
-| ------------------------------------ | -------------- | -------------- |
-| `LocaleFormatNumber(1234567.891, 2)` | `1,234,567.89` | `1.234.567,89` |
-| `LocaleFormatNumber(-0.001, 2)`      | `0.00`         | `0,00`         |
-| `LocaleFormatCurrency(-1234.5)`      | `-$1,234.50`   | `-1.234,50 €`  |
+```go
+loc := gui.CurrentLocale()
+total := loc.FormatCurrency(1234.5)
+day := loc.FormatDate(time.Now(), loc.Date.ShortDate)
+```
+
+| Call                              | en-US            | de-DE            |
+| --------------------------------- | ---------------- | ---------------- |
+| `FormatInt(1234567)`              | `1,234,567`      | `1.234.567`      |
+| `FormatNumber(1234567.891, 2, 2)` | `1,234,567.89`   | `1.234.567,89`   |
+| `FormatNumber(1234.5, 0, 4)`      | `1,234.5`        | `1.234,5`        |
+| `FormatNumber(-0.001, 2, 2)`      | `0.00`           | `0,00`           |
+| `FormatCurrency(-1234.5)`         | `-$1,234.50`     | `-1.234,50 €`    |
+| `FormatDate(day, "D MMMM YYYY")`  | `5 October 2026` | `5 Oktober 2026` |
+
+`FormatNumber(v, minDecimals, maxDecimals)` rounds to `maxDecimals` and drops
+trailing zeros down to `minDecimals`. Use the same number twice for a fixed
+count. If `minDecimals` is the larger one, it counts for both. Both are limited
+to 0-20.
 
 Currency uses `Currency.Decimals`, `Symbol`, `Position` and `Spacing`. NaN and
 ±Inf come back as `NaN`, `+Inf` and `-Inf`.
+
+The methods work on any locale, also one that is not the app's. An app in
+English can write a German invoice:
+
+```go
+gui.LocaleDeDE.FormatCurrency(1234.5) // 1.234,50 €
+```
 
 ## What Changes
 
@@ -200,20 +224,20 @@ Currency uses `Currency.Decimals`, `Symbol`, `Position` and `Spacing`. NaN and
 
 ## API
 
-| Function                        | Description                              |
-| ------------------------------- | ---------------------------------------- |
-| SetLocale(l)                    | Set the app's locale, redraw all windows |
-| CurrentLocale()                 | Get the app's locale (a copy, cheap)     |
-| SetLocaleID(id)                 | Set the app's locale by ID               |
-| LocaleAutoDetect()              | Detect OS locale, set best match         |
-| LocaleRegister(l)               | Add locale to registry                   |
-| LocaleGet(id)                   | Look up locale by ID                     |
-| LocaleRegisteredNames()         | List all registered locale IDs           |
-| LocaleLoad(path)                | Load locale from JSON file               |
-| LocaleParse(json)               | Parse locale from JSON string            |
-| LocaleFormatDate(t, format)     | Format date with locale month names      |
-| LocaleFormatNumber(v, decimals) | Format number with locale separators     |
-| LocaleFormatCurrency(v)         | Format amount with locale currency       |
-| LocaleT(key)                    | Look up translation key                  |
-| l.T(key)                        | Look up translation key in locale l      |
-| l.WithTranslations(m)           | Copy of l with the app's texts added     |
+| Function                    | Description                              |
+| --------------------------- | ---------------------------------------- |
+| SetLocale(l)                | Set the app's locale, redraw all windows |
+| CurrentLocale()             | Get the app's locale (a copy, cheap)     |
+| SetLocaleID(id)             | Set the app's locale by ID               |
+| LocaleAutoDetect()          | Detect OS locale, set best match         |
+| LocaleRegister(l)           | Add locale to registry                   |
+| LocaleGet(id)               | Look up locale by ID                     |
+| LocaleRegisteredNames()     | List all registered locale IDs           |
+| LocaleLoad(path)            | Load locale from JSON file               |
+| LocaleParse(json)           | Parse locale from JSON string            |
+| l.FormatDate(t, pattern)    | Format date with l's month names         |
+| l.FormatNumber(v, min, max) | Format number with min to max decimals   |
+| l.FormatInt(v)              | Format whole number with l's grouping    |
+| l.FormatCurrency(v)         | Format amount in l's currency            |
+| l.T(key)                    | Look up an app text in l                 |
+| l.WithTranslations(m)       | Copy of l with the app's texts added     |

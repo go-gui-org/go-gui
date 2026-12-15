@@ -226,10 +226,36 @@ and this project adheres to
     `SetLocale(l)`.
   - The field `Locale.Translations` is gone. Set texts with
     `l.WithTranslations(m)`, which adds them to those `l` has, and read one with
-    `l.T(key)`. `LocaleT(key)` still reads the active locale.
+    `l.T(key)`.
   - `NumberFormat.GroupSizes` is a `[2]int`: `[]int{3}` becomes `[2]int{3}`, and
     `[]int{3, 2}` becomes `[2]int{3, 2}`. A JSON locale with more than two
     `group_sizes` is now an error.
+
+- **BREAKING: formatting is a method of `Locale` (#1552).** The functions that
+  formatted with the app's locale are gone. The methods work on any locale, so
+  an English app can write a German invoice with
+  `gui.LocaleDeDE.FormatCurrency(v)`. New are `FormatInt`, and a smallest number
+  of decimals for `FormatNumber`: `FormatNumber(v, 0, 4)` shows up to four and
+  drops trailing zeros. A locale with the same decimal and group separator, such
+  as a JSON file that sets only `decimal_sep` to `,`, now drops the grouping of
+  whole numbers too: the grid's row count showed `12,345` next to `12345,50`. To
+  migrate, take `loc := gui.CurrentLocale()` and write:
+  - `loc.FormatDate(t, pattern)` for `LocaleFormatDate(t, pattern)`.
+  - `loc.FormatNumber(v, 2, 2)` for `LocaleFormatNumber(v, 2)`.
+  - `loc.FormatCurrency(v)` for `LocaleFormatCurrency(v)`.
+  - `loc.T(key)` for `LocaleT(key)`.
+  - `LocaleRowsFmt`, `LocalePageFmt` and `LocaleMatchesFmt` have no replacement.
+    Build the text from the label and the numbers:
+    `loc.StrPage + " " + loc.FormatInt(page) + "/" + loc.FormatInt(pages)`.
+
+- **All counts and totals of a data grid follow the locale (#1543, #1544).** In
+  German, a grid with a data source showed `Zeilen 1001-1050/12345`, the quick
+  filter `Treffer 12345`, and a group total `1234.5`. They now show
+  `Zeilen 1.001-1.050/12.345`, `Treffer 12.345` and `1.234,5`. The same goes for
+  the row count of a group and for the toolbar's counts of selected, new,
+  changed and deleted rows. Totals are grouped in English too, `1,234.5`, so the
+  lowest value of a year column shows as `2,019`. A total that rounds to zero no
+  longer shows `-0`. Cells still show the text the app supplies.
 
 - **A data grid date column shows, filters and sorts its values as dates
   (#1522).** The date editor of a column with `Editor: GridCellEditorDate`

@@ -168,7 +168,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 
 	dateText := ""
 	if len(dates) == 1 {
-		dateText = LocaleFormatDate(dates[0], format)
+		dateText = CurrentLocale().FormatDate(dates[0], format)
 	} else if len(dates) > 1 {
 		dateText = fmt.Sprintf("%d dates selected", len(dates))
 	}
@@ -436,7 +436,7 @@ func inputDateTextField(
 			if err != nil || inputDateIsDisabled(t, cfg) {
 				return
 			}
-			own = LocaleFormatDate(t, format)
+			own = CurrentLocale().FormatDate(t, format)
 			if cfg.OnSelect != nil {
 				cfg.OnSelect([]time.Time{t}, EventCtx{nil, nil, ctx.Window})
 			}

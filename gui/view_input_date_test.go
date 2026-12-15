@@ -200,7 +200,7 @@ func TestInputDateSingleDateText(t *testing.T) {
 
 	// The date is shown via an embedded Input widget.
 	// Find the text by searching the layout tree.
-	expected := LocaleFormatDate(d1,
+	expected := CurrentLocale().FormatDate(d1,
 		datefmt.Pad(CurrentLocale().Date.ShortDate))
 	if !layoutContainsText(&layout, expected) {
 		t.Errorf("layout does not contain %q", expected)

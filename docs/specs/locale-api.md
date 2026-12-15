@@ -1,11 +1,11 @@
 # One locale per app, as a plain value
 
-Issue #1552. Status: **in progress** — step 1 of 3 is done.
+Issue #1552. Status: **in progress** — steps 1 and 2 of 3 are done.
 
 | Step | What                                                                  | Status  |
 | ---- | --------------------------------------------------------------------- | ------- |
 | 1    | `Locale` is a plain value, one way to read and set it, no blanks      | done    |
-| 2    | Formatting as methods on `Locale`; the data grid uses them            | planned |
+| 2    | Formatting as methods on `Locale`; the data grid uses them            | done    |
 | 3    | `NumericInput`, `DatePicker` and `InputDate` follow the active locale | planned |
 
 ## Problem
@@ -37,6 +37,23 @@ nothing.
   wrong currency for an unset symbol. `FirstDayOfWeek` and `Use24H` have no
   unset value, because 0 and false are real choices.
 
+Formatting is a method of the locale, so a value can be formatted for any
+locale, not only for the app's.
+
+- Whole numbers, decimal numbers and amounts go through the same code. A locale
+  with the same decimal and group separator drops the grouping in all three.
+- `FormatNumber(v, 2, 0)` shows 2 decimals. A maximum below the minimum is a
+  mistake, and showing too much is better than cutting digits off.
+- A method called on a locale that `SetLocale` never filled uses the English
+  month names and number symbols. A blank month or a NUL character is never
+  right.
+- There is no method for the data grid's texts such as `Rows 1-50/200`. They are
+  a label and numbers, and only the grid needs them.
+- Every total of the data grid is grouped, so the lowest year of a column reads
+  `2,019`. The grid sees only numbers and cannot tell a year from a price.
+  Totals are mostly amounts, which are hard to read without grouping. A setting
+  per total can be added when someone needs it.
+
 `gui`'s labels stay typed `Str…` fields, so a typo is a compile error. The app's
 own texts stay keys, read with `T`.
 
@@ -48,7 +65,7 @@ own texts stay keys, read with `T`.
   without knowing their window, so they could read the wrong one. It can still
   be added: `CurrentLocale` could return the locale of the window being built.
   Text for someone else, such as a German invoice in an English app, needs
-  formatting on any locale (step 2), not a scope.
+  formatting on any locale, not a scope.
 - **Keeping the API and closing the holes.** It leaves two ways to do most
   things, and needs an exported read that is only safe if nobody writes to it.
 - **A locale as a pointer.** Any reader could change it for everyone.

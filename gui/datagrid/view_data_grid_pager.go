@@ -88,7 +88,8 @@ func dataGridPagerContent(pctx dataGridPagerContext) []gg.View {
 	onPageChange := cfg.OnPageChange
 	isFirst := pctx.pageIndex <= 0
 	isLast := pctx.pageIndex >= pctx.pageCount-1
-	pageText := gg.LocalePageFmt(pctx.pageIndex+1, pctx.pageCount)
+	loc := gg.CurrentLocale()
+	pageText := loc.StrPage + " " + loc.FormatInt(pctx.pageIndex+1) + "/" + loc.FormatInt(pctx.pageCount)
 	rowsText := dataGridPagerRowsText(pctx.pageStart, pctx.pageEnd, pctx.totalRows)
 	jumpCtx := dataGridJumpContextFromPager(pctx)
 	jumpEnabled := dataGridJumpEnabledLocal(len(cfg.Rows), cfg.OnSelectionChange, cfg.OnPageChange, cfg.PageSize, pctx.totalRows)
@@ -112,10 +113,11 @@ func dataGridPagerContent(pctx dataGridPagerContext) []gg.View {
 }
 
 func dataGridPagerRowsText(pageStart, pageEnd, totalRows int) string {
+	loc := gg.CurrentLocale()
 	if totalRows == 0 || pageEnd <= pageStart {
-		return gg.CurrentLocale().StrRows + " 0/0"
+		return loc.StrRows + " 0/0"
 	}
-	return gg.LocaleRowsFmt(pageStart+1, pageEnd, totalRows)
+	return dataGridRowRangeText(loc, pageStart+1, pageEnd, &totalRows)
 }
 
 func dataGridPagerArrows(cfg *DataGridCfg) (string, string) {

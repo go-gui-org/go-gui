@@ -105,7 +105,8 @@ func TestHandBuiltLocaleHasNoBlanks(t *testing.T) {
 	}
 
 	day := time.Date(2026, time.March, 14, 0, 0, 0, 0, time.UTC)
-	if got := LocaleFormatDate(day, CurrentLocale().Date.MonthYear); got != "March 2026" {
+	l := CurrentLocale()
+	if got := l.FormatDate(day, l.Date.MonthYear); got != "March 2026" {
 		t.Errorf("month header = %q, want March 2026", got)
 	}
 }
@@ -130,7 +131,7 @@ func TestHandBuiltLocaleKeepsIDAndCurrency(t *testing.T) {
 	if want := (CurrencyFormat{Code: "EUR", Decimals: 2}); l.Currency != want {
 		t.Errorf("Currency = %+v, want %+v", l.Currency, want)
 	}
-	if got := LocaleFormatCurrency(5); got != "5.00" {
+	if got := l.FormatCurrency(5); got != "5.00" {
 		t.Errorf("amount without a symbol = %q, want 5.00", got)
 	}
 }
@@ -151,7 +152,7 @@ func TestGroupSizesUnsetSecondRepeatsFirst(t *testing.T) {
 	} {
 		l := LocaleEnUS
 		l.Number.GroupSizes = tt.sizes
-		if got := formatGroupedInt(1234567890, l); got != tt.want {
+		if got := l.FormatInt(1234567890); got != tt.want {
 			t.Errorf("sizes %v: %s, want %s", tt.sizes, got, tt.want)
 		}
 	}

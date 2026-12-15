@@ -124,37 +124,6 @@ func TestParseNumberTrimmed(t *testing.T) {
 	}
 }
 
-// --- dataGridFormatNumber ---
-
-func TestFormatNumberInteger(t *testing.T) {
-	got := dataGridFormatNumber(42)
-	if got != "42" {
-		t.Errorf("got %q, want '42'", got)
-	}
-}
-
-func TestFormatNumberDecimal(t *testing.T) {
-	got := dataGridFormatNumber(3.14)
-	if got != "3.14" {
-		t.Errorf("got %q, want '3.14'", got)
-	}
-}
-
-func TestFormatNumberTrailingZeros(t *testing.T) {
-	got := dataGridFormatNumber(5.0)
-	if got != "5" {
-		t.Errorf("got %q, want '5'", got)
-	}
-}
-
-func TestFormatNumberPrecision(t *testing.T) {
-	got := dataGridFormatNumber(1.23456789)
-	// 4 decimal places → "1.2346"
-	if got != "1.2346" {
-		t.Errorf("got %q, want '1.2346'", got)
-	}
-}
-
 // --- dataGridAggregateValue ---
 
 func TestAggregateValueCount(t *testing.T) {
