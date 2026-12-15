@@ -10,6 +10,7 @@ import (
 	"time"
 
 	gg "github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/internal/textfold"
 )
 
 const dataGridSourceMaxPageLimit = 10000
@@ -362,23 +363,23 @@ func dataGridSourceApplyQueryDates(
 		len(query.Filters) > 0
 	var filtered []GridRow
 	if hasFilters {
-		needle := strings.ToLower(query.QuickFilter)
+		needle := textfold.Fold(query.QuickFilter)
 		dm := newDataGridDateMatcher(dates)
-		lowered := make([]gridFilterLowered, len(query.Filters))
+		folded := make([]gridFilterFolded, len(query.Filters))
 		for i, f := range query.Filters {
-			lowered[i] = gridFilterLowered{
+			folded[i] = gridFilterFolded{
 				colID: f.ColID,
 				op:    f.Op,
-				value: strings.ToLower(f.Value),
+				value: textfold.Fold(f.Value),
 			}
 			if dm != nil {
-				lowered[i].day = dates.filterDay(f.ColID, f.Op, lowered[i].value)
+				folded[i].day = dates.filterDay(f.ColID, f.Op, folded[i].value)
 			}
 		}
 		filtered = make([]GridRow, 0, len(rows))
 		for _, row := range rows {
 			if dataGridSourceRowMatchesQuery(
-				row, needle, lowered, dm) {
+				row, needle, folded, dm) {
 				filtered = append(filtered, row)
 			}
 		}
@@ -419,7 +420,7 @@ func dataGridSourceApplyQueryDates(
 	return result
 }
 
-type gridFilterLowered struct {
+type gridFilterFolded struct {
 	colID string
 	op    string
 	value string
@@ -432,13 +433,13 @@ type gridFilterLowered struct {
 // filter and every column filter. dm, nil without date columns, also
 // matches a date cell by its shown date.
 func dataGridSourceRowMatchesQuery(
-	row GridRow, needle string, filters []gridFilterLowered,
+	row GridRow, needle string, filters []gridFilterFolded,
 	dm *dataGridDateMatcher,
 ) bool {
 	if needle != "" {
 		matched := false
 		for colID, value := range row.Cells {
-			if gridContainsLower(value, needle) ||
+			if textfold.Contains(value, needle) ||
 				(dm != nil && dm.q.isDateCol(colID) &&
 					dm.matches(value, "contains", needle)) {
 				matched = true
@@ -467,86 +468,18 @@ func dataGridSourceRowMatchesQuery(
 }
 
 // gridFilterMatch applies a column filter's op to cell. needle must
-// already be lowered. An unknown op means contains.
+// already be folded (textfold.Fold). An unknown op means contains.
 func gridFilterMatch(op, cell, needle string) bool {
 	switch op {
 	case "equals":
-		return gridEqualsLower(cell, needle)
+		return textfold.Equal(cell, needle)
 	case "starts_with":
-		return gridStartsWithLower(cell, needle)
+		return textfold.HasPrefix(cell, needle)
 	case "ends_with":
-		return gridEndsWithLower(cell, needle)
+		return textfold.HasSuffix(cell, needle)
 	default:
-		return gridContainsLower(cell, needle)
+		return textfold.Contains(cell, needle)
 	}
-}
-
-// gridContainsLower checks haystack.toLower().contains(needle)
-// without allocating. needle must already be lowered.
-func gridContainsLower(haystack, needle string) bool {
-	if len(needle) == 0 {
-		return true
-	}
-	if len(haystack) < len(needle) {
-		return false
-	}
-	limit := len(haystack) - len(needle)
-	for i := 0; i <= limit; i++ {
-		found := true
-		for j := range len(needle) {
-			if gg.ASCIILower(haystack[i+j]) != needle[j] {
-				found = false
-				break
-			}
-		}
-		if found {
-			return true
-		}
-	}
-	return false
-}
-
-// gridEqualsLower checks haystack.toLower() == needle
-// without allocating. needle must already be lowered.
-func gridEqualsLower(haystack, needle string) bool {
-	if len(haystack) != len(needle) {
-		return false
-	}
-	for i := range len(haystack) {
-		if gg.ASCIILower(haystack[i]) != needle[i] {
-			return false
-		}
-	}
-	return true
-}
-
-// gridStartsWithLower checks haystack.toLower().hasPrefix(needle)
-// without allocating. needle must already be lowered.
-func gridStartsWithLower(haystack, needle string) bool {
-	if len(haystack) < len(needle) {
-		return false
-	}
-	for i := range len(needle) {
-		if gg.ASCIILower(haystack[i]) != needle[i] {
-			return false
-		}
-	}
-	return true
-}
-
-// gridEndsWithLower checks haystack.toLower().hasSuffix(needle)
-// without allocating. needle must already be lowered.
-func gridEndsWithLower(haystack, needle string) bool {
-	if len(haystack) < len(needle) {
-		return false
-	}
-	off := len(haystack) - len(needle)
-	for i := range len(needle) {
-		if gg.ASCIILower(haystack[i+off]) != needle[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func nonZero(v, fallback int) int {

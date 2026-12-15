@@ -3,6 +3,9 @@ package gui
 import (
 	"cmp"
 	"slices"
+	"unicode/utf8"
+
+	"github.com/go-gui-org/go-gui/gui/internal/textfold"
 )
 
 // list_core.go provides pure functions shared by Listbox, Select,
@@ -219,7 +222,9 @@ func listCoreRowHeightEstimate(
 	return height + pad.Height()
 }
 
-// listCoreFuzzyScore scores a candidate against a query.
+// listCoreFuzzyScore scores a candidate against a query, which must
+// already be folded (textfold.Fold). The query's letters must appear in
+// the candidate in order; the score is the number of letters between them.
 // Returns -1 (no match) or 0+ (lower = better).
 func listCoreFuzzyScore(candidate, query string) int {
 	if len(query) == 0 {
@@ -228,28 +233,25 @@ func listCoreFuzzyScore(candidate, query string) int {
 	if len(candidate) == 0 {
 		return -1
 	}
-	qi := 0
+	want, n := utf8.DecodeRuneInString(query)
 	score := 0
-	prevMatch := -1
-	for ci := range len(candidate) {
-		if qi >= len(query) {
-			break
-		}
-		cb := ASCIILower(candidate[ci])
-		qb := ASCIILower(query[qi])
-		if cb == qb {
-			if prevMatch >= 0 {
-				gap := ci - prevMatch - 1
-				score += gap
+	gap := -1 // letters since the last match; -1 before the first
+	for _, r := range candidate {
+		if textfold.Rune(r) != want {
+			if gap >= 0 {
+				gap++
 			}
-			prevMatch = ci
-			qi++
+			continue
 		}
+		score += max(gap, 0)
+		gap = 0
+		query = query[n:]
+		if query == "" {
+			return score
+		}
+		want, n = utf8.DecodeRuneInString(query)
 	}
-	if qi < len(query) {
-		return -1
-	}
-	return score
+	return -1
 }
 
 // listCoreFilter filters + ranks items by query. Returns indices
@@ -262,6 +264,7 @@ func listCoreFilter(items []listCoreItem, query string) []int {
 		}
 		return all
 	}
+	query = textfold.Fold(query)
 	scored := make([]listCoreScored, 0, len(items))
 	for i, item := range items {
 		if item.isSubheading {
@@ -301,6 +304,7 @@ func listCorePrepareInto(
 	if len(query) == 0 {
 		filtered = append(filtered, items...)
 	} else {
+		query = textfold.Fold(query)
 		scored := scoredDst[:0]
 		for i := range items {
 			item := items[i]

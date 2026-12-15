@@ -210,6 +210,10 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: `gui.ASCIILower` is removed (#1542).** go-gui no longer uses it,
+  and a comparison built on it misses every letter outside A–Z. Use
+  `strings.EqualFold` or `unicode.ToLower` instead.
+
 - **BREAKING: an app has one locale, read with `CurrentLocale` and set with
   `SetLocale` (#1552).** `SetLocale` now redraws every open window; before, only
   `(*Window).SetLocale` redrew, and only its own window, so a second window kept
@@ -512,6 +516,14 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **A search ignores case for every alphabet, not only for A–Z (#1542).** With
+  an `InMemoryDataSource`, the quick filter and the filter row of a data grid
+  did not find `Äpfel` by `äp`, nor `МОСКВА` by `москва`. `Combobox` and
+  `CommandPalette` had the same fault, and compared bytes instead of letters, so
+  a search could in rare cases list an entry without the typed letter. All of
+  them and the in-window file browser use one matcher now. Accents still count:
+  `ap` does not find `Äpfel`.
 
 - **IBus and fcitx5 input comes back after the daemon restarts (#1560).** On
   X11, a lost connection to the input method (`ibus restart`, `fcitx5 -r`, a

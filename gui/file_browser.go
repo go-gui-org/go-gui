@@ -24,6 +24,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/go-gui-org/go-gui/gui/internal/textfold"
 )
 
 // fileBrowserMode selects which native dialog the browser stands in
@@ -424,7 +426,7 @@ func fileBrowserRefilter(st *fileBrowserState) {
 	if st.filterIdx < len(st.filterExts) && !st.showAllFiles {
 		exts = st.filterExts[st.filterIdx]
 	}
-	q := strings.ToLower(strings.TrimSpace(st.query))
+	q := textfold.Fold(strings.TrimSpace(st.query))
 	// A query that names a path is a jump, not a filter: "/usr" must
 	// not empty the list while it is typed.
 	if fileBrowserLooksLikePath(q) {
@@ -447,7 +449,7 @@ func fileBrowserRefilter(st *fileBrowserState) {
 		case len(exts) > 0 && !slices.Contains(exts, fileBrowserExt(e.name)):
 			continue
 		}
-		if q != "" && !fileBrowserContainsFold(e.name, q) {
+		if q != "" && !textfold.Contains(e.name, q) {
 			continue
 		}
 		st.entries = append(st.entries, e)

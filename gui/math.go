@@ -132,12 +132,3 @@ func f32Atan2(y, x float32) float32 {
 func f32IsFinite(f float32) bool {
 	return math.Float32bits(f)&0x7F800000 != 0x7F800000
 }
-
-// ASCIILower returns the ASCII lowercase of c. Non-ASCII
-// bytes pass through unchanged.
-func ASCIILower(c byte) byte {
-	if c >= 'A' && c <= 'Z' {
-		return c | 0x20
-	}
-	return c
-}
