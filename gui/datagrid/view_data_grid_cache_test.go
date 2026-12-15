@@ -47,7 +47,7 @@ func TestAggregateLabelOpOnly(t *testing.T) {
 
 func TestGroupAggregateTextEmpty(t *testing.T) {
 	cfg := &DataGridCfg{Rows: []GridRow{{ID: "r1"}}}
-	got := dataGridGroupAggregateText(cfg, testIdxRange(0, 0))
+	got := dataGridGroupAggregateText(cfg, testIdxRange(0, 0), gg.CurrentLocale())
 	if got != "" {
 		t.Errorf("got %q, want empty", got)
 	}
@@ -58,7 +58,7 @@ func TestGroupAggregateTextCount(t *testing.T) {
 		Rows:       []GridRow{{ID: "a"}, {ID: "b"}, {ID: "c"}},
 		Aggregates: []GridAggregateCfg{{Op: GridAggregateCount, Label: "Rows"}},
 	}
-	got := dataGridGroupAggregateText(cfg, testIdxRange(0, 2))
+	got := dataGridGroupAggregateText(cfg, testIdxRange(0, 2), gg.CurrentLocale())
 	if got != "Rows: 3" {
 		t.Errorf("got %q, want 'Rows: 3'", got)
 	}
@@ -70,17 +70,17 @@ func TestGroupAggregateTextInvalidRange(t *testing.T) {
 		Aggregates: []GridAggregateCfg{{Op: GridAggregateCount, Label: "N"}},
 	}
 	// startIdx > endIdx
-	got := dataGridGroupAggregateText(cfg, testIdxRange(1, 0))
+	got := dataGridGroupAggregateText(cfg, testIdxRange(1, 0), gg.CurrentLocale())
 	if got != "" {
 		t.Errorf("got %q, want empty", got)
 	}
 	// endIdx out of range
-	got = dataGridGroupAggregateText(cfg, testIdxRange(0, 99))
+	got = dataGridGroupAggregateText(cfg, testIdxRange(0, 99), gg.CurrentLocale())
 	if got != "" {
 		t.Errorf("got %q, want empty", got)
 	}
 	// negative startIdx
-	got = dataGridGroupAggregateText(cfg, testIdxRange(-1, 0))
+	got = dataGridGroupAggregateText(cfg, testIdxRange(-1, 0), gg.CurrentLocale())
 	if got != "" {
 		t.Errorf("got %q, want empty", got)
 	}
@@ -131,7 +131,7 @@ func TestAggregateValueCount(t *testing.T) {
 		{ID: "a"}, {ID: "b"}, {ID: "c"}, {ID: "d"},
 	}
 	agg := GridAggregateCfg{Op: GridAggregateCount}
-	got, ok := dataGridAggregateValue(rows, testIdxRange(1, 3), agg)
+	got, ok := dataGridAggregateValue(rows, testIdxRange(1, 3), agg, gg.CurrentLocale())
 	if !ok {
 		t.Fatal("count should succeed")
 	}
@@ -147,7 +147,7 @@ func TestAggregateValueSum(t *testing.T) {
 		{Cells: map[string]string{"val": "30"}},
 	}
 	agg := GridAggregateCfg{Op: GridAggregateSum, ColID: "val"}
-	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok {
 		t.Fatal("sum should succeed")
 	}
@@ -162,7 +162,7 @@ func TestAggregateValueAvg(t *testing.T) {
 		{Cells: map[string]string{"val": "20"}},
 	}
 	agg := GridAggregateCfg{Op: GridAggregateAvg, ColID: "val"}
-	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 1), agg)
+	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 1), agg, gg.CurrentLocale())
 	if !ok {
 		t.Fatal("avg should succeed")
 	}
@@ -178,7 +178,7 @@ func TestAggregateValueMin(t *testing.T) {
 		{Cells: map[string]string{"val": "3"}},
 	}
 	agg := GridAggregateCfg{Op: GridAggregateMin, ColID: "val"}
-	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok {
 		t.Fatal("min should succeed")
 	}
@@ -194,7 +194,7 @@ func TestAggregateValueMax(t *testing.T) {
 		{Cells: map[string]string{"val": "3"}},
 	}
 	agg := GridAggregateCfg{Op: GridAggregateMax, ColID: "val"}
-	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	got, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok {
 		t.Fatal("max should succeed")
 	}
@@ -206,7 +206,7 @@ func TestAggregateValueMax(t *testing.T) {
 func TestAggregateValueNoColID(t *testing.T) {
 	rows := []GridRow{{ID: "a"}}
 	agg := GridAggregateCfg{Op: GridAggregateSum}
-	_, ok := dataGridAggregateValue(rows, testIdxRange(0, 0), agg)
+	_, ok := dataGridAggregateValue(rows, testIdxRange(0, 0), agg, gg.CurrentLocale())
 	if ok {
 		t.Fatal("should return false with empty colID and non-count op")
 	}
@@ -218,7 +218,7 @@ func TestAggregateValueAllNonNumeric(t *testing.T) {
 		{Cells: map[string]string{"val": "xyz"}},
 	}
 	agg := GridAggregateCfg{Op: GridAggregateSum, ColID: "val"}
-	_, ok := dataGridAggregateValue(rows, testIdxRange(0, 1), agg)
+	_, ok := dataGridAggregateValue(rows, testIdxRange(0, 1), agg, gg.CurrentLocale())
 	if ok {
 		t.Fatal("should return false when no numeric values")
 	}
@@ -421,7 +421,7 @@ func TestGroupPresentationClampsBadRange(t *testing.T) {
 	}
 	// A range end past the visible list must not panic the slice.
 	p := dataGridPresentationRowsWithGroupRanges(cfg, nil, []int{0, 1},
-		[]string{"g"}, map[string]int{dataGridGroupRangeKey(0, 0): 99}, nil)
+		[]string{"g"}, map[string]int{dataGridGroupRangeKey(0, 0): 99}, nil, gg.CurrentLocale())
 	if got := p.Rows[0].AggregateText; got != "N: 2" {
 		t.Fatalf("aggregate: got %q, want N: 2", got)
 	}

@@ -165,6 +165,28 @@ func TestDataGridTotalsCacheReadsNumberFormat(t *testing.T) {
 	}
 }
 
+// SetLocale may run on another goroutine while the grid builds its rows.
+// The totals must take the locale that the cache key was made from, not
+// the app's locale at that moment.
+func TestDataGridTotalsUseLocaleOfCacheKey(t *testing.T) {
+	useLocale(t, "de-DE")
+	cfg := &DataGridCfg{Rows: numberedRows(2469, "0.5"), Aggregates: []GridAggregateCfg{
+		{Op: GridAggregateSum, ColID: "v", Label: "S"},
+		{Op: GridAggregateCount, Label: "N"},
+	}}
+	p := dataGridPresentationRowsWithGroupRanges(cfg, nil, testIdxRange(0, 2468),
+		[]string{"g"}, map[string]int{dataGridGroupRangeKey(0, 0): 2468}, nil, gg.LocaleEnUS)
+	if got, want := p.Rows[0].AggregateText, "S: 1,234.5  N: 2,469"; got != want {
+		t.Errorf("totals = %q, want %q", got, want)
+	}
+	key := func(loc gg.Locale) uint64 {
+		return dataGridPresentationSignature(cfg, nil, testIdxRange(0, 2468), []string{"g"}, []string{"v"}, nil, loc)
+	}
+	if key(gg.LocaleEnUS) == key(gg.LocaleDeDE) {
+		t.Error("the cache key is the same for two number formats")
+	}
+}
+
 // Totals round to 4 decimals and drop trailing zeros. A sum that rounds
 // to zero has no minus sign.
 func TestDataGridTotalDecimals(t *testing.T) {
@@ -180,7 +202,7 @@ func TestDataGridTotalDecimals(t *testing.T) {
 		{"1200", "1,200"},
 	} {
 		rows := []GridRow{{Cells: map[string]string{"v": c.value}}}
-		if got, ok := dataGridAggregateValue(rows, []int{0}, sum); !ok || got != c.want {
+		if got, ok := dataGridAggregateValue(rows, []int{0}, sum, gg.CurrentLocale()); !ok || got != c.want {
 			t.Errorf("total of %s = %q, want %q", c.value, got, c.want)
 		}
 	}

@@ -261,8 +261,8 @@ func TestDataGridPresentationSignatureStable(t *testing.T) {
 	}
 	cols := []GridColumnCfg{{ID: "a", Title: "A"}}
 	idx := []int{0}
-	s1 := dataGridPresentationSignature(cfg, cols, idx, nil, nil, nil)
-	s2 := dataGridPresentationSignature(cfg, cols, idx, nil, nil, nil)
+	s1 := dataGridPresentationSignature(cfg, cols, idx, nil, nil, nil, gg.CurrentLocale())
+	s2 := dataGridPresentationSignature(cfg, cols, idx, nil, nil, nil, gg.CurrentLocale())
 	if s1 != s2 {
 		t.Errorf("unstable: %d != %d", s1, s2)
 	}
@@ -285,8 +285,8 @@ func TestDataGridPresentationSignatureDiffers(t *testing.T) {
 	groupCols := []string{"a"}
 	valueCols := []string{"a"}
 	groupTitles := map[string]string{"a": "A"}
-	s1 := dataGridPresentationSignature(cfg1, cols, idx, groupCols, valueCols, groupTitles)
-	s2 := dataGridPresentationSignature(cfg2, cols, idx, groupCols, valueCols, groupTitles)
+	s1 := dataGridPresentationSignature(cfg1, cols, idx, groupCols, valueCols, groupTitles, gg.CurrentLocale())
+	s2 := dataGridPresentationSignature(cfg2, cols, idx, groupCols, valueCols, groupTitles, gg.CurrentLocale())
 	if s1 == s2 {
 		t.Error("different data should produce different signature")
 	}
@@ -304,8 +304,8 @@ func TestDataGridPresentationSignatureFlatIgnoresCellValues(t *testing.T) {
 	}
 	cols := []GridColumnCfg{{ID: "a", Title: "A"}}
 	idx := []int{0}
-	s1 := dataGridPresentationSignature(cfg1, cols, idx, nil, nil, nil)
-	s2 := dataGridPresentationSignature(cfg2, cols, idx, nil, nil, nil)
+	s1 := dataGridPresentationSignature(cfg1, cols, idx, nil, nil, nil, gg.CurrentLocale())
+	s2 := dataGridPresentationSignature(cfg2, cols, idx, nil, nil, nil, gg.CurrentLocale())
 	if s1 != s2 {
 		t.Error("flat presentation signature should ignore cell value changes")
 	}
@@ -437,7 +437,7 @@ func TestDataGridAggregateCount(t *testing.T) {
 		{Cells: map[string]string{"v": "30"}},
 	}
 	agg := GridAggregateCfg{Op: GridAggregateCount}
-	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok || val != "3" {
 		t.Errorf("count: got %q ok=%v, want '3'", val, ok)
 	}
@@ -451,7 +451,7 @@ func TestDataGridAggregateSum(t *testing.T) {
 		{Cells: map[string]string{"v": "30"}},
 	}
 	agg := GridAggregateCfg{ColID: "v", Op: GridAggregateSum}
-	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok || val != "60" {
 		t.Errorf("sum: got %q ok=%v, want '60'", val, ok)
 	}
@@ -465,7 +465,7 @@ func TestDataGridAggregateAvg(t *testing.T) {
 		{Cells: map[string]string{"v": "30"}},
 	}
 	agg := GridAggregateCfg{ColID: "v", Op: GridAggregateAvg}
-	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok || val != "20" {
 		t.Errorf("avg: got %q ok=%v, want '20'", val, ok)
 	}
@@ -479,7 +479,7 @@ func TestDataGridAggregateMin(t *testing.T) {
 		{Cells: map[string]string{"v": "20"}},
 	}
 	agg := GridAggregateCfg{ColID: "v", Op: GridAggregateMin}
-	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok || val != "10" {
 		t.Errorf("min: got %q ok=%v, want '10'", val, ok)
 	}
@@ -493,7 +493,7 @@ func TestDataGridAggregateMax(t *testing.T) {
 		{Cells: map[string]string{"v": "20"}},
 	}
 	agg := GridAggregateCfg{ColID: "v", Op: GridAggregateMax}
-	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg)
+	val, ok := dataGridAggregateValue(rows, testIdxRange(0, 2), agg, gg.CurrentLocale())
 	if !ok || val != "30" {
 		t.Errorf("max: got %q ok=%v, want '30'", val, ok)
 	}
@@ -505,7 +505,7 @@ func TestDataGridAggregateNonNumeric(t *testing.T) {
 		{Cells: map[string]string{"v": "abc"}},
 	}
 	agg := GridAggregateCfg{ColID: "v", Op: GridAggregateSum}
-	_, ok := dataGridAggregateValue(rows, testIdxRange(0, 0), agg)
+	_, ok := dataGridAggregateValue(rows, testIdxRange(0, 0), agg, gg.CurrentLocale())
 	if ok {
 		t.Error("non-numeric should return ok=false")
 	}
