@@ -290,8 +290,8 @@ and this project adheres to
   - Scrollbars now have a name for screen readers, and a `Skeleton` is named
     `Loading...`.
 
-  In German, the label before a data grid's row number box reads `Springen zu`,
-  not `Springen`.
+  The label before a data grid's row number box reads `Springen zu` in German,
+  not `Springen`, and `Prejsť na` in Slovak, not `Preskočiť`.
 
 - **All counts and totals of a data grid follow the locale (#1543, #1544).** In
   German, a grid with a data source showed `Zeilen 1001-1050/12345`, the quick

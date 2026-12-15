@@ -1,5 +1,7 @@
 package gui
 
+import "cmp"
+
 type cmdPaletteItemsCache struct {
 	viewKey    cmdPaletteViewKey
 	items      []listCoreItem
@@ -317,7 +319,7 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 							Input(InputCfg{
 								ID:            ScopeID(id, "input"),
 								Text:          query,
-								Placeholder:   cfg.Placeholder,
+								Placeholder:   cmp.Or(cfg.Placeholder, CurrentLocale().StrTypeCommand),
 								TextStyle:     cfg.TextStyle,
 								Sizing:        FillFit,
 								OnTextChanged: makePaletteOnTextChanged(id),
@@ -502,9 +504,6 @@ func applyCommandPaletteDefaults(cfg *CommandPaletteCfg) {
 	d := &defaultCommandPaletteStyle
 	if cfg.ID == "" {
 		cfg.ID = "__cmd_palette__"
-	}
-	if cfg.Placeholder == "" {
-		cfg.Placeholder = CurrentLocale().StrTypeCommand
 	}
 	if !cfg.Color.IsSet() {
 		cfg.Color = d.Colors.Base

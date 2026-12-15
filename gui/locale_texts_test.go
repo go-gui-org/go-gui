@@ -25,10 +25,10 @@ func markedLocale() Locale {
 }
 
 // Every text that a widget shows or tells a screen reader comes from the
-// locale (#1553).
+// locale (#1553). The app builds each view once, in English, and keeps it:
+// the texts must still follow the switch to the marked locale.
 func TestWidgetTextsFollowLocale(t *testing.T) {
 	restoreLocale(t)
-	SetLocale(markedLocale())
 	// The diagram below is in the cache, so nothing is fetched.
 	prev := markdownExternalAPIsEnabled
 	markdownExternalAPIsEnabled = true
@@ -50,9 +50,16 @@ func TestWidgetTextsFollowLocale(t *testing.T) {
 		shown []string // texts on screen
 		read  []string // names for a screen reader
 	}{
-		{"text field menu", func(w *Window) View { return inputMenuView(w, inputMenuState{}) },
+		// The window builds the two menus anew each frame.
+		{"text field menu", func(*Window) View {
+			return ViewFunc(func(w *Window) View { return inputMenuView(w, inputMenuState{}) })
+		},
 			[]string{"[StrCut]", "[StrCopy]", "[StrPaste]", "[StrSelectAll]"}, nil},
-		{"link menu", func(w *Window) View { return rtfLinkMenuView(w, rtfLinkMenuState{Link: "https://a.b", Open: true}) },
+		{"link menu", func(*Window) View {
+			return ViewFunc(func(w *Window) View {
+				return rtfLinkMenuView(w, rtfLinkMenuState{Link: "https://a.b", Open: true})
+			})
+		},
 			[]string{"[StrOpenLink]", "[StrCopyLink]"}, nil},
 		{"loading diagram", func(w *Window) View {
 			ensureDiagramCache(w).Set(diagramCacheHash(source), diagramCacheEntry{State: diagramLoading})
@@ -104,10 +111,16 @@ func TestWidgetTextsFollowLocale(t *testing.T) {
 				Content: []View{Rectangle(RectangleCfg{Width: 500, Height: 500, Sizing: FixedFixed})}})
 		}, nil, []string{"[StrHorizontalScrollbar]", "[StrVerticalScrollbar]"}},
 	} {
+		SetLocale(LocaleEnUS)
 		w := NewTestWindow(t, WindowCfg{Width: 600, Height: 600})
+		var kept View
 		w.TestRender(func(w *Window) View {
-			return Column(ContainerCfg{Sizing: FillFill, Content: []View{c.view(w)}})
+			if kept == nil {
+				kept = c.view(w)
+			}
+			return Column(ContainerCfg{Sizing: FillFill, Content: []View{kept}})
 		})
+		SetLocale(markedLocale())
 		layout := w.TestRender(nil)
 		for _, want := range c.shown {
 			if !layoutContainsText(layout, want) {
