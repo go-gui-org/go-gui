@@ -751,11 +751,12 @@ func rtfLinkMenuDismiss(w *Window) {
 func rtfLinkMenuView(w *Window, st rtfLinkMenuState) View {
 	link := st.Link
 	markdownID := st.MarkdownID
+	loc := CurrentLocale()
 	return floatAnchorBox(drawClip{X: st.X, Y: st.Y}, menu(w, MenubarCfg{
 		ID: rtfLinkMenuFocusID,
 		Items: []MenuItemCfg{
-			{ID: "open_link", Text: "Open Link"},
-			{ID: "copy_link", Text: "Copy Link"},
+			{ID: "open_link", Text: loc.StrOpenLink},
+			{ID: "copy_link", Text: loc.StrCopyLink},
 		},
 		Action: func(id string, ctx EventCtx) {
 			switch id {

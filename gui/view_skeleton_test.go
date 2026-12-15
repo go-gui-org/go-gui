@@ -62,9 +62,9 @@ func TestSkeletonA11YLabelDefault(t *testing.T) {
 	if layout.Shape.a11Y == nil {
 		t.Fatal("a11y nil")
 	}
-	if layout.Shape.a11Y.Label != "Loading" {
+	if layout.Shape.a11Y.Label != "Loading..." {
 		t.Errorf("label = %q, want %q",
-			layout.Shape.a11Y.Label, "Loading")
+			layout.Shape.a11Y.Label, "Loading...")
 	}
 }
 

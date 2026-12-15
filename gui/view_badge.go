@@ -36,6 +36,15 @@ type BadgeCfg struct {
 // Badge creates a badge view. Dot mode renders a fixed-size
 // circle; labeled mode renders text inside a rounded row.
 func Badge(cfg BadgeCfg) View {
+	// A dot takes its name from the locale. Building it at layout
+	// generation lets a view the app keeps follow a locale switch.
+	if cfg.Dot {
+		return deferCfg(cfg, badgeBuild)
+	}
+	return badgeBuild(nil, cfg)
+}
+
+func badgeBuild(_ *Window, cfg BadgeCfg) View {
 	if !cfg.Color.IsSet() {
 		cfg.Color = guiTheme.badgeStyle.Colors.Base
 	}
@@ -79,7 +88,7 @@ func Badge(cfg BadgeCfg) View {
 		return Row(ContainerCfg{
 			A11YRole: AccessRoleStaticText,
 			A11YCfg: A11YCfg{
-				A11YLabel:       a11yLabel(cfg.A11YLabel, "status"),
+				A11YLabel:       a11yProseLabel(cfg.A11YLabel, CurrentLocale().StrStatus),
 				A11YDescription: cfg.A11YDescription,
 			},
 			Color:      bg,

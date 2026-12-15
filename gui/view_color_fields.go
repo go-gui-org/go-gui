@@ -209,7 +209,7 @@ func colorHexField(
 		MinWidth: defaultHexFieldWidth,
 		MaxWidth: defaultHexFieldWidth,
 		Padding:  pad,
-		A11YCfg:  A11YCfg{A11YLabel: "Hex color"},
+		A11YCfg:  A11YCfg{A11YLabel: CurrentLocale().StrHexColor},
 		OnTextChanged: func(text string, ctx EventCtx) {
 			apply(text, ctx)
 		},

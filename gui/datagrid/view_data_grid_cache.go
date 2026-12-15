@@ -117,11 +117,14 @@ func dataGridPresentationSignature(cfg *DataGridCfg, columns []GridColumnCfg, vi
 		h = gg.Fnv64Byte(h, 0x1f)
 		h = gg.Fnv64Byte(h, byte(agg.Op))
 		h = gg.Fnv64Byte(h, 0x1f)
-		h = gg.Fnv64Str(h, agg.Label)
+		name, title := dataGridAggregateNames(agg, cfg.Columns, loc)
+		h = gg.Fnv64Str(h, name)
+		h = gg.Fnv64Byte(h, 0x1f)
+		h = gg.Fnv64Str(h, title)
 		h = gg.Fnv64Byte(h, 0x1f)
 	}
-	// The cached rows hold the totals as text, so another number format
-	// makes them anew.
+	// The cached rows hold the totals as text, with their names, so
+	// another language, column title or number format makes them anew.
 	if len(cfg.Aggregates) > 0 {
 		h = dataGridFnv64NumberFormat(h, loc.Number)
 	}
@@ -370,22 +373,48 @@ func dataGridGroupAggregateText(cfg *DataGridCfg, indices []int, loc gg.Locale) 
 		if !ok {
 			continue
 		}
-		parts = append(parts, dataGridAggregateLabel(agg)+": "+value)
+		parts = append(parts, dataGridAggregateLabel(agg, cfg.Columns, loc)+": "+value)
 	}
 	return strings.Join(parts, "  ")
 }
 
-func dataGridAggregateLabel(agg GridAggregateCfg) string {
+// dataGridAggregateLabel names a total in a group header: its Label, or
+// what it computes and the column's title, such as "sum Price".
+func dataGridAggregateLabel(agg GridAggregateCfg, columns []GridColumnCfg, loc gg.Locale) string {
+	name, title := dataGridAggregateNames(agg, columns, loc)
+	if title == "" {
+		return name
+	}
+	return name + " " + title
+}
+
+// dataGridAggregateNames returns the two parts of dataGridAggregateLabel.
+// The presentation signature reads them too, without joining them. A
+// column that has no title, or is not in columns, is named by its ID.
+func dataGridAggregateNames(agg GridAggregateCfg, columns []GridColumnCfg, loc gg.Locale) (name, title string) {
 	if agg.Label != "" {
-		return agg.Label
+		return agg.Label, ""
 	}
-	if agg.Op == GridAggregateCount {
-		return "count"
+	switch agg.Op {
+	case GridAggregateCount:
+		return loc.StrCount, ""
+	case GridAggregateSum:
+		name = loc.StrSum
+	case GridAggregateAvg:
+		name = loc.StrAvg
+	case GridAggregateMin:
+		name = loc.StrMin
+	case GridAggregateMax:
+		name = loc.StrMax
+	default:
+		name = agg.Op.String()
 	}
-	if agg.ColID == "" {
-		return agg.Op.String()
+	for i := range columns {
+		if columns[i].ID == agg.ColID && columns[i].Title != "" {
+			return name, columns[i].Title
+		}
 	}
-	return agg.Op.String() + " " + agg.ColID
+	return name, agg.ColID
 }
 
 // dataGridAggregateValue aggregates agg over rows[indices]. Callers

@@ -46,6 +46,9 @@ type tableRowHeader struct {
 	// TextStyleHead.
 	ts, tsHead TextStyle
 	width      float32
+	// selectAll and selectRow are the names a screen reader gets, read
+	// from the locale once per table.
+	selectAll, selectRow string
 	// current is the cfg.Data index that shows the marker, or -1 for
 	// none.
 	current int
@@ -92,6 +95,7 @@ func tableRowHeaderOf(cfg *TableCfg, activeRowIdx int, w *Window) tableRowHeader
 	if cfg.RowHeaderTextStyle != (TextStyle{}) {
 		ts, tsHead = cfg.RowHeaderTextStyle, cfg.RowHeaderTextStyle
 	}
+	loc := CurrentLocale()
 	rh := tableRowHeader{
 		data:    cfg.Data,
 		key:     cfg.ID,
@@ -101,6 +105,9 @@ func tableRowHeaderOf(cfg *TableCfg, activeRowIdx int, w *Window) tableRowHeader
 		width:   width,
 		current: current,
 		on:      true,
+
+		selectAll: loc.StrSelectAllRows,
+		selectRow: loc.StrSelectRow,
 	}
 	if cfg.Focusable {
 		rh.focusID = cfg.ID
@@ -204,7 +211,7 @@ func tableRowHeaderCell(
 	var onClick func(EventCtx)
 	if isHeader {
 		glyph = tableRowHeaderCorner
-		label = "Select all rows"
+		label = rh.selectAll
 		ts = rh.tsHead
 		// Single select cannot hold every row, so the corner is a
 		// plain cell there.
@@ -221,7 +228,7 @@ func tableRowHeaderCell(
 		if rowIdx == rh.current {
 			glyph = rh.marker
 		}
-		label = "Select row"
+		label = rh.selectRow
 		if onSelect != nil {
 			onClick = tableRowHeaderOnClick(rh, rowIdx, r.OnClick,
 				selected, multiSelect, onSelect)

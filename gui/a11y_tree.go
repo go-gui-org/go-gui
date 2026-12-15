@@ -237,6 +237,12 @@ func a11yCollectDepth(
 	if label == "" {
 		label = shapeA11yLabel(s)
 	}
+	// Named here and not by the scrollbar, which builds no accessInfo: a
+	// bar is built every frame, and this walk runs only for a screen
+	// reader.
+	if label == "" && s.A11YRole == AccessRoleScrollBar {
+		label = scrollbarA11yLabel(s.scrollbarOrientation)
+	}
 
 	state := s.A11YState
 	if s.Disabled {
@@ -317,6 +323,19 @@ func shapeA11yLabel(s *Shape) string {
 		return s.TC.Text
 	}
 	return ""
+}
+
+// scrollbarA11yLabel names a scrollbar by its direction. A shape that
+// only has the role, such as one an app builds, gets no name.
+func scrollbarA11yLabel(o ScrollbarOrientation) string {
+	switch o {
+	case ScrollbarHorizontal:
+		return CurrentLocale().StrHorizontalScrollbar
+	case ScrollbarVertical:
+		return CurrentLocale().StrVerticalScrollbar
+	default:
+		return ""
+	}
 }
 
 // a11yActionCallback routes native accessibility actions to

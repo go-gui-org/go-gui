@@ -128,7 +128,7 @@ func (rv *datePickerRollerView) GenerateLayout(w *Window) Layout {
 		Focusable: cfg.Focusable,
 		A11YRole:  AccessRoleDateField,
 		A11YCfg: A11YCfg{
-			A11YLabel:       a11yLabel(cfg.A11YLabel, "Date Roller"),
+			A11YLabel:       a11yProseLabel(cfg.A11YLabel, CurrentLocale().StrDateRoller),
 			A11YDescription: cfg.A11YDescription,
 		},
 		Color:       cfg.Color,

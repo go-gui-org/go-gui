@@ -272,6 +272,27 @@ and this project adheres to
     English format. `FirstDayOfWeek: gui.Some(time.Sunday)` keeps the week's
     start.
 
+- **All widget texts follow the locale (#1553).** Many texts stayed English in
+  every language: the text field menu (`Cut`, `Copy`, `Paste`, `Select All`),
+  the link menu, the placeholder of the command palette, `Retry` in a data grid,
+  and the default names for screen readers, such as `Date Picker` or
+  `Select row`. They are `Str…` fields of `Locale` now, 33 of them new, and all
+  bundled locales translate them. A text the app sets still wins. An app with a
+  locale file of its own gets the English texts until it adds the new keys. Some
+  English texts change:
+  - A date field with several dates reads `Dates selected: 3`, not
+    `3 dates selected`. The new order needs no plural forms.
+  - The pager of a data grid with a data source no longer shows `Cursor` or
+    `Offset` between its arrows. `Loading...` and `Error` show beside the arrows
+    now, so the arrows stay in place while a page loads.
+  - A data grid total with no `Label` is named after the column's title, such as
+    `sum Price`, and not after its ID.
+  - Scrollbars now have a name for screen readers, and a `Skeleton` is named
+    `Loading...`.
+
+  The label before a data grid's row number box reads `Springen zu` in German,
+  not `Springen`, and `Prejsť na` in Slovak, not `Preskočiť`.
+
 - **All counts and totals of a data grid follow the locale (#1543, #1544).** In
   German, a grid with a data source showed `Zeilen 1001-1050/12345`, the quick
   filter `Treffer 12345`, and a group total `1234.5`. They now show

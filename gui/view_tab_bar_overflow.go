@@ -95,7 +95,7 @@ func (tv *tabBarView) tabOverflowViews(
 	disabled := cfg.Disabled
 	trigger := ButtonCfg{
 		ID:            ScopeID(id, "overflow"),
-		A11YCfg:       A11YCfg{A11YLabel: "More tabs"},
+		A11YCfg:       A11YCfg{A11YLabel: CurrentLocale().StrMoreTabs},
 		Color:         ColorTransparent,
 		Padding:       cfg.PaddingTab,
 		SizeBorder:    NoBorder,

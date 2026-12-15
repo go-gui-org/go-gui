@@ -103,6 +103,7 @@ label := de.T("Cart") // "Warenkorb"
 | ko-KR | Korean               | LTR      |
 | ar-SA | Arabic               | RTL      |
 | he-IL | Hebrew               | RTL      |
+| sk-SK | Slovak               | LTR      |
 
 ## Locale Struct
 
@@ -150,34 +151,76 @@ label := de.T("Cart") // "Warenkorb"
 
 ## UI Strings
 
-| Field              | Default                          | Description                 |
-| ------------------ | -------------------------------- | --------------------------- |
-| StrOK              | "OK"                             | OK button label             |
-| StrCancel          | "Cancel"                         | Cancel button label         |
-| StrYes             | "Yes"                            | Yes button label            |
-| StrNo              | "No"                             | No button label             |
-| StrSave            | "Save"                           | Save action                 |
-| StrDelete          | "Delete"                         | Delete action               |
-| StrSearch          | "Search"                         | Search action               |
-| StrFileName        | "File name"                      | File browser name field     |
-| StrFolder          | "Folder"                         | File browser trail label    |
-| StrFilterOrPath    | "Filter or path…"                | File browser filter box     |
-| StrHome            | "Home"                           | File browser Home place     |
-| StrSortName        | "Name"                           | File browser sort           |
-| StrSortDate        | "Date"                           | File browser sort           |
-| StrSortSize        | "Size"                           | File browser sort           |
-| StrSortAscending   | "Ascending"                      | Sort direction label        |
-| StrSortDescending  | "Descending"                     | Sort direction label        |
-| StrShowHidden      | "Hidden"                         | Show dotfiles toggle        |
-| StrAllFiles        | "All files"                      | Ignore extension filter     |
-| StrRefresh         | "Refresh"                        | Read the folder again       |
-| StrNoFolders       | "No folders"                     | Folder mode, files only     |
-| StrEmptyFolder     | "Empty folder"                   | Empty list line             |
-| StrNoMatches       | "No matches"                     | Filter matched nothing      |
-| StrNoMatchingFiles | "No matching files"              | Extension filter hid all    |
-| StrReplaceFile     | "%s already exists. Replace it?" | Overwrite question (format) |
-| StrBadFileName     | "Enter a file name, not a path." | Bad save name               |
-| StrNotAFolder      | "Not a folder: %s"               | Bad path (format)           |
+| Field              | Default                          | Description                            |
+| ------------------ | -------------------------------- | -------------------------------------- |
+| StrOK              | "OK"                             | OK button label                        |
+| StrCancel          | "Cancel"                         | Cancel button label                    |
+| StrYes             | "Yes"                            | Yes button label                       |
+| StrNo              | "No"                             | No button label                        |
+| StrSave            | "Save"                           | Save action                            |
+| StrDelete          | "Delete"                         | Delete action                          |
+| StrSearch          | "Search"                         | Search action                          |
+| StrFileName        | "File name"                      | File browser name field                |
+| StrFolder          | "Folder"                         | File browser trail label               |
+| StrFilterOrPath    | "Filter or path…"                | File browser filter box                |
+| StrHome            | "Home"                           | File browser Home place                |
+| StrSortName        | "Name"                           | File browser sort                      |
+| StrSortDate        | "Date"                           | File browser sort                      |
+| StrSortSize        | "Size"                           | File browser sort                      |
+| StrSortAscending   | "Ascending"                      | Sort direction label                   |
+| StrSortDescending  | "Descending"                     | Sort direction label                   |
+| StrShowHidden      | "Hidden"                         | Show dotfiles toggle                   |
+| StrAllFiles        | "All files"                      | Ignore extension filter                |
+| StrRefresh         | "Refresh"                        | Read the folder again                  |
+| StrNoFolders       | "No folders"                     | Folder mode, files only                |
+| StrEmptyFolder     | "Empty folder"                   | Empty list line                        |
+| StrNoMatches       | "No matches"                     | Filter matched nothing                 |
+| StrNoMatchingFiles | "No matching files"              | Extension filter hid all               |
+| StrReplaceFile     | "%s already exists. Replace it?" | Overwrite question (format)            |
+| StrBadFileName     | "Enter a file name, not a path." | Bad save name                          |
+| StrNotAFolder      | "Not a folder: %s"               | Bad path (format)                      |
+| StrCut             | "Cut"                            | Text field menu                        |
+| StrCopy            | "Copy"                           | Text field menu                        |
+| StrPaste           | "Paste"                          | Text field menu                        |
+| StrSelectAll       | "Select All"                     | Text field menu                        |
+| StrOpenLink        | "Open Link"                      | Link menu                              |
+| StrCopyLink        | "Copy Link"                      | Link menu                              |
+| StrLoading         | "Loading..."                     | Data grid, skeleton                    |
+| StrLoadingDiagram  | "Loading diagram..."             | Markdown diagram                       |
+| StrDatesSelected   | "Dates selected: %s"             | Date field with several dates (format) |
+| StrTypeCommand     | "Type a command..."              | Command palette placeholder            |
+| StrRetry           | "Retry"                          | Data grid, after a load error          |
+| StrCount           | "count"                          | Group total with no label              |
+| StrSum             | "sum"                            | Group total with no label              |
+| StrAvg             | "avg"                            | Group total with no label              |
+| StrMin             | "min"                            | Group total with no label              |
+| StrMax             | "max"                            | Group total with no label              |
+
+### Names for Screen Readers
+
+A widget tells a screen reader one of these names when the app sets no
+`A11YLabel`.
+
+| Field                  | Default                    |
+| ---------------------- | -------------------------- |
+| StrDatePicker          | "Date Picker"              |
+| StrDateRoller          | "Date Roller"              |
+| StrDateInput           | "Date Input"               |
+| StrColorPicker         | "Color Picker"             |
+| StrColorPlane          | "Saturation and lightness" |
+| StrColorWheel          | "Hue and saturation wheel" |
+| StrHexColor            | "Hex color"                |
+| StrThemePicker         | "Theme Picker"             |
+| StrSelectAllRows       | "Select all rows"          |
+| StrSelectRow           | "Select row"               |
+| StrMoreTabs            | "More tabs"                |
+| StrStatus              | "status"                   |
+| StrHorizontalScrollbar | "Horizontal scrollbar"     |
+| StrVerticalScrollbar   | "Vertical scrollbar"       |
+
+A `ThinkingOrb` is named by its design: `StrWorking`, `StrSearching`,
+`StrSolving`, `StrListening`, `StrConnecting`, `StrWeaving`, `StrComposing`,
+`StrThinking` and `StrShaping`.
 
 ## Format Numbers, Currency and Dates
 
@@ -220,7 +263,8 @@ gui.LocaleDeDE.FormatCurrency(1234.5) // 1.234,50 €
 - The format of the dates in an `InputDate`
 - Numeric input separators, digit grouping and signs
 - The dates, counts and totals of a data grid
-- Dialog button labels (OK, Cancel, Yes, No)
+- Every text a widget shows, such as the buttons of a dialog and the text field
+  menu, and the default names for screen readers
 - RTL text direction (ar-SA, he-IL)
 
 `FirstDayOfWeek` on a calendar, `DateFormat` on an `InputDate` and `Number` on a

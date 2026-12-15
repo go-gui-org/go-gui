@@ -30,8 +30,13 @@ type SkeletonCfg struct {
 	Invisible      bool
 }
 
-// Skeleton creates a skeleton shimmer placeholder view.
+// Skeleton creates a skeleton shimmer placeholder view. It is built at
+// layout generation, so a view the app keeps follows a locale switch.
 func Skeleton(cfg SkeletonCfg) View {
+	return deferCfg(cfg, skeletonBuild)
+}
+
+func skeletonBuild(_ *Window, cfg SkeletonCfg) View {
 	if !cfg.Color.IsSet() {
 		cfg.Color = guiTheme.skeletonStyle.Colors.Base
 	}
@@ -42,7 +47,7 @@ func Skeleton(cfg SkeletonCfg) View {
 
 	label := cfg.A11YLabel
 	if label == "" {
-		label = "Loading"
+		label = CurrentLocale().StrLoading
 	}
 
 	colorBase := cfg.Color

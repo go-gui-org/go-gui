@@ -218,30 +218,25 @@ func dataGridSourcePagerRow(cfg *DataGridCfg, focusID string, state dataGridSour
 	return dataGridPagerShell(cfg, gg.ScopeID(cfg.ID, "src_pager"), content)
 }
 
-// dataGridSourcePagerNav builds the prev/mode/next buttons plus the
-// spacer that pushes the row counts right.
+// dataGridSourcePagerNav builds the prev and next buttons, the load state
+// while there is one, and the spacer that pushes the row counts right. The
+// load state comes after both buttons: between them it would push the next
+// button away under the pointer each time a page loads.
 func dataGridSourcePagerNav(cfg *DataGridCfg, focusID string, kind GridPaginationKind, pageLimit int, state dataGridSourceState) []gg.View {
 	gridID := cfg.ID
 	hasPrev := dataGridSourceCanPrev(kind, state, pageLimit)
 	hasNext := dataGridSourceCanNext(kind, state, pageLimit)
-	var modeText string
-	if kind == GridPaginationCursor {
-		modeText = "Cursor"
-	} else {
-		modeText = "Offset"
-	}
 	var status string
 	if state.Loading {
 		status = gg.CurrentLocale().StrLoading
 	} else if state.LoadError != "" {
 		status = gg.CurrentLocale().StrError
-	} else {
-		status = modeText
 	}
 	// Shared arrows: the local pager swaps them for RTL direction
 	// (a container TextDir, else the locale).
 	prevArrow, nextArrow := dataGridPagerArrows(cfg)
-	return []gg.View{
+	views := make([]gg.View, 0, 4)
+	views = append(views,
 		dataGridIndicatorButton(gg.ScopeID(gridID, "src_prev"), prevArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
 			state.Loading || !hasPrev, dataGridHeaderControlWidth+10, cfg.sounds.click, func(ctx gg.EventCtx) {
 				dataGridSourcePrevPage(gridID, kind, pageLimit, ctx.Window)
@@ -250,11 +245,6 @@ func dataGridSourcePagerNav(cfg *DataGridCfg, focusID string, kind GridPaginatio
 				}
 				ctx.Consume()
 			}),
-		gg.Text(gg.TextCfg{
-			Text:      status,
-			Mode:      gg.TextModeSingleLine,
-			TextStyle: cfg.TextStyleFilter,
-		}),
 		dataGridIndicatorButton(gg.ScopeID(gridID, "src_next"), nextArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
 			state.Loading || !hasNext, dataGridHeaderControlWidth+10, cfg.sounds.click, func(ctx gg.EventCtx) {
 				dataGridSourceNextPage(gridID, kind, pageLimit, ctx.Window)
@@ -262,9 +252,15 @@ func dataGridSourcePagerNav(cfg *DataGridCfg, focusID string, kind GridPaginatio
 					ctx.Window.SetFocus(focusID)
 				}
 				ctx.Consume()
-			}),
-		dataGridPagerSpacer(),
+			}))
+	if status != "" {
+		views = append(views, gg.Text(gg.TextCfg{
+			Text:      status,
+			Mode:      gg.TextModeSingleLine,
+			TextStyle: cfg.TextStyleFilter,
+		}))
 	}
+	return append(views, dataGridPagerSpacer())
 }
 
 // dataGridSourcePagerRetry builds the error retry button, or nil
@@ -291,7 +287,7 @@ func dataGridSourcePagerRetry(cfg *DataGridCfg, focusID string, state dataGridSo
 		},
 		Content: []gg.View{
 			gg.Text(gg.TextCfg{
-				Text:      "Retry",
+				Text:      gg.CurrentLocale().StrRetry,
 				Mode:      gg.TextModeSingleLine,
 				TextStyle: dataGridIndicatorTextStyle(cfg.TextStyleFilter),
 			}),

@@ -106,8 +106,8 @@ func (pv *colorPlaneControl) GenerateLayout(w *Window) Layout {
 			Focusable: !cfg.FocusDisabled,
 			A11YRole:  AccessRoleColorWell,
 			A11YCfg: A11YCfg{
-				A11YLabel: a11yLabel(cfg.A11YLabel,
-					"Saturation and lightness"),
+				A11YLabel: a11yProseLabel(cfg.A11YLabel,
+					CurrentLocale().StrColorPlane),
 				A11YDescription: cfg.A11YDescription,
 			},
 			Width:  size,
