@@ -82,12 +82,30 @@ func (d ThinkingOrbDesign) Summary() string {
 	return thinkingOrbSummaries[d]
 }
 
-// A11YLabel returns the VoiceOver label for the design.
+// A11YLabel returns the design's name for screen readers, in the app's
+// locale. Title stays English.
 func (d ThinkingOrbDesign) A11YLabel() string {
-	if d == ThinkingOrbBreathing {
-		return "Thinking…"
+	loc := CurrentLocale()
+	switch d {
+	case ThinkingOrbSearching:
+		return loc.StrSearching
+	case ThinkingOrbSolving:
+		return loc.StrSolving
+	case ThinkingOrbListening:
+		return loc.StrListening
+	case ThinkingOrbConnecting:
+		return loc.StrConnecting
+	case ThinkingOrbWeaving:
+		return loc.StrWeaving
+	case ThinkingOrbComposing:
+		return loc.StrComposing
+	case ThinkingOrbBreathing:
+		return loc.StrThinking
+	case ThinkingOrbShaping:
+		return loc.StrShaping
+	default:
+		return loc.StrWorking
 	}
-	return d.Title() + "…"
 }
 
 // ThinkingOrbSize selects one of the two tuned sizes. They are

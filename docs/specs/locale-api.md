@@ -73,6 +73,23 @@ overrides it: `Number` and `FirstDayOfWeek`.
 `gui`'s labels stay typed `Str…` fields, so a typo is a compile error. The app's
 own texts stay keys, read with `T`.
 
+## Widget texts
+
+Issue #1553. Every text a widget shows, or gives a screen reader as a default
+name, is a `Str…` field of `Locale`. An app's own text wins.
+
+- A date field with several dates reads `Dates selected: 3`. The number stands
+  apart from the noun, because `3 dates selected` needs plural forms: up to six
+  in Arabic, three in Slovak. Plural rules for one text are not worth the code.
+- The pager of a grid with a data source showed `Cursor` or `Offset`, the way
+  the source loads its pages. That means nothing to a user, so it is gone
+  instead of translated. `Loading...` and `Error` stand beside the arrows:
+  between them they would push one arrow away while a page loads.
+- A total with no label is named after the column's title, not its ID.
+- A scrollbar gets its name when the tree for the screen reader is built, not in
+  the widget. A bar is built every frame, and a name there costs an allocation.
+- The titles of the system menus and dialogs are not part of this.
+
 ## Rejected Approaches
 
 - **A locale per window and subtree, like the theme**

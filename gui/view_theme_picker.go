@@ -118,7 +118,7 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 		Focusable: cfg.Focusable,
 		A11YRole:  AccessRoleButton,
 		A11YCfg: A11YCfg{
-			A11YLabel:       a11yLabel(cfg.A11YLabel, "Theme Picker"),
+			A11YLabel:       a11yProseLabel(cfg.A11YLabel, CurrentLocale().StrThemePicker),
 			A11YDescription: cfg.A11YDescription,
 		},
 		Sizing:  cfg.Sizing,

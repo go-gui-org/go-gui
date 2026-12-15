@@ -178,12 +178,13 @@ func inputMenuOverlay(w *Window) View {
 // anchor the menu flips back inside the window near an edge, like
 // ContextMenu's popup.
 func inputMenuView(w *Window, st inputMenuState) View {
+	loc := CurrentLocale()
 	items := []MenuItemCfg{
-		{ID: inputMenuCut, Text: "Cut", disabled: !st.canCut},
-		{ID: inputMenuCopy, Text: "Copy", disabled: !st.canCopy},
-		{ID: inputMenuPaste, Text: "Paste", disabled: !st.canPaste},
+		{ID: inputMenuCut, Text: loc.StrCut, disabled: !st.canCut},
+		{ID: inputMenuCopy, Text: loc.StrCopy, disabled: !st.canCopy},
+		{ID: inputMenuPaste, Text: loc.StrPaste, disabled: !st.canPaste},
 		MenuSeparator(),
-		{ID: inputMenuSelectAll, Text: "Select All", disabled: !st.canSelectAll},
+		{ID: inputMenuSelectAll, Text: loc.StrSelectAll, disabled: !st.canSelectAll},
 	}
 	popup := menu(w, MenubarCfg{
 		ID:            inputMenuFocusID,

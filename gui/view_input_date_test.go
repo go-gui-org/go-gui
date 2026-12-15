@@ -179,12 +179,12 @@ func TestInputDateMultiSelectText(t *testing.T) {
 	})
 	layout := generateViewLayout(v, w)
 
-	// The text child should say "2 dates selected".
+	// The text child should say "Dates selected: 2".
 	// The structure is Row -> [Text, Button]
 	row := &layout.Children[0]
 	text := row.Children[0].Shape.TC.Text
-	if text != "2 dates selected" {
-		t.Errorf("got %q, want '2 dates selected'", text)
+	if text != "Dates selected: 2" {
+		t.Errorf("got %q, want 'Dates selected: 2'", text)
 	}
 }
 

@@ -42,7 +42,7 @@ func Skeleton(cfg SkeletonCfg) View {
 
 	label := cfg.A11YLabel
 	if label == "" {
-		label = "Loading"
+		label = CurrentLocale().StrLoading
 	}
 
 	colorBase := cfg.Color

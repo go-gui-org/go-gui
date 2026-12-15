@@ -504,7 +504,7 @@ func applyCommandPaletteDefaults(cfg *CommandPaletteCfg) {
 		cfg.ID = "__cmd_palette__"
 	}
 	if cfg.Placeholder == "" {
-		cfg.Placeholder = "Type a command..."
+		cfg.Placeholder = CurrentLocale().StrTypeCommand
 	}
 	if !cfg.Color.IsSet() {
 		cfg.Color = d.Colors.Base

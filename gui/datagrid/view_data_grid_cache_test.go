@@ -10,7 +10,7 @@ import (
 
 func TestAggregateLabelExplicit(t *testing.T) {
 	agg := GridAggregateCfg{Label: "Total Sales", Op: GridAggregateSum, ColID: "amount"}
-	got := dataGridAggregateLabel(agg)
+	got := dataGridAggregateLabel(agg, nil, gg.LocaleEnUS)
 	if got != "Total Sales" {
 		t.Errorf("got %q, want 'Total Sales'", got)
 	}
@@ -18,7 +18,7 @@ func TestAggregateLabelExplicit(t *testing.T) {
 
 func TestAggregateLabelCount(t *testing.T) {
 	agg := GridAggregateCfg{Op: GridAggregateCount}
-	got := dataGridAggregateLabel(agg)
+	got := dataGridAggregateLabel(agg, nil, gg.LocaleEnUS)
 	if got != "count" {
 		t.Errorf("got %q, want 'count'", got)
 	}
@@ -26,7 +26,7 @@ func TestAggregateLabelCount(t *testing.T) {
 
 func TestAggregateLabelOpWithColID(t *testing.T) {
 	agg := GridAggregateCfg{Op: GridAggregateSum, ColID: "amount"}
-	got := dataGridAggregateLabel(agg)
+	got := dataGridAggregateLabel(agg, nil, gg.LocaleEnUS)
 	if got != "sum amount" {
 		t.Errorf("got %q, want 'sum amount'", got)
 	}
@@ -34,7 +34,7 @@ func TestAggregateLabelOpWithColID(t *testing.T) {
 
 func TestAggregateLabelOpOnly(t *testing.T) {
 	agg := GridAggregateCfg{Op: GridAggregateMin}
-	got := dataGridAggregateLabel(agg)
+	got := dataGridAggregateLabel(agg, nil, gg.LocaleEnUS)
 	if got != "" || len(got) > 0 {
 		// Op.String() with empty ColID — should just be the op name.
 		if got != "min" {

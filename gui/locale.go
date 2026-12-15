@@ -143,6 +143,19 @@ type Locale struct {
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrOpenLink, StrGoToTarget, StrCopyLink, StrCopied string
 
+	// Text field menu.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrCut, StrCopy, StrPaste, StrSelectAll string
+
+	// StrDatesSelected is what an InputDate with more than one date
+	// shows. It is a fmt format with one %s, the number. The number
+	// stands apart from the noun, so no language needs plural forms.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrDatesSelected string
+	// StrTypeCommand is the placeholder of a CommandPalette.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrTypeCommand string
+
 	// Scrollbar accessibility labels.
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrHorizontalScrollbar, StrVerticalScrollbar string
@@ -160,6 +173,28 @@ type Locale struct {
 	StrColumns, StrSelected, StrDraft, StrDirty string
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrMatches, StrPage, StrRows string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrRetry string
+	// Names of the group totals, used when a total has no Label.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrCount, StrSum, StrAvg, StrMin, StrMax string
+
+	// Names for screen readers, used when the app sets no A11YLabel.
+	// StrColorPlane and StrColorWheel name what the control sets.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrDatePicker, StrDateRoller, StrDateInput string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrColorPicker, StrColorPlane, StrColorWheel, StrHexColor string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrThemePicker, StrSelectAllRows, StrSelectRow string
+	// StrStatus names a Badge that is only a dot.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrMoreTabs, StrStatus string
+	// ThinkingOrb designs; StrThinking is ThinkingOrbBreathing.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrWorking, StrSearching, StrSolving, StrListening, StrConnecting string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrWeaving, StrComposing, StrThinking, StrShaping string
 
 	// In-window file browser strings. StrReplaceFile and StrNotAFolder
 	// are fmt formats: each takes one %s, the file name or the path.
@@ -267,6 +302,44 @@ func localeDefaults() Locale {
 		StrReplaceFile:     "%s already exists. Replace it?",
 		StrBadFileName:     "Enter a file name, not a path.",
 		StrNotAFolder:      "Not a folder: %s",
+
+		StrCut:       "Cut",
+		StrCopy:      "Copy",
+		StrPaste:     "Paste",
+		StrSelectAll: "Select All",
+
+		StrDatesSelected: "Dates selected: %s",
+		StrTypeCommand:   "Type a command...",
+
+		StrRetry: "Retry",
+		StrCount: "count",
+		StrSum:   "sum",
+		StrAvg:   "avg",
+		StrMin:   "min",
+		StrMax:   "max",
+
+		StrDatePicker:    "Date Picker",
+		StrDateRoller:    "Date Roller",
+		StrDateInput:     "Date Input",
+		StrColorPicker:   "Color Picker",
+		StrColorPlane:    "Saturation and lightness",
+		StrColorWheel:    "Hue and saturation wheel",
+		StrHexColor:      "Hex color",
+		StrThemePicker:   "Theme Picker",
+		StrSelectAllRows: "Select all rows",
+		StrSelectRow:     "Select row",
+		StrMoreTabs:      "More tabs",
+		StrStatus:        "status",
+
+		StrWorking:    "Working…",
+		StrSearching:  "Searching…",
+		StrSolving:    "Solving…",
+		StrListening:  "Listening…",
+		StrConnecting: "Connecting…",
+		StrWeaving:    "Weaving…",
+		StrComposing:  "Composing…",
+		StrThinking:   "Thinking…",
+		StrShaping:    "Shaping…",
 
 		WeekdaysShort: [7]string{"S", "M", "T", "W", "T", "F", "S"},
 		WeekdaysMed:   [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},

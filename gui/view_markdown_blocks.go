@@ -101,7 +101,7 @@ func renderMdMermaid(
 		switch entry.State {
 		case diagramLoading:
 			return Text(TextCfg{
-				Text:      "Loading diagram...",
+				Text:      CurrentLocale().StrLoadingDiagram,
 				TextStyle: cfg.Style.Text,
 			})
 		case diagramReady:

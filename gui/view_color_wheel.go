@@ -105,8 +105,8 @@ func (wv *colorWheelControl) GenerateLayout(w *Window) Layout {
 			Focusable: !cfg.FocusDisabled,
 			A11YRole:  AccessRoleColorWell,
 			A11YCfg: A11YCfg{
-				A11YLabel: a11yLabel(cfg.A11YLabel,
-					"Hue and saturation wheel"),
+				A11YLabel: a11yProseLabel(cfg.A11YLabel,
+					CurrentLocale().StrColorWheel),
 				A11YDescription: cfg.A11YDescription,
 			},
 			Width:  size,

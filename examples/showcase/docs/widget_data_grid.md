@@ -334,6 +334,9 @@ Aggregates: []datagrid.GridAggregateCfg{
 },
 ```
 
+A total with no `Label` is named after what it computes and the column's title,
+such as `sum Price`, in the app's language.
+
 Totals follow the locale, as all counts of the grid do: `1,234.5` in English,
 `1.234,5` in German. They show up to 4 decimals. The grouping applies to every
 total, so the lowest value of a year column shows as `2,019`.

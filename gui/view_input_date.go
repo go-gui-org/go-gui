@@ -181,7 +181,8 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 	if len(dates) == 1 {
 		dateText = CurrentLocale().FormatDate(dates[0], format)
 	} else if len(dates) > 1 {
-		dateText = fmt.Sprintf("%d dates selected", len(dates))
+		loc := CurrentLocale()
+		dateText = fmt.Sprintf(loc.StrDatesSelected, loc.FormatInt(len(dates)))
 	}
 
 	// Sync editable text with external date. Only overwrite
@@ -356,7 +357,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 		A11YRole:  AccessRoleDateField,
 		A11YState: a11yReadOnlyState(cfg.ReadOnly),
 		A11YCfg: A11YCfg{
-			A11YLabel:       a11yLabel(cfg.A11YLabel, "Date Input"),
+			A11YLabel:       a11yProseLabel(cfg.A11YLabel, CurrentLocale().StrDateInput),
 			A11YDescription: cfg.A11YDescription,
 		},
 		Color:       cfg.Colors.Base,
@@ -384,7 +385,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 }
 
 // inputDateTextField returns an Input for single/no dates (editable)
-// or a Text for multi-select display ("N dates selected"). dateText is
+// or a Text for multi-select display (StrDatesSelected). dateText is
 // the text shown, which may be typed and not yet committed;
 // dateOwnText is the field's own date as text.
 func inputDateTextField(
