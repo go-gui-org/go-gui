@@ -69,26 +69,26 @@ gui.Menu(w, gui.MenubarCfg{
 
 ## MenubarCfg Appearance
 
-| Property          | Type         | Description                 |
-| ----------------- | ------------ | --------------------------- |
-| Color             | Color        | Background color            |
-| ColorBorder       | Color        | Border color                |
-| ColorSelect       | Color        | Selected item highlight     |
-| TextStyle         | TextStyle    | Item text style             |
-| TextStyleSubtitle | TextStyle    | Subtitle text style         |
-| Padding           | Padding      | Outer padding               |
-| PaddingMenuItem   | Padding      | Menu item padding           |
-| PaddingSubmenu    | Padding      | Submenu panel padding       |
-| PaddingSubtitle   | Padding      | Subtitle item padding       |
-| SizeBorder        | Border       | Border width                |
-| Radius            | Radius       | Outer corner radius         |
-| RadiusBorder      | Radius       | Border corner radius        |
-| RadiusSubmenu     | Radius       | Submenu panel corner radius |
-| RadiusMenuItem    | Radius       | Menu item corner radius     |
-| Spacing           | Spacing      | Top-level item spacing      |
-| SpacingSubmenu    | Spacing      | Submenu item spacing        |
-| WidthSubmenuMin   | Opt[float32] | Minimum submenu width       |
-| WidthSubmenuMax   | Opt[float32] | Maximum submenu width       |
+| Property          | Type         | Description                                 |
+| ----------------- | ------------ | ------------------------------------------- |
+| Color             | Color        | Resting fill only; wins over Colors.Base    |
+| Colors            | ColorSet     | Per-state colors; Border is the menu border |
+| ColorSelect       | Color        | Selected item highlight                     |
+| TextStyle         | TextStyle    | Item text style                             |
+| TextStyleSubtitle | TextStyle    | Subtitle text style                         |
+| Padding           | Padding      | Outer padding                               |
+| PaddingMenuItem   | Padding      | Menu item padding                           |
+| PaddingSubmenu    | Padding      | Submenu panel padding                       |
+| PaddingSubtitle   | Padding      | Subtitle item padding                       |
+| SizeBorder        | Border       | Border width                                |
+| Radius            | Radius       | Outer corner radius                         |
+| RadiusBorder      | Radius       | Border corner radius                        |
+| RadiusSubmenu     | Radius       | Submenu panel corner radius                 |
+| RadiusMenuItem    | Radius       | Menu item corner radius                     |
+| Spacing           | Spacing      | Top-level item spacing                      |
+| SpacingSubmenu    | Spacing      | Submenu item spacing                        |
+| WidthSubmenuMin   | Opt[float32] | Minimum submenu width                       |
+| WidthSubmenuMax   | Opt[float32] | Maximum submenu width                       |
 
 ## MenubarCfg Floating
 

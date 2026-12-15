@@ -45,16 +45,12 @@ gui.ColorPicker(gui.ColorPickerCfg{
 
 ColorPickerStyle fields:
 
-| Field            | Type    | Description                     |
-| ---------------- | ------- | ------------------------------- |
-| Color            | Color   | Background color                |
-| ColorBorder      | Color   | Border color                    |
-| ColorBorderFocus | Color   | Border color when focused       |
-| SizeBorder       | float32 | Border width                    |
-| Radius           | float32 | Corner radius                   |
-| SVSize           | float32 | Saturation/value area size (px) |
-| SliderHeight     | float32 | Hue slider height (px)          |
-| IndicatorSize    | float32 | Drag indicator diameter (px)    |
+| Field      | Type      | Description                                        |
+| ---------- | --------- | -------------------------------------------------- |
+| TextStyle  | TextStyle | Text styling of the labels and inputs              |
+| SizeBorder | float32   | Border width                                       |
+| Radius     | float32   | Corner radius                                      |
+| Colors     | ColorSet  | Base is the background; Border is the border color |
 
 ## Events
 
