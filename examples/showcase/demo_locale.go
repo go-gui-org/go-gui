@@ -140,7 +140,7 @@ func demoLocale(w *gui.Window) gui.View {
 				Locale: gui.NumericLocaleCfg{
 					DecimalSep: loc.Number.DecimalSep,
 					GroupSep:   loc.Number.GroupSep,
-					GroupSizes: loc.Number.GroupSizes,
+					GroupSizes: loc.Number.GroupSizes[:],
 					MinusSign:  loc.Number.MinusSign,
 					PlusSign:   loc.Number.PlusSign,
 				},

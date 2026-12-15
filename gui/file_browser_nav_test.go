@@ -100,7 +100,7 @@ func TestFileBrowserDateText(t *testing.T) {
 		{time.Date(2026, time.March, 4, 9, 0, 0, 0, time.Local), "Mar 4"},
 		{time.Date(2025, time.December, 31, 9, 0, 0, 0, time.Local), "2025-12-31"},
 	}
-	months := fileBrowserLocale().MonthsShort
+	months := CurrentLocale().MonthsShort
 	for _, tt := range tests {
 		if got := fileBrowserDateText(tt.t, fbNow, &months); got != tt.want {
 			t.Errorf("fileBrowserDateText(%v) = %q, want %q", tt.t, got, tt.want)
@@ -500,14 +500,14 @@ func TestFileBrowserFolderModeFilesOnly(t *testing.T) {
 }
 
 // A Locale an app built before the browser strings existed has them
-// empty. The browser falls back to en-US for each, so the overwrite
-// question has no "%!(EXTRA" and no label is blank.
+// empty. SetLocale takes en-US for each, so the overwrite question has
+// no "%!(EXTRA" and no label is blank.
 func TestFileBrowserEmptyLocaleFallsBack(t *testing.T) {
 	saved := CurrentLocale()
 	t.Cleanup(func() { SetLocale(saved) })
 	SetLocale(Locale{ID: "app-old"})
 
-	loc := fileBrowserLocale()
+	loc := CurrentLocale()
 	if loc.StrReplaceFile != LocaleEnUS.StrReplaceFile ||
 		loc.StrNotAFolder != LocaleEnUS.StrNotAFolder ||
 		loc.StrBadFileName != LocaleEnUS.StrBadFileName ||

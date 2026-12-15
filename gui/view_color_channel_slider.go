@@ -217,13 +217,13 @@ func trackFraction(nx, width, inset float32) float32 {
 func (ch ColorChannel) name() string {
 	switch ch {
 	case ChannelHue:
-		return activeLocaleShared().StrHue
+		return CurrentLocale().StrHue
 	case ChannelSaturation:
-		return activeLocaleShared().StrSat
+		return CurrentLocale().StrSat
 	case ChannelLightness:
-		return activeLocaleShared().StrLightness
+		return CurrentLocale().StrLightness
 	default:
-		return activeLocaleShared().StrAlpha
+		return CurrentLocale().StrAlpha
 	}
 }
 

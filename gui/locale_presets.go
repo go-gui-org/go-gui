@@ -11,7 +11,7 @@ var LocaleEnUS = localeDefaults()
 
 // Locale presets loaded from embedded JSON at init time.
 // Each is registered in the locale registry; look them up with
-// LocaleGet or switch with Window.SetLocaleID.
+// LocaleGet or switch with SetLocaleID.
 // exportaudit:keep — documented public API (widget_locale.md).
 var (
 	LocaleDeDE Locale

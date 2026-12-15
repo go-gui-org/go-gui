@@ -238,7 +238,7 @@ func dialogSizing(cfg *DialogCfg, dn *DialogStyle) (minWidth, maxWidth float32, 
 // messageView returns an OK button row.
 func messageView(cfg DialogCfg) View {
 	onOkYes := cfg.OnOkYes
-	okLabel := activeLocaleShared().StrOK
+	okLabel := CurrentLocale().StrOK
 	return Row(ContainerCfg{
 		Sizing:     FillFit,
 		HAlign:     cfg.AlignButtons,
@@ -265,7 +265,7 @@ func messageView(cfg DialogCfg) View {
 func confirmView(cfg DialogCfg) View {
 	onOkYes := cfg.OnOkYes
 	onCancelNo := cfg.OnCancelNo
-	loc := activeLocaleShared()
+	loc := CurrentLocale()
 	return Row(ContainerCfg{
 		Sizing:     FillFit,
 		HAlign:     cfg.AlignButtons,
@@ -305,7 +305,7 @@ func confirmView(cfg DialogCfg) View {
 func promptView(cfg DialogCfg) []View {
 	onReply := cfg.OnReply
 	onCancelNo := cfg.OnCancelNo
-	loc := activeLocaleShared()
+	loc := CurrentLocale()
 
 	var views []View
 

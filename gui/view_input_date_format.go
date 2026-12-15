@@ -15,7 +15,7 @@ func inputDateFormat(cfg *InputDateCfg) string {
 	if cfg.DateFormat != "" {
 		return datefmt.Pad(cfg.DateFormat)
 	}
-	return datefmt.Pad(activeLocaleShared().Date.ShortDate)
+	return datefmt.Pad(CurrentLocale().Date.ShortDate)
 }
 
 // requireDateFormat panics on a DateFormat the masked numeric field

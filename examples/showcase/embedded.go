@@ -63,7 +63,7 @@ func setShowcaseLocale(w *gui.Window, idx int) {
 	}
 	app := appState(w)
 	app.LocaleIndex = idx
-	w.SetLocale(locale)
+	gui.SetLocale(locale)
 	// NumericInput shows its Text as given. Text typed in the old
 	// locale would read wrong in the new one ("1,5" is 15 in en-US),
 	// so the Locale page's input takes the committed value, formatted

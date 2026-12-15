@@ -168,7 +168,6 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 	draftCount := len(state.DraftRowIDs)
 	deleteCount := len(state.DeletedRowIDs)
 
-	// One copy per toolbar: CurrentLocale deep-copies the locale.
 	loc := gg.CurrentLocale()
 	var status string
 	if state.Saving {

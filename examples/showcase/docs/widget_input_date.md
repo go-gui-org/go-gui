@@ -54,7 +54,7 @@ gui.InputDate(gui.InputDateCfg{
 ```
 
 Leave `DateFormat` empty to use the locale. To change every date field at once,
-set the locale instead: `ctx.Window.SetLocaleID("de-DE")`.
+set the locale instead: `gui.SetLocaleID("de-DE")`.
 
 Month-name tokens (`MMM`, `MMMM`), a 2-digit year (`YY`) and time tokens (`HH`,
 `mm`, `ss`) are not permitted. The field accepts digits and separators only and

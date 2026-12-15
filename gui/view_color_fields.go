@@ -262,7 +262,7 @@ func colorRGBARow(
 	cfg *ColorFieldsCfg, id string, v HSLA, pad Padding, fieldWidth float32,
 ) View {
 	c := v.Color()
-	l := activeLocaleShared()
+	l := CurrentLocale()
 	vals := [4]uint8{c.R, c.G, c.B, c.A}
 	labels := [4]string{l.StrRed, l.StrGreen, l.StrBlue, l.StrAlpha}
 
@@ -306,7 +306,7 @@ func colorRGBARow(
 func colorHSLRow(
 	cfg *ColorFieldsCfg, id string, v HSLA, pad Padding, fieldWidth float32,
 ) View {
-	l := activeLocaleShared()
+	l := CurrentLocale()
 	type field struct {
 		label string
 		val   int
@@ -474,7 +474,7 @@ func colorFieldColumnWidth(
 		return fw
 	}
 	labelStyle := fieldLabelStyle(style)
-	l := activeLocaleShared()
+	l := CurrentLocale()
 	labelW := float32(0)
 	for _, label := range [7]string{
 		l.StrRed, l.StrGreen, l.StrBlue, l.StrAlpha,

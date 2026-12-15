@@ -808,9 +808,9 @@ func TestDatePickerControlsSwapArrowsForDone(t *testing.T) {
 	}
 	// A filled primary button with the localized OK label reads as the
 	// submit control; the old ghost glyph read as decoration (#1497).
-	if !layoutContainsText(done, activeLocaleShared().StrOK) {
+	if !layoutContainsText(done, CurrentLocale().StrOK) {
 		t.Fatalf("done button should carry the %q label",
-			activeLocaleShared().StrOK)
+			CurrentLocale().StrOK)
 	}
 	if layoutContainsText(&open, IconCheckCircleO) {
 		t.Fatal("done button should no longer carry the circle-check glyph")

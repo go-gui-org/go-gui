@@ -3,18 +3,22 @@ symbols, UI strings (OK, Cancel, and more), weekday/month names, text direction,
 and app-level translations. Ten locales are registered by default. You can add
 custom locales via `LocaleRegister` or load them from JSON bundles.
 
+An app has one locale. Every window uses it.
+
 ## Set Locale
 
 ```go
 // Set directly
 gui.SetLocale(gui.LocaleDeDE)
 
-// Set by ID on a window (also refreshes)
-w.SetLocaleID("de-DE")
+// Set by ID; an ID that is not registered is an error
+err := gui.SetLocaleID("de-DE")
 
 // Auto-detect from OS
 gui.LocaleAutoDetect()
 ```
+
+A change redraws every open window. You can call these from any goroutine.
 
 ## Register Custom Locale
 
@@ -25,7 +29,7 @@ gui.LocaleRegister(gui.Locale{
     Number: gui.NumberFormat{
         DecimalSep: ',',
         GroupSep:   '.',
-        GroupSizes: []int{3},
+        GroupSizes: [2]int{3},
         MinusSign:  '-',
         PlusSign:   '+',
     },
@@ -41,6 +45,11 @@ gui.LocaleRegister(gui.Locale{
     StrNo:     "Nee",
 })
 ```
+
+A label, month or weekday name, date pattern or number setting you leave out is
+English. The ID and the currency stay as you give them: with no `Currency`, an
+amount shows as a whole number with no symbol, so set it if you show amounts.
+`FirstDayOfWeek` is Sunday and `Use24H` is false when you leave them out.
 
 ## Load from JSON
 
@@ -66,6 +75,16 @@ a `translations` block in the locale file and look each one up with `LocaleT`.
 `LocaleT(key)` returns the key itself when the active locale has no entry. Use
 the English text as the key, and an en-US app needs no block at all.
 
+To add texts in code, use `WithTranslations`. It returns a new locale with the
+texts added to those it already has. `T` looks up a key in any locale, also one
+that is not active.
+
+```go
+de := gui.LocaleDeDE.WithTranslations(map[string]string{"Cart": "Warenkorb"})
+gui.SetLocale(de)
+label := de.T("Cart") // "Warenkorb"
+```
+
 ## Built-in Locales
 
 | ID    | Language             | Text Dir |
@@ -83,28 +102,27 @@ the English text as the key, and an en-US app needs no block at all.
 
 ## Locale Struct
 
-| Field         | Type              | Description                              |
-| ------------- | ----------------- | ---------------------------------------- |
-| ID            | string            | Locale identifier (for example, "en-US") |
-| TextDir       | TextDirection     | TextDirLTR or TextDirRTL                 |
-| Number        | NumberFormat      | Number formatting rules                  |
-| Date          | DateFormat        | Date formatting rules                    |
-| Currency      | CurrencyFormat    | Currency formatting rules                |
-| Translations  | map[string]string | App-level translation keys               |
-| WeekdaysShort | [7]string         | Sun..Sat short names                     |
-| WeekdaysFull  | [7]string         | Sun..Sat full names                      |
-| MonthsShort   | [12]string        | Jan..Dec short names                     |
-| MonthsFull    | [12]string        | Jan..Dec full names                      |
+| Field         | Type           | Description                              |
+| ------------- | -------------- | ---------------------------------------- |
+| ID            | string         | Locale identifier (for example, "en-US") |
+| TextDir       | TextDirection  | TextDirLTR or TextDirRTL                 |
+| Number        | NumberFormat   | Number formatting rules                  |
+| Date          | DateFormat     | Date formatting rules                    |
+| Currency      | CurrencyFormat | Currency formatting rules                |
+| WeekdaysShort | [7]string      | Sun..Sat short names                     |
+| WeekdaysFull  | [7]string      | Sun..Sat full names                      |
+| MonthsShort   | [12]string     | Jan..Dec short names                     |
+| MonthsFull    | [12]string     | Jan..Dec full names                      |
 
 ## NumberFormat
 
-| Field      | Type  | Description                        |
-| ---------- | ----- | ---------------------------------- |
-| DecimalSep | rune  | Decimal separator (default '.')    |
-| GroupSep   | rune  | Thousands separator (default ',')  |
-| GroupSizes | []int | Digit grouping sizes (default [3]) |
-| MinusSign  | rune  | Minus sign (default '-')           |
-| PlusSign   | rune  | Plus sign (default '+')            |
+| Field      | Type   | Description                                                                     |
+| ---------- | ------ | ------------------------------------------------------------------------------- |
+| DecimalSep | rune   | Decimal separator (default '.')                                                 |
+| GroupSep   | rune   | Thousands separator (default ',')                                               |
+| GroupSizes | [2]int | Digits in the rightmost group and in the others (default {3}; {3, 2} is Indian) |
+| MinusSign  | rune   | Minus sign (default '-')                                                        |
+| PlusSign   | rune   | Plus sign (default '+')                                                         |
 
 ## DateFormat
 
@@ -182,19 +200,20 @@ Currency uses `Currency.Decimals`, `Symbol`, `Position` and `Spacing`. NaN and
 
 ## API
 
-| Function                        | Description                          |
-| ------------------------------- | ------------------------------------ |
-| SetLocale(l)                    | Set active global locale             |
-| CurrentLocale()                 | Get active locale                    |
-| w.SetLocale(l)                  | Set locale and refresh window        |
-| w.SetLocaleID(id)               | Set locale by ID and refresh         |
-| LocaleAutoDetect()              | Detect OS locale, set best match     |
-| LocaleRegister(l)               | Add locale to registry               |
-| LocaleGet(id)                   | Look up locale by ID                 |
-| LocaleRegisteredNames()         | List all registered locale IDs       |
-| LocaleLoad(path)                | Load locale from JSON file           |
-| LocaleParse(json)               | Parse locale from JSON string        |
-| LocaleFormatDate(t, format)     | Format date with locale month names  |
-| LocaleFormatNumber(v, decimals) | Format number with locale separators |
-| LocaleFormatCurrency(v)         | Format amount with locale currency   |
-| LocaleT(key)                    | Look up translation key              |
+| Function                        | Description                              |
+| ------------------------------- | ---------------------------------------- |
+| SetLocale(l)                    | Set the app's locale, redraw all windows |
+| CurrentLocale()                 | Get the app's locale (a copy, cheap)     |
+| SetLocaleID(id)                 | Set the app's locale by ID               |
+| LocaleAutoDetect()              | Detect OS locale, set best match         |
+| LocaleRegister(l)               | Add locale to registry                   |
+| LocaleGet(id)                   | Look up locale by ID                     |
+| LocaleRegisteredNames()         | List all registered locale IDs           |
+| LocaleLoad(path)                | Load locale from JSON file               |
+| LocaleParse(json)               | Parse locale from JSON string            |
+| LocaleFormatDate(t, format)     | Format date with locale month names      |
+| LocaleFormatNumber(v, decimals) | Format number with locale separators     |
+| LocaleFormatCurrency(v)         | Format amount with locale currency       |
+| LocaleT(key)                    | Look up translation key                  |
+| l.T(key)                        | Look up translation key in locale l      |
+| l.WithTranslations(m)           | Copy of l with the app's texts added     |

@@ -172,7 +172,9 @@ func TestLocaleTranslationsComplete(t *testing.T) {
 			t.Fatalf("locale %s is not registered", id)
 		}
 		for _, key := range localeTranslationKeys {
-			if locale.Translations[key] == "" {
+			// Every translation differs from its English key, so a
+			// key that comes back as itself has no entry.
+			if got := locale.T(key); got == key || got == "" {
 				t.Errorf("%s has no translation for %q", id, key)
 			}
 		}
@@ -224,7 +226,7 @@ func TestLocalePageSwitchMarksActiveLocale(t *testing.T) {
 	if !ok {
 		t.Fatal("de-DE is not registered")
 	}
-	w.SetLocale(de) // LocaleIndex stays 0 (en-US)
+	gui.SetLocale(de) // LocaleIndex stays 0 (en-US)
 	layout := w.TestRender(mainView)
 	for idx, id := range showcaseLocaleIDs {
 		opt := gui.ScopeIDN(gui.ScopeID("detail", localeSwitchID), "opt", idx)

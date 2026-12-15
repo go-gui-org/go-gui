@@ -261,7 +261,7 @@ func fileBrowserSizeText(n int64) string {
 
 // fileBrowserDateText formats a modification time against now: the
 // time of day for today, the day for this year, else the full date.
-// months are the short month names, from fileBrowserLocale: the caller
+// months are the short month names, from CurrentLocale: the caller
 // reads them once per folder, not once per entry.
 func fileBrowserDateText(t, now time.Time, months *[12]string) string {
 	if t.IsZero() {
@@ -361,7 +361,7 @@ func fileBrowserPlaces(fsys fileBrowserFS, home, goos string) []fileBrowserPlace
 		places = append(places, fileBrowserPlace{label: label, path: path, icon: icon})
 	}
 	if home != "" {
-		add(fileBrowserLocale().StrHome, home, IconHome, true)
+		add(CurrentLocale().StrHome, home, IconHome, true)
 		// The folder names, not translated labels: the name on disk is
 		// what the user sees in the breadcrumbs once there.
 		add("Desktop", filepath.Join(home, "Desktop"), IconDesktop, true)
@@ -395,57 +395,4 @@ func fileBrowserPlaces(fsys fileBrowserFS, home, goos string) []fileBrowserPlace
 		}
 	}
 	return places
-}
-
-// fileBrowserLocaleDefaults holds the en-US browser strings. A copy of
-// localeDefaults, not LocaleEnUS: an app may change that var.
-var fileBrowserLocaleDefaults = localeDefaults()
-
-// fileBrowserLocale returns the active locale with every browser string
-// filled. A Locale an app built before these fields existed has them
-// empty, and SetLocale keeps it as given: an empty StrReplaceFile would
-// print "%!(EXTRA string=a.txt)", an empty label a blank button. Each
-// empty field takes the en-US text, as the browser showed before.
-func fileBrowserLocale() Locale {
-	loc := activeLocaleShared()
-	d := &fileBrowserLocaleDefaults
-	for _, f := range [...]struct {
-		dst *string
-		def string
-	}{
-		{&loc.StrOK, d.StrOK},
-		{&loc.StrCancel, d.StrCancel},
-		{&loc.StrSave, d.StrSave},
-		{&loc.StrFileName, d.StrFileName},
-		{&loc.StrFolder, d.StrFolder},
-		{&loc.StrFilterOrPath, d.StrFilterOrPath},
-		{&loc.StrHome, d.StrHome},
-		{&loc.StrSortName, d.StrSortName},
-		{&loc.StrSortDate, d.StrSortDate},
-		{&loc.StrSortSize, d.StrSortSize},
-		{&loc.StrSortAscending, d.StrSortAscending},
-		{&loc.StrSortDescending, d.StrSortDescending},
-		{&loc.StrShowHidden, d.StrShowHidden},
-		{&loc.StrAllFiles, d.StrAllFiles},
-		{&loc.StrRefresh, d.StrRefresh},
-		{&loc.StrEmptyFolder, d.StrEmptyFolder},
-		{&loc.StrNoFolders, d.StrNoFolders},
-		{&loc.StrNoMatches, d.StrNoMatches},
-		{&loc.StrNoMatchingFiles, d.StrNoMatchingFiles},
-		{&loc.StrReplaceFile, d.StrReplaceFile},
-		{&loc.StrBadFileName, d.StrBadFileName},
-		{&loc.StrNotAFolder, d.StrNotAFolder},
-	} {
-		if *f.dst == "" {
-			*f.dst = f.def
-		}
-	}
-	// An app Locale built without month names has them empty; a date
-	// would print " 4" for March 4.
-	for i, m := range loc.MonthsShort {
-		if m == "" {
-			loc.MonthsShort[i] = d.MonthsShort[i]
-		}
-	}
-	return loc
 }

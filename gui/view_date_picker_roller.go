@@ -480,9 +480,9 @@ func rollerMonthFormat(long bool) func(int) string {
 			return ""
 		}
 		if long {
-			return activeLocaleShared().MonthsFull[idx]
+			return CurrentLocale().MonthsFull[idx]
 		}
-		return activeLocaleShared().MonthsShort[idx]
+		return CurrentLocale().MonthsShort[idx]
 	}
 }
 

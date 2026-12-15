@@ -81,9 +81,8 @@ func TestLocaleParseFull(t *testing.T) {
 	if l.MonthsFull[0] != "janvier" {
 		t.Fatalf("MonthsFull[0] = %q", l.MonthsFull[0])
 	}
-	if l.Translations["hello"] != "bonjour" {
-		t.Fatalf("translations[hello] = %q",
-			l.Translations["hello"])
+	if got := l.T("hello"); got != "bonjour" {
+		t.Fatalf("T(hello) = %q, want bonjour", got)
 	}
 }
 
@@ -197,6 +196,7 @@ func TestLocaleParseRejectsBadValues(t *testing.T) {
 		`{"currency": {"decimals": 21}}`,
 		`{"number": {"decimal_sep": "ab"}}`,
 		`{"number": {"group_sizes": [3, 0]}}`,
+		`{"number": {"group_sizes": [3, 2, 2]}}`,
 		`{"months_full": ["only-one"]}`,
 		`{"text_dir": "sideways"}`,
 		`{"currency": {"position": "middle"}}`,

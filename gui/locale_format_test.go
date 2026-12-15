@@ -102,7 +102,7 @@ func TestFormatGroupedInt(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 	in := LocaleEnUS
-	in.Number.GroupSizes = []int{3, 2}
+	in.Number.GroupSizes = [2]int{3, 2}
 	if got := formatGroupedInt(12345678, in); got != "1,23,45,678" {
 		t.Fatalf("got %q", got)
 	}
@@ -120,11 +120,9 @@ func TestLocaleT(t *testing.T) {
 	saved := CurrentLocale()
 	t.Cleanup(func() { SetLocale(saved) })
 
-	SetLocale(Locale{
-		Translations: map[string]string{
-			"greeting": "hello",
-		},
-	})
+	SetLocale(Locale{}.WithTranslations(map[string]string{
+		"greeting": "hello",
+	}))
 	if got := LocaleT("greeting"); got != "hello" {
 		t.Fatalf("got %q, want hello", got)
 	}
@@ -138,7 +136,7 @@ func TestLocaleT(t *testing.T) {
 func TestLocaleTDoesNotAllocate(t *testing.T) {
 	saved := CurrentLocale()
 	t.Cleanup(func() { SetLocale(saved) })
-	SetLocale(Locale{Translations: map[string]string{"k": "v"}})
+	SetLocale(Locale{}.WithTranslations(map[string]string{"k": "v"}))
 	if got := testing.AllocsPerRun(100, func() {
 		_ = LocaleT("k")
 	}); got != 0 {
@@ -151,7 +149,7 @@ func TestLocaleFormatNumber(t *testing.T) {
 	t.Cleanup(func() { SetLocale(saved) })
 
 	indian := LocaleEnUS
-	indian.Number.GroupSizes = []int{3, 2}
+	indian.Number.GroupSizes = [2]int{3, 2}
 	// A multi-byte group separator and minus sign must survive intact.
 	thin := LocaleEnUS
 	thin.Number.GroupSep = '\u202f' // 3 bytes in UTF-8
@@ -164,7 +162,7 @@ func TestLocaleFormatNumber(t *testing.T) {
 	clash := LocaleEnUS
 	clash.Number.GroupSep = '.'
 	badSizes := LocaleEnUS
-	badSizes.Number.GroupSizes = []int{0, -2}
+	badSizes.Number.GroupSizes = [2]int{0, -2}
 
 	tests := []struct {
 		name     string
@@ -277,7 +275,7 @@ func TestLocaleFormatNumberCurrencyAllocs(t *testing.T) {
 	// than digits. The builder is sized from the real break count,
 	// so it still grows once.
 	ones := LocaleDeDE
-	ones.Number.GroupSizes = []int{1}
+	ones.Number.GroupSizes = [2]int{1}
 	ones.Number.GroupSep = '\u2009' // 3 bytes in UTF-8
 	SetLocale(ones)
 	if got := testing.AllocsPerRun(100, func() {
@@ -297,7 +295,7 @@ func TestFormatGroupedIntAllocs(t *testing.T) {
 		t.Errorf("allocs = %v, want 1", got)
 	}
 	ones := LocaleEnUS
-	ones.Number.GroupSizes = []int{1}
+	ones.Number.GroupSizes = [2]int{1}
 	ones.Number.GroupSep = '\u2009' // 3 bytes in UTF-8
 	if got := testing.AllocsPerRun(100, func() {
 		_ = formatGroupedInt(-1234567891234, ones)

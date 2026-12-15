@@ -20,8 +20,8 @@ func TestLocaleDefaults(t *testing.T) {
 	if l.Number.GroupSep != ',' {
 		t.Fatalf("GroupSep = %c, want ','", l.Number.GroupSep)
 	}
-	if len(l.Number.GroupSizes) != 1 || l.Number.GroupSizes[0] != 3 {
-		t.Fatalf("GroupSizes = %v, want [3]", l.Number.GroupSizes)
+	if l.Number.GroupSizes != [2]int{3} {
+		t.Fatalf("GroupSizes = %v, want [3 0]", l.Number.GroupSizes)
 	}
 	if l.Currency.Symbol != "$" {
 		t.Fatalf("Symbol = %q, want $", l.Currency.Symbol)
@@ -37,17 +37,6 @@ func TestLocaleDefaults(t *testing.T) {
 	}
 	if l.MonthsFull[11] != "December" {
 		t.Fatalf("MonthsFull[11] = %q, want December", l.MonthsFull[11])
-	}
-}
-
-func TestLocaleToNumericLocale(t *testing.T) {
-	l := LocaleDeDE
-	nc := l.toNumericLocale()
-	if nc.DecimalSep != ',' {
-		t.Fatalf("DecimalSep = %c, want ','", nc.DecimalSep)
-	}
-	if nc.GroupSep != '.' {
-		t.Fatalf("GroupSep = %c, want '.'", nc.GroupSep)
 	}
 }
 
@@ -167,57 +156,36 @@ func eachLocaleStr(l Locale, fn func(name, s string)) {
 
 // --- public locale-switching API ---
 
-func TestWindowSetLocale(t *testing.T) {
+func TestSetLocaleID(t *testing.T) {
 	old := CurrentLocale()
 	defer func() { SetLocale(old) }()
 
-	w := &Window{}
-	w.SetLocale(LocaleDeDE)
-	if CurrentLocale().ID != "de-DE" {
-		t.Fatalf("CurrentLocale().ID = %q, want de-DE", CurrentLocale().ID)
-	}
-	// The locale swap must have requested a window refresh.
-	if !w.layoutPending() {
-		t.Fatal("SetLocale should mark the window for a layout refresh")
-	}
-}
+	w := NewTestWindow(t, WindowCfg{State: new(int)})
+	view := func(*Window) View { return Text(TextCfg{Text: "a"}) }
+	w.TestRender(view)
 
-func TestWindowSetLocaleIDKnown(t *testing.T) {
-	old := CurrentLocale()
-	defer func() { SetLocale(old) }()
-
-	// Use the built-in registry entry; do not mutate the registry.
-	w := &Window{}
-	if err := w.SetLocaleID("de-DE"); err != nil {
-		t.Fatalf("SetLocaleID(de-DE) error = %v", err)
-	}
-	if CurrentLocale().ID != "de-DE" {
-		t.Fatalf("CurrentLocale().ID = %q, want de-DE", CurrentLocale().ID)
-	}
-	if !w.layoutPending() {
-		t.Fatal("SetLocaleID should mark the window for a layout refresh")
-	}
-}
-
-func TestWindowSetLocaleIDUnknown(t *testing.T) {
-	old := CurrentLocale()
-	defer func() { SetLocale(old) }()
-
-	w := &Window{}
-	err := w.SetLocaleID("xx-XX")
-	if err == nil {
+	if err := SetLocaleID("xx-XX"); err == nil {
 		t.Fatal("SetLocaleID(unknown) must return an error")
 	}
-	if CurrentLocale().ID != old.ID {
-		t.Fatalf("CurrentLocale() changed to %q on a failed lookup",
-			CurrentLocale().ID)
+	if got := CurrentLocale().ID; got != old.ID {
+		t.Fatalf("CurrentLocale() changed to %q on a failed lookup", got)
 	}
 	if w.layoutPending() {
-		t.Fatal("failed lookup must not request a window refresh")
+		t.Fatal("a failed lookup must not request a redraw")
+	}
+
+	if err := SetLocaleID("de-DE"); err != nil {
+		t.Fatalf("SetLocaleID(de-DE) error = %v", err)
+	}
+	if got := CurrentLocale().ID; got != "de-DE" {
+		t.Fatalf("CurrentLocale().ID = %q, want de-DE", got)
+	}
+	if !w.layoutPending() {
+		t.Fatal("SetLocaleID must request a redraw")
 	}
 }
 
-func TestLocaleCloneIsolation(t *testing.T) {
+func TestLocaleCopiesAreIndependent(t *testing.T) {
 	old := CurrentLocale()
 	defer func() { SetLocale(old) }()
 
@@ -227,7 +195,7 @@ func TestLocaleCloneIsolation(t *testing.T) {
 		t.Fatal("de-DE not registered")
 	}
 	first.StrOK = "MUTATED"
-	first.Translations = map[string]string{"k": "v"}
+	first = first.WithTranslations(map[string]string{"k": "v"})
 	first.Number.GroupSizes[0] = 99
 	second, ok := LocaleGet("de-DE")
 	if !ok {
@@ -236,7 +204,7 @@ func TestLocaleCloneIsolation(t *testing.T) {
 	if second.StrOK == "MUTATED" {
 		t.Error("LocaleGet shares string state with the registry")
 	}
-	if _, found := second.Translations["k"]; found {
+	if got := second.T("k"); got != "k" {
 		t.Error("LocaleGet shares the translations map with the registry")
 	}
 	if second.Number.GroupSizes[0] == 99 {
@@ -250,7 +218,7 @@ func TestLocaleCloneIsolation(t *testing.T) {
 		t.Error("CurrentLocale shares state with the global")
 	}
 
-	// SetLocale clones on the way in.
+	// Nor does changing the value given to SetLocale.
 	src := LocaleEnUS
 	SetLocale(src)
 	src.StrOK = "MUTATED"
