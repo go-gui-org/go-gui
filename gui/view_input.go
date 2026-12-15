@@ -254,7 +254,7 @@ type InputCfg struct {
 	Disabled bool
 
 	// Invisible hides the field: it draws nothing and cannot take
-	// focus. A set Label still draws.
+	// focus. A set Label is hidden too.
 	Invisible bool
 }
 
@@ -277,6 +277,10 @@ func Input(cfg InputCfg) View {
 			autoCfg.ID = vw.autoLeaf("input")
 			return Input(autoCfg)
 		})
+	}
+	// Hidden: skip the label wrap (#1549). After the auto-ID branch so the count holds.
+	if cfg.Invisible {
+		return invisibleContainerView()
 	}
 	applyInputDefaults(&cfg)
 

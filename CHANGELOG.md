@@ -492,6 +492,24 @@ and this project adheres to
 
 ### Fixed
 
+- **An invisible field hides its label too (#1549).** `Input`, `NumericInput`,
+  `Slider`, `DatePicker` and `InputDate` with `Invisible` and a `Label` hid the
+  field but still drew the label above an empty slot. A `Slider` with a `Look`
+  ignored `Invisible` completely. These widgets now return the invisible
+  placeholder before the label wrap, as `Select` already did (#691), so nothing
+  draws and nothing takes space or focus. A hidden field with no `ID` still
+  takes its generated ID count (except `Input`/`NumericInput` with
+  `FocusDisabled`, which take none either way), so hiding it keeps its own
+  count. A hidden ID-less `NumericInput` with `FocusDisabled` also keeps the
+  count of its text-format record, so the next one still converts its text on a
+  locale switch. `Select` did not keep its count, so hiding an ID-less `Select`
+  moved the saved state and focus of every later ID-less `Select`; that is fixed
+  too. A hidden ID-less `Scrollable` or `Overflow` container had the same fault:
+  the next one took its ID, and with it its scroll offset or overflow state. It
+  now keeps its count as well. One limit stays: a hidden `Slider` does not run
+  its `Look`, so an ID-less widget that the `Look` builds takes no count, and
+  later ID-less widgets of that kind renumber. Give such widgets an `ID`.
+
 - **Ten widget guides list only real color fields (#1550).** The Combobox,
   Expand Panel, Listbox, Numeric Input, Select, Slider, Tree, Menus and Context
   Menu guides listed `ColorHover`, `ColorFocus`, `ColorClick`, `ColorBorder` or
