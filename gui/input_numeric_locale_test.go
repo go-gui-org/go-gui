@@ -272,3 +272,88 @@ func TestNumericInputLocaleSwitchManyFields(t *testing.T) {
 		t.Error("a field still shows the en-US text in de-DE")
 	}
 }
+
+// An edit that gives the very text the app still holds is in the new
+// format, so it is not converted again.
+func TestNumericInputLocaleSwitchEditToSameText(t *testing.T) {
+	restoreLocale(t)
+	SetLocale(LocaleEnUS)
+	w, app := numericAppWindow(t, NumericInputCfg{Decimals: 3, Text: "1,500", Value: Some(1500.0)})
+	SetLocale(LocaleDeDE)
+	wantNumericShown(t, w, "1.500,000")
+	w.SetFocus("n")
+	w.TestRender(nil)
+	if err := w.TestKey("n", KeyA, ModCtrl); err != nil {
+		t.Fatal(err)
+	}
+	w.SetClipboardGetFn(func() string { return "1,500" })
+	if err := w.TestKey("n", KeyV, ModCtrl); err != nil {
+		t.Fatal(err)
+	}
+	wantNumericShown(t, w, "1,500")
+	w.SetFocus("other")
+	w.TestRender(nil)
+	wantNumericValue(t, app, 1.5, "1,500")
+}
+
+// The same for a step: from 1.499 in German, one up gives "1,500".
+func TestNumericInputLocaleSwitchStepToSameText(t *testing.T) {
+	restoreLocale(t)
+	SetLocale(LocaleEnUS)
+	w, app := numericAppWindow(t, NumericInputCfg{
+		Decimals: 3, Text: "1,500", Value: Some(1.499),
+		StepCfg: NumericStepCfg{Step: 0.001},
+	})
+	SetLocale(LocaleDeDE)
+	w.SetFocus("n")
+	w.TestRender(nil)
+	if err := w.TestKey("n", KeyUp, 0); err != nil {
+		t.Fatal(err)
+	}
+	wantNumericShown(t, w, "1,500")
+	wantNumericValue(t, app, 1.5, "1,500")
+}
+
+// A field with no ID and no focus still steps with the wheel, from the
+// number its text had before the switch.
+func TestNumericInputLocaleSwitchWithoutID(t *testing.T) {
+	restoreLocale(t)
+	for _, buttons := range []bool{false, true} {
+		SetLocale(LocaleEnUS)
+		cfg := NumericInputCfg{
+			FocusDisabled: true, Text: "1,500", Decimals: 3,
+			StepCfg: NumericStepCfg{Step: 1, MouseWheel: true, ShowButtons: buttons},
+		}
+		cfg.OnValueCommit = func(v Opt[float64], text string, _ EventCtx) { cfg.Value, cfg.Text = v, text }
+		w := NewTestWindow(t, WindowCfg{Width: 300, Height: 200})
+		w.TestRender(func(*Window) View {
+			return Column(ContainerCfg{Content: []View{NumericInput(cfg)}})
+		})
+		SetLocale(LocaleDeDE)
+		wantNumericShown(t, w, "1.500,000")
+		field, ok := w.TestRender(nil).FindLayout(func(l Layout) bool {
+			return l.Shape.events != nil && l.Shape.events.OnMouseScroll != nil
+		})
+		if !ok {
+			t.Fatal("no field takes the wheel")
+		}
+		field.Shape.events.OnMouseScroll(EventCtx{field, &Event{Type: EventMouseScroll, ScrollY: 1}, w})
+		if v, _ := cfg.Value.Value(); v != 1501 || cfg.Text != "1.501,000" {
+			t.Errorf("buttons %v: one step up gives %v and %q, want 1501 and 1.501,000", buttons, v, cfg.Text)
+		}
+	}
+}
+
+// An app that turns an edit down still holds the old text, which is
+// still in the old format.
+func TestNumericInputLocaleSwitchEditRejected(t *testing.T) {
+	restoreLocale(t)
+	SetLocale(LocaleEnUS)
+	w, app := numericAppWindow(t, NumericInputCfg{Decimals: 3, Text: "1,500", Value: Some(1500.0)})
+	app.cfg.OnTextChanged = func(string, EventCtx) {}
+	SetLocale(LocaleDeDE)
+	if err := w.TestType("n", "7"); err != nil {
+		t.Fatal(err)
+	}
+	wantNumericShown(t, w, "1.500,000")
+}

@@ -145,7 +145,7 @@ func (v *numericInputView) GenerateLayout(w *Window) Layout {
 	sizeBorder := cfg.SizeBorder.Or(dn.SizeBorder)
 	radius := cfg.Radius.Or(dn.Radius)
 	locale := numericFormatOf(&cfg)
-	cfg.Text = numericTextInFormat(w, cfgID, &cfg, locale)
+	numericTextInFormat(w, cfgID, &cfg, locale)
 	stepCfg := numericStepCfgNormalize(cfg.StepCfg)
 
 	if !stepCfg.ShowButtons {
