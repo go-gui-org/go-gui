@@ -421,6 +421,18 @@ and this project adheres to
 
 ### Fixed
 
+- **The Input guide and `InputCfg` doc comments match the code (#1534).** The
+  showcase guide listed `ColorHover`, `ColorBorder` and `ColorBorderFocus`,
+  which no Cfg has; the per-state colors are `Colors` (a `ColorSet`), and
+  `Color` sets only the resting fill. The `Mode` comment named a search mode
+  that does not exist, `MaskPreset` named a date preset that does not exist, and
+  `OnTextCommit` said it fires when an IME composition ends; it fires only on
+  single-line Enter and on blur. The guide now lists every caller-facing field,
+  adds `OnKeyUp`, and has a section on what happens on Enter: normalize, then
+  `OnTextCommit`, then `OnEnter`, then the form is submitted unless `OnEnter`
+  consumed the key. The showcase Input page adds a field with a built-in `Label`
+  that shows each commit and its reason, and a `ReadOnly` field.
+
 - **A data grid checkbox column with its own `EditorTrueValue` can be unchecked
   (#1533).** The checkbox editor wrote `EditorTrueValue` and `EditorFalseValue`,
   but decided whether to show a check from a fixed list (`1`, `true`, `yes`,
