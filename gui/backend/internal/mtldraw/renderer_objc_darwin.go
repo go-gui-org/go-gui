@@ -146,6 +146,8 @@ var rsel struct {
 	setColorStoreAction, setStencilStoreAction, endEncoding             objc.SEL
 	// Buffers, textures, errors.
 	contents, replaceRegion, getBytes, localizedDescription objc.SEL
+	// Device name, for test diagnostics (#1564).
+	deviceName objc.SEL
 }
 
 // rcls holds the classes of the renderer.
@@ -267,6 +269,7 @@ func loadRenderer() {
 			{&rsel.replaceRegion, "replaceRegion:mipmapLevel:withBytes:bytesPerRow:"},
 			{&rsel.getBytes, "getBytes:bytesPerRow:fromRegion:mipmapLevel:"},
 			{&rsel.localizedDescription, "localizedDescription"},
+			{&rsel.deviceName, "name"},
 		} {
 			*s.p = darwinffi.Sel(s.name)
 		}

@@ -353,6 +353,22 @@ func compileShadersProbe(src string) int {
 	return 0
 }
 
+// edgeProbeResult is what edgeCoverageProbe found. Partial is the count of
+// partly covered edge pixels, or a negative return code. The other fields
+// say which device ran the draw and how many samples the pass used, so a
+// failure can tell a device limit from a code regression (#1564).
+type edgeProbeResult struct {
+	// Partial is the number of partly covered pixels on the edge. It is
+	// -1 with no Metal device and -2 when setup fails.
+	Partial int
+	// SampleCount is the sample count newMetalCtx chose for the main pass.
+	SampleCount int
+	// DeviceMSAA4 is the device's own answer to supportsTextureSampleCount:4.
+	DeviceMSAA4 bool
+	// Device is the Metal device name, for example "Apple M1 (Virtual)".
+	Device string
+}
+
 // edgeCoverageProbe draws one white right triangle, its legs on the top
 // and left edges of a black 16x16 target, through the context, pipeline
 // and main pass that a frame uses. It counts the pixels on the
@@ -360,30 +376,39 @@ func compileShadersProbe(src string) int {
 // fill) has no antialiasing in the shader, so a partial pixel can only
 // come from multisampling: 0 means the edge is a hard stair (#823).
 //
-// It returns the count, -1 with no Metal device, or -2 when setup fails.
-func edgeCoverageProbe(src string) int {
+// Partial is -1 with no Metal device, or -2 when setup fails.
+func edgeCoverageProbe(src string) edgeProbeResult {
 	loadRenderer()
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
-	if dev := objc.ID(msgCall(mtlCreateDevice)); dev == 0 {
-		return -1
-	} else {
-		release(dev)
+	dev := objc.ID(msgCall(mtlCreateDevice))
+	if dev == 0 {
+		return edgeProbeResult{Partial: -1}
 	}
+	// Ask the device on its own, not through newMetalCtx, so the test can
+	// check the context's choice against the device's answer.
+	r := edgeProbeResult{
+		DeviceMSAA4: msg(dev, rsel.supportsTextureSampleCount, 4)&0xff != 0,
+		Device:      darwinffi.GoString(msg(dev, rsel.deviceName)),
+	}
+	release(dev)
 	layer := objc.ID(msg(objc.ID(msg(rcls.metalLayer, sels.alloc)), sels.init))
 	defer release(layer)
 	c := newMetalCtx(layer, src)
 	if c == nil {
-		return -2
+		r.Partial = -2
+		return r
 	}
 	defer c.destroy()
+	r.SampleCount = c.sampleCount
 
 	const n = 16
 	// Shared storage, so the CPU reads the pixels back with getBytes:.
 	// Apple GPUs have unified memory, and the probe waits for the GPU.
 	tex := c.newTexture(n, n, mtlPixelFormatBGRA8Unorm, mtlTextureUsageRenderTarget, mtlStorageModeShared, 1)
 	if tex == 0 {
-		return -2
+		r.Partial = -2
+		return r
 	}
 	defer release(tex)
 	c.viewW, c.viewH = n, n
@@ -394,7 +419,8 @@ func edgeCoverageProbe(src string) int {
 	if c.enc == 0 {
 		// With no encoder every draw is a no-op and the readback is all
 		// black: report a setup failure, not "0 partial pixels".
-		return -2
+		r.Partial = -2
+		return r
 	}
 
 	var mvp [16]float32
@@ -416,17 +442,18 @@ func edgeCoverageProbe(src string) int {
 		// A failed command buffer leaves the readback unwritten, which
 		// would also read as "0 partial pixels".
 		log.Printf("metal: edge probe: %s", nsErrorText(objc.ID(msg(c.cmdBuf, rsel.errorSel))))
-		return -2
+		r.Partial = -2
+		return r
 	}
 
 	px := make([]byte, n*n*4)
 	c.region = [6]uint{0, 0, 0, n, n, 1}
 	msg(tex, rsel.getBytes, uintptr(unsafe.Pointer(&px[0])), n*4, ptr(&c.region), 0)
-	partial := 0
+	r.Partial = 0
 	for i := range n * n {
 		if g := px[i*4+1]; g > 0 && g < 255 {
-			partial++
+			r.Partial++
 		}
 	}
-	return partial
+	return r
 }
