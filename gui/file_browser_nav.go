@@ -16,24 +16,6 @@ import (
 	"time"
 )
 
-// fileBrowserContainsFold reports whether name holds lowerQ, without
-// case. lowerQ is already lower case. ASCII names, the common case, are
-// matched without the allocation of strings.ToLower.
-func fileBrowserContainsFold(name, lowerQ string) bool {
-	for i := 0; i < len(name); i++ {
-		if name[i] >= 0x80 {
-			return strings.Contains(strings.ToLower(name), lowerQ)
-		}
-	}
-	n := len(lowerQ)
-	for i := 0; i+n <= len(name); i++ {
-		if strings.EqualFold(name[i:i+n], lowerQ) {
-			return true
-		}
-	}
-	return false
-}
-
 // fileBrowserSortEntries orders entries: folders first, then by the
 // sort key, then by name without case, then by exact name so the order
 // is total. desc reverses the key and, for a name sort, the name.

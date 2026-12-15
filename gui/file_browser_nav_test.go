@@ -233,24 +233,6 @@ func TestFileBrowserQueryFilters(t *testing.T) {
 	}
 }
 
-func TestFileBrowserContainsFold(t *testing.T) {
-	tests := []struct {
-		name, q string
-		want    bool
-	}{
-		{"Report.TXT", "t.t", true},
-		{"Report.TXT", "x", true},
-		{"abc", "abcd", false},
-		{"Ärger.txt", "ärg", true},
-		{"abc", "", true},
-	}
-	for _, tt := range tests {
-		if got := fileBrowserContainsFold(tt.name, tt.q); got != tt.want {
-			t.Errorf("fileBrowserContainsFold(%q, %q) = %v", tt.name, tt.q, got)
-		}
-	}
-}
-
 // Escape first clears a typed filter, and only then closes the dialog.
 func TestFileBrowserEscapeClearsQueryFirst(t *testing.T) {
 	w, got := fbOpenBrowser(t, nil)

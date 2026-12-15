@@ -321,6 +321,15 @@ To match what the cells show, take `loc := gui.CurrentLocale()` and format a
 date with `loc.FormatDate(t, loc.Date.ShortDate)`. The ORM data source filters
 and sorts as the database stores the dates.
 
+## Upper and lower case
+
+The quick filter and the filter row of an `InMemoryDataSource` ignore case, for
+every alphabet: `äp` finds `Äpfel`. Accents count, so `ap` does not. With a
+`GridOrmDataSource`, a column with `CaseInsensitive` sends the text in lower
+case and compares it with `lower(column)` in the database. What that does to a
+letter outside A–Z depends on the database: SQLite's own `lower` changes only
+A–Z, so there a search for `äp` misses `Äpfel`.
+
 ## Groups and totals
 
 `GroupBy` puts a header row above each group, with the number of its rows.

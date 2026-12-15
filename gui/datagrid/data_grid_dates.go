@@ -167,7 +167,7 @@ func (m *dataGridDateMatcher) lookup(value string) dataGridDateForms {
 }
 
 // matches reports whether a shown spelling of the date cell value
-// passes the filter op with needle. needle must already be lowered.
+// passes the filter op with needle. needle must already be folded.
 // The stored spelling is the caller's to test.
 func (m *dataGridDateMatcher) matches(value, op, needle string) bool {
 	f, ok := m.forms(value)

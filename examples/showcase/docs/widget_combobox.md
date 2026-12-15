@@ -1,5 +1,5 @@
-Editable dropdown with type-ahead filtering. Typing narrows the options list.
-Selecting an option commits the value.
+Editable dropdown with type-ahead filtering. Typing narrows the options list and
+ignores case. Selecting an option commits the value.
 
 Each option has a `Label` (shown, and matched by the typed query) and a `Value`
 (what `Value` and `OnSelect` carry). For a plain string list, use `Items`: each

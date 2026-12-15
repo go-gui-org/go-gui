@@ -450,43 +450,6 @@ func TestGridQuerySignatureSortOrderDependent(t *testing.T) {
 	}
 }
 
-func TestGridContainsLower(t *testing.T) {
-	t.Parallel()
-	if !gridContainsLower("Hello World", "world") {
-		t.Fatal("should match")
-	}
-	if gridContainsLower("Hello", "xyz") {
-		t.Fatal("should not match")
-	}
-	if !gridContainsLower("anything", "") {
-		t.Fatal("empty needle should match")
-	}
-}
-
-func TestGridEqualsLower(t *testing.T) {
-	t.Parallel()
-	if !gridEqualsLower("HELLO", "hello") {
-		t.Fatal("should match")
-	}
-	if gridEqualsLower("Hello", "world") {
-		t.Fatal("should not match")
-	}
-}
-
-func TestGridStartsWithLower(t *testing.T) {
-	t.Parallel()
-	if !gridStartsWithLower("Hello World", "hello") {
-		t.Fatal("should match")
-	}
-}
-
-func TestGridEndsWithLower(t *testing.T) {
-	t.Parallel()
-	if !gridEndsWithLower("Hello World", "world") {
-		t.Fatal("should match")
-	}
-}
-
 func TestCursorRoundTrip(t *testing.T) {
 	t.Parallel()
 	cursor := dataGridSourceCursorFromIndex(42)
