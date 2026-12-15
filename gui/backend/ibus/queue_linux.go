@@ -12,8 +12,21 @@ package ibus
 // for clears (HidePreeditText, a commit), which apply even to an
 // abandoned composition.
 func (c *Client) setPreedit(text string, cursor, selLen int32) {
+	c.sessionPreedit(nil, text, cursor, selLen)
+}
+
+// sessionPreedit is setPreedit for a clear that s's reader sends. It is
+// dropped once s is lost: the preedit then belongs to no engine of s's
+// (loseSession cleared it, and a newer session may own it now). The
+// check is made under mu, in the same critical section as the write,
+// and loseSession sets lost under mu too; so a write either lands before
+// loseSession's clear or not at all. A nil s skips the check.
+func (c *Client) sessionPreedit(s *session, text string, cursor, selLen int32) {
 	c.mu.Lock()
-	queued := c.setPreeditLocked(text, cursor, selLen)
+	queued := false
+	if s == nil || !s.lost.Load() {
+		queued = c.setPreeditLocked(text, cursor, selLen)
+	}
 	c.mu.Unlock()
 	if queued {
 		c.wakeLoop()
@@ -24,9 +37,16 @@ func (c *Client) setPreedit(text string, cursor, selLen int32) {
 // which is ignored while the composition is abandoned. The check is made
 // under the same lock as the write; see abandoned.
 func (c *Client) enginePreedit(text string, cursor, selLen int32) {
+	c.sessionEnginePreedit(nil, text, cursor, selLen)
+}
+
+// sessionEnginePreedit is enginePreedit for an update s's reader
+// received, also dropped once s is lost (see sessionPreedit). A nil s
+// skips that check.
+func (c *Client) sessionEnginePreedit(s *session, text string, cursor, selLen int32) {
 	c.mu.Lock()
 	queued := false
-	if !c.abandoned {
+	if !c.abandoned && (s == nil || !s.lost.Load()) {
 		if c.afterPreeditCheck != nil {
 			c.afterPreeditCheck()
 		}
@@ -60,11 +80,11 @@ func (c *Client) push(e Event) {
 }
 
 // pushLocked queues an event and reports whether it was queued; the
-// caller wakes the loop after releasing mu. A latched-off client stops
+// caller wakes the loop after releasing mu. A closed client stops
 // queueing, and a stalled loop must not grow the queue without bound, so
 // both are defended here rather than at the call sites. Caller holds mu.
 func (c *Client) pushLocked(e Event) bool {
-	if c.disabled.Load() {
+	if c.closed.Load() {
 		return false
 	}
 	if len(c.queue) >= queueLimit {
@@ -107,9 +127,38 @@ func (c *Client) Drain(dst []Event) []Event {
 	if c == nil {
 		return dst
 	}
+	// The X11 loop drains after every batch of X events, so a finished
+	// redial is adopted here as soon as anything (a pointer move, a
+	// repaint) comes round, not only at the next key.
+	c.adoptPending()
 	c.mu.Lock()
 	dst = append(dst, c.queue...)
 	c.queue = c.queue[:0]
 	c.mu.Unlock()
 	return dst
+}
+
+// dropPreeditLocked clears a live composition and queues the empty
+// preedit that tells the caller to stop drawing it. It reports whether
+// that was queued; the caller wakes the loop after releasing mu. Caller
+// holds mu.
+func (c *Client) dropPreeditLocked() bool {
+	if c.preedit == "" {
+		return false
+	}
+	c.preedit, c.preeditCursor, c.preeditSelLen = "", 0, 0
+	// The clear supersedes every preedit still queued, so drop them
+	// first. That also makes room for it when the queue is full:
+	// pushLocked drops an incoming preedit at the limit, and losing this
+	// one would leave the dropped composition drawn. Commits stay. Only a
+	// queue full of commits alone still drops the clear; the bound holds
+	// over that.
+	kept := c.queue[:0]
+	for _, e := range c.queue {
+		if e.Kind != KindPreedit {
+			kept = append(kept, e)
+		}
+	}
+	c.queue = kept
+	return c.pushLocked(Event{Kind: KindPreedit})
 }

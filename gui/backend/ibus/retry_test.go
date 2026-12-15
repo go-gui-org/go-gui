@@ -71,7 +71,7 @@ func (f *fakeCtx) GoWithContext(ctx context.Context, method string, flags dbus.F
 // steps by hand.
 func newFakeClient(f *fakeCtx) (*Client, *time.Time) {
 	now := time.Unix(1000, 0)
-	return &Client{ctx: f, now: func() time.Time { return now }}, &now
+	return &Client{sess: &session{ctx: f}, now: func() time.Time { return now }}, &now
 }
 
 // The #1556 regression: one slow ProcessKeyEvent latched the client off
@@ -85,7 +85,7 @@ func TestTimeoutDoesNotLatch(t *testing.T) {
 	if c.ProcessKey('a', 30, 0) {
 		t.Error("timed-out press with no preedit reported consumed")
 	}
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Fatal("a timeout latched the client off")
 	}
 	if !c.ProcessKey('b', 48, 0) {
@@ -128,17 +128,19 @@ func TestErrorReplyDoesNotLatch(t *testing.T) {
 	f := &fakeCtx{errs: []error{dbus.Error{Name: "org.freedesktop.DBus.Error.Failed"}}}
 	c, _ := newFakeClient(f)
 	c.ProcessKey('a', 30, 0)
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Fatal("an error reply latched the client off")
 	}
 }
 
-// A closed connection cannot recover, so it still latches.
+// A closed connection cannot recover, so it loses the session. With no
+// dial hook (a literal Client) nothing redials; reconnect_test.go covers
+// the redial.
 func TestClosedTransportLatches(t *testing.T) {
 	f := &fakeCtx{errs: []error{dbus.ErrClosed}}
 	c, _ := newFakeClient(f)
 	c.ProcessKey('a', 30, 0)
-	if !c.disabled.Load() {
+	if !c.lost() {
 		t.Fatal("ErrClosed did not latch the client off")
 	}
 	if c.ProcessKey('a', 30, 0) || f.calls != 1 {
@@ -183,7 +185,7 @@ func TestRepeatedTimeoutsBackOffThenRetry(t *testing.T) {
 	if !c.ProcessKey('a', 30, 0) {
 		t.Error("press after the backoff did not reach the engine")
 	}
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Error("backoff latched the client off")
 	}
 	if c.failures != 0 || c.backoffs != 0 {
@@ -243,7 +245,7 @@ func TestHungDaemonBackoffGrows(t *testing.T) {
 		}
 		wait *= 2
 	}
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Error("a hung daemon latched the client off")
 	}
 }
@@ -368,13 +370,13 @@ func TestFireAndForgetCalls(t *testing.T) {
 	if f.calls != 0 {
 		t.Errorf("a fire-and-forget call blocked on a reply (%d calls)", f.calls)
 	}
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Error("a non-fatal send error latched the client off")
 	}
 
 	f.goErr = dbus.ErrClosed
 	c.SetCursorLocation(1, 2, 3, 4)
-	if !c.disabled.Load() {
+	if !c.lost() {
 		t.Error("ErrClosed on a send did not latch the client off")
 	}
 }
@@ -460,7 +462,7 @@ func TestErrorReplyPointerAndCanceledDoNotLatch(t *testing.T) {
 	c, _ := newFakeClient(f)
 	for i := range 2 {
 		c.ProcessKey('a', 30, 0)
-		if c.disabled.Load() {
+		if c.lost() {
 			t.Fatalf("press %d latched the client off", i)
 		}
 	}
@@ -483,7 +485,7 @@ func TestMalformedReplyResetsFailureCount(t *testing.T) {
 	if c.ProcessKey('a', 30, 0) {
 		t.Error("malformed reply reported consumed")
 	}
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Fatal("a malformed reply latched the client off")
 	}
 	f.body = nil
@@ -535,9 +537,8 @@ func TestBackoffSendsOnlyRareStateCalls(t *testing.T) {
 func TestAbandonedCompositionIgnoresLateUpdates(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
 	c, now := newFakeClient(f)
-	c.signals = make(chan *dbus.Signal, 8)
-	c.wg.Add(1)
-	go c.readSignals()
+	c.sess.signals = make(chan *dbus.Signal, 8)
+	c.start(c.sess)
 
 	c.setPreedit("nihao", 5, 0)
 	for range failLimit {
@@ -546,12 +547,12 @@ func TestAbandonedCompositionIgnoresLateUpdates(t *testing.T) {
 	c.Drain(nil)
 
 	late := func() {
-		c.signals <- &dbus.Signal{
+		c.sess.signals <- &dbus.Signal{
 			Name: ifaceContext + ".UpdatePreeditText",
 			Body: []any{dbus.MakeVariant(ibusText("nihao")), uint32(5), true},
 		}
-		c.signals <- &dbus.Signal{Name: ifaceContext + ".ShowPreeditText"}
-		c.signals <- &dbus.Signal{
+		c.sess.signals <- &dbus.Signal{Name: ifaceContext + ".ShowPreeditText"}
+		c.sess.signals <- &dbus.Signal{
 			Name: ifaceContext + ".CommitText",
 			Body: []any{dbus.MakeVariant(ibusText("好"))},
 		}
@@ -579,7 +580,7 @@ func TestAbandonedCompositionIgnoresLateUpdates(t *testing.T) {
 	if stillAbandoned {
 		t.Error("probe press left preedit updates ignored")
 	}
-	close(c.signals)
+	close(c.sess.signals)
 	c.wg.Wait()
 }
 
