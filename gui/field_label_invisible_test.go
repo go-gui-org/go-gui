@@ -102,3 +102,42 @@ func TestInvisibleFieldKeepsAutoIDCount(t *testing.T) {
 		})
 	}
 }
+
+// TestInvisibleContainerKeepsAutoIDCount checks the same rule for an ID-less
+// scroll or overflow container: a hidden one still takes its count, so the next
+// one keeps its ID and with it its scroll offset or overflow state.
+func TestInvisibleContainerKeepsAutoIDCount(t *testing.T) {
+	cases := []struct {
+		kind string
+		cfg  ContainerCfg
+	}{
+		{"scroll", ContainerCfg{Scrollable: true}},
+		{"overflow", ContainerCfg{Overflow: true}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.kind, func(t *testing.T) {
+			hidden := tc.cfg
+			hidden.Invisible = true
+			w := NewTestWindow(t, WindowCfg{})
+			w.TestRender(func(*Window) View {
+				return Column(ContainerCfg{
+					Sizing:  FillFill,
+					Content: []View{Column(hidden), Column(tc.cfg)},
+				})
+			})
+			want := "~" + tc.kind + "1"
+			for _, id := range w.EffectiveIDs() {
+				if strings.Contains(id, "~"+tc.kind+"0") {
+					t.Errorf("visible container renumbered to %q", id)
+				}
+			}
+			found := false
+			for _, id := range w.EffectiveIDs() {
+				found = found || strings.Contains(id, want)
+			}
+			if !found {
+				t.Errorf("no ID with %q in %v", want, w.EffectiveIDs())
+			}
+		})
+	}
+}

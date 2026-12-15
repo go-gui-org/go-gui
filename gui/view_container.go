@@ -675,9 +675,6 @@ func buildContainerShape(cfg *ContainerCfg, w *Window) Shape {
 // container is the fundamental layout builder. Factory
 // functions (Column, Row, etc.) set axis then delegate here.
 func container(cfg ContainerCfg) View {
-	if cfg.Invisible {
-		return invisibleContainerView()
-	}
 	// Scroll offsets and the overflow count are keyed by ID, and the
 	// scrollbars built below capture it now. An ID-less scrolling or
 	// overflowing container therefore takes its generated leaf here, at
@@ -692,6 +689,9 @@ func container(cfg ContainerCfg) View {
 			autoCfg.ID = vw.autoLeaf(kind)
 			return container(autoCfg)
 		})
+	}
+	if cfg.Invisible { // after the auto-ID branch: a hidden one keeps its count (#1549)
+		return invisibleContainerView()
 	}
 	// Resolve click handler.
 	if cfg.OnAnyClick != nil {

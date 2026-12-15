@@ -108,12 +108,27 @@ func NumericInput(cfg NumericInputCfg) View {
 	// field with no ID must still take its count, or hiding it would
 	// renumber every later field of its kind and move their state.
 	if cfg.Invisible {
+		if cfg.ID == "" {
+			// FocusDisabled with no ID: a shown field takes a
+			// "numerictext" count in numericTextInFormat, at generation
+			// time. Take it here too, or the next ID-less field would get
+			// this field's text-format record and show its own text
+			// unconverted after a locale switch.
+			return numericHiddenNoID
+		}
 		return invisibleContainerView()
 	}
 	applyNumericInputDefaults(&cfg)
 	requireNumericBounds("NumericInput", cfg.Min, cfg.Max)
 	return &numericInputView{cfg: cfg}
 }
+
+// numericHiddenNoID is a hidden ID-less NumericInput. It is a package value, so
+// the hidden path allocates no closure per frame.
+var numericHiddenNoID View = ViewFunc(func(vw *Window) View {
+	vw.autoLeaf("numerictext")
+	return invisibleContainerView()
+})
 
 // requireNumericBounds panics when Min and Max are both set and
 // inverted. numericClamp would silently swap them, hiding a config

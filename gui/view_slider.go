@@ -121,6 +121,8 @@ func Slider(cfg SliderCfg) View {
 	// The check sits after the auto-ID branch on purpose: a hidden
 	// field with no ID must still take its count, or hiding it would
 	// renumber every later field of its kind and move their state.
+	// The Look does not run, so an ID-less widget it builds takes no
+	// count; such a widget needs an explicit ID (#1549 review).
 	if cfg.Invisible {
 		return invisibleContainerView()
 	}

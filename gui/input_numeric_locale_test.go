@@ -357,3 +357,24 @@ func TestNumericInputLocaleSwitchEditRejected(t *testing.T) {
 	}
 	wantNumericShown(t, w, "1.500,000")
 }
+
+// A hidden NumericInput with no ID keeps its count for the text-format record. If it
+// did not, the next ID-less field would take the hidden one's record, see a text it
+// did not write, and show its own text unconverted after a locale switch (#1549).
+func TestNumericInputLocaleSwitchHiddenFieldWithoutID(t *testing.T) {
+	restoreLocale(t)
+	SetLocale(LocaleEnUS)
+	hide := false
+	w := NewTestWindow(t, WindowCfg{Width: 300, Height: 200})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{Content: []View{
+			NumericInput(NumericInputCfg{FocusDisabled: true, Invisible: hide, Text: "2", Decimals: 3}),
+			NumericInput(NumericInputCfg{FocusDisabled: true, Text: "1,500", Decimals: 3}),
+		}})
+	})
+	// Hide and switch in one frame: the second field must still find
+	// its own record, which says its text is in en-US.
+	hide = true
+	SetLocale(LocaleDeDE)
+	wantNumericShown(t, w, "1.500,000")
+}
