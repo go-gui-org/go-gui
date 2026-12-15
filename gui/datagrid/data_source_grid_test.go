@@ -323,37 +323,6 @@ func TestDataGridSourceJumpEnabled(t *testing.T) {
 	}
 }
 
-func TestDataGridSourceRowPositionText(t *testing.T) {
-	rc := 100
-	cfg := &DataGridCfg{
-		Rows: []GridRow{
-			{ID: "r0"}, {ID: "r1"}, {ID: "r2"},
-		},
-		Selection: GridSelection{ActiveRowID: "r1"},
-	}
-	state := dataGridSourceState{
-		OffsetStart: 20,
-		RowCount:    &rc,
-	}
-	got := dataGridSourceRowPositionText(cfg, state, GridPaginationOffset)
-	// localIdx=1 (r1 at index 1), current=20+1+1=22
-	if got != "Row 22 of 100" {
-		t.Fatalf("got %q, want %q", got, "Row 22 of 100")
-	}
-	// Unknown total.
-	state.RowCount = nil
-	got = dataGridSourceRowPositionText(cfg, state, GridPaginationOffset)
-	if got != "Row 22 of ?" {
-		t.Fatalf("got %q, want %q", got, "Row 22 of ?")
-	}
-	// Empty rows.
-	cfg.Rows = nil
-	got = dataGridSourceRowPositionText(cfg, state, GridPaginationOffset)
-	if got != "Row 0 of ?" {
-		t.Fatalf("got %q, want %q", got, "Row 0 of ?")
-	}
-}
-
 func TestDataGridSourceCancelActive(t *testing.T) {
 	ctrl := gg.NewGridAbortController()
 	state := dataGridSourceState{

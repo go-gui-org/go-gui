@@ -20,6 +20,16 @@ func dataGridFnv64U64(h, val uint64) uint64 {
 	return (h ^ val) * gg.Fnv64Prime
 }
 
+func dataGridFnv64NumberFormat(h uint64, n gg.NumberFormat) uint64 {
+	for _, r := range [...]rune{n.DecimalSep, n.GroupSep, n.MinusSign} {
+		h = dataGridFnv64U64(h, uint64(r))
+	}
+	for _, size := range n.GroupSizes {
+		h = dataGridFnv64U64(h, uint64(size))
+	}
+	return h
+}
+
 // --- Presentation building ---
 
 func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIndices []int, w *gg.Window) dataGridPresentation {
@@ -33,7 +43,11 @@ func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIn
 	if len(groupCols) > 0 || len(cfg.Aggregates) > 0 {
 		groupTitles = dataGridGroupTitles(columns)
 	}
-	signature := dataGridPresentationSignature(cfg, columns, visibleIndices, groupCols, valueCols, groupTitles)
+	// One read for the signature and the totals. Any goroutine may switch
+	// the locale: a second read could store the totals of one locale under
+	// the signature of another, and they would stay.
+	loc := gg.CurrentLocale()
+	signature := dataGridPresentationSignature(cfg, columns, visibleIndices, groupCols, valueCols, groupTitles, loc)
 	dgPC := gg.StateMap[string, dataGridPresentationCache](w, nsDgPresentation, capModerate)
 	if cached, ok := dgPC.Get(cfg.ID); ok {
 		if cached.Signature == signature {
@@ -51,7 +65,7 @@ func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIn
 	} else {
 		groupRanges = map[string]int{}
 	}
-	pres := dataGridPresentationRowsWithGroupRanges(cfg, columns, visibleIndices, groupCols, groupRanges, groupTitles)
+	pres := dataGridPresentationRowsWithGroupRanges(cfg, columns, visibleIndices, groupCols, groupRanges, groupTitles, loc)
 	dgPC.Set(cfg.ID, dataGridPresentationCache{
 		Signature:     signature,
 		Rows:          pres.Rows,
@@ -63,7 +77,7 @@ func dataGridCachedPresentation(cfg *DataGridCfg, columns []GridColumnCfg, rowIn
 	return pres
 }
 
-func dataGridPresentationSignature(cfg *DataGridCfg, columns []GridColumnCfg, visibleIndices []int, groupCols []string, valueCols []string, groupTitles map[string]string) uint64 {
+func dataGridPresentationSignature(cfg *DataGridCfg, columns []GridColumnCfg, visibleIndices []int, groupCols []string, valueCols []string, groupTitles map[string]string, loc gg.Locale) uint64 {
 	h := gg.Fnv64Offset
 	if len(groupCols) == 0 && len(cfg.Aggregates) == 0 && cfg.DetailRowView == nil {
 		h = gg.Fnv64Str(h, cfg.ID)
@@ -105,6 +119,11 @@ func dataGridPresentationSignature(cfg *DataGridCfg, columns []GridColumnCfg, vi
 		h = gg.Fnv64Byte(h, 0x1f)
 		h = gg.Fnv64Str(h, agg.Label)
 		h = gg.Fnv64Byte(h, 0x1f)
+	}
+	// The cached rows hold the totals as text, so another number format
+	// makes them anew.
+	if len(cfg.Aggregates) > 0 {
+		h = dataGridFnv64NumberFormat(h, loc.Number)
 	}
 	detailEnabled := cfg.DetailRowView != nil
 	if detailEnabled {
@@ -167,10 +186,10 @@ func dataGridPresentationRows(cfg *DataGridCfg, columns []GridColumnCfg, rowIndi
 	} else {
 		groupRanges = map[string]int{}
 	}
-	return dataGridPresentationRowsWithGroupRanges(cfg, columns, visibleIndices, groupCols, groupRanges, groupTitles)
+	return dataGridPresentationRowsWithGroupRanges(cfg, columns, visibleIndices, groupCols, groupRanges, groupTitles, gg.CurrentLocale())
 }
 
-func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, columns []GridColumnCfg, visibleIndices []int, groupCols []string, groupRanges map[string]int, groupTitles map[string]string) dataGridPresentation {
+func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, columns []GridColumnCfg, visibleIndices []int, groupCols []string, groupRanges map[string]int, groupTitles map[string]string, loc gg.Locale) dataGridPresentation {
 	rows := make([]dataGridDisplayRow, 0, len(visibleIndices)+8)
 	dataToDisplay := make(map[int]int, len(visibleIndices))
 	var details []int
@@ -239,7 +258,7 @@ func dataGridPresentationRowsWithGroupRanges(cfg *DataGridCfg, columns []GridCol
 					// Aggregate the group's visible rows, not the data
 					// range rowIdx..rangeEnd: frozen-top rows are cut out
 					// of visibleIndices and must not be counted.
-					AggregateText: dataGridGroupAggregateText(cfg, visibleIndices[localIdx:rangeEndLocal+1]),
+					AggregateText: dataGridGroupAggregateText(cfg, visibleIndices[localIdx:rangeEndLocal+1], loc),
 				})
 			}
 		}
@@ -336,7 +355,7 @@ func dataGridGroupRanges(rows []GridRow, indices []int, groupCols []string, isDa
 	return ranges
 }
 
-func dataGridGroupAggregateText(cfg *DataGridCfg, indices []int) string {
+func dataGridGroupAggregateText(cfg *DataGridCfg, indices []int, loc gg.Locale) string {
 	if len(cfg.Aggregates) == 0 || len(indices) == 0 {
 		return ""
 	}
@@ -347,7 +366,7 @@ func dataGridGroupAggregateText(cfg *DataGridCfg, indices []int) string {
 	}
 	parts := make([]string, 0, len(cfg.Aggregates))
 	for _, agg := range cfg.Aggregates {
-		value, ok := dataGridAggregateValue(cfg.Rows, indices, agg)
+		value, ok := dataGridAggregateValue(cfg.Rows, indices, agg, loc)
 		if !ok {
 			continue
 		}
@@ -371,9 +390,9 @@ func dataGridAggregateLabel(agg GridAggregateCfg) string {
 
 // dataGridAggregateValue aggregates agg over rows[indices]. Callers
 // check that every index is in range.
-func dataGridAggregateValue(rows []GridRow, indices []int, agg GridAggregateCfg) (string, bool) {
+func dataGridAggregateValue(rows []GridRow, indices []int, agg GridAggregateCfg, loc gg.Locale) (string, bool) {
 	if agg.Op == GridAggregateCount {
-		return strconv.Itoa(len(indices)), true
+		return loc.FormatInt(len(indices)), true
 	}
 	if agg.ColID == "" {
 		return "", false
@@ -414,7 +433,8 @@ func dataGridAggregateValue(rows []GridRow, indices []int, agg GridAggregateCfg)
 			}
 		}
 	}
-	return dataGridFormatNumber(result), true
+	// Up to 4 decimals: sums of cell values carry float noise.
+	return loc.FormatNumber(result, 0, 4), true
 }
 
 func dataGridParseNumber(value string) (float64, bool) {
@@ -430,15 +450,6 @@ func dataGridParseNumber(value string) (float64, bool) {
 		return 0, false
 	}
 	return n, true
-}
-
-func dataGridFormatNumber(value float64) string {
-	text := strconv.FormatFloat(value, 'f', 4, 64)
-	for strings.Contains(text, ".") && strings.HasSuffix(text, "0") {
-		text = text[:len(text)-1]
-	}
-	text = strings.TrimSuffix(text, ".")
-	return text
 }
 
 // --- Assembly functions ---

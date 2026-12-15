@@ -175,10 +175,10 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 	} else if state.SaveError != "" {
 		status = loc.StrSaveFailed
 	} else if hasUnsaved {
-		status = fmt.Sprintf("%s %d %s %d %s %d",
-			loc.StrDraft, draftCount,
-			loc.StrDirty, dirtyCount,
-			loc.StrDelete, deleteCount)
+		status = fmt.Sprintf("%s %s %s %s %s %s",
+			loc.StrDraft, loc.FormatInt(draftCount),
+			loc.StrDirty, loc.FormatInt(dirtyCount),
+			loc.StrDelete, loc.FormatInt(deleteCount))
 		if state.SourceChanged {
 			status += " | " + loc.StrSourceChanged
 		}
@@ -228,7 +228,7 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 					dataGridCrudCancel(gridID, focusID, ctx.Event, ctx.Window)
 				}),
 			gg.Text(gg.TextCfg{
-				Text:      fmt.Sprintf("%s %d", loc.StrSelected, selectedCount),
+				Text:      loc.StrSelected + " " + loc.FormatInt(selectedCount),
 				Mode:      gg.TextModeSingleLine,
 				TextStyle: dataGridIndicatorTextStyle(cfg.TextStyleFilter),
 			}),

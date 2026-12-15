@@ -13,26 +13,33 @@ func dataGridSourceRowsText(kind GridPaginationKind, state dataGridSourceState) 
 	if start, ok := dataGridSourceCursorToIndexOpt(state.CurrentCursor); ok {
 		return dataGridSourceFormatRows(start, state.ReceivedCount, state.RowCount)
 	}
-	totalText := "?"
-	if state.RowCount != nil {
-		totalText = strconv.Itoa(*state.RowCount)
-	}
-	return gg.CurrentLocale().StrRows + " " + strconv.Itoa(state.ReceivedCount) + "/" + totalText
+	loc := gg.CurrentLocale()
+	return loc.StrRows + " " + loc.FormatInt(state.ReceivedCount) + "/" + dataGridTotalText(loc, state.RowCount)
 }
 
 func dataGridSourceFormatRows(start, count int, total *int) string {
-	totalText := "?"
-	if total != nil {
-		totalText = strconv.Itoa(*total)
-	}
+	loc := gg.CurrentLocale()
 	if count <= 0 {
-		return gg.CurrentLocale().StrRows + " 0/" + totalText
+		return loc.StrRows + " 0/" + dataGridTotalText(loc, total)
 	}
 	end := start + count
 	if total != nil && end > *total {
 		end = *total
 	}
-	return gg.CurrentLocale().StrRows + " " + strconv.Itoa(start+1) + "-" + strconv.Itoa(end) + "/" + totalText
+	return dataGridRowRangeText(loc, start+1, end, total)
+}
+
+// dataGridRowRangeText is a pager's row range: "Rows 1-50/12,345".
+func dataGridRowRangeText(loc gg.Locale, first, last int, total *int) string {
+	return loc.StrRows + " " + loc.FormatInt(first) + "-" + loc.FormatInt(last) + "/" + dataGridTotalText(loc, total)
+}
+
+// dataGridTotalText is a row total, or "?" when it is not known.
+func dataGridTotalText(loc gg.Locale, total *int) string {
+	if total == nil {
+		return "?"
+	}
+	return loc.FormatInt(*total)
 }
 
 func dataGridSourceCanPrev(kind GridPaginationKind, state dataGridSourceState, pageLimit int) bool {
@@ -142,30 +149,6 @@ func dataGridSourceJumpToRow(gridID string, targetIdx, pageLimit int, w *gg.Wind
 	}
 	dgSrc.Set(gridID, state)
 	w.InvalidateLayout()
-}
-
-func dataGridSourceRowPositionText(cfg *DataGridCfg, state dataGridSourceState, kind GridPaginationKind) string {
-	totalText := "?"
-	if state.RowCount != nil {
-		totalText = strconv.Itoa(*state.RowCount)
-	}
-	if len(cfg.Rows) == 0 {
-		return "Row 0 of " + totalText
-	}
-	localIdx := dataGridActiveRowIndexStrict(cfg.Rows, cfg.Selection)
-	if localIdx < 0 || localIdx >= len(cfg.Rows) {
-		localIdx = 0
-	}
-	current := localIdx + 1
-	if kind == GridPaginationOffset {
-		current = state.OffsetStart + localIdx + 1
-	} else if start, ok := dataGridSourceCursorToIndexOpt(state.CurrentCursor); ok {
-		current = start + localIdx + 1
-	}
-	if state.RowCount != nil {
-		current = max(1, min(*state.RowCount, current))
-	}
-	return "Row " + strconv.Itoa(current) + " of " + totalText
 }
 
 func dataGridSourceJumpEnabled(onSelectionChange func(GridSelection, gg.EventCtx), rowCount *int, loadError string, kind GridPaginationKind, pageLimit int) bool {

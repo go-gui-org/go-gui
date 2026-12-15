@@ -237,7 +237,7 @@ func TestLocaleConcurrentAccess(t *testing.T) {
 			for range 25 {
 				SetLocale(LocaleDeDE)
 				_ = CurrentLocale()
-				_ = LocaleT("missing")
+				_ = CurrentLocale().T("missing")
 				_ = LocaleRegisteredNames()
 			}
 			done <- true

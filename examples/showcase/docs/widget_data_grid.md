@@ -317,9 +317,30 @@ dates:
 The grid never changes the stored value: `CellFormat`, copy and export see it as
 stored, such as `2023-03-04`. An edit sends `OnCellEdit` the editor's
 `M/D/YYYY`. A grid given plain `Rows` leaves filtering and sorting to the app.
-To match what the cells show, format a date with
-`gui.LocaleFormatDate(t, gui.CurrentLocale().Date.ShortDate)`. The ORM data
-source filters and sorts as the database stores the dates.
+To match what the cells show, take `loc := gui.CurrentLocale()` and format a
+date with `loc.FormatDate(t, loc.Date.ShortDate)`. The ORM data source filters
+and sorts as the database stores the dates.
+
+## Groups and totals
+
+`GroupBy` puts a header row above each group, with the number of its rows.
+`Aggregates` adds totals to that header:
+
+```go
+GroupBy: []string{"brand"},
+Aggregates: []datagrid.GridAggregateCfg{
+    {Op: datagrid.GridAggregateSum, ColID: "price", Label: "Total"},
+    {Op: datagrid.GridAggregateCount, Label: "Cars"},
+},
+```
+
+Totals follow the locale, as all counts of the grid do: `1,234.5` in English,
+`1.234,5` in German. They show up to 4 decimals. The grouping applies to every
+total, so the lowest value of a year column shows as `2,019`.
+
+Cells show the text you supply. The grid only adds up plain numbers such as
+`1234.5`: a cell text with a thousands separator or a decimal comma does not
+count.
 
 ## Detail rows
 

@@ -300,10 +300,8 @@ func datePickerControls(
 	cfg *DatePickerCfg, state datePickerState, _ *Window,
 ) View {
 	cfgID := cfg.ID
-	monthLabel := LocaleFormatDate(
-		datePickerViewTime(state),
-		CurrentLocale().Date.MonthYear,
-	)
+	loc := CurrentLocale()
+	monthLabel := loc.FormatDate(datePickerViewTime(state), loc.Date.MonthYear)
 
 	// A FocusDisabled picker takes no focus: the handlers below skip
 	// their SetFocus on an empty focusID (#1212).

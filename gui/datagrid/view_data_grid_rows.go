@@ -2,7 +2,6 @@ package datagrid
 
 import (
 	"maps"
-	"strconv"
 	"strings"
 
 	gg "github.com/go-gui-org/go-gui/gui"
@@ -12,7 +11,7 @@ func dataGridGroupHeaderRowView(cfg *DataGridCfg, entry dataGridDisplayRow, rowH
 	depthPad := float32(entry.GroupDepth) * dataGridGroupIndentStep
 	label := entry.GroupColTitle + ": " + dataGridShownGroupValue(cfg, entry)
 	if boolDefault(cfg.ShowGroupCounts, true) {
-		label += " (" + strconv.Itoa(entry.GroupCount) + ")"
+		label += " (" + gg.CurrentLocale().FormatInt(entry.GroupCount) + ")"
 	}
 	if entry.AggregateText != "" {
 		label += "  " + entry.AggregateText

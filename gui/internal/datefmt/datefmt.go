@@ -1,7 +1,7 @@
 // Package datefmt reads and rewrites date formats in the locale token
 // language: YYYY, YY, MMMM, MMM, MM, M, DD, D, HH, mm, ss and the
 // literal text between them. gui formats dates with these tokens
-// (LocaleFormatDate, InputDate); gui/datagrid shows, filters and reads
+// (Locale.FormatDate, InputDate); gui/datagrid shows, filters and reads
 // date columns with them. Both use this package, so a format means
 // the same thing everywhere. It is internal on purpose: it has no
 // public API, and apps that hold their own rows format and parse

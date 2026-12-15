@@ -25,8 +25,8 @@ const (
 	// dates come after all dates; descending reverses the whole order.
 	// Rows group by day, so one date stored in two spellings, or with a
 	// time, is one group. A grid given plain Rows leaves filtering and
-	// sorting to the app; gui.LocaleFormatDate(t,
-	// gui.CurrentLocale().Date.ShortDate) gives the text a cell shows.
+	// sorting to the app; with loc := gui.CurrentLocale(),
+	// loc.FormatDate(t, loc.Date.ShortDate) gives the text a cell shows.
 	GridCellEditorDate
 	// GridCellEditorCheckbox is a checkbox. It writes the column's
 	// EditorTrueValue or EditorFalseValue.

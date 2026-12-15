@@ -40,7 +40,7 @@ func dataGridShownValue(col *GridColumnCfg, value, format string) string {
 	if t.IsZero() {
 		return value
 	}
-	return gg.LocaleFormatDate(t, format)
+	return gg.CurrentLocale().FormatDate(t, format)
 }
 
 // dataGridShownGroupValue is what a group header shows for its value:
@@ -157,7 +157,7 @@ func (m *dataGridDateMatcher) lookup(value string) dataGridDateForms {
 	if t := dataGridParseEditorDate(value); !t.IsZero() {
 		for i, format := range m.q.formats {
 			if format != "" {
-				f.text[i] = gg.LocaleFormatDate(t, format)
+				f.text[i] = gg.CurrentLocale().FormatDate(t, format)
 			}
 		}
 		f.day = dataGridDay(t)
