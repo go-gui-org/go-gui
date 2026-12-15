@@ -3,6 +3,8 @@ package gui
 import (
 	"testing"
 	"time"
+
+	"github.com/go-gui-org/go-gui/gui/internal/datefmt"
 )
 
 func inputDateOpen(id string, w *Window) {
@@ -199,7 +201,7 @@ func TestInputDateSingleDateText(t *testing.T) {
 	// The date is shown via an embedded Input widget.
 	// Find the text by searching the layout tree.
 	expected := LocaleFormatDate(d1,
-		localeDatePadFormat(CurrentLocale().Date.ShortDate))
+		datefmt.Pad(CurrentLocale().Date.ShortDate))
 	if !layoutContainsText(&layout, expected) {
 		t.Errorf("layout does not contain %q", expected)
 	}
@@ -294,7 +296,7 @@ func TestInputDateFocusDisabled(t *testing.T) {
 // active locale's short date, padded.
 func TestInputDateFormatUnsetUsesLocale(t *testing.T) {
 	cfg := InputDateCfg{ID: "id-fmt-unset"}
-	want := localeDatePadFormat(CurrentLocale().Date.ShortDate)
+	want := datefmt.Pad(CurrentLocale().Date.ShortDate)
 	if got := inputDateFormat(&cfg); got != want {
 		t.Errorf("inputDateFormat = %q, want %q", got, want)
 	}
@@ -340,7 +342,7 @@ func TestInputDateFormatPlaceholder(t *testing.T) {
 // gates on dots rather than on the locale's slashes.
 func TestInputDateFormatMask(t *testing.T) {
 	cfg := InputDateCfg{ID: "id-fmt-mask", DateFormat: "DD.MM.YYYY"}
-	got := localeDateMaskPattern(inputDateFormat(&cfg))
+	got := datefmt.MaskPattern(inputDateFormat(&cfg))
 	if got != "99.99.9999" {
 		t.Errorf("mask = %q, want %q", got, "99.99.9999")
 	}
@@ -407,7 +409,7 @@ func TestInputDateFormatRejectsNoTokens(t *testing.T) {
 }
 
 // A 2-digit year shows literally and never parses: the mask keeps the
-// YY as literals while localeParseDate only reads YYYY, so typing the
+// YY as literals while datefmt.Parse only reads YYYY, so typing the
 // year back fails. Reject at construction (issue #578).
 func TestInputDateFormatRejectsTwoDigitYear(t *testing.T) {
 	defer func() {
@@ -419,7 +421,7 @@ func TestInputDateFormatRejectsTwoDigitYear(t *testing.T) {
 }
 
 // A time token displays one thing and parses another: the display
-// path substitutes HH/mm/ss but localeParseDate leaves them as
+// path substitutes HH/mm/ss but datefmt.Parse leaves them as
 // literals, so a committed time can never round-trip. The field is
 // date-only, so reject at construction (issue #578).
 func TestInputDateFormatRejectsTimeToken(t *testing.T) {

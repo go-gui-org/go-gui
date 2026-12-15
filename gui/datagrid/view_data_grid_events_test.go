@@ -174,13 +174,13 @@ func TestSourceRowMatchesQueryCaseInsensitive(t *testing.T) {
 		ID:    "r1",
 		Cells: map[string]string{"name": "Alice", "city": "Boston"},
 	}
-	if !dataGridSourceRowMatchesQuery(row, "alice", nil) {
+	if !dataGridSourceRowMatchesQuery(row, "alice", nil, nil) {
 		t.Fatal("expected match for case-insensitive 'alice'")
 	}
-	if !dataGridSourceRowMatchesQuery(row, "bos", nil) {
+	if !dataGridSourceRowMatchesQuery(row, "bos", nil, nil) {
 		t.Fatal("expected match for partial 'bos'")
 	}
-	if dataGridSourceRowMatchesQuery(row, "xyz", nil) {
+	if dataGridSourceRowMatchesQuery(row, "xyz", nil, nil) {
 		t.Fatal("expected no match for 'xyz'")
 	}
 }
@@ -190,7 +190,7 @@ func TestSourceRowMatchesQueryEmptyNeedle(t *testing.T) {
 		ID:    "r1",
 		Cells: map[string]string{"a": "value"},
 	}
-	if !dataGridSourceRowMatchesQuery(row, "", nil) {
+	if !dataGridSourceRowMatchesQuery(row, "", nil, nil) {
 		t.Fatal("empty needle should match all rows")
 	}
 }
@@ -205,10 +205,10 @@ func TestSourceRowMatchesQueryMultipleCells(t *testing.T) {
 		},
 	}
 	// Match in any cell
-	if !dataGridSourceRowMatchesQuery(row, "example", nil) {
+	if !dataGridSourceRowMatchesQuery(row, "example", nil, nil) {
 		t.Fatal("expected match in email cell")
 	}
-	if !dataGridSourceRowMatchesQuery(row, "doe", nil) {
+	if !dataGridSourceRowMatchesQuery(row, "doe", nil, nil) {
 		t.Fatal("expected match in last cell")
 	}
 }

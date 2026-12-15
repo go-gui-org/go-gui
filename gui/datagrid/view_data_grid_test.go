@@ -407,7 +407,7 @@ func TestDataGridGroupRanges(t *testing.T) {
 	}
 	indices := []int{0, 1, 2, 3, 4}
 	groupCols := []string{"g"}
-	ranges := dataGridGroupRanges(rows, indices, groupCols)
+	ranges := dataGridGroupRanges(rows, indices, groupCols, nil)
 
 	// Group "A" starts at local 0, ends at local 1.
 	if end, ok := ranges["0:0"]; !ok || end != 1 {
@@ -421,7 +421,7 @@ func TestDataGridGroupRanges(t *testing.T) {
 
 func TestDataGridGroupRangesEmpty(t *testing.T) {
 	t.Parallel()
-	ranges := dataGridGroupRanges(nil, nil, []string{"g"})
+	ranges := dataGridGroupRanges(nil, nil, []string{"g"}, nil)
 	if len(ranges) != 0 {
 		t.Errorf("should be empty, got %d entries", len(ranges))
 	}

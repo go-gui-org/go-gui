@@ -559,12 +559,14 @@ func dataGridAutoFitWidth(rows []GridRow, textStyleHeader, textStyle gg.TextStyl
 	if col.TextStyle != nil {
 		style = *col.TextStyle
 	}
+	// A date column fits the dates it shows, not the stored ones.
+	dateFormat := dataGridDateFormat([]GridColumnCfg{col})
 	sample := rows
 	if len(rows) > dataGridAutofitMaxRows {
 		sample = rows[:dataGridAutofitMaxRows]
 	}
 	for _, row := range sample {
-		value := row.Cells[col.ID]
+		value := dataGridShownValue(&col, row.Cells[col.ID], dateFormat)
 		width := w.TextMeasurer().TextWidth(dataGridOneLine(value), style)
 		if width > longest {
 			longest = width

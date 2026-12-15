@@ -2,9 +2,9 @@ package gui
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
 	"time"
+
+	"github.com/go-gui-org/go-gui/gui/internal/datefmt"
 )
 
 // InputDateCfg configures a date input with dropdown calendar.
@@ -399,7 +399,7 @@ func inputDateTextField(
 		ReadOnly:      cfg.ReadOnly,
 		Text:          dateText,
 		Placeholder:   inputDatePlaceholder(cfg, format),
-		Mask:          localeDateMaskPattern(format),
+		Mask:          datefmt.MaskPattern(format),
 		// The mask admits digits and separators only, so the reserved
 		// descent is provably empty and the date can be centred on its
 		// ink rather than on its line box (issue #346).
@@ -432,7 +432,7 @@ func inputDateTextField(
 				ctx.Window.InvalidateLayout()
 				return
 			}
-			t, err := localeParseDate(text, format)
+			t, err := datefmt.Parse(text, format)
 			if err != nil || inputDateIsDisabled(t, cfg) {
 				return
 			}
@@ -454,7 +454,7 @@ func inputDateTextField(
 // inputDateIsDisabled reports whether the calendar would refuse t:
 // typed text must not reach a day a click cannot (#1497). The rules
 // are copied into a DatePickerCfg so one function decides for both.
-// It runs on commit only, not per frame. localeParseDate returns UTC
+// It runs on commit only, not per frame. datefmt.Parse returns UTC
 // midnight; the predicate is promised the local day, as the grid's
 // cells pass it, so the day is moved to local first.
 func inputDateIsDisabled(t time.Time, cfg *InputDateCfg) bool {
@@ -496,7 +496,7 @@ func inputDateOpenAt(
 	if text == StateReadOr(w, nsInputDateText, ScopeID(id, "sync"), "") {
 		return fallback
 	}
-	if t, err := localeParseDate(text, format); err == nil {
+	if t, err := datefmt.Parse(text, format); err == nil {
 		return t
 	}
 	return fallback
@@ -713,52 +713,6 @@ func inputDatePressOutside(w *Window, x, y float32) {
 	}
 	inputDateSettleFocus(w)
 	inputDateClose(openID, w)
-}
-
-// inputDateFormat resolves the one format the field shows, masks and
-// parses with. Every read goes through here so display, mask, parse
-// and placeholder cannot drift apart; the padded form is what all four
-// want, because a masked field always has both digits (issue #578).
-func inputDateFormat(cfg *InputDateCfg) string {
-	if cfg.DateFormat != "" {
-		return localeDatePadFormat(cfg.DateFormat)
-	}
-	return localeDatePadFormat(activeLocaleShared().Date.ShortDate)
-}
-
-// requireDateFormat panics on a DateFormat the masked numeric field
-// cannot honour. A month name renders but cannot be typed back, a
-// 2-digit year and a time token display one thing and parse another
-// (localeParseDate only reads YYYY, MM, M, DD, D), and a format with
-// no date token at all masks to a row of literals, so each produces a
-// field that looks right and refuses every keystroke. Fail at
-// construction instead, the way RequireID does (issue #578).
-func requireDateFormat(widget, format string) {
-	if format == "" {
-		return
-	}
-	if strings.Contains(format, "MMM") {
-		panic("gui: " + widget + " DateFormat " + strconv.Quote(format) +
-			" uses a month-name token; the field masks digits only")
-	}
-	if strings.Contains(format, "YY") &&
-		!strings.Contains(format, "YYYY") {
-		panic("gui: " + widget + " DateFormat " + strconv.Quote(format) +
-			" uses a 2-digit year; spell YYYY")
-	}
-	if strings.Contains(format, "HH") ||
-		strings.Contains(format, "mm") ||
-		strings.Contains(format, "ss") {
-		panic("gui: " + widget + " DateFormat " + strconv.Quote(format) +
-			" uses a time token; the field is date-only")
-	}
-	padded := localeDatePadFormat(format)
-	if !strings.Contains(padded, "YYYY") &&
-		!strings.Contains(padded, "MM") &&
-		!strings.Contains(padded, "DD") {
-		panic("gui: " + widget + " DateFormat " + strconv.Quote(format) +
-			" has no YYYY, MM or DD token")
-	}
 }
 
 func applyInputDateDefaults(cfg *InputDateCfg) {

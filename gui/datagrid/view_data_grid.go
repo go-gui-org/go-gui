@@ -70,19 +70,6 @@ const (
 	GridColumnPinRight
 )
 
-// GridCellEditorKind specifies the type of inline cell editor.
-// exportaudit:keep — caller-facing config (issue #372)
-type GridCellEditorKind uint8
-
-// GridCellEditorKind values.
-const (
-	// exportaudit:keep — caller-facing config (issue #372)
-	GridCellEditorText GridCellEditorKind = iota
-	GridCellEditorSelect
-	GridCellEditorDate
-	GridCellEditorCheckbox
-)
-
 // dataGridDisplayRowKind classifies display rows.
 type dataGridDisplayRowKind uint8
 
@@ -91,45 +78,6 @@ const (
 	dataGridDisplayRowGroupHeader
 	dataGridDisplayRowDetail
 )
-
-// GridColumnCfg configures a single data grid column.
-type GridColumnCfg struct {
-	TextStyle *gg.TextStyle
-	ID        string
-	Title     string
-	// exportaudit:keep — caller-facing config (issue #372)
-	EditorTrueValue string
-	// exportaudit:keep — caller-facing config (issue #372)
-	EditorFalseValue string
-	DefaultValue     string
-	EditorOptions    []string
-	Width            gg.Opt[float32]
-	MinWidth         gg.Opt[float32]
-	MaxWidth         gg.Opt[float32]
-	// Flex lets the column grow into the width the columns leave free
-	// in the grid. Columns with a Flex above 0 share that width in
-	// proportion to it: a column with Flex 2 gets twice the share of one
-	// with Flex 1. Width is the narrowest the column gets: the grid
-	// scrolls sideways only when the Widths do not fit. A flex column
-	// with no MaxWidth grows without limit; a double-click auto-fit
-	// still stops at 600, as for other columns. When the user resizes a
-	// flex column by hand, it keeps that width and stops growing. A grid
-	// sized to its content (Fit width), or inside a container that is,
-	// shares the width its toolbar, a pager, MinWidth or a wider
-	// neighbour give it past its columns; the shares do not make it any
-	// wider (#1457).
-	Flex float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	Resizable   bool
-	Reorderable bool
-	Sortable    bool
-	Filterable  bool
-	Editable    bool
-	Editor      GridCellEditorKind
-	// exportaudit:keep — caller-facing config (issue #372)
-	Pin   GridColumnPin
-	Align gg.HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
-}
 
 // dataGridMaxFlex is the largest GridColumnCfg.Flex. A larger weight
 // changes no share a user can see.
@@ -408,6 +356,10 @@ type DataGridCfg struct {
 	// share, or 0 in a grid with no flex column. The body and the frozen
 	// bands give it to a parent of Fit width (dataGridFitWidth).
 	flexBase float32
+
+	// dateFormat is the locale's short date when a column is a date
+	// column, else "". Cells and group headers show dates in it (#1522).
+	dateFormat string
 }
 
 // dataGridSounds holds the grid's cues after resolution. Two
@@ -427,14 +379,6 @@ func (cfg *DataGridCfg) rtl() bool {
 		return cfg.textDir == gg.TextDirRTL
 	}
 	return (*gg.Window)(nil).TextDir() == gg.TextDirRTL
-}
-
-// boolDefault returns *p if non-nil, else def.
-func boolDefault(p *bool, def bool) bool {
-	if p != nil {
-		return *p
-	}
-	return def
 }
 
 // applyDataGridDefaults fills zero-valued fields with theme
@@ -573,6 +517,7 @@ func dataGridResolveInputCfg(w *gg.Window, cfg DataGridCfg) DataGridCfg {
 	cfg.textDir = w.TextDir()
 	dataGridSnapBorder(&cfg, w.BackingScale)
 	dataGridFitHeights(&cfg, w)
+	cfg.dateFormat = dataGridDateFormat(cfg.Columns)
 	cfg.ID = w.EffID(cfg.ID)
 	if len(cfg.RowsData) > 0 && cfg.DataSource == nil {
 		n := min(len(cfg.RowsData), maxDataConvLen)

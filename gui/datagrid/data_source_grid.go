@@ -187,7 +187,7 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 		state.CurrentCursor = cfg.Cursor
 		state.RequestKey = ""
 	}
-	querySig := gridQuerySignature(cfg.Query)
+	querySig := dataGridSourceQuerySig(&cfg)
 	dataGridSourceApplyQueryReset(&state, &cfg, querySig)
 	// Apply the app's PageIndex only when it changes. Applying it
 	// every frame undid the source pager, which moves OffsetStart
