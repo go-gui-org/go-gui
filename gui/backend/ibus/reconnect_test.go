@@ -656,3 +656,25 @@ func TestSetupLostOnlyOnTransport(t *testing.T) {
 		}
 	}
 }
+
+// SetCapabilities must get its own deadline, not what is left of
+// CreateInputContext's: godbus does not send a call whose context has
+// expired, and IBus refuses FocusIn on a context without capFocus, so a
+// session whose capabilities were never sent would never work. A slow
+// reply to a call that did go out is fine.
+func TestSendCapabilitiesHasOwnDeadline(t *testing.T) {
+	f := &fakeCtx{always: context.DeadlineExceeded}
+	err := sendCapabilities(f)
+	if len(f.callMethods) != 1 || f.callMethods[0] != ifaceContext+".SetCapabilities" {
+		t.Fatalf("sent %v, want one SetCapabilities", f.callMethods)
+	}
+	if f.callCtxErrs[0] != nil {
+		t.Errorf("SetCapabilities sent on an expired context: %v", f.callCtxErrs[0])
+	}
+	if a := f.callArgs[0]; len(a) != 1 || a[0] != uint32(capPreeditText|capFocus) {
+		t.Errorf("capabilities = %v, want preedit|focus", a)
+	}
+	if setupLost(err) {
+		t.Error("a slow SetCapabilities reply failed the setup")
+	}
+}

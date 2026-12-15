@@ -26,6 +26,12 @@ type fakeCtx struct {
 	body     []any // optional Body override for successful calls
 	calls    int   // CallWithContext count
 
+	// What each CallWithContext received: the method, its args, and its
+	// context's Err at call time (nil while the deadline is live).
+	callMethods []string
+	callArgs    [][]any
+	callCtxErrs []error
+
 	sent   []string // Go method names, in order
 	flags  []dbus.Flags
 	goErr  error // returned on every send
@@ -33,8 +39,11 @@ type fakeCtx struct {
 	lastGo []any // args of the last Go call
 }
 
-func (f *fakeCtx) CallWithContext(_ context.Context, _ string, _ dbus.Flags, _ ...any) *dbus.Call {
+func (f *fakeCtx) CallWithContext(ctx context.Context, method string, _ dbus.Flags, args ...any) *dbus.Call {
 	f.calls++
+	f.callMethods = append(f.callMethods, method)
+	f.callArgs = append(f.callArgs, args)
+	f.callCtxErrs = append(f.callCtxErrs, ctx.Err())
 	if len(f.errs) > 0 {
 		err := f.errs[0]
 		f.errs = f.errs[1:]

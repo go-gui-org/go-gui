@@ -24,8 +24,8 @@ var errDialTimeout = errors.New("ibus: redial took longer than dialTimeout; aban
 
 // dialTimeout is how long a redial may run before the main thread gives
 // up on it and may start another (see abandonDial). Well above what the
-// bounded setup calls can take (2 x setupTimeout), so only a dial stuck
-// in connect is abandoned.
+// bounded setup calls can take (CreateInputContext and SetCapabilities,
+// setupTimeout each), so only a dial stuck in connect is abandoned.
 const dialTimeout = 10 * time.Second
 
 // session is one connection to the input method and the input context
@@ -93,14 +93,27 @@ func dialSession(clientName string) (*session, error) {
 	)
 	conn.Signal(s.signals)
 
-	// Waiting for the reply is fine here, off the frame.
-	call := s.ctx.CallWithContext(cctx, ifaceContext+".SetCapabilities", 0,
-		uint32(capPreeditText|capFocus))
-	if setupLost(call.Err) {
+	if err = sendCapabilities(s.ctx); setupLost(err) {
 		_ = conn.Close()
-		return nil, call.Err
+		return nil, err
 	}
 	return s, nil
+}
+
+// sendCapabilities tells a new input context what the client renders,
+// and waits for the reply; fine here, off the frame.
+//
+// It takes a deadline of its own rather than what CreateInputContext left
+// of a shared one: godbus does not send a call whose context has already
+// expired, and IBus initialises a context's capabilities to zero and
+// refuses FocusIn without capFocus. Since nothing resends them, a session
+// set up without them would never take focus. With a fresh deadline the
+// call always goes out, so a timeout only means a slow reply.
+func sendCapabilities(ctx dbus.BusObject) error {
+	cctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
+	defer cancel()
+	return ctx.CallWithContext(cctx, ifaceContext+".SetCapabilities", 0,
+		uint32(capPreeditText|capFocus)).Err
 }
 
 // start makes s the live session and starts its signal reader. Main
