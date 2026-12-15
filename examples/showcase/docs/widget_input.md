@@ -85,7 +85,7 @@ token definitions).
 | SpellCheck          | bool            | Platform spell checking (Mac only)               |
 | Sound               | SoundCue        | Cue for an Enter commit; zero takes the theme's  |
 | SoundDisabled       | bool            | No sound from this field                         |
-| Invisible           | bool            | Hides the field; a set Label still shows         |
+| Invisible           | bool            | Hides the field and its Label                    |
 | Sizing              | Sizing          | Axis sizing; a Label wrapper takes width only    |
 | Width               | float32         | Fixed width                                      |
 | Height              | float32         | Fixed height (useful for multiline)              |

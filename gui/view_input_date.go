@@ -136,6 +136,15 @@ func InputDate(cfg InputDateCfg) View {
 			return InputDate(autoCfg)
 		})
 	}
+	// Invisible maps to the singleton before the label wraps:
+	// labelledField does not read Invisible, so a hidden field would
+	// still draw its label above an empty slot (#1549).
+	// The check sits after the auto-ID branch on purpose: a hidden
+	// field with no ID must still take its count, or hiding it would
+	// renumber every later field of its kind and move their state.
+	if cfg.Invisible {
+		return invisibleContainerView()
+	}
 	applyInputDateDefaults(&cfg)
 	requireDateFormat("InputDate", cfg.DateFormat)
 	cfg.A11YLabel = a11yProseLabel(cfg.A11YLabel, cfg.Label)

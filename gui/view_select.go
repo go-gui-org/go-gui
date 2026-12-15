@@ -195,13 +195,6 @@ type selectView struct {
 
 // Select creates a select (dropdown) view.
 func Select(cfg SelectCfg) View {
-	// Invisible maps to the singleton before the label wraps: the
-	// factory used to build the containerView directly and bypass
-	// container()'s invisible mapping, so a hidden field kept a
-	// focusable shape with parked focus and live hover (#691).
-	if cfg.Invisible {
-		return invisibleContainerView()
-	}
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go. Also with FocusDisabled: the dropdown takes an ID
 	// scoped by this one, so two ID-less copies would otherwise both
@@ -212,6 +205,16 @@ func Select(cfg SelectCfg) View {
 			autoCfg.ID = vw.autoLeaf("select")
 			return Select(autoCfg)
 		})
+	}
+	// Invisible maps to the singleton before the label wraps: the
+	// factory used to build the containerView directly and bypass
+	// container()'s invisible mapping, so a hidden field kept a
+	// focusable shape with parked focus and live hover (#691).
+	// The check sits after the auto-ID branch on purpose: a hidden
+	// field with no ID must still take its count, or hiding it would
+	// renumber every later field of its kind and move their state.
+	if cfg.Invisible {
+		return invisibleContainerView()
 	}
 	applySelectDefaults(&cfg)
 	cfg.A11YLabel = a11yProseLabel(cfg.A11YLabel, cfg.Label)
