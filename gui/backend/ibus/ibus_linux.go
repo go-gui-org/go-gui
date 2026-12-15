@@ -60,6 +60,12 @@ const (
 	// so they are the first thing dropped; a commit is never discarded
 	// while an old preedit can be evicted instead.
 	queueLimit = 256
+
+	// setupTimeout bounds CreateInputContext and SetCapabilities while a
+	// session is being built. Both run off the main thread on a redial,
+	// so this only caps how long a half-alive daemon can hold the redial
+	// goroutine (and, at startup, New).
+	setupTimeout = time.Second
 )
 
 // Kind classifies an event produced by the input method.
@@ -85,13 +91,18 @@ type Event struct {
 // Client is an IBus input context. A nil *Client is inert: every method
 // is safe to call on it, so callers need only the one nil check that
 // distinguishes "no input method on this system" from "have one".
+//
+// While its session is lost the client drops back to the raw keysym path,
+// which keeps plain typing working: the behaviour that must never
+// regress. FocusIn and key presses then redial in the background and the
+// next main-thread call adopts the new session (#1560).
 type Client struct {
-	conn *dbus.Conn
-	ctx  dbus.BusObject
+	// sess is the live session; main thread only. nil on a client built
+	// as a literal, which is then inert.
+	sess *session
 	wake func()
 
-	signals chan *dbus.Signal
-	wg      sync.WaitGroup // readSignals, joined by Close
+	wg sync.WaitGroup // every readSignals ever started; joined by Close
 
 	mu    sync.Mutex
 	queue []Event
@@ -100,14 +111,38 @@ type Client struct {
 	preeditCursor int32
 	preeditSelLen int32
 
-	// disabled latches when the transport is lost: the connection was
-	// closed or broke, which no retry can mend. A slow or refused call is
-	// not a lost transport and never latches (#1556): latching on a
-	// timeout killed the input method for the window's life while the
-	// engine still held a live composition. Dropping back to the raw
-	// keysym path keeps plain typing working, which is the behaviour that
-	// must never regress.
-	disabled atomic.Bool
+	// closed is set when Close starts. Nothing is queued after it, so no
+	// wake can be in flight once Close returns.
+	closed atomic.Bool
+
+	// dial builds a new session; nil means the client never redials (a
+	// literal Client in tests must not reach the developer's daemon). New
+	// sets it to dialSession. It runs on the redial goroutine.
+	dial func() (*session, error)
+
+	// Redial state, main thread only. A daemon that stays down costs one
+	// off-thread dial per backoffFor(redials), never one per focus change.
+	dialing     bool      // a redial goroutine is running or its result unread
+	dialStarted time.Time // when it started; see abandonDial
+	redials     int       // consecutive failed redials; sizes the next wait
+	redialAt    time.Time // no redial starts before this
+
+	// The redial goroutine's handoff, guarded by pendMu. dialDone says it
+	// has finished; pending is its session, nil when the dial failed.
+	// dialGen counts abandoned dials: a goroutine whose generation is
+	// stale closes its session instead of parking it.
+	pendMu   sync.Mutex
+	dialDone bool
+	pending  *session
+	dialGen  uint64
+	stuck    int // abandoned dials still running; see abandonDial
+
+	// What a new session is told on adoption, since a restarted daemon has
+	// never seen this context: whether a text field has focus and the last
+	// caret rect reported while it had. Main thread only.
+	focused      bool
+	lastRect     [4]int32
+	haveLastRect bool
 
 	// Backoff state for a daemon that keeps failing presses; see
 	// failLimit. ProcessKey and FocusIn both run on the main thread, so
@@ -147,42 +182,39 @@ type Client struct {
 // case on a system without one; the caller then keeps decoding keysyms
 // directly.
 //
+// An input method that was found but did not finish setting up (a
+// daemon still starting at login can miss setupTimeout) is not "none":
+// New then returns a client whose session is lost, so the first FocusIn
+// or key redials it in the background like any lost session. One that
+// refused the input context with an error reply returns nil.
+//
 // wake is called from a D-Bus goroutine whenever events are queued. It
 // must be safe off the main thread and should make the event loop come
 // round to Drain.
 func New(clientName string, wake func()) *Client {
-	conn, dest := connect()
-	if conn == nil {
+	// A redial runs discovery again from scratch: a restarted daemon may
+	// publish a new socket address, or another IM framework may now own
+	// the bus name.
+	return newClient(wake, func() (*session, error) { return dialSession(clientName) })
+}
+
+// newClient is New with the dial injected, so tests can drive startup.
+func newClient(wake func(), dial func() (*session, error)) *Client {
+	s, err := dial()
+	// No input method, or one that refused the context outright (an error
+	// reply such as the portal's AccessDenied in a sandbox): no client,
+	// as before #1560; a redial would only be refused again. A timeout or
+	// a lost transport, or a reply saying the context's owner is gone, is
+	// a daemon not ready yet, which a redial can fix.
+	if errors.Is(err, errNoInputMethod) || (isErrorReply(err) && !fatal(err)) {
 		return nil
 	}
-
-	var ctxPath dbus.ObjectPath
-	err := conn.Object(dest, pathBus).
-		Call(ifaceBus+".CreateInputContext", 0, clientName).
-		Store(&ctxPath)
+	c := &Client{wake: wake, dial: dial}
 	if err != nil {
-		_ = conn.Close()
-		return nil
+		debugReconnect(err)
+		return c // no session: lost() until a redial succeeds
 	}
-
-	c := &Client{
-		conn:    conn,
-		ctx:     conn.Object(dest, ctxPath),
-		wake:    wake,
-		signals: make(chan *dbus.Signal, 32),
-	}
-
-	// A failed match rule is not fatal on a direct peer connection,
-	// where signals arrive regardless.
-	_ = conn.AddMatchSignal(
-		dbus.WithMatchObjectPath(ctxPath),
-		dbus.WithMatchInterface(ifaceContext),
-	)
-	conn.Signal(c.signals)
-	c.wg.Add(1)
-	go c.readSignals()
-
-	c.call("SetCapabilities", uint32(capPreeditText|capFocus))
+	c.start(s)
 	return c
 }
 
@@ -355,7 +387,14 @@ func displaySuffix() string {
 //   - with no preedit the press is reported unconsumed, so plain typing
 //     keeps working however the input method behaves.
 func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
-	if c == nil || c.disabled.Load() || c.ctx == nil {
+	if c == nil {
+		return false
+	}
+	c.adoptPending()
+	if c.lost() {
+		// Typing in a field that kept focus across a daemon restart must
+		// recover too, not only a refocus; maybeRedial rate-limits it.
+		c.maybeRedial()
 		return false
 	}
 	if !c.retryAt.IsZero() {
@@ -370,14 +409,16 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 	defer cancel()
 
 	method := ifaceContext + ".ProcessKeyEvent"
-	call := c.ctx.CallWithContext(ctx, method, 0, keyval, keycode, state)
+	call := c.sess.ctx.CallWithContext(ctx, method, 0, keyval, keycode, state)
 	if call.Err != nil {
 		return c.pressFailed(method, start, call.Err)
 	}
 	// The call went through, so the transport and the engine are both
 	// alive whatever the reply's shape: a malformed one is treated as
-	// "not consumed" but is no reason to back off.
+	// "not consumed" but is no reason to back off. It also proves the
+	// session works, which is what ends the redial backoff (see adopt).
 	c.failures, c.backoffs = 0, 0
+	c.redials, c.redialAt = 0, time.Time{}
 	var consumed bool
 	if err := call.Store(&consumed); err != nil {
 		debugCallFailure(method, c.clock().Sub(start), err, "reply ignored")
@@ -391,8 +432,8 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 func (c *Client) pressFailed(method string, start time.Time, err error) bool {
 	elapsed := c.clock().Sub(start)
 	if fatal(err) {
-		c.disabled.Store(true)
-		debugCallFailure(method, elapsed, err, "transport lost; disabled")
+		c.loseSession(c.sess)
+		debugCallFailure(method, elapsed, err, "transport lost; redial on next focus or key")
 		return false
 	}
 	c.mu.Lock()
@@ -439,24 +480,7 @@ func (c *Client) pressFailed(method string, start time.Time, err error) bool {
 func (c *Client) abandon() {
 	c.mu.Lock()
 	c.abandoned = true
-	queued := false
-	if c.preedit != "" {
-		c.preedit, c.preeditCursor, c.preeditSelLen = "", 0, 0
-		// The clear supersedes every preedit still queued, so drop them
-		// first. That also makes room for it when the queue is full:
-		// pushLocked drops an incoming preedit at the limit, and losing
-		// this one would leave the abandoned composition drawn. Commits
-		// stay. Only a queue full of commits alone still drops the clear;
-		// the bound holds over that.
-		kept := c.queue[:0]
-		for _, e := range c.queue {
-			if e.Kind != KindPreedit {
-				kept = append(kept, e)
-			}
-		}
-		c.queue = kept
-		queued = c.pushLocked(Event{Kind: KindPreedit})
-	}
+	queued := c.dropPreeditLocked()
 	c.mu.Unlock()
 	if queued {
 		c.wakeLoop()
@@ -481,14 +505,28 @@ func backoffFor(n int) time.Duration {
 // engine's answer: the release is sent without asking for a reply and
 // the frame never stalls on it.
 func (c *Client) ProcessKeyRelease(keyval, keycode, state uint32) {
+	if c == nil {
+		return
+	}
+	c.adoptPending()
 	c.call("ProcessKeyEvent", keyval, keycode, state|releaseMask)
 }
 
 // FocusIn tells the input method this context is now active. It also
 // ends any backoff: focusing a text field is the user asking for the
-// input method, so the next press tries it again at once.
+// input method, so the next press tries it again at once. On a lost
+// session it starts a redial instead (#1560); the focus is replayed to
+// the new daemon when it is adopted.
 func (c *Client) FocusIn() {
 	if c == nil {
+		return
+	}
+	// Adopt before recording the focus: adopt replays the focus state the
+	// old daemon had, and this call then sends the new one.
+	c.adoptPending()
+	c.focused = true
+	if c.lost() {
+		c.maybeRedial()
 		return
 	}
 	c.failures, c.backoffs = 0, 0
@@ -515,6 +553,12 @@ func (c *Client) endBackoff() {
 // this context is no longer active. The reset comes first so a
 // half-composed string cannot survive the focus change.
 func (c *Client) FocusOut() {
+	if c == nil {
+		return
+	}
+	c.adoptPending()
+	// Nothing to replay after this: the next field reports its own rect.
+	c.focused, c.haveLastRect = false, false
 	c.call("Reset")
 	c.call("FocusOut")
 }
@@ -525,6 +569,10 @@ func (c *Client) SetCursorLocation(x, y, w, h int32) {
 	if c == nil {
 		return
 	}
+	c.adoptPending()
+	// Kept whatever happens to the send below: the X11 caller sends a rect
+	// only when it changes, so a new daemon gets it from here on adoption.
+	c.lastRect, c.haveLastRect = [4]int32{x, y, w, h}, true
 	if c.backingOff() {
 		// call would drop it; keep the latest for endBackoff.
 		c.pendingRect = [4]int32{x, y, w, h}
@@ -541,22 +589,31 @@ func (c *Client) SetCursorLocation(x, y, w, h int32) {
 
 // Close destroys the input context and drops the connection.
 //
-// It waits for the signal goroutine to exit before returning: wake is
-// called from that goroutine, and the caller tears down the resources
-// it touches (the X wake connection) right after this returns, so no
-// wake may be in flight.
+// It waits for every signal goroutine to exit before returning: wake is
+// called from them, and the caller tears down the resources it touches
+// (the X wake connection) right after this returns, so no wake may be in
+// flight. A redial goroutine never calls wake, so Close does not wait for
+// one that is still dialing: it closes its own session when it sees
+// closed.
 func (c *Client) Close() {
 	if c == nil {
 		return
 	}
-	// Destroy goes out before the latch: call is a no-op on a latched
-	// client, so the old order never sent it. It asks for no reply, so
-	// Close does not wait on the engine either.
+	c.pendMu.Lock()
+	c.closed.Store(true) // stops queueing, wakes and further redials
+	parked := c.pending
+	c.pending = nil
+	c.pendMu.Unlock()
+	if parked != nil {
+		parked.close()
+	}
+	// Destroy goes out before the latch: call is a no-op on a lost
+	// session, so the opposite order never sent it. It asks for no reply,
+	// so Close does not wait on the engine either.
 	c.call("Destroy")
-	c.disabled.Store(true)
-	// A Client built as a literal (tests) has no connection.
-	if c.conn != nil {
-		_ = c.conn.Close()
+	if s := c.sess; s != nil {
+		s.lost.Store(true)
+		s.close() // a session built as a literal (tests) has no connection
 	}
 	c.wg.Wait()
 }
@@ -593,7 +650,7 @@ func (c *Client) Close() {
 // it from the channel, not from the returned Call, is what makes it safe
 // against the reader goroutine finishing the call at the same time.
 func (c *Client) call(method string, args ...any) {
-	if c == nil || c.disabled.Load() || c.ctx == nil {
+	if c == nil || c.lost() {
 		return
 	}
 	if c.backingOff() && method != "Reset" && method != "FocusOut" && method != "Destroy" {
@@ -601,7 +658,7 @@ func (c *Client) call(method string, args ...any) {
 	}
 	done := make(chan *dbus.Call, 1)
 	ctx, cancel := context.WithCancel(context.Background())
-	c.ctx.GoWithContext(ctx, ifaceContext+"."+method, 0, done, args...)
+	c.sess.ctx.GoWithContext(ctx, ifaceContext+"."+method, 0, done, args...)
 	var err error
 	select {
 	case finished := <-done:
@@ -610,29 +667,14 @@ func (c *Client) call(method string, args ...any) {
 	}
 	cancel()
 	if err != nil && fatal(err) {
-		c.disabled.Store(true)
-		debugCallFailure(method, 0, err, "transport lost; disabled")
+		c.loseSession(c.sess)
+		debugCallFailure(method, 0, err, "transport lost; redial on next focus or key")
 	}
 }
 
 // backingOff reports whether presses are currently skipping the engine.
 func (c *Client) backingOff() bool {
 	return !c.retryAt.IsZero() && c.clock().Before(c.retryAt)
-}
-
-// fatal reports whether err means the transport is gone. A timeout or
-// cancellation is a slow engine and an error reply is a refused call;
-// both leave the connection usable. Anything else (ErrClosed, a broken
-// socket) means no later call can succeed.
-func fatal(err error) bool {
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-		return false
-	}
-	// godbus delivers an error reply as a dbus.Error value; the pointer
-	// form is what its own constructors return, so accept both.
-	var errVal dbus.Error
-	var errPtr *dbus.Error
-	return !errors.As(err, &errVal) && !errors.As(err, &errPtr)
 }
 
 // clock returns the current time: the injected clock when set, else
@@ -646,12 +688,26 @@ func (c *Client) clock() time.Time {
 
 // --- signals ---
 
-// readSignals translates input-method signals into queued events. It
+// readSignals translates s's input-method signals into queued events. It
 // exits when the connection closes, which godbus signals by closing the
-// channel; that also latches the client off.
-func (c *Client) readSignals() {
+// channel; that loses the session, and the next FocusIn or press redials.
+func (c *Client) readSignals(s *session) {
 	defer c.wg.Done()
-	for sig := range c.signals {
+	for sig := range s.signals {
+		// A lost session's engine is gone, and the preedit may already
+		// belong to a newer session's engine. Signals still buffered from
+		// the old connection must not redraw the dead composition (loss
+		// and adopt both cleared it) or wipe the new one, so its preedit
+		// state is dropped. Its commits and forwarded keys still go out:
+		// they are text and keys the user typed. A session is always lost
+		// before a newer one replaces it, so this covers the swap too.
+		//
+		// The check here is only a fast path. The one that counts is made
+		// under mu with each write (sessionPreedit), since lost can be set
+		// between this load and the write.
+		if s.lost.Load() && preeditSignal(sig.Name) {
+			continue
+		}
 		switch sig.Name {
 		case ifaceContext + ".UpdatePreeditText",
 			ifaceContext + ".UpdatePreeditTextWithMode":
@@ -674,12 +730,12 @@ func (c *Client) readSignals() {
 				cursor, selLen = p.selStart, p.selEnd-p.selStart
 			}
 			//nolint:gosec // clamped in gui.imeUpdate
-			c.enginePreedit(text, int32(cursor), int32(selLen))
+			c.sessionEnginePreedit(s, text, int32(cursor), int32(selLen))
 
 		case ifaceContext + ".ShowPreeditText":
 			c.mu.Lock()
 			queued := false
-			if !c.abandoned {
+			if !c.abandoned && !s.lost.Load() {
 				queued = c.pushLocked(Event{
 					Kind: KindPreedit, Text: c.preedit,
 					Cursor: c.preeditCursor, SelLen: c.preeditSelLen,
@@ -691,7 +747,7 @@ func (c *Client) readSignals() {
 			}
 
 		case ifaceContext + ".HidePreeditText":
-			c.setPreedit("", 0, 0)
+			c.sessionPreedit(s, "", 0, 0)
 
 		case ifaceContext + ".CommitText":
 			if len(sig.Body) == 0 {
@@ -702,8 +758,10 @@ func (c *Client) readSignals() {
 				continue
 			}
 			// The preedit is consumed by the commit; clear it first so
-			// the caller never renders both.
-			c.setPreedit("", 0, 0)
+			// the caller never renders both. Not for a lost session: the
+			// preedit then belongs to no engine of this commit (see
+			// above), which sessionPreedit checks under mu.
+			c.sessionPreedit(s, "", 0, 0)
 			c.push(Event{Kind: KindCommit, Text: text})
 
 		case ifaceContext + ".ForwardKeyEvent":
@@ -717,5 +775,18 @@ func (c *Client) readSignals() {
 			})
 		}
 	}
-	c.disabled.Store(true)
+	c.loseSession(s)
+}
+
+// preeditSignal reports whether name is a signal that only changes the
+// preedit state, which a lost session's reader drops.
+func preeditSignal(name string) bool {
+	switch name {
+	case ifaceContext + ".UpdatePreeditText",
+		ifaceContext + ".UpdatePreeditTextWithMode",
+		ifaceContext + ".ShowPreeditText",
+		ifaceContext + ".HidePreeditText":
+		return true
+	}
+	return false
 }

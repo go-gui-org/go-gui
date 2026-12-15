@@ -80,8 +80,8 @@ func TestNilClientIsInert(t *testing.T) {
 }
 
 func TestDisabledClientStopsConsuming(t *testing.T) {
-	c := &Client{}
-	c.disabled.Store(true)
+	c := &Client{sess: &session{}}
+	c.sess.lost.Store(true)
 	if c.ProcessKey(0x61, 38, 0) {
 		t.Error("disabled client consumed a key")
 	}
@@ -140,12 +140,12 @@ func TestPushQueueLimit(t *testing.T) {
 	}
 }
 
-// A latched-off client stops queueing: nothing may be pushed and no
-// wake may fire once Close has started.
+// A closed client stops queueing: nothing may be pushed and no wake may
+// fire once Close has started.
 func TestPushDropsAfterClose(t *testing.T) {
 	var wakes atomic.Int32
 	c := &Client{wake: func() { wakes.Add(1) }}
-	c.disabled.Store(true)
+	c.closed.Store(true)
 	c.push(Event{Kind: KindCommit, Text: "x"})
 	if n := len(c.Drain(nil)); n != 0 {
 		t.Fatalf("latched client queued %d events", n)

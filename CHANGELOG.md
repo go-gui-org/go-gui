@@ -513,6 +513,20 @@ and this project adheres to
 
 ### Fixed
 
+- **IBus and fcitx5 input comes back after the daemon restarts (#1560).** On
+  X11, a lost connection to the input method (`ibus restart`, `fcitx5 -r`, a
+  crash, a switch of IM framework) turned the IBus client off until the app
+  restarted, so every open window typed plain Latin letters from then on. Now
+  the next `FocusIn` or key press connects again in the background, so the frame
+  never waits on the dial, and the next key after that goes to the new engine.
+  The new daemon is told which field has focus and where the caret is, so the
+  candidate window opens in the right place. A composition the old engine held
+  is cleared when the connection is lost. While the daemon stays down, the
+  client tries again after 1 second, then doubles the wait up to 30 seconds, so
+  moving focus does not dial every time. A daemon that is still starting when
+  the app opens is retried the same way, where before the app gave up on it. Set
+  `GOGUI_IBUS_DEBUG=1` to log each attempt.
+
 - **An invisible field hides its label too (#1549).** `Input`, `NumericInput`,
   `Slider`, `DatePicker` and `InputDate` with `Invisible` and a `Label` hid the
   field but still drew the label above an empty slot. A `Slider` with a `Look`
