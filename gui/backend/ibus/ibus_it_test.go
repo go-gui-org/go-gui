@@ -4,6 +4,7 @@ package ibus
 
 import (
 	"os"
+	"os/exec"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -27,7 +28,7 @@ func requireIBus(t *testing.T) *Client {
 
 func TestLiveConnect(t *testing.T) {
 	c := requireIBus(t)
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Fatal("client latched off during setup")
 	}
 }
@@ -45,11 +46,11 @@ func TestLiveProcessKey(t *testing.T) {
 	c.ProcessKeyRelease(xkA, evdevA, 0)
 	t.Logf("engine consumed 'a': %v", consumed)
 
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Fatal("client latched off: the daemon rejected a call")
 	}
 	c.FocusOut()
-	if c.disabled.Load() {
+	if c.lost() {
 		t.Fatal("client latched off during FocusOut")
 	}
 }
@@ -87,6 +88,50 @@ func TestLiveSignals(t *testing.T) {
 	}
 	if wakes.Load() == 0 {
 		t.Error("events were queued but wake was never called")
+	}
+	c.FocusOut()
+}
+
+// The #1560 scenario against the real daemon: restart it under a live
+// client and confirm the client comes back. It restarts the input method
+// the developer is typing with, so it needs its own opt-in on top of
+// GOGUI_IBUS_IT.
+func TestLiveReconnectAfterRestart(t *testing.T) {
+	if os.Getenv("GOGUI_IBUS_RESTART_IT") != "1" {
+		t.Skip("set GOGUI_IBUS_RESTART_IT=1 to restart ibus-daemon under a live client")
+	}
+	c := requireIBus(t)
+	if _, err := exec.LookPath("ibus"); err != nil {
+		t.Skip("no ibus command to restart the daemon with")
+	}
+	c.FocusIn()
+	c.SetCursorLocation(100, 200, 2, 20)
+	old := c.sess
+
+	if out, err := exec.Command("ibus", "restart").CombinedOutput(); err != nil {
+		t.Fatalf("ibus restart: %v: %s", err, out)
+	}
+	// On the private socket the old reader sees the connection close. On
+	// the session bus nothing closes, and only a press's reply (a
+	// context-gone error) shows the loss: FocusIn and the release are
+	// fire-and-forget. So each pass presses a key, as typing in the app
+	// would, and FocusIn redials once the daemon is back.
+	const xkA, evdevA = 0x61, 30
+	deadline := time.Now().Add(20 * time.Second)
+	for c.sess == old || c.lost() {
+		if time.Now().After(deadline) {
+			t.Fatal("client did not reconnect after ibus restart")
+		}
+		time.Sleep(100 * time.Millisecond)
+		c.ProcessKey(xkA, evdevA, 0)
+		c.ProcessKeyRelease(xkA, evdevA, 0)
+		c.FocusIn()
+		c.Drain(nil)
+	}
+	t.Logf("engine consumed 'a' after reconnect: %v", c.ProcessKey(xkA, evdevA, 0))
+	c.ProcessKeyRelease(xkA, evdevA, 0)
+	if c.lost() {
+		t.Fatal("reconnected session lost on its first key")
 	}
 	c.FocusOut()
 }

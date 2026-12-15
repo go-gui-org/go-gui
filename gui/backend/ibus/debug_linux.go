@@ -38,3 +38,15 @@ func debugCallFailure(method string, elapsed time.Duration, err error, outcome s
 	}
 	fmt.Fprintf(os.Stderr, "IBUS %s failed after %v: %v; %s\n", method, elapsed, err, outcome)
 }
+
+// debugReconnect reports how a background redial ended (#1560).
+func debugReconnect(err error) {
+	if !debugPreedit() {
+		return
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "IBUS redial failed: %v; retrying after backoff\n", err)
+		return
+	}
+	fmt.Fprintln(os.Stderr, "IBUS redial connected; adopting on next call")
+}
