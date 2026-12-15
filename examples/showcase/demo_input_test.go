@@ -174,3 +174,35 @@ func TestInputReadOnlyFieldRefusesEdits(t *testing.T) {
 		t.Errorf("InputReadOnly = %q, want it left at %q", app.InputReadOnly, want)
 	}
 }
+
+// A commit whose normalized text is empty still counts as a commit:
+// the line under the field reports it rather than "Nothing committed
+// yet." (#1547 review).
+func TestInputCommitFieldReportsEmptyCommit(t *testing.T) {
+	app := newShowcaseApp()
+	w := inputTestWindow(t, app)
+	id := inputOneID(t, w, "input-commit")
+
+	if err := w.TestType(id, "   "); err != nil {
+		t.Fatalf("TestType: %v", err)
+	}
+	if err := w.TestKey(id, gui.KeyEnter, gui.ModNone); err != nil {
+		t.Fatalf("TestKey: %v", err)
+	}
+	if !app.InputCommitSeen {
+		t.Fatal("InputCommitSeen = false after Enter, want true")
+	}
+	_, texts := collectIDsAndTexts(w.TestRender(mainView))
+	if !strings.Contains(texts, `Committed "" on Enter`) {
+		t.Errorf("no commit line for the empty Enter commit in the rendered page")
+	}
+}
+
+// The read-only field has an accessible name: the row's caption does
+// not name it, and it has no Placeholder or Label (#1547 review).
+// Shape.a11Y is not exported, so the test pins the Cfg the demo builds.
+func TestInputReadOnlyFieldHasA11YName(t *testing.T) {
+	if got := inputReadOnlyCfg(newShowcaseApp()).A11YLabel; got == "" {
+		t.Errorf("read-only field A11YLabel is empty")
+	}
+}

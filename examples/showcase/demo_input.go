@@ -93,6 +93,7 @@ func demoInput(w *gui.Window) gui.View {
 					st := appState(ctx.Window)
 					st.InputCommitted = s
 					st.InputCommitReason = reason
+					st.InputCommitSeen = true
 				},
 			}),
 			gui.Text(gui.TextCfg{
@@ -100,18 +101,7 @@ func demoInput(w *gui.Window) gui.View {
 				TextStyle: t.TextStyleSecondary,
 				Mode:      gui.TextModeWrap,
 			}),
-			// ReadOnly keeps focus, selection and copy, and blocks every
-			// edit. OnTextChanged is wired only to show that it never
-			// fires: typing and paste leave the value alone.
-			labeledRow(t, "Read-only", gui.Input(gui.InputCfg{
-				ID:       "input-read-only",
-				Sizing:   gui.FillFit,
-				Text:     app.InputReadOnly,
-				ReadOnly: true,
-				OnTextChanged: func(s string, ctx gui.EventCtx) {
-					appState(ctx.Window).InputReadOnly = s
-				},
-			})),
+			labeledRow(t, "Read-only", gui.Input(inputReadOnlyCfg(app))),
 			labeledRow(t, "Multiline", gui.Input(gui.InputCfg{
 				ID:          "input-multi",
 				Sizing:      gui.FillFit,
@@ -190,9 +180,27 @@ func demoInput(w *gui.Window) gui.View {
 	})
 }
 
+// inputReadOnlyCfg builds the Read-only field. ReadOnly keeps focus,
+// selection and copy, and blocks every edit. OnTextChanged is wired
+// only to show that it never fires: typing and paste leave the value
+// alone. The row caption beside the field does not name it for
+// assistive tech, and it has no Placeholder, so it sets A11YLabel.
+func inputReadOnlyCfg(app *ShowcaseApp) gui.InputCfg {
+	return gui.InputCfg{
+		ID:       "input-read-only",
+		A11YCfg:  gui.A11YCfg{A11YLabel: "Read-only"},
+		Sizing:   gui.FillFit,
+		Text:     app.InputReadOnly,
+		ReadOnly: true,
+		OnTextChanged: func(s string, ctx gui.EventCtx) {
+			appState(ctx.Window).InputReadOnly = s
+		},
+	}
+}
+
 // inputCommitLine describes the Commit field's last OnTextCommit.
 func inputCommitLine(app *ShowcaseApp) string {
-	if app.InputCommitted == "" {
+	if !app.InputCommitSeen {
 		return "Nothing committed yet."
 	}
 	how := "on Enter"

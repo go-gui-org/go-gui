@@ -91,6 +91,9 @@ type ShowcaseApp struct {
 	InputCommitText   string
 	InputCommitted    string
 	InputCommitReason gui.InputCommitReason
+	// InputCommitSeen is set by the first commit. An empty commit is
+	// still a commit, so InputCommitted == "" cannot tell.
+	InputCommitSeen bool
 	// InputReadOnly is the Read-only field's fixed value.
 	InputReadOnly string
 
