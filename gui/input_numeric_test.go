@@ -5,23 +5,18 @@ import (
 	"testing"
 )
 
-// numericFormat is the test-facing entry point. It normalizes
-// the locale once, then delegates to numericFormatValue.
-func numericFormat(value float64, decimals int, locale NumericLocaleCfg) string {
-	loc := numericLocaleNormalize(locale)
-	if value == 0 {
-		value = 0 // collapse -0.0 → 0.0
-	}
-	return numericFormatValue(value, decimals, loc)
+// numericFormat formats a plain number as the field does.
+func numericFormat(value float64, decimals int, locale NumberFormat) string {
+	return numericModeFormatValue(value, decimals, locale, numericModeCfg{displayMultiplier: 1.0})
 }
 
 // numericInputCommitResult resolves text → (value, formatted).
-func numericInputCommitResult(text string, value, minVal, maxVal Opt[float64], decimals int, locale NumericLocaleCfg) (Opt[float64], string) {
+func numericInputCommitResult(text string, value, minVal, maxVal Opt[float64], decimals int, locale NumberFormat) (Opt[float64], string) {
 	return numericInputCommitResultMode(text, value, minVal, maxVal, decimals, locale, numericModeCfg{displayMultiplier: 1.0})
 }
 
 // numericInputStepResult steps a value in the given direction.
-func numericInputStepResult(text string, value, minVal, maxVal Opt[float64], decimals int, stepCfg NumericStepCfg, locale NumericLocaleCfg, direction float64, modifiers Modifier) (Opt[float64], string) {
+func numericInputStepResult(text string, value, minVal, maxVal Opt[float64], decimals int, stepCfg NumericStepCfg, locale NumberFormat, direction float64, modifiers Modifier) (Opt[float64], string) {
 	return numericInputStepResultMode(text, value, minVal, maxVal, decimals, stepCfg, locale, direction, modifiers, numericModeCfg{displayMultiplier: 1.0})
 }
 
@@ -32,55 +27,37 @@ func assertF64Near(t *testing.T, got, want float64) {
 	}
 }
 
-func TestNumericLocaleNormalizeClonesSlices(t *testing.T) {
-	// The result must not alias the caller's slice or the package
-	// default: an edit through one handle must stay invisible
-	// through the other.
-	src := []int{3, 2}
-	got := numericLocaleNormalize(NumericLocaleCfg{GroupSizes: src})
-	got.GroupSizes[0] = 99
-	if src[0] != 3 {
-		t.Fatalf("caller slice changed to %v through the result", src)
-	}
-	def := numericLocaleNormalize(NumericLocaleCfg{})
-	def.GroupSizes[0] = 99
-	again := numericLocaleNormalize(NumericLocaleCfg{})
-	if len(again.GroupSizes) != 1 || again.GroupSizes[0] != 3 {
-		t.Fatalf("default group sizes = %v, want [3]", again.GroupSizes)
-	}
-}
-
 func TestNumericParse(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name   string
 		input  string
-		locale NumericLocaleCfg
+		locale NumberFormat
 		wantOK bool
 		want   float64
 	}{
-		{"EN_locale", "1,234.50", NumericLocaleCfg{}, true, 1234.5},
+		{"EN_locale", "1,234.50", NumberFormat{}, true, 1234.5},
 		{"DE_locale", "1.234,50",
-			NumericLocaleCfg{DecimalSep: ',', GroupSep: '.'}, true, 1234.5},
-		{"double_separator", "1,,234", NumericLocaleCfg{}, false, 0},
-		{"non_numeric", "abc", NumericLocaleCfg{}, false, 0},
+			NumberFormat{DecimalSep: ',', GroupSep: '.'}, true, 1234.5},
+		{"double_separator", "1,,234", NumberFormat{}, false, 0},
+		{"non_numeric", "abc", NumberFormat{}, false, 0},
 		{"invalid_grouping", "12,345,67",
-			NumericLocaleCfg{GroupSizes: []int{3, 2}}, false, 0},
+			NumberFormat{GroupSizes: [2]int{3, 2}}, false, 0},
 		{"colliding_separators", "1.234",
-			NumericLocaleCfg{DecimalSep: '.', GroupSep: '.'}, true, 1.234},
+			NumberFormat{DecimalSep: '.', GroupSep: '.'}, true, 1.234},
 		{"indian_numbering", "12,34,567",
-			NumericLocaleCfg{GroupSizes: []int{3, 2}}, true, 1234567},
+			NumberFormat{GroupSizes: [2]int{3, 2}}, true, 1234567},
 		// Groups past the configured list repeat the last size, the same rule the
 		// formatter follows; a fallback to 3 here rejected "1,23,45,67,890".
 		{"indian_numbering_repeats_last_size", "1,23,45,67,890",
-			NumericLocaleCfg{GroupSizes: []int{3, 2}}, true, 1234567890},
+			NumberFormat{GroupSizes: [2]int{3, 2}}, true, 1234567890},
 		{"indian_numbering_rejects_default_size", "1,234,567,890",
-			NumericLocaleCfg{GroupSizes: []int{3, 2}}, false, 0},
+			NumberFormat{GroupSizes: [2]int{3, 2}}, false, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			loc := numericLocaleNormalize(tt.locale)
+			loc := tt.locale.withDefaults()
 			v, ok := numericParse(tt.input, loc)
 			if ok != tt.wantOK {
 				t.Fatalf("numericParse(%q): ok = %v, want %v",
@@ -99,19 +76,21 @@ func TestNumericFormat(t *testing.T) {
 		name     string
 		val      float64
 		decimals int
-		locale   NumericLocaleCfg
+		locale   NumberFormat
 		want     string
 	}{
-		{"EN_locale", 1234.5, 2, NumericLocaleCfg{}, "1,234.50"},
+		{"EN_locale", 1234.5, 2, NumberFormat{}, "1,234.50"},
 		{"DE_locale", 1234.5, 2,
-			NumericLocaleCfg{DecimalSep: ',', GroupSep: '.'}, "1.234,50"},
+			NumberFormat{DecimalSep: ',', GroupSep: '.'}, "1.234,50"},
 		{"group_sizes", 1234567, 0,
-			NumericLocaleCfg{GroupSep: ',', GroupSizes: []int{3, 2}},
+			NumberFormat{GroupSep: ',', GroupSizes: [2]int{3, 2}},
 			"12,34,567"},
-		{"large_float", 1.5e20, 2, NumericLocaleCfg{},
+		{"groups_of_two", 100, 0,
+			NumberFormat{GroupSizes: [2]int{2}}, "1,00"},
+		{"large_float", 1.5e20, 2, NumberFormat{},
 			"150,000,000,000,000,000,000.00"},
 		{"negative_zero", math.Copysign(0, -1), 2,
-			NumericLocaleCfg{}, "0.00"},
+			NumberFormat{}, "0.00"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -131,15 +110,17 @@ func TestNumericFormat(t *testing.T) {
 // fail to re-parse on commit or step.
 func TestNumericFormatParseRoundTrip(t *testing.T) {
 	t.Parallel()
-	locales := []NumericLocaleCfg{
+	locales := []NumberFormat{
 		{},
-		{GroupSizes: []int{3, 2}},
-		{GroupSizes: []int{2, 3, 4}},
-		{DecimalSep: ',', GroupSep: '.', GroupSizes: []int{3, 2}},
+		{GroupSizes: [2]int{3, 2}},
+		{GroupSizes: [2]int{4}},
+		{GroupSizes: [2]int{1, 2}},
+		{DecimalSep: '.', GroupSep: '.'},
+		{DecimalSep: ',', GroupSep: '.', GroupSizes: [2]int{3, 2}},
 	}
 	values := []float64{0, 12, 1234, 1234567, 1234567890, -9876543210.25}
 	for _, src := range locales {
-		loc := numericLocaleNormalize(src)
+		loc := src.withDefaults()
 		for _, val := range values {
 			str := numericFormat(val, 2, loc)
 			got, ok := numericParse(str, loc)
@@ -159,7 +140,7 @@ func TestNumericCommitResult(t *testing.T) {
 		t.Parallel()
 		val, text := numericInputCommitResult(
 			"1,250.30", Opt[float64]{},
-			Some(0.0), Some(1000.0), 2, NumericLocaleCfg{})
+			Some(0.0), Some(1000.0), 2, NumberFormat{})
 		if text != "1,000.00" {
 			t.Fatalf("got %q, want %q", text, "1,000.00")
 		}
@@ -172,7 +153,7 @@ func TestNumericCommitResult(t *testing.T) {
 		t.Parallel()
 		val, text := numericInputCommitResult(
 			"abc", Some(12.5),
-			Opt[float64]{}, Opt[float64]{}, 1, NumericLocaleCfg{})
+			Opt[float64]{}, Opt[float64]{}, 1, NumberFormat{})
 		if text != "12.5" {
 			t.Fatalf("got %q, want %q", text, "12.5")
 		}
@@ -185,7 +166,7 @@ func TestNumericCommitResult(t *testing.T) {
 		t.Parallel()
 		val, text := numericInputCommitResult(
 			"abc", Opt[float64]{},
-			Opt[float64]{}, Opt[float64]{}, 2, NumericLocaleCfg{})
+			Opt[float64]{}, Opt[float64]{}, 2, NumberFormat{})
 		if val.IsSet() {
 			t.Fatal("expected unset value")
 		}
@@ -207,7 +188,7 @@ func TestNumericCurrencyCommit(t *testing.T) {
 		}
 		val, text := numericInputCommitResultMode(
 			"-$1,234.5", Opt[float64]{},
-			Opt[float64]{}, Opt[float64]{}, 2, NumericLocaleCfg{}, mc)
+			Opt[float64]{}, Opt[float64]{}, 2, NumberFormat{}, mc)
 		if text != "-$1,234.50" {
 			t.Fatalf("got %q, want %q", text, "-$1,234.50")
 		}
@@ -218,7 +199,7 @@ func TestNumericCurrencyCommit(t *testing.T) {
 	})
 	t.Run("suffix_symbol", func(t *testing.T) {
 		t.Parallel()
-		locale := NumericLocaleCfg{DecimalSep: ',', GroupSep: '.'}
+		locale := NumberFormat{DecimalSep: ',', GroupSep: '.'}
 		mc := numericModeCfg{
 			mode:              NumericCurrency,
 			affix:             "EUR",
@@ -245,7 +226,7 @@ func TestNumericPreCommit(t *testing.T) {
 		t.Parallel()
 		mc := numericModeCfg{displayMultiplier: 1.0}
 		_, ok := numericInputPreCommitTransformMode(
-			"12", "12a", 2, NumericLocaleCfg{}, mc)
+			"12", "12a", 2, NumberFormat{}, mc)
 		if ok {
 			t.Fatal("expected rejection")
 		}
@@ -254,7 +235,7 @@ func TestNumericPreCommit(t *testing.T) {
 		t.Parallel()
 		mc := numericModeCfg{displayMultiplier: 1.0}
 		got, ok := numericInputPreCommitTransformMode(
-			"", "-", 2, NumericLocaleCfg{}, mc)
+			"", "-", 2, NumberFormat{}, mc)
 		if !ok {
 			t.Fatal("expected accept")
 		}
@@ -262,7 +243,7 @@ func TestNumericPreCommit(t *testing.T) {
 			t.Fatalf("got %q, want %q", got, "-")
 		}
 		got, ok = numericInputPreCommitTransformMode(
-			"12", "12.", 2, NumericLocaleCfg{}, mc)
+			"12", "12.", 2, NumberFormat{}, mc)
 		if !ok {
 			t.Fatal("expected accept")
 		}
@@ -279,7 +260,7 @@ func TestNumericPreCommit(t *testing.T) {
 			displayMultiplier: 1.0,
 		}
 		got, ok := numericInputPreCommitTransformMode(
-			"", "$", 2, NumericLocaleCfg{}, mc)
+			"", "$", 2, NumberFormat{}, mc)
 		if !ok {
 			t.Fatal("expected accept")
 		}
@@ -287,7 +268,7 @@ func TestNumericPreCommit(t *testing.T) {
 			t.Fatalf("got %q, want %q", got, "$")
 		}
 		got, ok = numericInputPreCommitTransformMode(
-			"", "-$", 2, NumericLocaleCfg{}, mc)
+			"", "-$", 2, NumberFormat{}, mc)
 		if !ok {
 			t.Fatal("expected accept")
 		}
@@ -304,7 +285,7 @@ func TestNumericPreCommit(t *testing.T) {
 			displayMultiplier: 100.0,
 		}
 		got, ok := numericInputPreCommitTransformMode(
-			"", "%", 2, NumericLocaleCfg{}, mc)
+			"", "%", 2, NumberFormat{}, mc)
 		if !ok {
 			t.Fatal("expected accept")
 		}
@@ -312,7 +293,7 @@ func TestNumericPreCommit(t *testing.T) {
 			t.Fatalf("got %q, want %q", got, "%")
 		}
 		got, ok = numericInputPreCommitTransformMode(
-			"12", "12.%", 2, NumericLocaleCfg{}, mc)
+			"12", "12.%", 2, NumberFormat{}, mc)
 		if !ok {
 			t.Fatal("expected accept")
 		}
@@ -332,7 +313,7 @@ func TestNumericStepResultUsesMinSeed(t *testing.T) {
 	t.Parallel()
 	val, text := numericInputStepResult(
 		"", Opt[float64]{}, Some(10.0), Opt[float64]{}, 2,
-		NumericStepCfg{}, NumericLocaleCfg{}, 1.0, ModNone)
+		NumericStepCfg{}, NumberFormat{}, 1.0, ModNone)
 	if text != "11.00" {
 		t.Fatalf("got %q, want %q", text, "11.00")
 	}
@@ -353,7 +334,7 @@ func TestNumericStepResultModifiers(t *testing.T) {
 		t.Parallel()
 		val, text := numericInputStepResult(
 			"5", Opt[float64]{}, Opt[float64]{}, Opt[float64]{},
-			2, cfg, NumericLocaleCfg{}, 1.0, ModShift)
+			2, cfg, NumberFormat{}, 1.0, ModShift)
 		if text != "15.00" {
 			t.Fatalf("got %q, want %q", text, "15.00")
 		}
@@ -366,7 +347,7 @@ func TestNumericStepResultModifiers(t *testing.T) {
 		t.Parallel()
 		val, text := numericInputStepResult(
 			"5", Opt[float64]{}, Opt[float64]{}, Opt[float64]{},
-			2, cfg, NumericLocaleCfg{}, 1.0, ModAlt)
+			2, cfg, NumberFormat{}, 1.0, ModAlt)
 		if text != "5.10" {
 			t.Fatalf("got %q, want %q", text, "5.10")
 		}
@@ -387,7 +368,7 @@ func TestNumericPercentCommitRatioValue(t *testing.T) {
 	}
 	val, text := numericInputCommitResultMode(
 		"12.5%", Opt[float64]{},
-		Opt[float64]{}, Opt[float64]{}, 2, NumericLocaleCfg{}, mc)
+		Opt[float64]{}, Opt[float64]{}, 2, NumberFormat{}, mc)
 	if text != "12.50%" {
 		t.Fatalf("got %q, want %q", text, "12.50%")
 	}
@@ -408,7 +389,7 @@ func TestNumericPercentStepResult(t *testing.T) {
 	val, text := numericInputStepResultMode(
 		"12.50%", Opt[float64]{},
 		Opt[float64]{}, Opt[float64]{}, 2,
-		NumericStepCfg{}, NumericLocaleCfg{}, 1.0, ModNone, mc)
+		NumericStepCfg{}, NumberFormat{}, 1.0, ModNone, mc)
 	if text != "13.50%" {
 		t.Fatalf("got %q, want %q", text, "13.50%")
 	}
@@ -426,7 +407,7 @@ func TestNumericPercentRoundTrip(t *testing.T) {
 		affixPosition:     AffixSuffix,
 		displayMultiplier: 100.0,
 	}
-	loc := numericLocaleNormalize(NumericLocaleCfg{})
+	loc := NumberFormat{}.withDefaults()
 	source := -0.125
 	formatted := numericModeFormatValue(source, 2, loc, mc)
 	if formatted != "-12.50%" {
@@ -437,30 +418,6 @@ func TestNumericPercentRoundTrip(t *testing.T) {
 		t.Fatal("parse failed")
 	}
 	assertF64Near(t, parsed, source)
-}
-
-func TestNumericGroupIntegerPartNonStandard(t *testing.T) {
-	t.Parallel()
-	got := numericGroupIntegerPart("100", ',', []int{2})
-	if got != "1,00" {
-		t.Fatalf("got %q, want %q", got, "1,00")
-	}
-}
-
-func TestNumericEmptyPrefixSpacing(t *testing.T) {
-	t.Parallel()
-	mc := numericModeCfg{
-		mode:              NumericCurrency,
-		affix:             "$",
-		affixPosition:     AffixPrefix,
-		affixSpacing:      true,
-		displayMultiplier: 1.0,
-	}
-	got := numericApplyAffix("",
-		numericLocaleNormalize(NumericLocaleCfg{}), mc)
-	if got != "$" {
-		t.Fatalf("got %q, want %q", got, "$")
-	}
 }
 
 func TestNumericClampNaNBoundsIgnored(t *testing.T) {
@@ -488,13 +445,13 @@ func TestNumericStepNaNSeedsFallBack(t *testing.T) {
 	// must fall through to 0 rather than committing "NaN".
 	_, s := numericInputStepResult("abc", Some(math.NaN()),
 		Opt[float64]{}, Opt[float64]{}, 0,
-		NumericStepCfg{Step: 1}, NumericLocaleCfg{}, 1, ModNone)
+		NumericStepCfg{Step: 1}, NumberFormat{}, 1, ModNone)
 	if s != "1" {
 		t.Errorf("NaN value seeded %q, want \"1\"", s)
 	}
 	_, s = numericInputStepResult("abc", Opt[float64]{},
 		Some(math.NaN()), Opt[float64]{}, 0,
-		NumericStepCfg{Step: 1}, NumericLocaleCfg{}, 1, ModNone)
+		NumericStepCfg{Step: 1}, NumberFormat{}, 1, ModNone)
 	if s != "1" {
 		t.Errorf("NaN min seeded %q, want \"1\"", s)
 	}
@@ -503,7 +460,7 @@ func TestNumericStepNaNSeedsFallBack(t *testing.T) {
 func TestNumericCommitNaNValueStaysUnset(t *testing.T) {
 	t.Parallel()
 	v, s := numericInputCommitResult("abc", Some(math.NaN()),
-		Opt[float64]{}, Opt[float64]{}, 0, NumericLocaleCfg{})
+		Opt[float64]{}, Opt[float64]{}, 0, NumberFormat{})
 	if _, ok := v.Value(); ok {
 		t.Errorf("NaN value fallback committed %v, want unset", v)
 	}
@@ -518,21 +475,21 @@ func TestNumericStepPrecisionLossNotRefused(t *testing.T) {
 	mc := numericModeCfg{displayMultiplier: 1.0}
 	_, _, refused := numericInputStepResultClamped("10000000000000000",
 		Opt[float64]{}, Opt[float64]{}, Opt[float64]{}, 0,
-		NumericStepCfg{Step: 1}, NumericLocaleCfg{}, 1, ModNone, mc)
+		NumericStepCfg{Step: 1}, NumberFormat{}, 1, ModNone, mc)
 	if refused {
 		t.Fatal("a precision-lost step must not report refused")
 	}
 	// A value already sitting at Max still refuses.
 	_, _, refused = numericInputStepResultClamped("5",
 		Opt[float64]{}, Some(5.0), Some(5.0), 0,
-		NumericStepCfg{Step: 1}, NumericLocaleCfg{}, 1, ModNone, mc)
+		NumericStepCfg{Step: 1}, NumberFormat{}, 1, ModNone, mc)
 	if !refused {
 		t.Fatal("a step against Max must report refused")
 	}
 	// Same, pushing down against Min.
 	_, _, refused = numericInputStepResultClamped("5",
 		Opt[float64]{}, Some(5.0), Some(5.0), 0,
-		NumericStepCfg{Step: 1}, NumericLocaleCfg{}, -1, ModNone, mc)
+		NumericStepCfg{Step: 1}, NumberFormat{}, -1, ModNone, mc)
 	if !refused {
 		t.Fatal("a step against Min must report refused")
 	}
@@ -560,7 +517,7 @@ func TestNumericInfValueIsNotASeed(t *testing.T) {
 	// A ±Inf Value is caller garbage, not data: seeding from it
 	// formats "+Inf", which no locale parses back. The seed falls
 	// through to the text, the Min, and finally zero.
-	loc := numericLocaleNormalize(NumericLocaleCfg{})
+	loc := NumberFormat{}.withDefaults()
 	mc := numericModeCfg{displayMultiplier: 1.0}
 	if got := numericStepSeedMode("", Some(math.Inf(1)),
 		Opt[float64]{}, 0, loc, mc); got != 0 {
@@ -575,7 +532,7 @@ func TestNumericInfValueIsNotASeed(t *testing.T) {
 func TestNumericInfValueCommitFallsBackToEmpty(t *testing.T) {
 	// Unparsable text with a ±Inf Value commits nothing rather
 	// than formatting "+Inf".
-	loc := numericLocaleNormalize(NumericLocaleCfg{})
+	loc := NumberFormat{}.withDefaults()
 	mc := numericModeCfg{displayMultiplier: 1.0}
 	v, s := numericInputCommitResultMode("abc", Some(math.Inf(1)),
 		Opt[float64]{}, Opt[float64]{}, 0, loc, mc)

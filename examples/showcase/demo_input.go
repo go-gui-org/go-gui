@@ -231,6 +231,15 @@ func largeSampleText() string {
 
 func demoNumericInput(w *gui.Window) gui.View {
 	app := appState(w)
+	if !app.NumericPageSeen {
+		app.NumericPageSeen = true
+		// A field reads its Text by the locale's rules, so an app writes a
+		// stored number with the locale of the moment it shows the field.
+		dollars := gui.CurrentLocale()
+		dollars.Currency = gui.CurrencyFormat{Symbol: "$", Decimals: 2}
+		app.NumericCurrencyText = dollars.FormatCurrency(1234.5)
+		app.NumericPercentText = dollars.FormatNumber(12.5, 2, 2) + "%"
+	}
 	titleStyle := gui.CurrentTheme().TextStyleTitleSmall
 	bodyStyle := gui.CurrentTheme().TextStyleBody
 
@@ -239,12 +248,13 @@ func demoNumericInput(w *gui.Window) gui.View {
 		Spacing: gui.SpacingMedium,
 		Padding: gui.NoPadding,
 		Content: []gui.View{
-			gui.Text(gui.TextCfg{Text: "Default (en_US)", TextStyle: titleStyle}),
+			gui.Text(gui.TextCfg{Text: "Always English (en-US)", TextStyle: titleStyle}),
 			gui.NumericInput(gui.NumericInputCfg{
 				ID:       "num-en",
 				Text:     app.NumericENText,
 				Value:    app.NumericENValue,
 				Decimals: 2,
+				Number:   gui.LocaleEnUS.Number,
 				Min:      gui.Some(0.0),
 				Max:      gui.Some(10000.0),
 				Width:    220,
@@ -260,20 +270,17 @@ func demoNumericInput(w *gui.Window) gui.View {
 			}),
 			gui.Text(gui.TextCfg{Text: "Committed: " + numericValueText(app.NumericENValue), TextStyle: bodyStyle}),
 
-			gui.Text(gui.TextCfg{Text: "German (de_DE)", TextStyle: titleStyle}),
+			gui.Text(gui.TextCfg{Text: "Always German (de-DE)", TextStyle: titleStyle}),
 			gui.NumericInput(gui.NumericInputCfg{
 				ID:       "num-de",
 				Text:     app.NumericDEText,
 				Value:    app.NumericDEValue,
 				Decimals: 2,
-				Locale: gui.NumericLocaleCfg{
-					DecimalSep: ',',
-					GroupSep:   '.',
-				},
-				Min:    gui.Some(0.0),
-				Max:    gui.Some(10000.0),
-				Width:  220,
-				Sizing: gui.FixedFit,
+				Number:   gui.LocaleDeDE.Number,
+				Min:      gui.Some(0.0),
+				Max:      gui.Some(10000.0),
+				Width:    220,
+				Sizing:   gui.FixedFit,
 				OnTextChanged: func(text string, ctx gui.EventCtx) {
 					appState(ctx.Window).NumericDEText = text
 				},
@@ -285,7 +292,7 @@ func demoNumericInput(w *gui.Window) gui.View {
 			}),
 			gui.Text(gui.TextCfg{Text: "Committed: " + numericValueText(app.NumericDEValue), TextStyle: bodyStyle}),
 
-			gui.Text(gui.TextCfg{Text: "Currency mode", TextStyle: titleStyle}),
+			gui.Text(gui.TextCfg{Text: "Currency mode (separators of the locale)", TextStyle: titleStyle}),
 			gui.NumericInput(gui.NumericInputCfg{
 				ID:       "num-currency",
 				Text:     app.NumericCurrencyText,

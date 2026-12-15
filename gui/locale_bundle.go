@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -315,7 +316,7 @@ func (b *localeBundle) toDateFormat(d DateFormat) (DateFormat, error) {
 				"first_day_of_week: %d out of range 0-6",
 				*db.FirstDayOfWeek)
 		}
-		out.FirstDayOfWeek = uint8(*db.FirstDayOfWeek)
+		out.FirstDayOfWeek = time.Weekday(*db.FirstDayOfWeek)
 	}
 	if db.Use24H != nil {
 		out.Use24H = *db.Use24H

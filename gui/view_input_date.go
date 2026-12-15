@@ -102,8 +102,10 @@ type InputDateCfg struct {
 	// which is otherwise on. Named for the opt-out because the indicator is
 	// the default: a calendar that does not mark today is the rare choice
 	// (issue #504).
-	HideTodayIndicator   bool
-	MondayFirstDayOfWeek bool
+	HideTodayIndicator bool
+	// FirstDayOfWeek is the weekday of the first column, such as
+	// Some(time.Monday). Unset takes the locale's.
+	FirstDayOfWeek Opt[time.Weekday]
 	// ShowAdjacentMonths fills the grid's leading and trailing cells with
 	// the neighboring months' days, which is otherwise off. Named for the
 	// opt-in because the plain grid is the default (issue #504).
@@ -294,30 +296,30 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 					// that took focus would hold it inside a field
 					// that skips the blur dismiss, so the calendar
 					// would stay open once focus left it (#1212).
-					FocusDisabled:        cfg.FocusDisabled,
-					Dates:                dates,
-					AllowedWeekdays:      cfg.AllowedWeekdays,
-					AllowedMonths:        cfg.AllowedMonths,
-					AllowedYears:         cfg.AllowedYears,
-					AllowedDates:         cfg.AllowedDates,
-					MinDate:              cfg.MinDate,
-					MaxDate:              cfg.MaxDate,
-					DateDisabled:         cfg.DateDisabled,
-					DayStyle:             cfg.DayStyle,
-					WeekdaysLen:          cfg.WeekdaysLen,
-					TextStyle:            cfg.TextStyle,
-					Color:                cfg.Colors.Base,
-					Colors:               ColorSet{Hover: cfg.Colors.Hover, Click: cfg.Colors.Click, Focus: cfg.Colors.Focus, Border: cfg.Colors.Border, BorderFocus: cfg.Colors.BorderFocus},
-					ColorSelect:          cfg.ColorSelect,
-					ColorTextOnSelect:    cfg.ColorTextOnSelect,
-					SizeBorder:           cfg.SizeBorder,
-					CellSpacing:          cfg.CellSpacing,
-					Radius:               cfg.Radius,
-					RadiusBorder:         cfg.RadiusBorder,
-					SelectMultiple:       cfg.SelectMultiple,
-					HideTodayIndicator:   cfg.HideTodayIndicator,
-					MondayFirstDayOfWeek: cfg.MondayFirstDayOfWeek,
-					ShowAdjacentMonths:   cfg.ShowAdjacentMonths,
+					FocusDisabled:      cfg.FocusDisabled,
+					Dates:              dates,
+					AllowedWeekdays:    cfg.AllowedWeekdays,
+					AllowedMonths:      cfg.AllowedMonths,
+					AllowedYears:       cfg.AllowedYears,
+					AllowedDates:       cfg.AllowedDates,
+					MinDate:            cfg.MinDate,
+					MaxDate:            cfg.MaxDate,
+					DateDisabled:       cfg.DateDisabled,
+					DayStyle:           cfg.DayStyle,
+					WeekdaysLen:        cfg.WeekdaysLen,
+					TextStyle:          cfg.TextStyle,
+					Color:              cfg.Colors.Base,
+					Colors:             ColorSet{Hover: cfg.Colors.Hover, Click: cfg.Colors.Click, Focus: cfg.Colors.Focus, Border: cfg.Colors.Border, BorderFocus: cfg.Colors.BorderFocus},
+					ColorSelect:        cfg.ColorSelect,
+					ColorTextOnSelect:  cfg.ColorTextOnSelect,
+					SizeBorder:         cfg.SizeBorder,
+					CellSpacing:        cfg.CellSpacing,
+					Radius:             cfg.Radius,
+					RadiusBorder:       cfg.RadiusBorder,
+					SelectMultiple:     cfg.SelectMultiple,
+					HideTodayIndicator: cfg.HideTodayIndicator,
+					FirstDayOfWeek:     cfg.FirstDayOfWeek,
+					ShowAdjacentMonths: cfg.ShowAdjacentMonths,
 					OnSelect: func(dates []time.Time, ctx EventCtx) {
 						inputDateClose(cfgID, ctx.Window)
 						// A FocusDisabled field leaves focus with the

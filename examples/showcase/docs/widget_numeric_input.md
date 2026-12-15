@@ -6,13 +6,50 @@ and min/max validation.
 ```go
 gui.NumericInput(gui.NumericInputCfg{
     ID:          "qty",
+    Text:        app.QtyText,
+    Value:       app.Qty,
     Placeholder: "Enter number",
     Decimals:    2,
     Min:         gui.Some(0.0),
     Max:         gui.Some(999.0),
-    OnValueCommit: func(v gui.Opt[float64], s string, ctx gui.EventCtx) {
-        gui.State[App](ctx.Window).Qty = v
+    OnTextChanged: func(text string, ctx gui.EventCtx) {
+        gui.State[App](ctx.Window).QtyText = text
     },
+    OnValueCommit: func(v gui.Opt[float64], text string, ctx gui.EventCtx) {
+        a := gui.State[App](ctx.Window)
+        a.Qty = v
+        a.QtyText = text
+    },
+})
+```
+
+## Text, Value and Locale
+
+The field shows `Text`, not `Value`. Store both from the callbacks, as above.
+
+The field reads and writes numbers as the app's locale does: `1,234.50` in
+English, `1.234,50` in German. To put a number into the field yourself, such as
+a saved price, write it with the locale when you show the field:
+
+```go
+app.PriceText = gui.CurrentLocale().FormatNumber(price, 2, 2)
+```
+
+Do not use `strconv` or `fmt` for this: `1234.5` is not a number in German.
+
+When the locale changes, a field that has been shown converts its text, so
+`1,500` becomes `1.500` and the number stays 1500. A field that has not been
+shown yet reads its text by the new locale, and `1,500` is then 1.5. Write the
+text when you show the field, not at start-up.
+
+`Number` fixes the format, whatever the locale is. A symbol you leave out is the
+English one:
+
+```go
+gui.NumericInput(gui.NumericInputCfg{
+    ID:       "version",
+    Decimals: 1,
+    Number:   gui.LocaleEnUS.Number,
 })
 ```
 
@@ -25,28 +62,31 @@ gui.NumericInput(gui.NumericInputCfg{
 })
 ```
 
+The symbol is `$` unless you set `CurrencyCfg`. It does not follow the locale: a
+dollar amount stays a dollar amount for a German reader.
+
 ## Key Properties
 
-| Property    | Type             | Description                       |
-| ----------- | ---------------- | --------------------------------- |
-| Text        | string           | Current text value                |
-| Value       | Opt[float64]     | Parsed numeric value              |
-| Placeholder | string           | Hint text shown when empty        |
-| Decimals    | int              | Decimal places                    |
-| Min         | Opt[float64]     | Minimum allowed value             |
-| Max         | Opt[float64]     | Maximum allowed value             |
-| Mode        | NumericInputMode | Number, currency, or percent      |
-| StepCfg     | NumericStepCfg   | Step button configuration         |
-| Locale      | NumericLocaleCfg | Locale formatting rules           |
-| Disabled    | bool             | Disable interaction               |
-| Invisible   | bool             | Hide without removing from layout |
-| Sizing      | Sizing           | Combined axis sizing mode         |
-| Width       | float32          | Fixed width                       |
-| Height      | float32          | Fixed height                      |
-| MinWidth    | float32          | Minimum width                     |
-| MaxWidth    | float32          | Maximum width                     |
-| MinHeight   | float32          | Minimum height                    |
-| MaxHeight   | float32          | Maximum height                    |
+| Property    | Type             | Description                               |
+| ----------- | ---------------- | ----------------------------------------- |
+| Text        | string           | Current text value                        |
+| Value       | Opt[float64]     | Parsed numeric value                      |
+| Placeholder | string           | Hint text shown when empty                |
+| Decimals    | int              | Decimal places                            |
+| Min         | Opt[float64]     | Minimum allowed value                     |
+| Max         | Opt[float64]     | Maximum allowed value                     |
+| Mode        | NumericInputMode | Number, currency, or percent              |
+| StepCfg     | NumericStepCfg   | Step button configuration                 |
+| Number      | NumberFormat     | Fixed number format (unset: the locale's) |
+| Disabled    | bool             | Disable interaction                       |
+| Invisible   | bool             | Hide without removing from layout         |
+| Sizing      | Sizing           | Combined axis sizing mode                 |
+| Width       | float32          | Fixed width                               |
+| Height      | float32          | Fixed height                              |
+| MinWidth    | float32          | Minimum width                             |
+| MaxWidth    | float32          | Maximum width                             |
+| MinHeight   | float32          | Minimum height                            |
+| MaxHeight   | float32          | Maximum height                            |
 
 ## Appearance
 

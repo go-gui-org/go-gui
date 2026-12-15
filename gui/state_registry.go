@@ -241,6 +241,7 @@ const (
 	nsSplitterDrag        = "gui.splitter.drag"
 	nsInputDate           = "gui.input_date"
 	nsInputDateText       = "gui.input_date.text"
+	nsNumericText         = "gui.numeric_input.text"
 	nsActiveDownloads     = "gui.active_downloads"
 	nsImageResolved       = "gui.image.resolved"
 	nsImageWarned         = "gui.image.warned"
@@ -299,4 +300,8 @@ const (
 	// distinct identities a normal screen holds so the common frame is
 	// all hits; a bigger frame simply recomputes what does not fit.
 	capIDJoin = 512
+	// capNumericText bounds the text formats NumericInput remembers. A
+	// field that loses its entry can read its number wrong after a
+	// language switch, so the cap is well above the fields of one window.
+	capNumericText = 1024
 )

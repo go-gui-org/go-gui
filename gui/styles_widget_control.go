@@ -231,11 +231,10 @@ type datePickerStyle struct {
 	// ColorTextWeekend is the day-number color for Saturdays and
 	// Sundays that are not selected. Resolved by ThemeMaker from the
 	// theme's secondary text role (#1497).
-	ColorTextWeekend     Color
-	HideTodayIndicator   bool
-	MondayFirstDayOfWeek bool
-	ShowAdjacentMonths   bool
-	WeekdaysLen          DatePickerWeekdayLen
+	ColorTextWeekend   Color
+	HideTodayIndicator bool
+	ShowAdjacentMonths bool
+	WeekdaysLen        DatePickerWeekdayLen
 }
 
 // ColorPickerStyle defines color picker visual properties.

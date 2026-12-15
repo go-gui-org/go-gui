@@ -303,10 +303,13 @@ func themeGenNumField(t gui.Theme, f themeGenField) gui.View {
 				Text:     f.Text,
 				Value:    gui.Some(float64(f.Value)),
 				Decimals: 1,
-				Min:      gui.Some(0.0),
-				Max:      gui.Some(f.Max),
-				Width:    80,
-				Sizing:   gui.FixedFit,
+				// Sizes in a theme's Go code have a decimal point, so the
+				// knobs do in every locale.
+				Number: gui.LocaleEnUS.Number,
+				Min:    gui.Some(0.0),
+				Max:    gui.Some(f.Max),
+				Width:  80,
+				Sizing: gui.FixedFit,
 				OnTextChanged: func(text string, ctx gui.EventCtx) {
 					f.SetText(appState(ctx.Window), text)
 				},

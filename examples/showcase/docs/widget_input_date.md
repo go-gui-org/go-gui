@@ -80,23 +80,23 @@ gui.InputDate(gui.InputDateCfg{
 
 ## Key Properties
 
-| Property             | Type                 | Description                       |
-| -------------------- | -------------------- | --------------------------------- |
-| Date                 | time.Time            | Current date value                |
-| Placeholder          | string               | Hint text shown when empty        |
-| DateFormat           | string               | Date format for this field        |
-| SelectMultiple       | bool                 | Allow multiple date selection     |
-| MondayFirstDayOfWeek | bool                 | Start week on Monday              |
-| ShowAdjacentMonths   | bool                 | Show prev/next month days         |
-| HideTodayIndicator   | bool                 | Hide today border highlight       |
-| WeekdaysLen          | DatePickerWeekdayLen | Weekday header label length       |
-| Disabled             | bool                 | Disable interaction               |
-| Invisible            | bool                 | Hide without removing from layout |
-| Sizing               | Sizing               | Combined axis sizing mode         |
-| Width                | float32              | Fixed width                       |
-| Height               | float32              | Fixed height                      |
-| MinWidth             | float32              | Minimum width                     |
-| MaxWidth             | float32              | Maximum width                     |
+| Property           | Type                 | Description                                        |
+| ------------------ | -------------------- | -------------------------------------------------- |
+| Date               | time.Time            | Current date value                                 |
+| Placeholder        | string               | Hint text shown when empty                         |
+| DateFormat         | string               | Date format for this field                         |
+| SelectMultiple     | bool                 | Allow multiple date selection                      |
+| FirstDayOfWeek     | Opt[time.Weekday]    | First column of the calendar (unset: the locale's) |
+| ShowAdjacentMonths | bool                 | Show prev/next month days                          |
+| HideTodayIndicator | bool                 | Hide today border highlight                        |
+| WeekdaysLen        | DatePickerWeekdayLen | Weekday header label length                        |
+| Disabled           | bool                 | Disable interaction                                |
+| Invisible          | bool                 | Hide without removing from layout                  |
+| Sizing             | Sizing               | Combined axis sizing mode                          |
+| Width              | float32              | Fixed width                                        |
+| Height             | float32              | Fixed height                                       |
+| MinWidth           | float32              | Minimum width                                      |
+| MaxWidth           | float32              | Maximum width                                      |
 
 ## Filtering
 

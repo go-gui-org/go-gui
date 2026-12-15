@@ -201,20 +201,59 @@ func TestLocaleButtonLabels(t *testing.T) {
 	}
 }
 
-// A switch formats the page's number input in the new locale. Text
-// left in the old format would parse wrong: "1,234,567.50" is not a
-// de-DE number.
-func TestSetShowcaseLocaleReformatsNumber(t *testing.T) {
+// A switch keeps the number of the page's input and shows it in the
+// new locale, also when the app holds no committed value.
+func TestLocalePageNumberSurvivesSwitch(t *testing.T) {
 	keepLocale(t)
+	for _, value := range []gui.Opt[float64]{gui.Some(1234567.5), {}} {
+		setLocaleByID(t, "en-US")
+		w := localePageWindow(t)
+		appState(w).LocaleNumValue = value
+		for _, step := range []struct {
+			idx  int
+			want string
+		}{{1, "1.234.567,50"}, {0, "1,234,567.50"}} {
+			setShowcaseLocale(w, step.idx)
+			if !showsText(w.TestRender(nil), step.want) {
+				t.Errorf("locale %s: the input does not show %q", showcaseLocaleIDs[step.idx], step.want)
+			}
+		}
+	}
+}
+
+// A page that first opens in German writes its numbers the German way.
+func TestNumericPageOpensInLocale(t *testing.T) {
+	keepLocale(t)
+	setLocaleByID(t, "de-DE")
 	w := localePageWindow(t)
-	setShowcaseLocale(w, 1) // de-DE
-	if got, want := appState(w).LocaleNumText, "1.234.567,50"; got != want {
-		t.Fatalf("LocaleNumText = %q in de-DE, want %q", got, want)
+	app := appState(w)
+	app.SelectedGroup, app.SelectedComponent = groupEntry, "numeric_input"
+	w.TestRender(mainView)
+	layout := w.TestRender(nil)
+	for _, want := range []string{"1,234.50", "1.234,50", "$1.234,50", "12,50%"} {
+		if !showsText(layout, want) {
+			t.Errorf("the page does not show %q", want)
+		}
 	}
-	setShowcaseLocale(w, 0) // en-US
-	if got, want := appState(w).LocaleNumText, "1,234,567.50"; got != want {
-		t.Fatalf("LocaleNumText = %q in en-US, want %q", got, want)
+}
+
+func setLocaleByID(t *testing.T, id string) {
+	t.Helper()
+	if err := gui.SetLocaleID(id); err != nil {
+		t.Fatal(err)
 	}
+}
+
+func showsText(l *gui.Layout, want string) bool {
+	if l.Shape != nil && l.Shape.TC != nil && l.Shape.TC.Text == want {
+		return true
+	}
+	for i := range l.Children {
+		if showsText(&l.Children[i], want) {
+			return true
+		}
+	}
+	return false
 }
 
 // The switch marks the locale the page shows, even when the locale
@@ -238,20 +277,6 @@ func TestLocalePageSwitchMarksActiveLocale(t *testing.T) {
 		if selected != (id == "de-DE") {
 			t.Errorf("%s selected = %v, want %v", id, selected, id == "de-DE")
 		}
-	}
-}
-
-// With no committed value there is nothing to reformat: the text stays
-// as the reader left it.
-func TestSetShowcaseLocaleKeepsTextWithoutValue(t *testing.T) {
-	keepLocale(t)
-	w := localePageWindow(t)
-	app := appState(w)
-	app.LocaleNumValue = gui.Opt[float64]{}
-	app.LocaleNumText = "12"
-	setShowcaseLocale(w, 1)
-	if app.LocaleNumText != "12" {
-		t.Fatalf("LocaleNumText = %q, want %q", app.LocaleNumText, "12")
 	}
 }
 
