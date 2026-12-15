@@ -116,6 +116,19 @@ type Client struct {
 	backoffs int       // consecutive backoffs; sizes the next one
 	retryAt  time.Time // presses skip the engine until then
 
+	// A caret rect dropped during a backoff. The X11 caller sends a rect
+	// only when it changes, so a dropped one would never be resent; it
+	// goes out when the backoff ends instead. Main thread only.
+	pendingRect     [4]int32
+	havePendingRect bool
+
+	// abandoned is set when a backoff drops the composition, and cleared
+	// when the engine is offered a key again (the probe press, FocusIn).
+	// While set, preedit updates from the engine are ignored: a late one
+	// would otherwise redraw the composition the backoff dropped. Commits
+	// still go through. Read by readSignals, hence atomic.
+	abandoned atomic.Bool
+
 	// now replaces time.Now when set, so tests can step past the
 	// backoff. Nil in production; read it through clock.
 	now func() time.Time
@@ -342,7 +355,7 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 			// Backing off a daemon that keeps failing; see failLimit.
 			return false
 		}
-		c.retryAt = time.Time{}
+		c.endBackoff()
 	}
 	start := c.clock()
 	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
@@ -400,6 +413,7 @@ func (c *Client) pressFailed(method string, start time.Time, err error) bool {
 	c.failures = failLimit - 1
 	c.retryAt = c.clock().Add(backoffFor(c.backoffs))
 	c.backoffs++
+	c.abandoned.Store(true)
 	debugCallFailure(method, elapsed, err, "backing off")
 	// Reset in every case: with no preedit, the caller types this key
 	// and a late composition from it would repeat the letter (as for the
@@ -445,8 +459,21 @@ func (c *Client) FocusIn() {
 		return
 	}
 	c.failures, c.backoffs = 0, 0
-	c.retryAt = time.Time{}
+	c.endBackoff()
 	c.call("FocusIn")
+}
+
+// endBackoff offers the engine keys again: it accepts the engine's
+// preedit updates once more and sends the caret rect the backoff held
+// back, so the candidate window anchors right for the next key.
+func (c *Client) endBackoff() {
+	c.retryAt = time.Time{}
+	c.abandoned.Store(false)
+	if c.havePendingRect {
+		c.havePendingRect = false
+		r := c.pendingRect
+		c.call("SetCursorLocation", r[0], r[1], r[2], r[3])
+	}
 }
 
 // FocusOut abandons any live composition and tells the input method
@@ -460,6 +487,15 @@ func (c *Client) FocusOut() {
 // SetCursorLocation reports the caret rect in root window pixels so the
 // candidate window can anchor to it.
 func (c *Client) SetCursorLocation(x, y, w, h int32) {
+	if c == nil {
+		return
+	}
+	if c.backingOff() {
+		// call would drop it; keep the latest for endBackoff.
+		c.pendingRect = [4]int32{x, y, w, h}
+		c.havePendingRect = true
+		return
+	}
 	c.call("SetCursorLocation", x, y, w, h)
 }
 
@@ -485,25 +521,32 @@ func (c *Client) Close() {
 	c.wg.Wait()
 }
 
-// call sends a fire-and-forget input-context method. No reply is asked
-// for, so the frame never waits on the engine's answer. Messages share
-// one connection and go out in order, so a release or caret move still
-// reaches the engine after the press that preceded it.
+// call sends a fire-and-forget input-context method: the frame never
+// waits on the engine's answer. Messages share one connection and go out
+// in order, so a release or caret move still reaches the engine after
+// the press that preceded it.
 //
-// The write itself is still synchronous: godbus writes to the socket on
-// the caller's goroutine with no timeout. During a backoff the daemon
-// may have stopped reading, and every release would then fill the
-// socket buffer until a later write blocks the main thread for good. So
-// while backing off only Reset and Destroy go out; they are rare (focus
+// A reply is still asked for, and dropped. godbus frees a method call's
+// serial only when its reply (or error) arrives; a call sent with
+// FlagNoReplyExpected never gets one, so each would leave an entry in
+// the connection's serial table for the connection's life. Cancelling
+// the context right after the send stops godbus tracking the call (its
+// watcher goroutine exits) while the serial is still freed when the
+// reply comes.
+//
+// The write itself is synchronous: godbus writes to the socket on the
+// caller's goroutine with no timeout. During a backoff the daemon may
+// have stopped reading, and every release would then fill the socket
+// buffer until a later write blocks the main thread for good. So while
+// backing off only Reset and Destroy go out; they are rare (focus
 // changes, close) and needed to abandon a composition. Everything else
-// is dropped: the engine is not being offered keys, so releases and
-// caret moves for it mean nothing.
+// is dropped: the engine is not being offered keys, so releases mean
+// nothing to it, and SetCursorLocation keeps its rect for later.
 //
-// Only ErrClosed reaches this caller as an error. godbus hands any other
-// write failure (EPIPE, ECONNRESET) to its pending-call table, which
-// holds nothing for a reply-less send, so a broken socket is not seen
-// here. It still latches the client off: through readSignals, which
-// exits when the connection dies, or through the next ProcessKey.
+// A send that fails does so before Go returns, so its error is already
+// in done: a closed connection or a broken socket latches here. Reading
+// it from the channel, not from the returned Call, is what makes it safe
+// against the reader goroutine finishing the call at the same time.
 func (c *Client) call(method string, args ...any) {
 	if c == nil || c.disabled.Load() || c.ctx == nil {
 		return
@@ -511,10 +554,19 @@ func (c *Client) call(method string, args ...any) {
 	if c.backingOff() && method != "Reset" && method != "Destroy" {
 		return
 	}
-	call := c.ctx.Go(ifaceContext+"."+method, dbus.FlagNoReplyExpected, nil, args...)
-	if call != nil && call.Err != nil && fatal(call.Err) {
+	done := make(chan *dbus.Call, 1)
+	ctx, cancel := context.WithCancel(context.Background())
+	c.ctx.GoWithContext(ctx, ifaceContext+"."+method, 0, done, args...)
+	var err error
+	select {
+	case finished := <-done:
+		err = finished.Err
+	default: // sent; the reply, if any, lands in done and is dropped
+	}
+	cancel()
+	if err != nil && fatal(err) {
 		c.disabled.Store(true)
-		debugCallFailure(method, 0, call.Err, "transport lost; disabled")
+		debugCallFailure(method, 0, err, "transport lost; disabled")
 	}
 }
 
@@ -559,6 +611,9 @@ func (c *Client) readSignals() {
 		case ifaceContext + ".UpdatePreeditText",
 			ifaceContext + ".UpdatePreeditTextWithMode":
 			debugDumpPreedit(sig.Body)
+			if c.abandoned.Load() {
+				continue // a late update for the dropped composition
+			}
 			p, ok := decodePreedit(sig.Body)
 			if !ok {
 				continue
@@ -580,6 +635,9 @@ func (c *Client) readSignals() {
 			c.setPreedit(text, int32(cursor), int32(selLen))
 
 		case ifaceContext + ".ShowPreeditText":
+			if c.abandoned.Load() {
+				continue
+			}
 			c.mu.Lock()
 			text, cursor, selLen := c.preedit, c.preeditCursor, c.preeditSelLen
 			c.mu.Unlock()

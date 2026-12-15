@@ -28,7 +28,8 @@ type fakeCtx struct {
 
 	sent   []string // Go method names, in order
 	flags  []dbus.Flags
-	goErr  error // returned on every Go call
+	goErr  error // returned on every send
+	ctxs   []context.Context
 	lastGo []any // args of the last Go call
 }
 
@@ -50,11 +51,20 @@ func (f *fakeCtx) CallWithContext(_ context.Context, _ string, _ dbus.Flags, _ .
 	return &dbus.Call{Body: []any{f.consumed}}
 }
 
-func (f *fakeCtx) Go(method string, flags dbus.Flags, _ chan *dbus.Call, args ...any) *dbus.Call {
+// GoWithContext models godbus's send: a send error finishes the call
+// before it returns, so it is already in done; a successful send
+// finishes later (never, here). The context must be cancelled by the
+// caller once it stops caring, which is recorded.
+func (f *fakeCtx) GoWithContext(ctx context.Context, method string, flags dbus.Flags, done chan *dbus.Call, args ...any) *dbus.Call {
 	f.sent = append(f.sent, method)
 	f.flags = append(f.flags, flags)
 	f.lastGo = args
-	return &dbus.Call{Err: f.goErr}
+	f.ctxs = append(f.ctxs, ctx)
+	call := &dbus.Call{Err: f.goErr, Done: done}
+	if f.goErr != nil {
+		done <- call
+	}
+	return call
 }
 
 // newFakeClient builds a client on a fake context with a clock the test
@@ -321,6 +331,10 @@ func TestFocusInEndsBackoff(t *testing.T) {
 
 // Releases, caret moves and focus changes never wait for a reply, and a
 // failed send that is not a lost transport does not latch.
+//
+// Each still asks for a reply: godbus frees a call's serial only when its
+// reply arrives, so a FlagNoReplyExpected send would leak one entry in the
+// connection's serial table per key release for the connection's life.
 func TestFireAndForgetCalls(t *testing.T) {
 	f := &fakeCtx{goErr: context.DeadlineExceeded}
 	c, _ := newFakeClient(f)
@@ -344,8 +358,11 @@ func TestFireAndForgetCalls(t *testing.T) {
 		if f.sent[i] != want[i] {
 			t.Errorf("sent[%d] = %s, want %s", i, f.sent[i], want[i])
 		}
-		if f.flags[i]&dbus.FlagNoReplyExpected == 0 {
-			t.Errorf("%s waits for a reply", f.sent[i])
+		if f.flags[i]&dbus.FlagNoReplyExpected != 0 {
+			t.Errorf("%s sent with no reply expected; its serial would leak", f.sent[i])
+		}
+		if f.ctxs[i].Err() == nil {
+			t.Errorf("%s: context left live; godbus keeps watching the call", f.sent[i])
 		}
 	}
 	if f.calls != 0 {
@@ -508,4 +525,99 @@ func TestBackoffSendsOnlyResetAndDestroy(t *testing.T) {
 	if len(f.sent) != 1 {
 		t.Errorf("caret move after the backoff not sent: %v", f.sent)
 	}
+}
+
+// A late preedit update for the composition a backoff dropped must not
+// redraw it. Updates flow again once the engine is offered a key.
+func TestAbandonedCompositionIgnoresLateUpdates(t *testing.T) {
+	f := &fakeCtx{always: context.DeadlineExceeded}
+	c, now := newFakeClient(f)
+	c.signals = make(chan *dbus.Signal, 8)
+	c.wg.Add(1)
+	go c.readSignals()
+
+	c.setPreedit("nihao", 5, 0)
+	for range failLimit {
+		c.ProcessKey('a', 30, 0)
+	}
+	c.Drain(nil)
+
+	late := func() {
+		c.signals <- &dbus.Signal{
+			Name: ifaceContext + ".UpdatePreeditText",
+			Body: []any{dbus.MakeVariant(ibusText("nihao")), uint32(5), true},
+		}
+		c.signals <- &dbus.Signal{Name: ifaceContext + ".ShowPreeditText"}
+		c.signals <- &dbus.Signal{
+			Name: ifaceContext + ".CommitText",
+			Body: []any{dbus.MakeVariant(ibusText("好"))},
+		}
+	}
+	late()
+	evs := waitEvents(t, c, 2) // the commit, and the clear it carries
+	time.Sleep(20 * time.Millisecond)
+	evs = c.Drain(evs) // anything the gate let through
+	for _, e := range evs {
+		if e.Kind == KindPreedit && e.Text != "" {
+			t.Fatalf("abandoned composition redrawn: %+v", evs)
+		}
+	}
+	if evs[len(evs)-1].Kind != KindCommit {
+		t.Errorf("commit during the backoff dropped: %+v", evs)
+	}
+
+	// The probe press after the backoff accepts updates again.
+	f.always = nil
+	*now = now.Add(failBackoff)
+	c.ProcessKey('a', 30, 0)
+	if c.abandoned.Load() {
+		t.Error("probe press left preedit updates ignored")
+	}
+	close(c.signals)
+	c.wg.Wait()
+}
+
+// The X11 caller sends a caret rect only when it changes, so one dropped
+// during a backoff must go out when the backoff ends.
+func TestCaretRectHeldThroughBackoff(t *testing.T) {
+	f := &fakeCtx{always: context.DeadlineExceeded}
+	c, now := newFakeClient(f)
+	for range failLimit {
+		c.ProcessKey('a', 30, 0)
+	}
+	f.sent = nil
+	c.SetCursorLocation(1, 2, 3, 4)
+	c.SetCursorLocation(5, 6, 7, 8)
+	if len(f.sent) != 0 {
+		t.Fatalf("caret rect sent during the backoff: %v", f.sent)
+	}
+
+	f.always = nil
+	*now = now.Add(failBackoff)
+	c.ProcessKey('a', 30, 0)
+	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".SetCursorLocation" {
+		t.Fatalf("held rect not sent when the backoff ended: %v", f.sent)
+	}
+	if got := f.lastGo; len(got) != 4 || got[0] != int32(5) || got[3] != int32(8) {
+		t.Errorf("sent rect %v, want the latest (5 6 7 8)", got)
+	}
+	c.ProcessKey('a', 30, 0)
+	if len(f.sent) != 1 {
+		t.Errorf("held rect sent twice: %v", f.sent)
+	}
+}
+
+// waitEvents drains until n events have arrived from readSignals.
+func waitEvents(t *testing.T, c *Client, n int) []Event {
+	t.Helper()
+	var evs []Event
+	deadline := time.Now().Add(2 * time.Second)
+	for len(evs) < n {
+		if time.Now().After(deadline) {
+			t.Fatalf("got %d events, want %d: %+v", len(evs), n, evs)
+		}
+		evs = c.Drain(evs)
+		time.Sleep(time.Millisecond)
+	}
+	return evs
 }
