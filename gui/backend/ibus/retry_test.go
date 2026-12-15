@@ -501,8 +501,8 @@ func TestMalformedReplyResetsFailureCount(t *testing.T) {
 
 // While backing off, the daemon may have stopped reading its socket, and
 // godbus writes synchronously: every send would fill the buffer until one
-// blocks the main thread. Only Reset and Destroy may go out then.
-func TestBackoffSendsOnlyResetAndDestroy(t *testing.T) {
+// blocks the main thread. Only Reset, FocusOut and Destroy may go out.
+func TestBackoffSendsOnlyRareStateCalls(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
 	c, now := newFakeClient(f)
 	for range failLimit {
@@ -513,8 +513,11 @@ func TestBackoffSendsOnlyResetAndDestroy(t *testing.T) {
 	c.ProcessKeyRelease('a', 30, 0)
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.FocusOut()
-	want := []string{ifaceContext + ".Reset"} // FocusOut's Reset only
-	if len(f.sent) != len(want) || f.sent[0] != want[0] {
+	// FocusOut passes: the X11 backend offers every key to the engine and
+	// relies on its focus state, so a lost FocusOut would let the engine
+	// consume keys meant for a non-text widget after the backoff.
+	want := []string{ifaceContext + ".Reset", ifaceContext + ".FocusOut"}
+	if len(f.sent) != len(want) || f.sent[0] != want[0] || f.sent[1] != want[1] {
 		t.Fatalf("sent %v during backoff, want %v", f.sent, want)
 	}
 
@@ -684,5 +687,45 @@ func TestAbandonWaitsForInFlightPreedit(t *testing.T) {
 	}
 	if last == nil || last.Text != "" {
 		t.Fatalf("composition redrawn after the backoff cleared it: %+v", evs)
+	}
+}
+
+// A backoff's preedit clear must reach the caller even when a stalled
+// loop has filled the queue: pushLocked drops an incoming preedit at the
+// limit, so abandon drops the queued preedits the clear supersedes first.
+// Commits survive.
+func TestAbandonClearSurvivesFullQueue(t *testing.T) {
+	c := &Client{}
+	c.setPreedit("ni", 2, 0)
+	c.Drain(nil)
+	for i := range queueLimit {
+		if i%2 == 0 {
+			c.push(Event{Kind: KindCommit, Text: "c"})
+		} else {
+			c.push(Event{Kind: KindPreedit, Text: "nihao"})
+		}
+	}
+
+	c.abandon()
+
+	evs := c.Drain(nil)
+	commits := 0
+	for _, e := range evs {
+		if e.Kind == KindCommit {
+			commits++
+		}
+	}
+	if commits != queueLimit/2 {
+		t.Errorf("abandon lost commits: %d kept, want %d", commits, queueLimit/2)
+	}
+	last := evs[len(evs)-1]
+	if last.Kind != KindPreedit || last.Text != "" {
+		t.Fatalf("clear not delivered at the end of a full queue; last = %+v", last)
+	}
+	for _, e := range evs[:len(evs)-1] {
+		if e.Kind == KindPreedit {
+			t.Errorf("superseded preedit %q left queued before the clear", e.Text)
+			break
+		}
 	}
 }

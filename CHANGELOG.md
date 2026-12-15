@@ -525,12 +525,13 @@ and this project adheres to
   never every key. When a pause starts, the engine is reset and any open
   composition is dropped, so raw keys do not land in it. A `FocusIn` retries at
   once. Key releases, caret moves and focus changes no longer wait for a reply,
-  and during a pause they are not sent at all, so a daemon that has stopped
-  reading cannot fill the socket and freeze the UI. The last caret position is
-  sent when the pause ends, and late composition updates are ignored until then,
-  so the dropped composition is not drawn again. `Destroy` is now sent on close;
-  before, it was never sent. `GOGUI_IBUS_DEBUG=1` logs each failed call with its
-  timing.
+  and during a pause only leaving a text field and the reset are sent, so a
+  daemon that has stopped reading cannot fill the socket and freeze the UI, and
+  the input method still learns when no text field has focus. The last caret
+  position is sent when the pause ends, and late composition updates are ignored
+  until then, so the dropped composition is not drawn again. `Destroy` is now
+  sent on close; before, it was never sent. `GOGUI_IBUS_DEBUG=1` logs each
+  failed call with its timing.
 
 - **Ten widget guides list only real color fields (#1550).** The Combobox,
   Expand Panel, Listbox, Numeric Input, Select, Slider, Tree, Menus and Context

@@ -442,6 +442,19 @@ func (c *Client) abandon() {
 	queued := false
 	if c.preedit != "" {
 		c.preedit, c.preeditCursor, c.preeditSelLen = "", 0, 0
+		// The clear supersedes every preedit still queued, so drop them
+		// first. That also makes room for it when the queue is full:
+		// pushLocked drops an incoming preedit at the limit, and losing
+		// this one would leave the abandoned composition drawn. Commits
+		// stay. Only a queue full of commits alone still drops the clear;
+		// the bound holds over that.
+		kept := c.queue[:0]
+		for _, e := range c.queue {
+			if e.Kind != KindPreedit {
+				kept = append(kept, e)
+			}
+		}
+		c.queue = kept
 		queued = c.pushLocked(Event{Kind: KindPreedit})
 	}
 	c.mu.Unlock()
@@ -565,10 +578,15 @@ func (c *Client) Close() {
 // caller's goroutine with no timeout. During a backoff the daemon may
 // have stopped reading, and every release would then fill the socket
 // buffer until a later write blocks the main thread for good. So while
-// backing off only Reset and Destroy go out; they are rare (focus
-// changes, close) and needed to abandon a composition. Everything else
-// is dropped: the engine is not being offered keys, so releases mean
-// nothing to it, and SetCursorLocation keeps its rect for later.
+// backing off only Reset, FocusOut and Destroy go out. They are rare
+// (focus changes, close), and each carries state the engine must not
+// miss: Reset abandons a composition, and FocusOut is how the engine
+// learns no text field has focus. The X11 backend offers every key press
+// to the engine and relies on that focus state, so a FocusOut lost here
+// would let the engine consume keys meant for a list or a shortcut once
+// the backoff ends. Everything else is dropped: the engine is not being
+// offered keys, so releases mean nothing to it, and SetCursorLocation
+// keeps its rect for later. (FocusIn ends the backoff before it sends.)
 //
 // A send that fails does so before Go returns, so its error is already
 // in done: a closed connection or a broken socket latches here. Reading
@@ -578,7 +596,7 @@ func (c *Client) call(method string, args ...any) {
 	if c == nil || c.disabled.Load() || c.ctx == nil {
 		return
 	}
-	if c.backingOff() && method != "Reset" && method != "Destroy" {
+	if c.backingOff() && method != "Reset" && method != "FocusOut" && method != "Destroy" {
 		return
 	}
 	done := make(chan *dbus.Call, 1)
