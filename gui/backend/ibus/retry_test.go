@@ -570,7 +570,10 @@ func TestAbandonedCompositionIgnoresLateUpdates(t *testing.T) {
 	f.always = nil
 	*now = now.Add(failBackoff)
 	c.ProcessKey('a', 30, 0)
-	if c.abandoned.Load() {
+	c.mu.Lock()
+	stillAbandoned := c.abandoned
+	c.mu.Unlock()
+	if stillAbandoned {
 		t.Error("probe press left preedit updates ignored")
 	}
 	close(c.signals)
@@ -643,4 +646,43 @@ func waitEvents(t *testing.T, c *Client, n int) []Event {
 		time.Sleep(time.Millisecond)
 	}
 	return evs
+}
+
+// An engine preedit update already past the abandoned check when a
+// backoff starts must not land after the backoff's clear: the check, the
+// write and the queueing are one step under mu, so abandon waits for the
+// update to finish and its clear comes last.
+func TestAbandonWaitsForInFlightPreedit(t *testing.T) {
+	c := &Client{}
+	c.setPreedit("ni", 2, 0)
+
+	checked := make(chan struct{})
+	abandoned := make(chan struct{})
+	c.afterPreeditCheck = func() {
+		close(checked)
+		// Give a concurrent abandon every chance to run inside the window;
+		// with the shared lock it cannot, and waits instead.
+		select {
+		case <-abandoned:
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+	go func() {
+		<-checked
+		c.abandon()
+		close(abandoned)
+	}()
+	c.enginePreedit("nihao", 5, 0)
+	<-abandoned
+
+	var last *Event
+	evs := c.Drain(nil)
+	for j := range evs {
+		if evs[j].Kind == KindPreedit {
+			last = &evs[j]
+		}
+	}
+	if last == nil || last.Text != "" {
+		t.Fatalf("composition redrawn after the backoff cleared it: %+v", evs)
+	}
 }

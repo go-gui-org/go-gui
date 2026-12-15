@@ -126,8 +126,16 @@ type Client struct {
 	// when the engine is offered a key again (the probe press, FocusIn).
 	// While set, preedit updates from the engine are ignored: a late one
 	// would otherwise redraw the composition the backoff dropped. Commits
-	// still go through. Read by readSignals, hence atomic.
-	abandoned atomic.Bool
+	// still go through. Guarded by mu, together with the preedit and the
+	// queue: the check, the preedit write and the queueing are one step,
+	// so an update that readSignals is already handling when a backoff
+	// starts either lands before the backoff's clear or not at all.
+	abandoned bool
+
+	// afterPreeditCheck, when set, runs in enginePreedit between the
+	// abandoned check and the write, so a test can start a backoff in
+	// exactly that window. Nil in production.
+	afterPreeditCheck func()
 
 	// now replaces time.Now when set, so tests can step past the
 	// backoff. Nil in production; read it through clock.
@@ -413,7 +421,6 @@ func (c *Client) pressFailed(method string, start time.Time, err error) bool {
 	c.failures = failLimit - 1
 	c.retryAt = c.clock().Add(backoffFor(c.backoffs))
 	c.backoffs++
-	c.abandoned.Store(true)
 	debugCallFailure(method, elapsed, err, "backing off")
 	// Reset in every case: with no preedit, the caller types this key
 	// and a late composition from it would repeat the letter (as for the
@@ -421,13 +428,26 @@ func (c *Client) pressFailed(method string, start time.Time, err error) bool {
 	// backoff and would land in it. Reset is best effort, since the
 	// engine may be what is stuck.
 	c.call("Reset")
-	if composing {
-		// The empty preedit tells the caller to stop drawing the
-		// abandoned composition. The key that started the backoff then
-		// falls through to the caller like every key after it.
-		c.setPreedit("", 0, 0)
-	}
+	c.abandon()
 	return false
+}
+
+// abandon starts ignoring the engine's preedit updates and clears a live
+// composition, in one step under mu (see abandoned). The empty preedit
+// tells the caller to stop drawing it; the key that started the backoff
+// then falls through to the caller like every key after it.
+func (c *Client) abandon() {
+	c.mu.Lock()
+	c.abandoned = true
+	queued := false
+	if c.preedit != "" {
+		c.preedit, c.preeditCursor, c.preeditSelLen = "", 0, 0
+		queued = c.pushLocked(Event{Kind: KindPreedit})
+	}
+	c.mu.Unlock()
+	if queued {
+		c.wakeLoop()
+	}
 }
 
 // backoffFor returns the length of backoff number n (from 0):
@@ -468,7 +488,9 @@ func (c *Client) FocusIn() {
 // back, so the candidate window anchors right for the next key.
 func (c *Client) endBackoff() {
 	c.retryAt = time.Time{}
-	c.abandoned.Store(false)
+	c.mu.Lock()
+	c.abandoned = false
+	c.mu.Unlock()
 	if c.havePendingRect {
 		c.havePendingRect = false
 		r := c.pendingRect
@@ -616,9 +638,6 @@ func (c *Client) readSignals() {
 		case ifaceContext + ".UpdatePreeditText",
 			ifaceContext + ".UpdatePreeditTextWithMode":
 			debugDumpPreedit(sig.Body)
-			if c.abandoned.Load() {
-				continue // a late update for the dropped composition
-			}
 			p, ok := decodePreedit(sig.Body)
 			if !ok {
 				continue
@@ -637,19 +656,21 @@ func (c *Client) readSignals() {
 				cursor, selLen = p.selStart, p.selEnd-p.selStart
 			}
 			//nolint:gosec // clamped in gui.imeUpdate
-			c.setPreedit(text, int32(cursor), int32(selLen))
+			c.enginePreedit(text, int32(cursor), int32(selLen))
 
 		case ifaceContext + ".ShowPreeditText":
-			if c.abandoned.Load() {
-				continue
-			}
 			c.mu.Lock()
-			text, cursor, selLen := c.preedit, c.preeditCursor, c.preeditSelLen
+			queued := false
+			if !c.abandoned {
+				queued = c.pushLocked(Event{
+					Kind: KindPreedit, Text: c.preedit,
+					Cursor: c.preeditCursor, SelLen: c.preeditSelLen,
+				})
+			}
 			c.mu.Unlock()
-			c.push(Event{
-				Kind: KindPreedit, Text: text,
-				Cursor: cursor, SelLen: selLen,
-			})
+			if queued {
+				c.wakeLoop()
+			}
 
 		case ifaceContext + ".HidePreeditText":
 			c.setPreedit("", 0, 0)
@@ -679,70 +700,4 @@ func (c *Client) readSignals() {
 		}
 	}
 	c.disabled.Store(true)
-}
-
-// setPreedit caches the preedit for ShowPreeditText to replay and queues
-// it for the caller. The clause range is cached with the text: replaying
-// without it would drop the clause highlight on every show.
-func (c *Client) setPreedit(text string, cursor, selLen int32) {
-	c.mu.Lock()
-	c.preedit = text
-	c.preeditCursor = cursor
-	c.preeditSelLen = selLen
-	c.mu.Unlock()
-	c.push(Event{
-		Kind: KindPreedit, Text: text,
-		Cursor: cursor, SelLen: selLen,
-	})
-}
-
-// push queues an event and wakes the event loop. A latched-off client
-// stops queueing, and a stalled loop must not grow the queue without
-// bound, so both are defended here rather than at the call sites.
-func (c *Client) push(e Event) {
-	c.mu.Lock()
-	if c.disabled.Load() {
-		c.mu.Unlock()
-		return
-	}
-	if len(c.queue) >= queueLimit {
-		// Full. Preedit is transient state, so an incoming preedit is
-		// dropped outright and a commit evicts the oldest preedit
-		// instead of being lost. If nothing is evictable the new event
-		// is dropped too: the queue must never grow past the bound.
-		if e.Kind == KindPreedit {
-			c.mu.Unlock()
-			return
-		}
-		for i := range c.queue {
-			if c.queue[i].Kind == KindPreedit {
-				copy(c.queue[i:], c.queue[i+1:])
-				c.queue = c.queue[:len(c.queue)-1]
-				break
-			}
-		}
-		if len(c.queue) >= queueLimit {
-			c.mu.Unlock()
-			return
-		}
-	}
-	c.queue = append(c.queue, e)
-	c.mu.Unlock()
-	if c.wake != nil {
-		c.wake()
-	}
-}
-
-// Drain appends the queued events to dst and returns it. The queue's
-// backing array is reused, so callers should pass a scratch slice back
-// each time to keep this allocation-free. Main thread only.
-func (c *Client) Drain(dst []Event) []Event {
-	if c == nil {
-		return dst
-	}
-	c.mu.Lock()
-	dst = append(dst, c.queue...)
-	c.queue = c.queue[:0]
-	c.mu.Unlock()
-	return dst
 }
