@@ -8,6 +8,7 @@ import (
 
 	gg "github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/internal/datefmt"
+	"github.com/go-gui-org/go-gui/gui/internal/textfold"
 )
 
 // A column with Editor GridCellEditorDate is a date column (#1522). Its
@@ -95,8 +96,8 @@ func (q *dataGridDateQuery) isDateCol(colID string) bool {
 	return slices.Contains(q.colIDs, colID)
 }
 
-// filterDay reads an equals filter's text on a date column as a day in
-// the shown format, so the filter finds that day only. It returns zero
+// filterDay reads an equals filter's folded text on a date column as a
+// day in the shown format, so the filter finds that day only. It returns zero
 // for another op, another column, or text that is not a shown date:
 // the filter then stays a text match.
 func (q *dataGridDateQuery) filterDay(colID, op, needle string) time.Time {
@@ -104,12 +105,24 @@ func (q *dataGridDateQuery) filterDay(colID, op, needle string) time.Time {
 		return time.Time{}
 	}
 	// The plain format reads the padded spelling too: a D or M
-	// token takes one or two digits.
-	t, err := datefmt.Parse(strings.TrimSpace(needle), q.formats[0])
+	// token takes one or two digits. A word in the format, such as
+	// the "г." of D.M.YYYY г., is folded like the needle.
+	format := strings.Map(foldDateLiteral, q.formats[0])
+	t, err := datefmt.Parse(strings.TrimSpace(needle), format)
 	if err != nil {
 		return time.Time{}
 	}
 	return t
+}
+
+// foldDateLiteral folds a letter of a date format, except the
+// upper-case ones that tokens are made of.
+func foldDateLiteral(r rune) rune {
+	switch r {
+	case 'Y', 'M', 'D', 'H':
+		return r
+	}
+	return textfold.Rune(r)
 }
 
 // dataGridDateMatcher matches filter text against the shown spellings

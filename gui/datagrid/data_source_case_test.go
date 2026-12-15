@@ -3,6 +3,8 @@ package datagrid
 import (
 	"slices"
 	"testing"
+
+	gg "github.com/go-gui-org/go-gui/gui"
 )
 
 // The quick filter and every op of the filter row ignore case for all
@@ -51,6 +53,34 @@ func TestInMemoryFilterIgnoresCase(t *testing.T) {
 		}
 		if !slices.Equal(got, c.want) {
 			t.Errorf("%s %q finds %q, want %q", c.op, c.text, got, c.want)
+		}
+	}
+}
+
+// An equals filter reads a date as a day when the short date holds a
+// word, in either case. None of these texts is the shown 4.3.2023 letter
+// for letter, so only reading the day finds the row (#1542).
+func TestDataGridDateEqualsFilterIgnoresCaseOfFormatWord(t *testing.T) {
+	useLocale(t, "en-US")
+	rows := []GridRow{{ID: "1", Cells: map[string]string{"day": "2023-03-04"}}}
+	for _, c := range []struct{ format, text string }{
+		{"D/M/YYYY έτος", " 4/3/2023 έτος "},
+		{"D/M/YYYY έτος", "04/3/2023 ΈΤΟΣ"},
+		{"D.M.YYYY г.", "04.3.2023 г."},
+		{"D.M.YYYY г.", "04.3.2023 Г."},
+		{"D.M.YYYY Г.", "04.3.2023 г."},
+	} {
+		l := gg.CurrentLocale()
+		l.Date.ShortDate = c.format
+		gg.SetLocale(l)
+		q := newDataGridDateQuery([]GridColumnCfg{{ID: "day", Editor: GridCellEditorDate}}, c.format)
+		for text, want := range map[string]int{c.text: 1, "0" + c.text: 0} {
+			got := dataGridSourceApplyQueryDates(rows, GridQueryState{
+				Filters: []GridFilter{{ColID: "day", Op: "equals", Value: text}},
+			}, &q)
+			if len(got) != want {
+				t.Errorf("format %q: equals %q finds %d rows, want %d", c.format, text, len(got), want)
+			}
 		}
 	}
 }
