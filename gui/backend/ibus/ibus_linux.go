@@ -496,6 +496,11 @@ func (c *Client) SetCursorLocation(x, y, w, h int32) {
 		c.havePendingRect = true
 		return
 	}
+	// This rect supersedes any held one. Without this, a rect sent after
+	// the backoff expired but before the probe press would be followed by
+	// the older held rect when endBackoff runs, and the X11 caller does not
+	// resend an unchanged rect to correct it.
+	c.havePendingRect = false
 	c.call("SetCursorLocation", x, y, w, h)
 }
 

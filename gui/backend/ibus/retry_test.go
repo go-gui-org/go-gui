@@ -607,6 +607,29 @@ func TestCaretRectHeldThroughBackoff(t *testing.T) {
 	}
 }
 
+// A rect sent after the backoff expired, but before the probe press,
+// supersedes the held one: the probe must not send the older rect after it.
+func TestCaretRectAfterExpiryBeatsHeldRect(t *testing.T) {
+	f := &fakeCtx{always: context.DeadlineExceeded}
+	c, now := newFakeClient(f)
+	for range failLimit {
+		c.ProcessKey('a', 30, 0)
+	}
+	c.SetCursorLocation(1, 2, 3, 4) // held
+	f.always = nil
+	*now = now.Add(failBackoff) // expired; retryAt still set until a press
+	f.sent, f.lastGo = nil, nil
+	c.SetCursorLocation(5, 6, 7, 8)
+	c.ProcessKey('a', 30, 0)
+
+	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".SetCursorLocation" {
+		t.Fatalf("sent %v, want the new rect once", f.sent)
+	}
+	if got := f.lastGo; len(got) != 4 || got[0] != int32(5) {
+		t.Errorf("last rect sent %v, want (5 6 7 8)", got)
+	}
+}
+
 // waitEvents drains until n events have arrived from readSignals.
 func waitEvents(t *testing.T, c *Client, n int) []Event {
 	t.Helper()
