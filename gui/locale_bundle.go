@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -244,15 +243,13 @@ func (b *localeBundle) toLocale() (Locale, error) {
 		MonthsFull:    monthsFull,
 
 		// b is decoded fresh per call, so its map is not shared.
-		Translations: b.Translations,
+		translations: b.Translations,
 	}, nil
 }
 
 func (b *localeBundle) toNumberFormat(d NumberFormat) (NumberFormat, error) {
 	nb := b.Number
 	if nb == nil {
-		// Clone the sizes: d comes from the LocaleEnUS global.
-		d.GroupSizes = slices.Clone(d.GroupSizes)
 		return d, nil
 	}
 	decimalSep, err := firstRune(nb.DecimalSep, d.DecimalSep,
@@ -272,17 +269,21 @@ func (b *localeBundle) toNumberFormat(d NumberFormat) (NumberFormat, error) {
 	if err != nil {
 		return NumberFormat{}, err
 	}
-	var sizes []int
-	if len(nb.GroupSizes) == 0 {
-		sizes = slices.Clone(d.GroupSizes)
-	} else {
-		for _, size := range nb.GroupSizes {
+	sizes := d.GroupSizes
+	if len(nb.GroupSizes) > 0 {
+		sizes = [2]int{}
+		if len(nb.GroupSizes) > len(sizes) {
+			return NumberFormat{}, fmt.Errorf(
+				"group_sizes: want at most %d sizes, got %d",
+				len(sizes), len(nb.GroupSizes))
+		}
+		for i, size := range nb.GroupSizes {
 			if size <= 0 {
 				return NumberFormat{}, fmt.Errorf(
 					"group_sizes: size %d must be positive", size)
 			}
+			sizes[i] = size
 		}
-		sizes = slices.Clone(nb.GroupSizes)
 	}
 	return NumberFormat{
 		DecimalSep: decimalSep,

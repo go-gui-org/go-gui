@@ -1,6 +1,9 @@
 package gui
 
-import "sync"
+import (
+	"slices"
+	"sync"
+)
 
 // Window-scoped theme installation.
 //
@@ -16,9 +19,9 @@ import "sync"
 // and drive all windows from a single sequential loop, so two windows can
 // never generate layouts concurrently.
 
-// liveWindows tracks windows that follow the app-default theme so
-// SetTheme can request a repaint for them. Registration happens in
-// NewWindow; removal in WindowCleanup.
+// liveWindows tracks every open window, so an app-wide change (SetTheme,
+// SetLocale) can request a repaint. Registration happens in NewWindow;
+// removal in WindowCleanup.
 var (
 	liveWindowsMu sync.Mutex
 	liveWindows   []*Window
@@ -45,17 +48,28 @@ func unregisterWindow(w *Window) {
 	liveWindowsMu.Unlock()
 }
 
+// snapshotLiveWindows returns the open windows. Callers request repaints
+// from the copy, so no window code runs under liveWindowsMu.
+func snapshotLiveWindows() []*Window {
+	liveWindowsMu.Lock()
+	defer liveWindowsMu.Unlock()
+	return slices.Clone(liveWindows)
+}
+
+// invalidateAllWindows requests a rebuild of every open window. Safe from
+// any goroutine, as InvalidateLayout is.
+func invalidateAllWindows() {
+	for _, w := range snapshotLiveWindows() {
+		w.InvalidateLayout()
+	}
+}
+
 // appUpdateWindows requests a rebuild on every window that follows the
 // app-default theme. Called after the default changes. The refresh flag
 // is frame-thread state, so the request goes through the command queue
 // rather than being written from the caller's goroutine.
 func appUpdateWindows() {
-	liveWindowsMu.Lock()
-	ws := make([]*Window, len(liveWindows))
-	copy(ws, liveWindows)
-	liveWindowsMu.Unlock()
-
-	for _, w := range ws {
+	for _, w := range snapshotLiveWindows() {
 		if w.themePinned() {
 			continue
 		}

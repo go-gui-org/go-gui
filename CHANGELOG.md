@@ -210,6 +210,27 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: an app has one locale, read with `CurrentLocale` and set with
+  `SetLocale` (#1552).** `SetLocale` now redraws every open window; before, only
+  `(*Window).SetLocale` redrew, and only its own window, so a second window kept
+  the old language. A `Locale` is now a plain value. `CurrentLocale` no longer
+  copies the app's translations, so a view can call it every frame: a data grid
+  in an app with 1,000 translations used 2.3 MB more per frame than one without
+  any, and now uses the same (#1545). A `Locale` built by hand no longer shows
+  blank labels or month names: `SetLocale` and `LocaleRegister` take each unset
+  label, name, date pattern, number symbol and group size from English. The ID
+  and the currency stay as given. To migrate:
+  - `w.SetLocale(l)` and `w.SetLocaleID(id)` become `gui.SetLocale(l)` and
+    `gui.SetLocaleID(id)`.
+  - The variable `ActiveLocale` is gone: use `CurrentLocale()` and
+    `SetLocale(l)`.
+  - The field `Locale.Translations` is gone. Set texts with
+    `l.WithTranslations(m)`, which adds them to those `l` has, and read one with
+    `l.T(key)`. `LocaleT(key)` still reads the active locale.
+  - `NumberFormat.GroupSizes` is a `[2]int`: `[]int{3}` becomes `[2]int{3}`, and
+    `[]int{3, 2}` becomes `[2]int{3, 2}`. A JSON locale with more than two
+    `group_sizes` is now an error.
+
 - **A data grid date column shows, filters and sorts its values as dates
   (#1522).** The date editor of a column with `Editor: GridCellEditorDate`
   writes `M/D/YYYY`, but the cells showed that text while the editor showed the

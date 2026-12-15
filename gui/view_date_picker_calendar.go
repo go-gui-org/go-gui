@@ -695,10 +695,10 @@ func datePickerWeekdayIndex(i int, mondayFirst bool) int {
 func datePickerWeekdayLabel(dow int, wdLen DatePickerWeekdayLen) string {
 	switch wdLen {
 	case WeekdayThreeLetter:
-		return activeLocaleShared().WeekdaysMed[dow]
+		return CurrentLocale().WeekdaysMed[dow]
 	case WeekdayFull:
-		return activeLocaleShared().WeekdaysFull[dow]
+		return CurrentLocale().WeekdaysFull[dow]
 	default:
-		return activeLocaleShared().WeekdaysShort[dow]
+		return CurrentLocale().WeekdaysShort[dow]
 	}
 }

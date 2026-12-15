@@ -28,25 +28,22 @@ func init() {
 }
 
 // LocaleRegister adds a locale to the global registry by ID.
-// Overwrites any existing entry with the same ID. The locale is
-// cloned on the way in, so later edits by the caller do not
-// mutate the registered copy.
+// Overwrites any existing entry with the same ID. A field l leaves
+// unset takes its en-US value, as with SetLocale.
 func LocaleRegister(l Locale) {
+	filled := l.withDefaults()
 	localeRegistryMu.Lock()
-	localeRegistry[l.ID] = l.clone()
+	localeRegistry[l.ID] = filled
 	localeRegistryMu.Unlock()
 }
 
 // LocaleGet retrieves a registered locale by ID. The result is a
-// clone; mutating it does not affect the registry.
+// copy; changing it does not affect the registry.
 func LocaleGet(id string) (Locale, bool) {
 	localeRegistryMu.RLock()
+	defer localeRegistryMu.RUnlock()
 	l, ok := localeRegistry[id]
-	localeRegistryMu.RUnlock()
-	if !ok {
-		return Locale{}, false
-	}
-	return l.clone(), true
+	return l, ok
 }
 
 // LocaleRegisteredNames returns sorted IDs of all registered

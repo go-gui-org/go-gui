@@ -5,10 +5,10 @@ golden case, the showcase demo and the `CHANGELOG.md` entry.
 
 ## Problem
 
-`InputDate` read its date format from one process-global value,
-`ActiveLocale.Date.ShortDate` (`gui/locale.go`), which is `"M/D/YYYY"` for
-en-US. The format drives four things in the field: the text it shows, the input
-mask, the placeholder hint, and the parse of what the user types.
+`InputDate` read its date format from one process-global value, the active
+locale's `Date.ShortDate` (`gui/locale.go`), which is `"M/D/YYYY"` for en-US.
+The format drives four things in the field: the text it shows, the input mask,
+the placeholder hint, and the parse of what the user types.
 
 A caller who wanted `24.12.2026` had two bad options. Change the locale, which
 changes every date widget in the process. Or write to `Locale.Date.ShortDate`
@@ -58,16 +58,16 @@ ink because the mask admits digits and separators only.
 ## Rejected Approaches
 
 - **An app-wide `SetDateFormat`.** The locale layer already is the app-wide
-  seam: `(*Window).SetLocale`, `SetLocaleID`, and the `gui/locales/*.json`
-  bundles, which carry `de-DE` as `D.M.YYYY` today. A second global would be a
-  parallel source of truth for the same value.
+  seam: `SetLocale`, `SetLocaleID`, and the `gui/locales/*.json` bundles, which
+  carry `de-DE` as `D.M.YYYY` today. A second global would be a parallel source
+  of truth for the same value.
 - **Named format constants.** The token language is open. An enum closes it, and
   every new order or separator then needs a release.
 - **Go reference layouts (`"02.01.2006"`).** This would disagree with the
   `short_date` spelling in the locale bundles and need a second pad and mask
   path for the same result.
 - **The same field on `DatePickerCfg` or the roller.** The picker header shows a
-  month and a year (`ActiveLocale.Date.MonthYear`), not a short date. The roller
+  month and a year (the locale's `Date.MonthYear`), not a short date. The roller
   already sets its order with `DisplayMode` and `LongMonths`. Neither is what
   the issue asks for.
 - **A silent fallback to the locale on a bad format.** A format the mask cannot

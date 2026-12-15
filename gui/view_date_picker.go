@@ -302,7 +302,7 @@ func datePickerControls(
 	cfgID := cfg.ID
 	monthLabel := LocaleFormatDate(
 		datePickerViewTime(state),
-		activeLocaleShared().Date.MonthYear,
+		CurrentLocale().Date.MonthYear,
 	)
 
 	// A FocusDisabled picker takes no focus: the handlers below skip
@@ -378,7 +378,7 @@ func datePickerControls(
 			// No TextStyle: an unstyled label takes the default color,
 			// which the primary variant recolors to the on-accent color.
 			Content: []View{Text(TextCfg{
-				Text: activeLocaleShared().StrOK,
+				Text: CurrentLocale().StrOK,
 			})},
 		}))
 	} else {

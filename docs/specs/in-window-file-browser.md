@@ -105,9 +105,8 @@ grant.
   macOS, Cmd+Up stays the field's "go to start"). Cmd/Ctrl+Shift+. toggles
   dotfiles, as in the macOS picker.
 - **Strings.** Every string the browser shows comes from `Locale` (`StrFileName`
-  through `StrNotAFolder`). `SetLocale` keeps a `Locale` as given, so an app
-  locale built before these fields has them empty; `fileBrowserLocale` fills
-  each empty one with the en-US text.
+  through `StrNotAFolder`). An app locale built before these fields has them
+  empty; `SetLocale` fills each empty one with the en-US text (#1552).
 - **Open.** The row under the cursor is the choice. A change that rebuilds the
   list (a sort, a filter, a toggle) ends a half-made double-click, because
   another entry may now be at that row. With `AllowMultiple`, Ctrl/Cmd-click

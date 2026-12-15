@@ -61,7 +61,7 @@ func treeCollectFlatRows(
 				ID:            nodeID + treeLoadingSuffix,
 				ParentID:      nodeID,
 				Depth:         depth + 1,
-				Text:          activeLocaleShared().StrLoading,
+				Text:          CurrentLocale().StrLoading,
 				TextStyle:     defaultTreeStyle.TextStyle,
 				textStyleIcon: defaultTreeStyle.textStyleIcon,
 				IsLoading:     true,

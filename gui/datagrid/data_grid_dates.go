@@ -18,7 +18,7 @@ import (
 
 // dataGridDateFormat returns the locale's short date format when one of
 // columns is a date column, else "". Read it once per frame, not per
-// cell: CurrentLocale copies the locale's maps.
+// cell, so every cell of a frame shows the same format.
 func dataGridDateFormat(columns []GridColumnCfg) string {
 	for i := range columns {
 		if columns[i].Editor == GridCellEditorDate {

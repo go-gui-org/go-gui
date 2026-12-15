@@ -438,7 +438,10 @@ func TestRefreshRequestsWakeMain(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := NewWindow(WindowCfg{})
+			// Cleaned up at the end: SetLocale wakes every open window,
+			// and wakes below is a plain counter that a later test calling
+			// SetLocale from goroutines must not reach.
+			w := NewTestWindow(t, WindowCfg{})
 			// markRenderOnlyRefresh defers to a pending full rebuild, so
 			// start from a clean slate rather than whatever NewWindow left.
 			w.clearLayoutRefresh()

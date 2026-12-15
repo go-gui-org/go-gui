@@ -17,7 +17,7 @@ import (
 //	YYYY->year, M->month, D->day, HH->hour, mm->minute,
 //	ss->second.
 func LocaleFormatDate(t time.Time, format string) string {
-	return localeDateReplace(t, format, activeLocaleShared())
+	return localeDateReplace(t, format, CurrentLocale())
 }
 
 // localeDateReplace performs single-pass V-style date token
@@ -97,7 +97,7 @@ func appendPadN(sb *strings.Builder, v, width int) {
 // LocaleRowsFmt formats "Rows start-end/total" with locale digit
 // grouping.
 func LocaleRowsFmt(start, end, total int) string {
-	loc := activeLocaleShared()
+	loc := CurrentLocale()
 	return fmt.Sprintf("%s %s-%s/%s",
 		loc.StrRows,
 		formatGroupedInt(start, loc),
@@ -108,7 +108,7 @@ func LocaleRowsFmt(start, end, total int) string {
 // LocalePageFmt formats "Page current/total" with locale digit
 // grouping.
 func LocalePageFmt(page, total int) string {
-	loc := activeLocaleShared()
+	loc := CurrentLocale()
 	return fmt.Sprintf("%s %s/%s",
 		loc.StrPage,
 		formatGroupedInt(page, loc),
@@ -119,15 +119,14 @@ func LocalePageFmt(page, total int) string {
 // digit grouping on the count. Total stays a string so callers
 // can pass "?" for an unknown total.
 func LocaleMatchesFmt(count int, total string) string {
-	loc := activeLocaleShared()
+	loc := CurrentLocale()
 	return fmt.Sprintf("%s %s/%s",
 		loc.StrMatches, formatGroupedInt(count, loc), total)
 }
 
 // formatGroupedInt renders v with the locale's group separator
-// and sizes. Sizes apply right to left with the last repeating
-// ([3,2] groups 12345678 as 1,23,45,678); an empty size list
-// groups by 3. The sign uses the locale's minus sign.
+// and sizes (see NumberFormat.GroupSizes). The sign uses the
+// locale's minus sign.
 func formatGroupedInt(v int, loc Locale) string {
 	// An int has at most 19 digits and a sign, so both buffers
 	// below always suffice and stay on the stack.
@@ -149,28 +148,24 @@ func formatGroupedInt(v int, loc Locale) string {
 }
 
 // groupBreaks appends to dst the offsets in an n-digit integer
-// where a group separator goes, rightmost first. Sizes apply
-// right to left with the last repeating; a missing or
-// non-positive size groups by 3. Callers count the breaks before
-// they size a strings.Builder, so the builder grows once even
-// for sizes smaller than 3.
-func groupBreaks(dst []int, n int, sizes []int) []int {
-	pos := n
-	sizeIdx := 0
-	for {
-		size := 3
-		if sizeIdx < len(sizes) && sizes[sizeIdx] > 0 {
-			size = sizes[sizeIdx]
-		}
-		pos -= size
-		if pos <= 0 {
-			return dst
-		}
-		dst = append(dst, pos)
-		if sizeIdx < len(sizes)-1 {
-			sizeIdx++
-		}
+// where a group separator goes, rightmost first. The first size is
+// the rightmost group, the second every group left of it. An unset
+// (or negative) first size is 3; an unset second one repeats the
+// first. Callers count the breaks before they size a
+// strings.Builder, so the builder grows once even for sizes
+// smaller than 3.
+func groupBreaks(dst []int, n int, sizes [2]int) []int {
+	first, rest := sizes[0], sizes[1]
+	if first <= 0 {
+		first = 3
 	}
+	if rest <= 0 {
+		rest = first
+	}
+	for pos := n - first; pos > 0; pos -= rest {
+		dst = append(dst, pos)
+	}
+	return dst
 }
 
 // writeGroupedDigits writes the integer digits with sep at each
@@ -206,7 +201,7 @@ const localeNumberDecimalsMax = 20
 // exportaudit:keep — documented public API (widget_locale.md).
 func LocaleFormatNumber(v float64, decimals int) string {
 	// A zero CurrencyFormat has no symbol: the number alone.
-	return localeFormatNumber(v, decimals, activeLocaleShared().Number, CurrencyFormat{})
+	return localeFormatNumber(v, decimals, CurrentLocale().Number, CurrencyFormat{})
 }
 
 // LocaleFormatCurrency formats v as an amount in the active
@@ -218,7 +213,7 @@ func LocaleFormatNumber(v float64, decimals int) string {
 // alone.
 // exportaudit:keep — documented public API (widget_locale.md).
 func LocaleFormatCurrency(v float64) string {
-	loc := activeLocaleShared()
+	loc := CurrentLocale()
 	return localeFormatNumber(v, loc.Currency.Decimals, loc.Number, loc.Currency)
 }
 
@@ -311,8 +306,5 @@ func localeFormatNumber(v float64, decimals int, nf NumberFormat, c CurrencyForm
 // Returns the key itself when not found.
 // exportaudit:keep — documented public API (showcase docs)
 func LocaleT(key string) string {
-	if v, ok := activeLocaleShared().Translations[key]; ok {
-		return v
-	}
-	return key
+	return CurrentLocale().T(key)
 }

@@ -353,7 +353,7 @@ func fileBrowserNavigate(w *Window, dir string) bool {
 		if errors.Is(err, fs.ErrPermission) {
 			st.errText = err.Error()
 		} else {
-			st.errText = fmt.Sprintf(fileBrowserLocale().StrNotAFolder, dir)
+			st.errText = fmt.Sprintf(CurrentLocale().StrNotAFolder, dir)
 		}
 		return false
 	}
@@ -361,7 +361,7 @@ func fileBrowserNavigate(w *Window, dir string) bool {
 	// folder holds more entries than any folder read before.
 	all := st.all[:0]
 	now := w.Now()
-	months := fileBrowserLocale().MonthsShort
+	months := CurrentLocale().MonthsShort
 	for _, de := range des {
 		name := de.Name()
 		if name == "." || name == fileBrowserParent {
@@ -583,7 +583,7 @@ func fileBrowserAcceptSave(w *Window) {
 	st := w.fileBrowser
 	name := strings.TrimSpace(st.name)
 	if fileBrowserBadSaveName(name, runtime.GOOS) {
-		st.errText = fileBrowserLocale().StrBadFileName
+		st.errText = CurrentLocale().StrBadFileName
 		return
 	}
 	fsys := fileBrowserFSOf(w)

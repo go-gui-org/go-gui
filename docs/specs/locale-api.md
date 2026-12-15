@@ -1,0 +1,57 @@
+# One locale per app, as a plain value
+
+Issue #1552. Status: **in progress** — step 1 of 3 is done.
+
+| Step | What                                                                  | Status  |
+| ---- | --------------------------------------------------------------------- | ------- |
+| 1    | `Locale` is a plain value, one way to read and set it, no blanks      | done    |
+| 2    | Formatting as methods on `Locale`; the data grid uses them            | planned |
+| 3    | `NumericInput`, `DatePicker` and `InputDate` follow the active locale | planned |
+
+## Problem
+
+The locale code grew one fix at a time. There were two ways to the same state:
+the exported variable `ActiveLocale`, and `CurrentLocale` with `SetLocale`.
+Package `gui` read the locale through a private call that copied nothing, while
+apps and `gui/datagrid` got a full copy, with every translation of the app.
+`(*Window).SetLocale` looked like a setting of one window, but changed the
+locale of all of them and redrew only one. A `Locale` built by hand showed blank
+labels and month names.
+
+## Decision
+
+An app has one locale. `CurrentLocale` reads it, `SetLocale` and `SetLocaleID`
+set it, and a change redraws every window.
+
+A `Locale` shares nothing the holder can change. Only two fields were
+references: the translations are private now, and `NumberFormat.GroupSizes` is
+an array. A copy of the struct is then safe to hand out, and reading allocates
+nothing.
+
+- `WithTranslations` **adds** to the texts a locale has. The map cannot be read
+  back, so replacing it would lose the texts loaded from a file.
+- An unset second group size repeats the first. `[2]int{4}` is `{4, 0}`, and a 0
+  read as 3 would group by 4 as `123,456,7890`.
+- `SetLocale` and `LocaleRegister` take unset fields from English. Two fields
+  stay as given: an empty ID must not claim to be `en-US`, and `$` would be the
+  wrong currency for an unset symbol. `FirstDayOfWeek` and `Use24H` have no
+  unset value, because 0 and false are real choices.
+
+`gui`'s labels stay typed `Str…` fields, so a typo is a compile error. The app's
+own texts stay keys, read with `T`.
+
+## Rejected Approaches
+
+- **A locale per window and subtree, like the theme**
+  (`docs/specs/per-window-theme.md`). Language is normally one choice for the
+  whole app. Layout, drawing and events read the text direction too, often
+  without knowing their window, so they could read the wrong one. It can still
+  be added: `CurrentLocale` could return the locale of the window being built.
+  Text for someone else, such as a German invoice in an English app, needs
+  formatting on any locale (step 2), not a scope.
+- **Keeping the API and closing the holes.** It leaves two ways to do most
+  things, and needs an exported read that is only safe if nobody writes to it.
+- **A locale as a pointer.** Any reader could change it for everyone.
+- **The currency symbol of `NumericInput` from the locale.** The symbol belongs
+  to the amount, not to the reader: a dollar amount must not turn into euros
+  because the user reads German.

@@ -1,10 +1,11 @@
 package gui
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"os"
-	"slices"
+	"reflect"
 	"strings"
 	"sync"
 )
@@ -12,11 +13,14 @@ import (
 // NumberFormat defines locale-specific number formatting.
 // exportaudit:keep — documented public API (widget_locale.md).
 type NumberFormat struct {
-	GroupSizes []int // default [3]
-	DecimalSep rune  // default '.'
-	GroupSep   rune  // default ','
-	MinusSign  rune  // default '-'
-	PlusSign   rune  // default '+'
+	// GroupSizes holds the digit count of the rightmost group and of
+	// every group left of it. An unset second size repeats the first:
+	// {3} groups 12,345,678 and {3, 2} groups 1,23,45,678.
+	GroupSizes [2]int // default {3}
+	DecimalSep rune   // default '.'
+	GroupSep   rune   // default ','
+	MinusSign  rune   // default '-'
+	PlusSign   rune   // default '+'
 }
 
 // numberFormatDefaults returns en-US number format defaults.
@@ -24,7 +28,7 @@ func numberFormatDefaults() NumberFormat {
 	return NumberFormat{
 		DecimalSep: '.',
 		GroupSep:   ',',
-		GroupSizes: []int{3},
+		GroupSizes: [2]int{3},
 		MinusSign:  '-',
 		PlusSign:   '+',
 	}
@@ -79,12 +83,14 @@ func currencyFormatDefaults() CurrencyFormat {
 }
 
 // Locale holds locale-specific settings for formatting,
-// UI strings, and translations.
+// UI strings, and translations. It is a plain value: a copy shares
+// nothing the holder can change.
 type Locale struct {
 
-	// App-level translation keys, looked up with LocaleT.
-	// exportaudit:keep — documented public API (widget_locale.md).
-	Translations map[string]string
+	// translations holds the app's own texts by key. Private, and never
+	// written after WithTranslations or LocaleParse made it: that is
+	// what makes a copy of a Locale safe to share.
+	translations map[string]string
 
 	// Month names (0=Jan..11=Dec).
 	// exportaudit:keep — documented public API (widget_locale.md).
@@ -260,38 +266,79 @@ func localeDefaults() Locale {
 	}
 }
 
-// ToNumericLocale converts locale number settings to
-// NumericLocaleCfg for numeric input formatting. The GroupSizes
-// slice is cloned, so the caller cannot mutate the locale.
-func (l Locale) toNumericLocale() NumericLocaleCfg {
-	return NumericLocaleCfg{
-		DecimalSep: l.Number.DecimalSep,
-		GroupSep:   l.Number.GroupSep,
-		GroupSizes: slices.Clone(l.Number.GroupSizes),
-		MinusSign:  l.Number.MinusSign,
-		PlusSign:   l.Number.PlusSign,
-	}
-}
-
-// clone returns a deep copy: the Translations map and the
-// GroupSizes slice are duplicated so a copy retrieved from the
-// registry or the active locale cannot mutate the stored one.
-func (l Locale) clone() Locale {
+// withDefaults returns l with every unset field taken from en-US: the
+// labels, the month and weekday names, the date patterns, the number
+// symbols and the group sizes. SetLocale and LocaleRegister call it, so
+// a Locale built by hand has no blank label or month name, the same as
+// a JSON bundle that omits a key (#1552).
+//
+// Two fields stay as given. An empty ID must not claim to be en-US. An
+// empty currency symbol formats the number alone, and "$" would be the
+// wrong currency. FirstDayOfWeek and Use24H have no unset value: their
+// zero values are Sunday and a 12-hour clock.
+func (l Locale) withDefaults() Locale {
+	d := localeDefaults()
 	out := l
-	out.Translations = maps.Clone(l.Translations)
-	out.Number.GroupSizes = slices.Clone(l.Number.GroupSizes)
+	// By reflection, so a string field added later cannot be missed.
+	fillEmptyStrings(reflect.ValueOf(&out).Elem(), reflect.ValueOf(&d).Elem())
+	out.ID, out.Currency = l.ID, l.Currency
+
+	n := &out.Number
+	n.DecimalSep = cmp.Or(n.DecimalSep, d.Number.DecimalSep)
+	n.GroupSep = cmp.Or(n.GroupSep, d.Number.GroupSep)
+	n.MinusSign = cmp.Or(n.MinusSign, d.Number.MinusSign)
+	n.PlusSign = cmp.Or(n.PlusSign, d.Number.PlusSign)
+	n.GroupSizes = cmp.Or(n.GroupSizes, d.Number.GroupSizes)
 	return out
 }
 
-// activeLocaleMu guards ActiveLocale. In-repo code reads through
-// CurrentLocale or activeTextDir and writes through SetLocale.
-var activeLocaleMu sync.RWMutex
+// fillEmptyStrings copies each string of src into dst where dst's is
+// empty. It walks nested structs and arrays; other kinds stay.
+func fillEmptyStrings(dst, src reflect.Value) {
+	switch dst.Kind() {
+	case reflect.String:
+		if dst.Len() == 0 {
+			dst.SetString(src.String())
+		}
+	case reflect.Array:
+		for i := range dst.Len() {
+			fillEmptyStrings(dst.Index(i), src.Index(i))
+		}
+	case reflect.Struct:
+		for i := range dst.NumField() {
+			fillEmptyStrings(dst.Field(i), src.Field(i))
+		}
+	}
+}
 
-// ActiveLocale is the global locale setting. Prefer
-// CurrentLocale and SetLocale, which lock; direct access skips
-// the mutex.
-// exportaudit:keep — compat: direct global read; new code uses CurrentLocale.
-var ActiveLocale = localeDefaults()
+// WithTranslations returns l with the app's own texts added: T looks
+// them up by key. A key l already has takes the new text. The map is
+// copied, so a later change to m has no effect.
+// exportaudit:keep — documented public API (widget_locale.md).
+func (l Locale) WithTranslations(m map[string]string) Locale {
+	merged := make(map[string]string, len(l.translations)+len(m))
+	maps.Copy(merged, l.translations)
+	maps.Copy(merged, m)
+	l.translations = merged
+	return l
+}
+
+// T returns the app's translation for key, or the key itself when l has
+// none.
+// exportaudit:keep — documented public API (widget_locale.md).
+func (l Locale) T(key string) string {
+	if v, ok := l.translations[key]; ok {
+		return v
+	}
+	return key
+}
+
+// activeLocale is the app's one locale. CurrentLocale reads it and
+// SetLocale writes it, both under activeLocaleMu.
+var (
+	activeLocaleMu sync.RWMutex
+	activeLocale   = localeDefaults()
+)
 
 // effectiveTextDir resolves the text direction for a shape: its own
 // explicit TextDir, else the nearest ancestor's (Shape.inheritedDir,
@@ -333,7 +380,7 @@ func (w *Window) TextDir() TextDirection {
 // so no caller handles a third case.
 func activeTextDir() TextDirection {
 	activeLocaleMu.RLock()
-	dir := ActiveLocale.TextDir
+	dir := activeLocale.TextDir
 	activeLocaleMu.RUnlock()
 	if dir != TextDirRTL {
 		return TextDirLTR
@@ -341,53 +388,38 @@ func activeTextDir() TextDirection {
 	return dir
 }
 
-// SetLocale sets the active global locale. Safe to call from any
-// goroutine; windows pick it up on their next frame.
+// SetLocale sets the app's locale and redraws every window. A field l
+// leaves unset takes its en-US value, except the ID and the currency.
+//
+// Safe to call from any goroutine. A frame that is running at that
+// moment may show both locales; the redraw replaces it.
 func SetLocale(l Locale) {
+	filled := l.withDefaults()
 	activeLocaleMu.Lock()
-	ActiveLocale = l.clone()
+	activeLocale = filled
 	activeLocaleMu.Unlock()
+	invalidateAllWindows()
 }
 
-// activeLocaleShared returns the active locale under a read lock
-// without the deep copy CurrentLocale makes. The Translations
-// map and GroupSizes slice are shared with the stored locale, so
-// callers must only read them. SetLocale always stores a fresh
-// clone and never mutates the old one, so a shared read stays
-// valid after a later SetLocale. Views call this per frame (and
-// per row or cell), where a deep copy would allocate each time.
-func activeLocaleShared() Locale {
-	activeLocaleMu.RLock()
-	out := ActiveLocale
-	activeLocaleMu.RUnlock()
-	return out
-}
-
-// CurrentLocale returns a copy of the active global locale.
-// Mutating the result does not affect the stored locale.
-func CurrentLocale() Locale {
-	activeLocaleMu.RLock()
-	out := ActiveLocale.clone()
-	activeLocaleMu.RUnlock()
-	return out
-}
-
-// SetLocale sets the global locale and refreshes the window.
-func (w *Window) SetLocale(l Locale) {
-	SetLocale(l)
-	w.InvalidateLayout()
-}
-
-// SetLocaleID sets the global locale by registry ID and
-// refreshes the window.
+// SetLocaleID sets the app's locale to the registered locale id, as
+// SetLocale does. An unknown id is an error and changes nothing.
 // exportaudit:keep — public seam for locale switching
-func (w *Window) SetLocaleID(id string) error {
+func SetLocaleID(id string) error {
 	l, ok := LocaleGet(id)
 	if !ok {
 		return fmt.Errorf("locale not found: %s", id)
 	}
-	w.SetLocale(l)
+	SetLocale(l)
 	return nil
+}
+
+// CurrentLocale returns the app's locale. The result is a copy that
+// shares nothing the caller can change, and the call allocates nothing,
+// so a view can read it every frame.
+func CurrentLocale() Locale {
+	activeLocaleMu.RLock()
+	defer activeLocaleMu.RUnlock()
+	return activeLocale
 }
 
 // LocaleAutoDetect detects the OS locale and sets the global

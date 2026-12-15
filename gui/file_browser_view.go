@@ -23,7 +23,7 @@ func fileBrowserView(w *Window) View {
 	if st == nil {
 		return Column(ContainerCfg{Padding: NoPadding, SizeBorder: NoBorder})
 	}
-	loc := fileBrowserLocale()
+	loc := CurrentLocale()
 	content := make([]View, 0, 9)
 
 	if len(st.places) > 0 {
