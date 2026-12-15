@@ -28,11 +28,19 @@ type NumericInputCfg struct {
 	A11YCfg
 	CurrencyCfg NumericCurrencyModeCfg
 	PercentCfg  NumericPercentModeCfg
-	Locale      NumericLocaleCfg
-	StepCfg     NumericStepCfg
-	Value       Opt[float64]
-	Min         Opt[float64]
-	Max         Opt[float64]
+	// Number sets the field's separators, digit grouping and signs. Unset
+	// takes the app's locale (CurrentLocale().Number). A symbol left out
+	// of a Number that is partly set is the en-US one.
+	//
+	// Text is written in this format. An app that puts a number into the
+	// field writes it with Locale.FormatNumber. When the format changes
+	// while the field is in the window, such as by SetLocale, the field
+	// shows Text converted until the app gives it a new one.
+	Number  NumberFormat
+	StepCfg NumericStepCfg
+	Value   Opt[float64]
+	Min     Opt[float64]
+	Max     Opt[float64]
 
 	Decimals int
 
@@ -136,7 +144,8 @@ func (v *numericInputView) GenerateLayout(w *Window) Layout {
 	dn := &defaultInputStyle
 	sizeBorder := cfg.SizeBorder.Or(dn.SizeBorder)
 	radius := cfg.Radius.Or(dn.Radius)
-	locale := numericLocaleNormalize(cfg.Locale)
+	locale := numericFormatOf(&cfg)
+	numericTextInFormat(w, cfgID, &cfg, locale)
 	stepCfg := numericStepCfgNormalize(cfg.StepCfg)
 
 	if !stepCfg.ShowButtons {
@@ -247,7 +256,7 @@ func numericControlAmend(
 }
 
 func numericInputField(
-	cfg NumericInputCfg, ownerID string, locale NumericLocaleCfg,
+	cfg NumericInputCfg, ownerID string, locale NumberFormat,
 	stepCfg NumericStepCfg, fillParent bool,
 ) View {
 	sizing := cfg.Sizing
@@ -351,7 +360,7 @@ func numericInputField(
 
 func numericInputStepButtons(
 	cfg NumericInputCfg, ownerID string,
-	locale NumericLocaleCfg, stepCfg NumericStepCfg,
+	locale NumberFormat, stepCfg NumericStepCfg,
 ) View {
 	// The step triangle sits below the field text by a fixed 4pt, not by
 	// a rung: the field text is caller-supplied and lands anywhere, so
@@ -459,7 +468,7 @@ func numericInputStepButtons(
 // are the spinbox convention (issue #503); before this the field
 // carried a Keyboard flag that nothing read.
 func numericInputOnKeyDown(
-	cfg *NumericInputCfg, locale NumericLocaleCfg, stepCfg NumericStepCfg,
+	cfg *NumericInputCfg, locale NumberFormat, stepCfg NumericStepCfg,
 ) func(EventCtx) {
 	if stepCfg.KeyboardDisabled {
 		return nil
@@ -493,7 +502,7 @@ func numericInputOnKeyDown(
 // the caller opted in. Opt-in by design: a field that eats the wheel
 // stops the form under the pointer from scrolling.
 func numericInputOnWheel(
-	cfg *NumericInputCfg, locale NumericLocaleCfg, stepCfg NumericStepCfg,
+	cfg *NumericInputCfg, locale NumberFormat, stepCfg NumericStepCfg,
 ) func(EventCtx) {
 	if !stepCfg.MouseWheel || cfg.ReadOnly {
 		return nil
@@ -524,7 +533,7 @@ func numericInputOnWheel(
 func numericInputApplyStep(
 	layout *Layout,
 	cfg NumericInputCfg,
-	locale NumericLocaleCfg,
+	locale NumberFormat,
 	stepCfg NumericStepCfg,
 	dir float64,
 	e *Event,

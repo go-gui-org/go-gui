@@ -217,22 +217,28 @@ func datePicker(app *App, w *gui.Window) gui.View {
 
 	minDate, maxDate, dateDisabled := dateRules(app, today)
 
+	// Unset, the week starts on the locale's first day.
+	var firstDay gui.Opt[time.Weekday]
+	if app.MondayFirst {
+		firstDay = gui.Some(time.Monday)
+	}
+
 	return gui.DatePicker(gui.DatePickerCfg{
-		ID:                   "example",
-		MinDate:              minDate,
-		MaxDate:              maxDate,
-		DateDisabled:         dateDisabled,
-		DayStyle:             dayStyle(app, w.Theme()),
-		Dates:                app.Dates,
-		HideTodayIndicator:   app.HideTodayIndicator,
-		MondayFirstDayOfWeek: app.MondayFirst,
-		ShowAdjacentMonths:   app.ShowAdjacentMonths,
-		SelectMultiple:       app.SelectMultiple,
-		WeekdaysLen:          weekdaysLen,
-		AllowedWeekdays:      allowedWeekdays,
-		AllowedMonths:        allowedMonths,
-		AllowedYears:         allowedYears,
-		AllowedDates:         allowedDates,
+		ID:                 "example",
+		MinDate:            minDate,
+		MaxDate:            maxDate,
+		DateDisabled:       dateDisabled,
+		DayStyle:           dayStyle(app, w.Theme()),
+		Dates:              app.Dates,
+		HideTodayIndicator: app.HideTodayIndicator,
+		FirstDayOfWeek:     firstDay,
+		ShowAdjacentMonths: app.ShowAdjacentMonths,
+		SelectMultiple:     app.SelectMultiple,
+		WeekdaysLen:        weekdaysLen,
+		AllowedWeekdays:    allowedWeekdays,
+		AllowedMonths:      allowedMonths,
+		AllowedYears:       allowedYears,
+		AllowedDates:       allowedDates,
 		OnSelect: func(times []time.Time, ctx gui.EventCtx) {
 			state(ctx.Window).Dates = times
 			ctx.Consume()

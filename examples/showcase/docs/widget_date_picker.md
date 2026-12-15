@@ -42,16 +42,16 @@ gui.DatePicker(gui.DatePickerCfg{
 
 ## Key Properties
 
-| Property             | Type                 | Description                       |
-| -------------------- | -------------------- | --------------------------------- |
-| Dates                | []time.Time          | Currently selected date(s)        |
-| SelectMultiple       | bool                 | Allow multiple date selection     |
-| MondayFirstDayOfWeek | bool                 | Start week on Monday              |
-| ShowAdjacentMonths   | bool                 | Show prev/next month days         |
-| HideTodayIndicator   | bool                 | Hide today border highlight       |
-| WeekdaysLen          | DatePickerWeekdayLen | Header label length               |
-| Disabled             | bool                 | Disable interaction               |
-| Invisible            | bool                 | Hide without removing from layout |
+| Property           | Type                 | Description                                        |
+| ------------------ | -------------------- | -------------------------------------------------- |
+| Dates              | []time.Time          | Currently selected date(s)                         |
+| SelectMultiple     | bool                 | Allow multiple date selection                      |
+| FirstDayOfWeek     | Opt[time.Weekday]    | First column of the calendar (unset: the locale's) |
+| ShowAdjacentMonths | bool                 | Show prev/next month days                          |
+| HideTodayIndicator | bool                 | Hide today border highlight                        |
+| WeekdaysLen        | DatePickerWeekdayLen | Header label length                                |
+| Disabled           | bool                 | Disable interaction                                |
+| Invisible          | bool                 | Hide without removing from layout                  |
 
 ## Filtering
 

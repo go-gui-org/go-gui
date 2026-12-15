@@ -91,8 +91,9 @@ func datePickerCalendar(
 	dn := &defaultDatePickerStyle
 	cellSpacing := cfg.CellSpacing.Or(dn.cellSpacing)
 	content := make([]View, 0, 7)
-	content = append(content, datePickerWeekdays(cfg))
-	content = append(content, datePickerMonth(cfg, state, w)...)
+	firstDay := datePickerFirstWeekday(cfg)
+	content = append(content, datePickerWeekdays(cfg, firstDay))
+	content = append(content, datePickerMonth(cfg, state, firstDay, w)...)
 	return Column(ContainerCfg{
 		Spacing:    SpacingPx(cellSpacing),
 		Padding:    NoPadding,
@@ -102,7 +103,7 @@ func datePickerCalendar(
 }
 
 // datePickerWeekdays builds the weekday header row (e.g., "Mon", "Tue").
-func datePickerWeekdays(cfg *DatePickerCfg) View {
+func datePickerWeekdays(cfg *DatePickerCfg, firstDay time.Weekday) View {
 	dn := &defaultDatePickerStyle
 	cellSpacing := cfg.CellSpacing.Or(dn.cellSpacing)
 	cellSize := datePickerCellSize(cfg)
@@ -110,7 +111,7 @@ func datePickerWeekdays(cfg *DatePickerCfg) View {
 	wdTS := withRoleAlpha(cfg.TextStyle, guiTheme.TextStyleSecondary)
 	labels := make([]View, 0, 7)
 	for i := range 7 {
-		dow := datePickerWeekdayIndex(i, cfg.MondayFirstDayOfWeek)
+		dow := datePickerWeekdayIndex(i, firstDay)
 		label := datePickerWeekdayLabel(dow, cfg.WeekdaysLen)
 		labels = append(labels, Column(ContainerCfg{
 			MinWidth:   cellSize,
@@ -131,7 +132,7 @@ func datePickerWeekdays(cfg *DatePickerCfg) View {
 
 // datePickerMonth builds 6 rows of 7 day cells for the current view month.
 func datePickerMonth(
-	cfg *DatePickerCfg, state datePickerState, w *Window,
+	cfg *DatePickerCfg, state datePickerState, weekStart time.Weekday, w *Window,
 ) []View {
 
 	dn := &defaultDatePickerStyle
@@ -142,10 +143,8 @@ func datePickerMonth(
 	year, month := viewTime.Year(), viewTime.Month()
 	firstDay := datePickerCivilDay(year, month, 1)
 	daysInMonth := datePickerDaysInMonth(int(month), year)
-	startDOW := int(firstDay.Weekday())
-	if cfg.MondayFirstDayOfWeek {
-		startDOW = (startDOW + 6) % 7 // shift Sunday from 0 to 6
-	}
+	// The column of day 1: how many days it comes after the week start.
+	startDOW := int(firstDay.Weekday()-weekStart+7) % 7
 
 	// The window's clock, not the wall clock: a time-travel scrub pins a
 	// virtual instant, and a calendar that read time.Now() would ring a
@@ -683,12 +682,17 @@ func datePickerViewTime(state datePickerState) time.Time {
 	return datePickerCivilDay(state.ViewYear, time.Month(state.ViewMonth), 1)
 }
 
-// datePickerWeekdayIndex returns the weekday index for column i.
-func datePickerWeekdayIndex(i int, mondayFirst bool) int {
-	if mondayFirst {
-		return (i + 1) % 7 // Mon=1,Tue=2,...,Sun=0
-	}
-	return i // Sun=0,Mon=1,...,Sat=6
+// datePickerFirstWeekday returns the weekday of the calendar's first
+// column: the picker's own, else the locale's. A value outside Sunday
+// to Saturday wraps around.
+func datePickerFirstWeekday(cfg *DatePickerCfg) time.Weekday {
+	day := cfg.FirstDayOfWeek.Get(CurrentLocale().Date.FirstDayOfWeek)
+	return (day%7 + 7) % 7
+}
+
+// datePickerWeekdayIndex returns the weekday of column i.
+func datePickerWeekdayIndex(i int, firstDay time.Weekday) int {
+	return (i + int(firstDay)) % 7
 }
 
 // datePickerWeekdayLabel returns the locale weekday label.

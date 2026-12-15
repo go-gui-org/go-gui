@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"time"
 )
 
 // NumberFormat defines locale-specific number formatting.
@@ -34,6 +35,24 @@ func numberFormatDefaults() NumberFormat {
 	}
 }
 
+// withDefaults returns n with every unset symbol and size taken from
+// en-US. A second call changes nothing.
+func (n NumberFormat) withDefaults() NumberFormat {
+	d := numberFormatDefaults()
+	return NumberFormat{
+		DecimalSep: cmp.Or(n.DecimalSep, d.DecimalSep),
+		GroupSep:   cmp.Or(n.GroupSep, d.GroupSep),
+		MinusSign:  cmp.Or(n.MinusSign, d.MinusSign),
+		PlusSign:   cmp.Or(n.PlusSign, d.PlusSign),
+		GroupSizes: cmp.Or(n.GroupSizes, d.GroupSizes),
+	}
+}
+
+// grouped reports whether numbers have group separators. A separator
+// equal to the decimal one would make the text ambiguous, so there are
+// none. n must come from withDefaults.
+func (n NumberFormat) grouped() bool { return n.GroupSep != n.DecimalSep }
+
 // DateFormat defines locale-specific date formatting.
 // exportaudit:keep — documented public API (widget_locale.md).
 type DateFormat struct {
@@ -42,10 +61,11 @@ type DateFormat struct {
 	// MonthYear is the month-year pattern.
 	// exportaudit:keep — documented public API (widget_locale.md).
 	MonthYear string
-	// FirstDayOfWeek is 0=Sunday, 1=Monday. Valid range is 0-6;
-	// bundles outside it are rejected by LocaleParse.
+	// FirstDayOfWeek is the day a calendar's week starts on: the first
+	// column of DatePicker and of InputDate's calendar. LocaleParse
+	// rejects a bundle with a value outside 0 (Sunday) to 6 (Saturday).
 	// exportaudit:keep — documented public API (widget_locale.md).
-	FirstDayOfWeek uint8
+	FirstDayOfWeek time.Weekday
 	// exportaudit:keep — documented public API (widget_locale.md).
 	Use24H bool
 }
@@ -283,12 +303,7 @@ func (l Locale) withDefaults() Locale {
 	fillEmptyStrings(reflect.ValueOf(&out).Elem(), reflect.ValueOf(&d).Elem())
 	out.ID, out.Currency = l.ID, l.Currency
 
-	n := &out.Number
-	n.DecimalSep = cmp.Or(n.DecimalSep, d.Number.DecimalSep)
-	n.GroupSep = cmp.Or(n.GroupSep, d.Number.GroupSep)
-	n.MinusSign = cmp.Or(n.MinusSign, d.Number.MinusSign)
-	n.PlusSign = cmp.Or(n.PlusSign, d.Number.PlusSign)
-	n.GroupSizes = cmp.Or(n.GroupSizes, d.Number.GroupSizes)
+	out.Number = l.Number.withDefaults()
 	return out
 }
 

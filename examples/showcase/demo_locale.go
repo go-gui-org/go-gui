@@ -12,7 +12,7 @@ import (
 const localeSwitchID = "showcase-locale-switch"
 
 // localeNumDecimals is the fraction digits of the Locale page's
-// numeric input. setShowcaseLocale formats the input text with it.
+// numeric input.
 const localeNumDecimals = 2
 
 // localeLabelWidth lines up the value column of the Locale page.
@@ -43,6 +43,12 @@ func demoLocale(w *gui.Window) gui.View {
 	t := gui.CurrentTheme()
 	app := appState(w)
 	loc := gui.CurrentLocale()
+
+	if !app.LocalePageSeen {
+		app.LocalePageSeen = true
+		// Written when the page first shows, in the locale of that moment.
+		app.LocaleNumText = loc.FormatNumber(1234567.5, localeNumDecimals, localeNumDecimals)
+	}
 
 	dir := "Left to right"
 	if loc.TextDir == gui.TextDirRTL {
@@ -92,7 +98,7 @@ func demoLocale(w *gui.Window) gui.View {
 			localeRow("Short date", loc.FormatDate(localeSampleDate, loc.Date.ShortDate)),
 			localeRow("Long date", loc.FormatDate(localeSampleDate, loc.Date.LongDate)),
 			localeRow("Month and year", loc.FormatDate(localeSampleDate, loc.Date.MonthYear)),
-			localeRow("First day of week", loc.WeekdaysFull[loc.Date.FirstDayOfWeek%7]),
+			localeRow("First day of week", loc.WeekdaysFull[loc.Date.FirstDayOfWeek]),
 			localeRow("Weekdays", strings.Join(loc.WeekdaysMed[:], " ")),
 			localeRow("Months", strings.Join(loc.MonthsShort[:], " ")),
 
@@ -124,10 +130,10 @@ func demoLocale(w *gui.Window) gui.View {
 
 			sectionLabel(t, "Locale-aware input"),
 			gui.Text(gui.TextCfg{
-				Text: "NumericInput does not read the locale by itself. " +
-					"This one copies CurrentLocale().Number into its " +
-					"Locale field, so it parses and formats with the " +
-					"active separators.",
+				Text: "NumericInput reads and writes numbers with the " +
+					"locale's separators. Switch the locale: the text " +
+					"changes, the number stays. The calendar's week " +
+					"starts on the locale's first day.",
 				TextStyle: t.TextStyleSecondary,
 				Mode:      gui.TextModeWrap,
 			}),
@@ -137,15 +143,8 @@ func demoLocale(w *gui.Window) gui.View {
 				Text:     app.LocaleNumText,
 				Value:    app.LocaleNumValue,
 				Decimals: localeNumDecimals,
-				Locale: gui.NumericLocaleCfg{
-					DecimalSep: loc.Number.DecimalSep,
-					GroupSep:   loc.Number.GroupSep,
-					GroupSizes: loc.Number.GroupSizes[:],
-					MinusSign:  loc.Number.MinusSign,
-					PlusSign:   loc.Number.PlusSign,
-				},
-				Width:  220,
-				Sizing: gui.FixedFit,
+				Width:    220,
+				Sizing:   gui.FixedFit,
 				OnTextChanged: func(text string, ctx gui.EventCtx) {
 					appState(ctx.Window).LocaleNumText = text
 				},
@@ -154,6 +153,11 @@ func demoLocale(w *gui.Window) gui.View {
 					a.LocaleNumValue = value
 					a.LocaleNumText = text
 				},
+			}),
+			gui.DatePicker(gui.DatePickerCfg{
+				ID:      "showcase-locale-calendar",
+				A11YCfg: gui.A11YCfg{A11YLabel: "Calendar in the active locale"},
+				Dates:   []time.Time{localeSampleDate},
 			}),
 		},
 	})

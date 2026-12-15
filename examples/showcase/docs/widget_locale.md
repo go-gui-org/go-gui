@@ -37,7 +37,7 @@ gui.LocaleRegister(gui.Locale{
         ShortDate:      "D-M-YYYY",
         LongDate:       "D MMMM YYYY",
         MonthYear:      "MMMM YYYY",
-        FirstDayOfWeek: 1,
+        FirstDayOfWeek: time.Monday,
     },
     StrOK:     "OK",
     StrCancel: "Annuleren",
@@ -130,13 +130,13 @@ label := de.T("Cart") // "Warenkorb"
 
 ## DateFormat
 
-| Field          | Type   | Description                                  |
-| -------------- | ------ | -------------------------------------------- |
-| ShortDate      | string | Short date pattern (for example, "M/D/YYYY") |
-| LongDate       | string | Long date pattern                            |
-| MonthYear      | string | Month-year pattern                           |
-| FirstDayOfWeek | uint8  | 0=Sunday, 1=Monday                           |
-| Use24H         | bool   | Use 24-hour time format                      |
+| Field          | Type         | Description                                  |
+| -------------- | ------------ | -------------------------------------------- |
+| ShortDate      | string       | Short date pattern (for example, "M/D/YYYY") |
+| LongDate       | string       | Long date pattern                            |
+| MonthYear      | string       | Month-year pattern                           |
+| FirstDayOfWeek | time.Weekday | First column of a calendar (0 is Sunday)     |
+| Use24H         | bool         | Use 24-hour time format                      |
 
 ## CurrencyFormat
 
@@ -216,11 +216,16 @@ gui.LocaleDeDE.FormatCurrency(1234.5) // 1.234,50 €
 
 ## What Changes
 
-- Date picker day/month names and first-day-of-week
-- Numeric input decimal/thousands separators
+- Date picker day/month names and first day of the week
+- The format of the dates in an `InputDate`
+- Numeric input separators, digit grouping and signs
+- The dates, counts and totals of a data grid
 - Dialog button labels (OK, Cancel, Yes, No)
 - RTL text direction (ar-SA, he-IL)
-- Currency symbols and placement
+
+`FirstDayOfWeek` on a calendar, `DateFormat` on an `InputDate` and `Number` on a
+`NumericInput` fix one widget's format. The currency symbol of a `NumericInput`
+does not follow the locale.
 
 ## API
 

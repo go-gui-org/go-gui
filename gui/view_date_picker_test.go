@@ -197,15 +197,15 @@ func TestDatePickerUpdateSelections(t *testing.T) {
 
 func TestDatePickerWeekdayIndex(t *testing.T) {
 	// Sunday first: col 0 = Sunday.
-	if datePickerWeekdayIndex(0, false) != 0 {
+	if datePickerWeekdayIndex(0, time.Sunday) != 0 {
 		t.Error("Sunday first col 0")
 	}
 	// Monday first: col 0 = Monday.
-	if datePickerWeekdayIndex(0, true) != 1 {
+	if datePickerWeekdayIndex(0, time.Monday) != 1 {
 		t.Error("Monday first col 0")
 	}
 	// Monday first: col 6 = Sunday.
-	if datePickerWeekdayIndex(6, true) != 0 {
+	if datePickerWeekdayIndex(6, time.Monday) != 0 {
 		t.Error("Monday first col 6")
 	}
 }
@@ -343,8 +343,8 @@ func TestDatePickerClickAdjacentMonth(t *testing.T) {
 		OnSelect: func(dates []time.Time, ctx EventCtx) {
 			selected = dates
 		},
-		MondayFirstDayOfWeek: false, // Sunday is day 0. March 1, 2025 is Saturday (6).
-		ShowAdjacentMonths:   true,
+		FirstDayOfWeek:     Some(time.Sunday), // Sunday is day 0. March 1, 2025 is Saturday (6).
+		ShowAdjacentMonths: true,
 	}
 	applyDatePickerDefaults(&cfg)
 
@@ -1000,7 +1000,7 @@ func TestDatePickerGhostButtonsFollowTheme(t *testing.T) {
 
 	// August 2026 starts on a Saturday, so the first row holds six
 	// trailing days of July, the last of which is the 31st.
-	month := datePickerMonth(&cfg, state, w)
+	month := datePickerMonth(&cfg, state, time.Sunday, w)
 	grid := generateViewLayout(Column(ContainerCfg{Content: month}), w)
 
 	cases := []struct {

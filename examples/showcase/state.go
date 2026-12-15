@@ -101,6 +101,10 @@ type ShowcaseApp struct {
 	ComboboxIconValue  string
 	SvgSpinnerCategory string
 
+	// NumericPageSeen and LocalePageSeen are set once the page has written
+	// its first number texts, in the locale it opened in.
+	NumericPageSeen     bool
+	LocalePageSeen      bool
 	NumericENText       string
 	NumericDEText       string
 	LocaleNumText       string
@@ -371,11 +375,8 @@ func newShowcaseApp() *ShowcaseApp {
 		NumericENValue:       gui.Some(1234.5),
 		NumericDEText:        "1.234,50",
 		NumericDEValue:       gui.Some(1234.5),
-		LocaleNumText:        "1,234,567.50",
 		LocaleNumValue:       gui.Some(1234567.5),
-		NumericCurrencyText:  "$1,234.50",
 		NumericCurrencyValue: gui.Some(1234.5),
-		NumericPercentText:   "12.50%",
 		NumericPercentValue:  gui.Some(0.125),
 		InputDate:            time.Now(),
 		RollerDate:           time.Now(),

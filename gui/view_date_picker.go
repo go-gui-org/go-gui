@@ -133,8 +133,10 @@ type DatePickerCfg struct {
 	// which is otherwise on. Named for the opt-out because the indicator is
 	// the default: a calendar that does not mark today is the rare choice
 	// (issue #504).
-	HideTodayIndicator   bool
-	MondayFirstDayOfWeek bool
+	HideTodayIndicator bool
+	// FirstDayOfWeek is the weekday of the first column, such as
+	// Some(time.Monday). Unset takes the locale's.
+	FirstDayOfWeek Opt[time.Weekday]
 	// ShowAdjacentMonths fills the grid's leading and trailing cells with
 	// the neighboring months' days, which is otherwise off. Named for the
 	// opt-in because the plain grid is the default (issue #504).

@@ -249,7 +249,7 @@ func numericStepProbe(
 		committed = text
 	}
 	applyNumericInputDefaults(&cfg)
-	locale := numericLocaleNormalize(cfg.Locale)
+	locale := numericFormatOf(&cfg)
 	stepCfg := numericStepCfgNormalize(cfg.StepCfg)
 
 	w = &Window{}
@@ -466,7 +466,7 @@ func TestNumericInputStepHandlersNilEventNoPanic(t *testing.T) {
 	}
 	applyNumericInputDefaults(&cfg)
 	numericInputApplyStep(nil, cfg,
-		numericLocaleNormalize(cfg.Locale),
+		numericFormatOf(&cfg),
 		numericStepCfgNormalize(cfg.StepCfg), 1, nil, w)
 	if committed != "6" {
 		t.Errorf("nil-event apply committed %q, want \"6\"", committed)

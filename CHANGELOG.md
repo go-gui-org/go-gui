@@ -248,6 +248,30 @@ and this project adheres to
     Build the text from the label and the numbers:
     `loc.StrPage + " " + loc.FormatInt(page) + "/" + loc.FormatInt(pages)`.
 
+- **BREAKING: `NumericInput`, `DatePicker` and `InputDate` follow the locale
+  (#1552).** In a German app, a `NumericInput` now reads and writes `1.234,50`,
+  and a calendar's week starts on Monday. Before, both were English unless each
+  field was set up by hand. An app that stays in English sees no change. When
+  the locale changes, a field that is in the window converts its text, so
+  `1,500` becomes `1.500` and the number stays. The currency symbol does not
+  follow the locale.
+  - `NumericInputCfg.Locale` is now `Number`, a `NumberFormat`, and the type
+    `NumericLocaleCfg` is gone. `Locale: gui.NumericLocaleCfg{DecimalSep: ','}`
+    becomes `Number: gui.NumberFormat{DecimalSep: ','}`, and
+    `GroupSizes: []int{3, 2}` becomes `[2]int{3, 2}`. An app that copied the
+    locale's symbols into `Locale` can drop that.
+  - `MondayFirstDayOfWeek: true` becomes `FirstDayOfWeek: gui.Some(time.Monday)`
+    on `DatePickerCfg` and `InputDateCfg`. Every weekday works, such as Saturday
+    in the Arabic locale.
+  - `DateFormat.FirstDayOfWeek` is a `time.Weekday`. `FirstDayOfWeek: 1` still
+    compiles.
+  - **No compile error tells you about these two**, in an app that sets another
+    locale than English. An app that writes a number into `Text` itself must
+    write it with `gui.CurrentLocale().FormatNumber`: in German, `1234.5` is not
+    a number, and `1.500` is 1500. `Number: gui.LocaleEnUS.Number` keeps the
+    English format. `FirstDayOfWeek: gui.Some(time.Sunday)` keeps the week's
+    start.
+
 - **All counts and totals of a data grid follow the locale (#1543, #1544).** In
   German, a grid with a data source showed `Zeilen 1001-1050/12345`, the quick
   filter `Treffer 12345`, and a group total `1234.5`. They now show

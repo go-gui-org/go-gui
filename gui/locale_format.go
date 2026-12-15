@@ -115,13 +115,9 @@ func groupBreaks(dst []int, n int, sizes [2]int) []int {
 // writeGroupedDigits writes the integer digits with sep at each
 // offset in breaks (from groupBreaks). It writes left to right,
 // which keeps a multi-byte separator's UTF-8 bytes in order;
-// reversing a byte buffer would scramble them. A zero sep writes
-// the digits with no grouping.
+// reversing a byte buffer would scramble them. No breaks writes the
+// digits with no grouping.
 func writeGroupedDigits(sb *strings.Builder, digits []byte, sep rune, breaks []int) {
-	if sep == 0 {
-		sb.Write(digits)
-		return
-	}
 	prev := 0
 	for _, brk := range slices.Backward(breaks) {
 		sb.Write(digits[prev:brk])
@@ -196,22 +192,15 @@ func formatFloat(v float64, minDecimals, maxDecimals int, nf NumberFormat, c Cur
 // c's Symbol, Position and Spacing; an empty Symbol formats the number
 // alone.
 func formatDigits(neg bool, intDigits, fracDigits []byte, nf NumberFormat, c CurrencyFormat) string {
-	// Zero runes come from a Locale that SetLocale did not fill. Fall
-	// back to the en-US symbols, the same as NumericInput, so the
-	// output never holds NUL bytes. A group separator equal to the
-	// decimal separator would make the text ambiguous, so grouping is
-	// off.
-	decimalSep := cmp.Or(nf.DecimalSep, '.')
-	groupSep := cmp.Or(nf.GroupSep, ',')
-	if groupSep == decimalSep {
-		groupSep = 0
-	}
+	// Zero runes come from a Locale that SetLocale did not fill. The
+	// en-US symbols keep NUL bytes out of the text.
+	nf = nf.withDefaults()
 
 	// 32 break slots cover any int-sized integer part; a longer one
 	// (above about 1e32) spills to the heap, which is rare.
 	var breaksBuf [32]int
 	var breaks []int
-	if groupSep != 0 {
+	if nf.grouped() {
 		breaks = groupBreaks(breaksBuf[:0], len(intDigits), nf.GroupSizes)
 	}
 
@@ -222,7 +211,7 @@ func formatDigits(neg bool, intDigits, fracDigits []byte, nf NumberFormat, c Cur
 	// at most utf8.UTFMax bytes; +1 is the affix space.
 	sb.Grow(len(intDigits) + len(fracDigits) + (len(breaks)+2)*utf8.UTFMax + len(affix) + 1)
 	if neg {
-		sb.WriteRune(cmp.Or(nf.MinusSign, '-'))
+		sb.WriteRune(nf.MinusSign)
 	}
 	// Any position other than AffixSuffix is a prefix. A bad value
 	// from a hand-built Locale then still shows the symbol, in the
@@ -234,9 +223,9 @@ func formatDigits(neg bool, intDigits, fracDigits []byte, nf NumberFormat, c Cur
 			sb.WriteByte(' ')
 		}
 	}
-	writeGroupedDigits(&sb, intDigits, groupSep, breaks)
+	writeGroupedDigits(&sb, intDigits, nf.GroupSep, breaks)
 	if len(fracDigits) > 0 {
-		sb.WriteRune(decimalSep)
+		sb.WriteRune(nf.DecimalSep)
 		sb.Write(fracDigits)
 	}
 	if affix != "" && suffix {

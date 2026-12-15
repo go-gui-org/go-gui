@@ -1,12 +1,12 @@
 # One locale per app, as a plain value
 
-Issue #1552. Status: **in progress** — steps 1 and 2 of 3 are done.
+Issue #1552. Status: **implemented**.
 
-| Step | What                                                                  | Status  |
-| ---- | --------------------------------------------------------------------- | ------- |
-| 1    | `Locale` is a plain value, one way to read and set it, no blanks      | done    |
-| 2    | Formatting as methods on `Locale`; the data grid uses them            | done    |
-| 3    | `NumericInput`, `DatePicker` and `InputDate` follow the active locale | planned |
+| Step | What                                                                  | Status |
+| ---- | --------------------------------------------------------------------- | ------ |
+| 1    | `Locale` is a plain value, one way to read and set it, no blanks      | done   |
+| 2    | Formatting as methods on `Locale`; the data grid uses them            | done   |
+| 3    | `NumericInput`, `DatePicker` and `InputDate` follow the active locale | done   |
 
 ## Problem
 
@@ -54,6 +54,22 @@ locale, not only for the app's.
   Totals are mostly amounts, which are hard to read without grouping. A setting
   per total can be added when someone needs it.
 
+`NumericInput` and the calendars follow the locale, and one field on each
+overrides it: `Number` and `FirstDayOfWeek`.
+
+- A language switch must not change a number. The app holds the text, and
+  `1,500` from an English field reads as 1.5 in German. The field commits when
+  the focus leaves it, so 1500 became 2 with no key typed. The window now
+  remembers the format that each field's text was written in, and shows it
+  converted until the app gives a new text.
+- This cannot cover a text that the field has not shown before the switch. The
+  app must write a stored number when it shows the field. The guide says so.
+- An unset symbol in `Number` is the English one, as in `FormatNumber`, not the
+  locale's. The field then looks the same in every language.
+- `NumericInput` had its own number type, grouping and formatting. It uses
+  `NumberFormat` and the code of `FormatNumber` now, so a text written with one
+  can be read by the other.
+
 `gui`'s labels stay typed `Str…` fields, so a typo is a compile error. The app's
 own texts stay keys, read with `T`.
 
@@ -69,6 +85,8 @@ own texts stay keys, read with `T`.
 - **Keeping the API and closing the holes.** It leaves two ways to do most
   things, and needs an exported read that is only safe if nobody writes to it.
 - **A locale as a pointer.** Any reader could change it for everyone.
+- **Leaving the conversion to the app** when the locale changes. An app that
+  forgets it changes the user's numbers, and nothing tells it.
 - **The currency symbol of `NumericInput` from the locale.** The symbol belongs
   to the amount, not to the reader: a dollar amount must not turn into euros
   because the user reads German.

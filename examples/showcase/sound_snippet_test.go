@@ -366,6 +366,27 @@ func init() {
 	}
 }
 
+// numericGuideSnippets pins the Go blocks of the number field guide to
+// gui/numeric_doc_example_test.go (#1552), in the same form.
+var numericGuideSnippets = [][3]string{
+	{"numeric-basic", "func qtyField(", "## Usage"},
+	{"numeric-show", "func showQty(", "## Text, Value and Locale"},
+	{"numeric-fixed-format", "Number:   gui.LocaleEnUS.Number,", "### A Fixed Format"},
+}
+
+func init() {
+	for _, s := range numericGuideSnippets {
+		snippetEntries = append(snippetEntries, snippetEntry{
+			sourceFile: "../../gui/numeric_doc_example_test.go",
+			beginMark:  "// doc:snippet-begin " + s[0],
+			endMark:    "// doc:snippet-end " + s[0],
+			anchor:     s[1],
+			heading:    s[2],
+			guides:     []string{"docs/widget_numeric_input.md"},
+		})
+	}
+}
+
 // markedRegion returns the source between the snippet markers, minus
 // the marker's own explanatory comment block (which ends at the
 // first blank line) and minus surrounding blank lines.

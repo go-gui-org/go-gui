@@ -2,7 +2,6 @@ package gui
 
 import (
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -27,18 +26,6 @@ const (
 	AffixPrefix NumericAffixPosition = iota
 	AffixSuffix
 )
-
-// NumericLocaleCfg defines symbols for parse/format.
-type NumericLocaleCfg struct {
-	// exportaudit:keep — json-tagged or same-named member
-	GroupSizes []int
-	DecimalSep rune
-	GroupSep   rune
-	// // exportaudit:keep — shares a name with a json-tagged bundle field
-	MinusSign rune
-	// exportaudit:keep — json-tagged or same-named member
-	PlusSign rune
-}
 
 // NumericStepCfg configures stepping interactions.
 type NumericStepCfg struct {
@@ -90,61 +77,6 @@ type numericModeCfg struct {
 	affixSpacing      bool
 }
 
-var defaultGroupSizes = []int{3}
-
-func numericLocaleNormalize(cfg NumericLocaleCfg) NumericLocaleCfg {
-	// Clone: the result must not share a backing array with the
-	// caller's slice or the package default. Both are mutated
-	// nowhere here, but the caller keeps its own handle and would
-	// observe — or inflict — edits through the alias.
-	sizes := slices.Clone(cfg.GroupSizes)
-	allPositive := len(sizes) > 0
-	for _, s := range sizes {
-		if s <= 0 {
-			allPositive = false
-			break
-		}
-	}
-	if !allPositive {
-		filtered := make([]int, 0, len(sizes))
-		for _, s := range sizes {
-			if s > 0 {
-				filtered = append(filtered, s)
-			}
-		}
-		sizes = filtered
-	}
-	if len(sizes) == 0 {
-		sizes = slices.Clone(defaultGroupSizes)
-	}
-	groupSep := cfg.GroupSep
-	if groupSep == 0 {
-		groupSep = ','
-	}
-	decimalSep := cfg.DecimalSep
-	if decimalSep == 0 {
-		decimalSep = '.'
-	}
-	if groupSep == decimalSep {
-		groupSep = 0
-	}
-	minus := cfg.MinusSign
-	if minus == 0 {
-		minus = '-'
-	}
-	plus := cfg.PlusSign
-	if plus == 0 {
-		plus = '+'
-	}
-	return NumericLocaleCfg{
-		DecimalSep: decimalSep,
-		GroupSep:   groupSep,
-		GroupSizes: sizes,
-		MinusSign:  minus,
-		PlusSign:   plus,
-	}
-}
-
 func numericStepCfgNormalize(cfg NumericStepCfg) NumericStepCfg {
 	// !(x > 0) rather than x <= 0: NaN fails every comparison,
 	// so the naive form passes a NaN step through and the field
@@ -190,114 +122,20 @@ func numericRoundToDecimals(value float64, decimals int) float64 {
 	return rounded
 }
 
-// numericGroupSize returns the digit count of integer group idx, counted from the
-// decimal point. Groups past the end of groupSizes repeat the last size (Indian
-// [3, 2] means 3, then 2 forever). The formatter and the parser both read sizes
-// here, so they agree on the rule and formatted output always re-parses. An empty
-// list or a non-positive size falls back to 3.
-func numericGroupSize(groupSizes []int, idx int) int {
-	if len(groupSizes) == 0 {
-		return 3
-	}
-	idx = max(0, min(idx, len(groupSizes)-1))
-	if groupSizes[idx] > 0 {
-		return groupSizes[idx]
-	}
-	return 3
-}
-
-func numericGroupIntegerPart(raw string, groupSep rune, groupSizes []int) string {
-	if groupSep == 0 {
-		return raw
-	}
-	digits := []rune(raw)
-	if len(digits) <= numericGroupSize(groupSizes, 0) {
-		return raw
-	}
-	var reversed []rune
-	count := 0
-	groupIdx := 0
-	gs := numericGroupSize(groupSizes, groupIdx)
-	for i := range slices.Backward(digits) {
-		reversed = append(reversed, digits[i])
-		count++
-		if i > 0 && count == gs {
-			reversed = append(reversed, groupSep)
-			count = 0
-			if groupIdx+1 < len(groupSizes) {
-				groupIdx++
-			}
-			gs = numericGroupSize(groupSizes, groupIdx)
-		}
-	}
-	// Reverse in place.
-	for i, j := 0, len(reversed)-1; i < j; i, j = i+1, j-1 {
-		reversed[i], reversed[j] = reversed[j], reversed[i]
-	}
-	return string(reversed)
-}
-
-func numericFormatValue(value float64, decimals int, loc NumericLocaleCfg) string {
-	d := numericDecimalsClamped(decimals)
-
-	str := strconv.FormatFloat(math.Abs(value), 'f', d, 64)
-
-	sign := ""
-	if value < 0 {
-		sign = string(loc.MinusSign)
-	}
-
-	parts := strings.Split(str, ".")
-	intPart := parts[0]
-	grouped := numericGroupIntegerPart(intPart, loc.GroupSep, loc.GroupSizes)
-	if d == 0 || len(parts) == 1 {
-		return sign + grouped
-	}
-
-	fracPart := parts[1]
-	return sign + grouped + string(loc.DecimalSep) + fracPart
-}
-
-func numericIntegerGroupsValid(intSegment []rune, groupSep rune, groupSizes []int) bool {
-	var groupLengths []int
-	count := 0
-	for _, ch := range slices.Backward(intSegment) {
-		if ch == groupSep {
-			if count == 0 {
-				return false
-			}
-			groupLengths = append(groupLengths, count)
-			count = 0
-			continue
-		}
-		if ch < '0' || ch > '9' {
-			return false
-		}
-		count++
-	}
-	if count == 0 {
-		return false
-	}
-	groupLengths = append(groupLengths, count)
-	for idx := range len(groupLengths) {
-		length := groupLengths[idx]
-		expected := numericGroupSize(groupSizes, idx)
-		if idx == len(groupLengths)-1 {
-			if length <= expected {
-				continue
-			}
-			return false
-		}
-		if length != expected {
-			return false
-		}
-	}
-	return true
+// numericIntegerGroupsValid reports whether the integer digits in seg
+// are grouped as loc groups them. It groups the bare digits anew and
+// compares, so the parser and the formatter cannot disagree.
+func numericIntegerGroupsValid(seg string, loc NumberFormat) bool {
+	digits := []byte(numericStripGroupSep(seg, loc.GroupSep))
+	var sb strings.Builder
+	writeGroupedDigits(&sb, digits, loc.GroupSep,
+		groupBreaks(nil, len(digits), loc.GroupSizes))
+	return sb.String() == seg
 }
 
 // numericParse parses a locale-formatted number string.
-// Caller must pass a normalized locale.
-func numericParse(raw string, loc NumericLocaleCfg) (float64, bool) {
+// loc must come from NumberFormat.withDefaults.
+func numericParse(raw string, loc NumberFormat) (float64, bool) {
 	if len(raw) == 0 {
 		return 0, false
 	}
@@ -335,7 +173,7 @@ func numericParse(raw string, loc NumericLocaleCfg) (float64, bool) {
 			decimalIndex = i
 			continue
 		}
-		if loc.GroupSep != 0 && ch == loc.GroupSep {
+		if loc.grouped() && ch == loc.GroupSep {
 			if seenDecimal || !seenDigit || prevGroup {
 				return 0, false
 			}
@@ -348,7 +186,7 @@ func numericParse(raw string, loc NumericLocaleCfg) (float64, bool) {
 	if !seenDigit || prevGroup {
 		return 0, false
 	}
-	if loc.GroupSep != 0 && sawGroupSep {
+	if sawGroupSep {
 		intEnd := len(rs)
 		if decimalIndex >= 0 {
 			intEnd = decimalIndex
@@ -360,7 +198,7 @@ func numericParse(raw string, loc NumericLocaleCfg) (float64, bool) {
 		if len(intSeg) == 0 {
 			return 0, false
 		}
-		if !numericIntegerGroupsValid(intSeg, loc.GroupSep, loc.GroupSizes) {
+		if !numericIntegerGroupsValid(string(intSeg), loc) {
 			return 0, false
 		}
 	}
@@ -425,7 +263,7 @@ func numericModeStepDelta(stepDisplay float64, mc numericModeCfg) float64 {
 	return numericModeFromDisplay(stepDisplay, mc)
 }
 
-func numericStripAffix(raw string, loc NumericLocaleCfg, mc numericModeCfg) (string, bool) {
+func numericStripAffix(raw string, loc NumberFormat, mc numericModeCfg) (string, bool) {
 	text := strings.TrimSpace(raw)
 	if len(text) == 0 {
 		return "", false
@@ -442,7 +280,7 @@ func numericStripAffix(raw string, loc NumericLocaleCfg, mc numericModeCfg) (str
 	}
 	if len(mc.affix) > 0 {
 		switch mc.affixPosition {
-		case AffixPrefix:
+		default: // AffixPrefix, and any bad value: formatDigits prefixes it
 			if strings.HasPrefix(text, mc.affix) {
 				text = strings.TrimLeft(text[len(mc.affix):], " \t")
 			}
@@ -461,35 +299,7 @@ func numericStripAffix(raw string, loc NumericLocaleCfg, mc numericModeCfg) (str
 	return sign + text, true
 }
 
-func numericApplyAffix(formatted string, loc NumericLocaleCfg, mc numericModeCfg) string {
-	if len(mc.affix) == 0 {
-		return formatted
-	}
-	minus := string(loc.MinusSign)
-	plus := string(loc.PlusSign)
-	sign := ""
-	number := formatted
-	if len(minus) > 0 && strings.HasPrefix(number, minus) {
-		sign = minus
-		number = number[len(minus):]
-	} else if len(plus) > 0 && strings.HasPrefix(number, plus) {
-		sign = plus
-		number = number[len(plus):]
-	}
-	space := ""
-	if mc.affixSpacing && len(number) > 0 {
-		space = " "
-	}
-	switch mc.affixPosition {
-	case AffixPrefix:
-		return sign + mc.affix + space + number
-	case AffixSuffix:
-		return sign + number + space + mc.affix
-	}
-	return formatted
-}
-
-func numericModeParseValue(raw string, decimals int, loc NumericLocaleCfg, mc numericModeCfg) (float64, bool) {
+func numericModeParseValue(raw string, decimals int, loc NumberFormat, mc numericModeCfg) (float64, bool) {
 	plain, ok := numericStripAffix(strings.TrimSpace(raw), loc, mc)
 	if !ok {
 		return 0, false
@@ -502,7 +312,7 @@ func numericModeParseValue(raw string, decimals int, loc NumericLocaleCfg, mc nu
 	return numericModeFromDisplay(displayValue, mc), true
 }
 
-func numericModeIsTransientInput(raw string, decimals int, loc NumericLocaleCfg, mc numericModeCfg) bool {
+func numericModeIsTransientInput(raw string, decimals int, loc NumberFormat, mc numericModeCfg) bool {
 	text := strings.TrimSpace(raw)
 	if len(text) == 0 {
 		return true
@@ -525,7 +335,7 @@ func numericModeIsTransientInput(raw string, decimals int, loc NumericLocaleCfg,
 	}
 	if len(mc.affix) > 0 {
 		switch mc.affixPosition {
-		case AffixPrefix:
+		default: // AffixPrefix, and any bad value: formatDigits prefixes it
 			if text == mc.affix {
 				return true
 			}
@@ -573,11 +383,13 @@ func numericModeIsTransientInput(raw string, decimals int, loc NumericLocaleCfg,
 	return false
 }
 
-func numericModeFormatValue(value float64, decimals int, loc NumericLocaleCfg, mc numericModeCfg) string {
-	displayValue := numericModeToDisplay(value, mc)
-	displayValueRounded := numericRoundToDecimals(displayValue, decimals)
-	formatted := numericFormatValue(displayValueRounded, decimals, loc)
-	return numericApplyAffix(formatted, loc, mc)
+func numericModeFormatValue(value float64, decimals int, loc NumberFormat, mc numericModeCfg) string {
+	d := numericDecimalsClamped(decimals)
+	return formatFloat(numericModeToDisplay(value, mc), d, d, loc, CurrencyFormat{
+		Symbol:   mc.affix,
+		Position: mc.affixPosition,
+		Spacing:  mc.affixSpacing,
+	})
 }
 
 func numericStepDelta(cfg NumericStepCfg, modifiers Modifier) float64 {
@@ -594,7 +406,7 @@ func numericStepDelta(cfg NumericStepCfg, modifiers Modifier) float64 {
 	return step
 }
 
-func numericStepSeedMode(text string, value, minVal Opt[float64], decimals int, loc NumericLocaleCfg, mc numericModeCfg) float64 {
+func numericStepSeedMode(text string, value, minVal Opt[float64], decimals int, loc NumberFormat, mc numericModeCfg) float64 {
 	// A NaN Value or Min is caller garbage, not a seed: NaN
 	// poisons the addition below and the field commits "NaN".
 	// ±Inf is garbage too: it formats as "+Inf" ("-+Inf" with a
@@ -618,8 +430,8 @@ func numericValueUsable(v float64) bool {
 	return !math.IsNaN(v) && !math.IsInf(v, 0)
 }
 
-func numericInputCommitResultMode(text string, value, minVal, maxVal Opt[float64], decimals int, locale NumericLocaleCfg, mc numericModeCfg) (Opt[float64], string) {
-	loc := numericLocaleNormalize(locale)
+func numericInputCommitResultMode(text string, value, minVal, maxVal Opt[float64], decimals int, locale NumberFormat, mc numericModeCfg) (Opt[float64], string) {
+	loc := locale.withDefaults()
 	trimmed := strings.TrimSpace(text)
 	if len(trimmed) == 0 {
 		return Opt[float64]{}, ""
@@ -635,7 +447,7 @@ func numericInputCommitResultMode(text string, value, minVal, maxVal Opt[float64
 	return Opt[float64]{}, ""
 }
 
-func numericInputStepResultMode(text string, value, minVal, maxVal Opt[float64], decimals int, stepCfg NumericStepCfg, locale NumericLocaleCfg, direction float64, modifiers Modifier, mc numericModeCfg) (Opt[float64], string) {
+func numericInputStepResultMode(text string, value, minVal, maxVal Opt[float64], decimals int, stepCfg NumericStepCfg, locale NumberFormat, direction float64, modifiers Modifier, mc numericModeCfg) (Opt[float64], string) {
 	v, s, _ := numericInputStepResultClamped(text, value, minVal, maxVal, decimals, stepCfg, locale, direction, modifiers, mc)
 	return v, s
 }
@@ -648,8 +460,8 @@ func numericInputStepResultMode(text string, value, minVal, maxVal Opt[float64],
 // have to recompute the seed and would drift the moment the stepping
 // rule changes (issue #468). Always false for direction == 0, which is
 // a commit, not a step.
-func numericInputStepResultClamped(text string, value, minVal, maxVal Opt[float64], decimals int, stepCfg NumericStepCfg, locale NumericLocaleCfg, direction float64, modifiers Modifier, mc numericModeCfg) (Opt[float64], string, bool) {
-	loc := numericLocaleNormalize(locale)
+func numericInputStepResultClamped(text string, value, minVal, maxVal Opt[float64], decimals int, stepCfg NumericStepCfg, locale NumberFormat, direction float64, modifiers Modifier, mc numericModeCfg) (Opt[float64], string, bool) {
+	loc := locale.withDefaults()
 	if direction == 0 {
 		v, s := numericInputCommitResultMode(text, value, minVal, maxVal, decimals, loc, mc)
 		return v, s, false
@@ -670,7 +482,7 @@ func numericInputStepResultClamped(text string, value, minVal, maxVal Opt[float6
 		clamped == seed && atBound
 }
 
-func numericInputPreCommitTransformMode(current, proposed string, decimals int, locale NumericLocaleCfg, mc numericModeCfg) (string, bool) {
+func numericInputPreCommitTransformMode(current, proposed string, decimals int, locale NumberFormat, mc numericModeCfg) (string, bool) {
 	if proposed == current {
 		return proposed, true
 	}
@@ -678,7 +490,7 @@ func numericInputPreCommitTransformMode(current, proposed string, decimals int, 
 	if len(trimmed) == 0 {
 		return "", true
 	}
-	loc := numericLocaleNormalize(locale)
+	loc := locale.withDefaults()
 	// Reject decimal separator when no decimals allowed.
 	if decimals <= 0 && strings.ContainsRune(trimmed, loc.DecimalSep) {
 		return "", false
@@ -690,7 +502,7 @@ func numericInputPreCommitTransformMode(current, proposed string, decimals int, 
 	// Strip group separators for lenient editing — allows typing
 	// in fields that contain formatted numbers without strict
 	// group validation blocking mid-edit keystrokes.
-	if loc.GroupSep != 0 {
+	if loc.grouped() {
 		stripped := numericStripGroupSep(trimmed, loc.GroupSep)
 		if stripped != trimmed {
 			if _, ok := numericModeParseValue(stripped, decimals, loc, mc); ok {
@@ -702,7 +514,7 @@ func numericInputPreCommitTransformMode(current, proposed string, decimals int, 
 		return proposed, true
 	}
 	// Also check transient with group separators stripped.
-	if loc.GroupSep != 0 {
+	if loc.grouped() {
 		stripped := numericStripGroupSep(proposed, loc.GroupSep)
 		if stripped != proposed && numericModeIsTransientInput(stripped, decimals, loc, mc) {
 			return proposed, true
