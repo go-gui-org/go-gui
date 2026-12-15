@@ -13,6 +13,11 @@ func newWindow(t *testing.T) *gui.Window {
 		Width:  400,
 		Height: 300,
 	})
+	// Hold the window clock: a tween started here then runs until the
+	// test steps it, however slow the machine is (#1562). On the wall
+	// clock, a loaded run can finish Replay's 1.2 s tween before the
+	// HasAnimation check.
+	w.TestStep(0)
 	w.TestRender(mainView)
 	return w
 }

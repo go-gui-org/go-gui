@@ -14,6 +14,11 @@ func pathTrimTestWindow(t *testing.T, app *ShowcaseApp) *gui.Window {
 	app.SelectedGroup = groupDrawing
 	app.SelectedComponent = "draw_canvas"
 	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 950, Height: 2000})
+	// Hold the window clock: a tween started here then runs until the
+	// test steps it, however slow the machine is (#1562). On the wall
+	// clock, a loaded run can finish Replay's 1.2 s tween before the
+	// HasAnimation check.
+	w.TestStep(0)
 	w.TestRender(mainView)
 	w.TestRender(nil)
 	return w
