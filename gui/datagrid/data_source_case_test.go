@@ -63,24 +63,30 @@ func TestInMemoryFilterIgnoresCase(t *testing.T) {
 func TestDataGridDateEqualsFilterIgnoresCaseOfFormatWord(t *testing.T) {
 	useLocale(t, "en-US")
 	rows := []GridRow{{ID: "1", Cells: map[string]string{"day": "2023-03-04"}}}
-	for _, c := range []struct{ format, text string }{
-		{"D/M/YYYY έτος", " 4/3/2023 έτος "},
-		{"D/M/YYYY έτος", "04/3/2023 ΈΤΟΣ"},
-		{"D.M.YYYY г.", "04.3.2023 г."},
-		{"D.M.YYYY г.", "04.3.2023 Г."},
-		{"D.M.YYYY Г.", "04.3.2023 г."},
+	for _, c := range []struct {
+		format, text string
+		want         int
+	}{
+		{"D/M/YYYY έτος", " 4/3/2023 έτος ", 1},
+		{"D/M/YYYY έτος", "04/3/2023 ΈΤΟΣ", 1},
+		{"D/M/YYYY έτος", "05/3/2023 έτος", 0},
+		{"D.M.YYYY г.", "04.3.2023 г.", 1},
+		{"D.M.YYYY г.", "04.3.2023 Г.", 1},
+		{"D.M.YYYY Г.", "04.3.2023 г.", 1},
+		{"D.M.YYYY yılı", "04.3.2023 yılı", 1},
+		// The words SS and Pm do not become the tokens ss and pm.
+		{"D/M/YYYY SS", "04/3/2023 00", 0},
+		{"D/M/YYYY Pm", "04/3/2023 am", 0},
 	} {
 		l := gg.CurrentLocale()
 		l.Date.ShortDate = c.format
 		gg.SetLocale(l)
 		q := newDataGridDateQuery([]GridColumnCfg{{ID: "day", Editor: GridCellEditorDate}}, c.format)
-		for text, want := range map[string]int{c.text: 1, "0" + c.text: 0} {
-			got := dataGridSourceApplyQueryDates(rows, GridQueryState{
-				Filters: []GridFilter{{ColID: "day", Op: "equals", Value: text}},
-			}, &q)
-			if len(got) != want {
-				t.Errorf("format %q: equals %q finds %d rows, want %d", c.format, text, len(got), want)
-			}
+		got := dataGridSourceApplyQueryDates(rows, GridQueryState{
+			Filters: []GridFilter{{ColID: "day", Op: "equals", Value: c.text}},
+		}, &q)
+		if len(got) != c.want {
+			t.Errorf("format %q: equals %q finds %d rows, want %d", c.format, c.text, len(got), c.want)
 		}
 	}
 }

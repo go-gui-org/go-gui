@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	gg "github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/internal/datefmt"
@@ -115,11 +116,11 @@ func (q *dataGridDateQuery) filterDay(colID, op, needle string) time.Time {
 	return t
 }
 
-// foldDateLiteral folds a letter of a date format, except the
-// upper-case ones that tokens are made of.
+// foldDateLiteral folds a letter of a date format that is not ASCII.
+// ASCII stays as it is: date tokens are made of it, and folding could
+// turn a word into a token, such as SS into the seconds ss.
 func foldDateLiteral(r rune) rune {
-	switch r {
-	case 'Y', 'M', 'D', 'H':
+	if r < utf8.RuneSelf {
 		return r
 	}
 	return textfold.Rune(r)
