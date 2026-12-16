@@ -521,11 +521,14 @@ func SetLocale(l Locale) {
 // system menu belongs to the main thread.
 func notifyLocaleChanged() {
 	for _, w := range snapshotLiveWindows() {
-		w.QueueCommand(func(w *Window) {
-			if p, ok := w.nativePlatform.(interface{ LocaleChanged() }); ok {
-				p.LocaleChanged()
-			}
-		})
+		w.QueueCommand((*Window).tellLocaleChanged)
+	}
+}
+
+// tellLocaleChanged gives the platform the current locale. Main thread only.
+func (w *Window) tellLocaleChanged() {
+	if p, ok := w.nativePlatform.(interface{ LocaleChanged() }); ok {
+		p.LocaleChanged()
 	}
 }
 

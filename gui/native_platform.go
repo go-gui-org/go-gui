@@ -260,6 +260,9 @@ func (w *Window) SetNativePlatform(np NativePlatform) {
 	w.reconcileHidden()
 	// Ask for a keep-awake request made before the backend attached.
 	w.reconcileKeepAwake()
+	// A system menu outlives the windows. It missed a SetLocale made while
+	// none was open, as in an app that only has its tray icon left.
+	w.tellLocaleChanged()
 }
 
 // NativePlatformBackend returns the native platform backend (nil in tests).

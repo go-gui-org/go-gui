@@ -236,11 +236,12 @@ func buildMenubar(cfg gui.NativeMenubarCfg) *menubar {
 	// macOS convention puts the Window menu second to last, immediately
 	// before Help — so insert before a user-supplied Help menu when there
 	// is one, else append. The app's title for it is English or the
-	// locale's word.
+	// locale's word. The first menu is the app menu, whose title is the
+	// app's name, so the search skips it.
 	if cfg.IncludeWindowMenu {
 		n := objc.Send[int](m.bar, sel("numberOfItems"))
 		idx := n
-		for i := range n {
+		for i := 1; i < n; i++ {
 			if t := itemTitle(m.bar, i); t == "Help" || t == m.loc.StrMenuHelp {
 				idx = i
 				break

@@ -77,6 +77,22 @@ func TestMenubarFollowsLocale(t *testing.T) {
 	})
 }
 
+// An app whose name is the locale's word for Help: its app menu is not the
+// Help menu, so it stays first.
+func TestWindowMenuAppNamedHelp(t *testing.T) {
+	withPool(t, func() {
+		useLocale(t, gui.LocaleDeDE)
+		m := buildMenubar(gui.NativeMenubarCfg{
+			AppName: "Hilfe", IncludeWindowMenu: true,
+			Menus: []gui.NativeMenuCfg{{Title: "File"}, {Title: "Hilfe"}},
+		})
+		want := []string{"Hilfe", "File", "Fenster", "Hilfe"}
+		if got := titles(m.bar); !slices.Equal(got, want) {
+			t.Errorf("menubar = %q, want %q", got, want)
+		}
+	})
+}
+
 // The items that macOS adds are removed from the Edit menu also when its
 // title is not "Edit".
 func TestStripSystemEditItemsTranslated(t *testing.T) {

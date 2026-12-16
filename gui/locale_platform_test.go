@@ -23,6 +23,7 @@ func TestSetLocaleTellsPlatform(t *testing.T) {
 	p := &menuPlatform{}
 	w.SetNativePlatform(p)
 	plain.SetNativePlatform(&noopNativePlatform{})
+	p.seen = nil
 
 	SetLocale(LocaleDeDE)
 	if len(p.seen) != 0 {
@@ -30,6 +31,19 @@ func TestSetLocaleTellsPlatform(t *testing.T) {
 	}
 	w.FrameFn()
 	plain.FrameFn()
+	if len(p.seen) != 1 || p.seen[0] != "de-DE" {
+		t.Errorf("platform was told %q, want one call in de-DE", p.seen)
+	}
+}
+
+// A system menu outlives the windows, so it misses a change of locale made
+// while none is open. The next window brings it up to date.
+func TestNewWindowTellsPlatformLocale(t *testing.T) {
+	restoreLocale(t)
+	SetLocale(LocaleDeDE)
+	w := NewTestWindow(t, WindowCfg{Width: 100, Height: 100})
+	p := &menuPlatform{}
+	w.SetNativePlatform(p)
 	if len(p.seen) != 1 || p.seen[0] != "de-DE" {
 		t.Errorf("platform was told %q, want one call in de-DE", p.seen)
 	}
