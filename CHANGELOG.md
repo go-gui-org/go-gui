@@ -544,10 +544,11 @@ and this project adheres to
   type-ahead `Select` got in #1582, and both widgets use one check for what
   counts as typing: a Cmd or Ctrl shortcut does not open the list or add to the
   filter, and AltGr (Ctrl+Alt) still types. An IME commit of several characters
-  becomes the whole filter, not only its first character. Space opens the list
-  without adding a space to the empty filter. In both `Combobox` and `Select`,
-  the space character that follows the Space key is now consumed by the open
-  list, so an app's own Space handler no longer fires as well.
+  becomes the whole filter, not only its first character. Opening a list also
+  resets its scroll position, so the highlighted first match is visible. Space
+  opens the list without adding a space to the empty filter. In both `Combobox`
+  and `Select`, the space character that follows the Space key is now consumed
+  by the open list, so an app's own Space handler no longer fires as well.
 
 - **A search ignores case for every alphabet, not only for A–Z (#1542).** With
   an `InMemoryDataSource`, the quick filter and the filter row of a data grid

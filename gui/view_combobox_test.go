@@ -739,6 +739,34 @@ func comboboxPanelWindow(t *testing.T) (*Window, string) {
 	return w, ids[0]
 }
 
+// The focused field must opt in to the platform IME so a native commit can
+// reach OnChar. Direct event tests cannot check this gate.
+func TestComboboxFocusedFieldAcceptsIME(t *testing.T) {
+	w, id := comboboxPanelWindow(t)
+	if err := w.TestFocus(id); err != nil {
+		t.Fatal(err)
+	}
+	_, edit := findEditTargets(&w.layout, w, 0)
+	if edit == nil {
+		t.Fatal("focused combobox has no IME edit context")
+	}
+}
+
+// Each open session starts at the highlighted first row, not at the scroll
+// offset left by the previous session.
+func TestComboboxOpenResetsDropdownScroll(t *testing.T) {
+	w := &Window{}
+	id := "cb"
+	scrollID := ScopeID(id, "dropdown")
+	comboboxOpen(id, "", w)
+	w.scrollY().Set(scrollID, 80)
+	comboboxClose(id, w)
+	comboboxOpen(id, "", w)
+	if got := w.scrollY().GetOr(scrollID, 0); got != 0 {
+		t.Errorf("scroll offset after reopen = %v, want 0", got)
+	}
+}
+
 // Through the window: a focused, closed combobox gets a typed letter as
 // a real EventChar (Window.TestType). The letter opens the list and
 // starts the filter query, as type-ahead does in Select (#1584).

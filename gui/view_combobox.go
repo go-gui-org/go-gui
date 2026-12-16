@@ -388,9 +388,10 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		openFocusID = ""
 	}
 	ccfg := ContainerCfg{
-		ID:        cfg.ID,
-		Focusable: !cfg.FocusDisabled,
-		A11YRole:  AccessRoleCombobox,
+		ID:               cfg.ID,
+		Focusable:        !cfg.FocusDisabled,
+		AcceptsTextInput: true,
+		A11YRole:         AccessRoleCombobox,
 		A11YCfg: A11YCfg{
 			A11YLabel:       a11yProseLabel(cfg.A11YLabel, cfg.Placeholder),
 			A11YDescription: cfg.A11YDescription,
@@ -438,6 +439,9 @@ func comboboxOpen(id string, focusID string, w *Window) {
 	sq.Set(id, "")
 	sh := StateMap[string, int](w, nsComboboxHighlight, capModerate)
 	sh.Set(id, 0)
+	// Row 0 is highlighted, so start at the top rather than at the offset
+	// left by the previous open session.
+	w.scrollY().Set(ScopeID(id, "dropdown"), 0)
 	if focusID != "" {
 		w.SetFocus(focusID)
 	}
