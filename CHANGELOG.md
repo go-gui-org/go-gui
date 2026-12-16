@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
+  show a data grid's rows in pages: from a `DataSource`, which the grid asks for
+  one page at a time, and from `Rows` the app holds. Switches try out pages by
+  position and by cursor, the page size, a total that is not known, a slow
+  source and a page that fails to load. The guide below it explains the page bar
+  and says what an app can and cannot do with it. Its code blocks, and those of
+  the Data Source guide, are now compiled and run by tests.
+
 - **Slider thumb styling, focus ring on the thumb (#1577).** `SliderCfg` grows
   `ColorThumbBorder`, `SizeBorderThumb` and `RadiusThumb`: the thumb's border
   color, border width and corner radius. The border color and width fall back to
@@ -610,6 +618,15 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **The data source guide and examples (#1578).** The guide named a function
+  that does not exist (`w.DataGridSourceStats`; it is
+  `datagrid.GetSourceStats`), and its ORM example never reached a second page.
+  It now covers writing your own source, for pages by position and by cursor,
+  and `BuildSQL`. In `examples/data_grid_data_source`, the offset switch changed
+  only the label, and the latency switch dropped the rows the user had saved;
+  both work now. The counters on the showcase's Data Source page no longer stay
+  at zero.
 
 - **A remote image is no longer downloaded again while its first download still
   runs (#1599).** Two things made a window forget a running download. A view

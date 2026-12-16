@@ -309,7 +309,8 @@ func demoDataSource(w *gui.Window) gui.View {
 	if app.DataSource == nil {
 		app.DataSource = datagrid.NewInMemoryDataSource(showcaseDataSourceRows())
 	}
-	stats := datagrid.GetSourceStats(w, "catalog-data-source")
+	// The page is inside the detail panel, so the grid's ID is scoped.
+	stats := datagrid.GetSourceStats(w, gui.ScopeID(scrollDetail, "catalog-data-source"))
 	countText := "?"
 	if stats.RowCount != nil {
 		countText = strconv.Itoa(*stats.RowCount)

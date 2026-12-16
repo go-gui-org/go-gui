@@ -54,6 +54,9 @@ type ShowcaseApp struct {
 
 	DataSource datagrid.DataGridDataSource
 
+	// Paging is the Data Grid Paging page.
+	Paging *pagingDemo
+
 	TableSelected     map[int]bool
 	TreeLazyNodes     map[string][]gui.TreeNodeCfg
 	TreeLazyLoadAbort uint64
@@ -412,6 +415,7 @@ func newShowcaseApp() *ShowcaseApp {
 		DataGridSelection: datagrid.GridSelection{
 			SelectedRowIDs: map[string]bool{},
 		},
+		Paging:           newPagingDemo(),
 		TableBorderStyle: "all",
 		DataSourceSelection: datagrid.GridSelection{
 			SelectedRowIDs: map[string]bool{},
@@ -557,6 +561,7 @@ var demoEntries = []DemoEntry{
 	{ID: "table", Label: "Table", Group: groupData, Summary: "Declarative and sortable table data.", Tags: []string{"rows", "columns", "csv"}},
 	{ID: "data_grid", Label: "Data Grid", Group: groupData, Summary: "Controlled virtualized grid for interactive tabular data.", Tags: []string{"grid", "virtualized", "data"}},
 	{ID: "data_source", Label: "Data Source", Group: groupData, Summary: "Async data-source backed grid with CRUD.", Tags: []string{"async", "pagination", "crud", "source"}},
+	{ID: "data_paging", Label: "Data Grid Paging", Group: groupData, Summary: "Show a data grid's rows in pages, from a data source or from the app.", Tags: []string{"pagination", "paging", "page", "pager", "offset", "cursor", "data source"}},
 	{ID: "tree", Label: "Tree View", Group: groupData, Summary: "Hierarchical expandable node display.", Tags: []string{"nodes", "hierarchy", "outline"}},
 	{ID: "virtual_list", Label: "Virtual List", Group: groupData, Summary: "Virtualized list of app-built rows whose heights differ.", Tags: []string{"virtualized", "feed", "chat", "log", "scroll", "variable height"}},
 

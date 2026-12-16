@@ -159,6 +159,7 @@ var relatedExampleMap = map[string][]string{
 	"table":               {"examples/showcase/demo_data.go"},
 	"data_grid":           {"examples/showcase/demo_data.go", "examples/data_grid_data_source/main.go"},
 	"data_source":         {"examples/showcase/demo_data.go", "examples/data_grid_data_source/main.go"},
+	"data_paging":         {"examples/showcase/demo_data_paging.go", "examples/data_grid_data_source/main.go"},
 	"numeric_input":       {"examples/showcase/demo_input.go"},
 	"input_group":         {"examples/showcase/demo_input_group.go"},
 	"forms":               {"examples/showcase/demo_input.go"},

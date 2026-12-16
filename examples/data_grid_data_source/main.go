@@ -1,15 +1,15 @@
-// This example demonstrates a large data grid backed by a paged in-memory data source.
-// The data grid data source example shows a large grid backed by
-// a paged in-memory data source.
+// This example shows a data grid with 50,000 rows that loads them page by
+// page from a data source, by cursor or by position.
 package main
 
 import (
-	"fmt"
-	"strconv"
-
 	"flag"
+	"fmt"
 	"log"
 	"os"
+	"strconv"
+	"sync/atomic"
+	"time"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/backend"
@@ -18,19 +18,51 @@ import (
 )
 
 type App struct {
-	Selection       datagrid.GridSelection
-	Source          datagrid.DataGridDataSource
-	Query           datagrid.GridQueryState
-	LastAction      string
-	AllRows         []datagrid.GridRow
-	Columns         []datagrid.GridColumnCfg
-	UseOffset       bool
-	SimulateLatency bool
+	Selection  datagrid.GridSelection
+	Source     *demoSource
+	Query      datagrid.GridQueryState
+	LastAction string
+	Columns    []datagrid.GridColumnCfg
+	UseOffset  bool
 }
 
-// pageLimit is the page size for both the grid view and its data
-// source — one literal so the two cannot drift apart.
+// pageLimit is the number of rows per page.
 const pageLimit = 220
+
+// simulatedLatency is how long the source waits before it answers while
+// "Simulate latency" is on.
+const simulatedLatency = 140 * time.Millisecond
+
+// demoSource keeps the rows in memory and can answer slowly, as a server
+// would. The app keeps one for its whole life: it holds the rows the
+// user saved. The grid calls it from other goroutines, so the switch is
+// an atomic.
+type demoSource struct {
+	*datagrid.InMemoryDataSource
+	slow atomic.Bool
+}
+
+func newDemoSource(rows []datagrid.GridRow, slow bool) *demoSource {
+	s := &demoSource{InMemoryDataSource: datagrid.NewInMemoryDataSource(rows)}
+	s.slow.Store(slow)
+	return s
+}
+
+func (s *demoSource) wait() {
+	if s.slow.Load() {
+		time.Sleep(simulatedLatency)
+	}
+}
+
+func (s *demoSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+	s.wait()
+	return s.InMemoryDataSource.FetchData(req)
+}
+
+func (s *demoSource) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	s.wait()
+	return s.InMemoryDataSource.MutateData(req)
+}
 
 func main() {
 	screenshot := flag.String("screenshot", "", "write screenshot and exit")
@@ -38,16 +70,14 @@ func main() {
 
 	gui.SetTheme(gui.ThemeDark)
 	w := gui.NewWindow(gui.WindowCfg{
-		State:  &App{SimulateLatency: true},
+		State:  &App{},
 		Title:  "Data Grid Data Source Demo",
 		Width:  1240,
 		Height: 760,
 		OnInit: func(w *gui.Window) {
 			app := gui.State[App](w)
-			// Build the large row set once, then switch paging modes on demand.
-			app.AllRows = makeRows(50000)
 			app.Columns = makeColumns()
-			rebuildSource(app)
+			app.Source = newDemoSource(makeRows(50000), true)
 			w.SetView(mainView)
 		},
 	})
@@ -105,18 +135,18 @@ func mainView(w *gui.Window) gui.View {
 						Selected: app.UseOffset,
 						OnClick: func(ctx gui.EventCtx) {
 							state := gui.State[App](ctx.Window)
+							// The source can page both ways, so only the
+							// grid's PaginationKind changes.
 							state.UseOffset = !state.UseOffset
-							rebuildSource(state)
 						},
 					}),
 					gui.Switch(gui.SwitchCfg{
 						ID:       "dgds_slow_mode",
 						Label:    "Simulate latency",
-						Selected: app.SimulateLatency,
+						Selected: app.Source.slow.Load(),
 						OnClick: func(ctx gui.EventCtx) {
-							state := gui.State[App](ctx.Window)
-							state.SimulateLatency = !state.SimulateLatency
-							rebuildSource(state)
+							source := gui.State[App](ctx.Window).Source
+							source.slow.Store(!source.slow.Load())
 						},
 					}),
 				},
@@ -158,20 +188,6 @@ func mainView(w *gui.Window) gui.View {
 			}),
 		},
 	})
-}
-
-func rebuildSource(app *App) {
-	latency := 0
-	if app.SimulateLatency {
-		latency = 140
-	}
-	// Recreate the source so pagination mode and latency toggles take effect.
-	app.Source = &datagrid.InMemoryDataSource{
-		Rows:           app.AllRows,
-		DefaultLimit:   pageLimit,
-		LatencyMs:      latency,
-		SupportsCursor: !app.UseOffset,
-	}
 }
 
 func makeColumns() []datagrid.GridColumnCfg {

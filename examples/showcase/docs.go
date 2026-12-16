@@ -54,6 +54,7 @@ var widgetDocFiles = map[string]string{
 	"context_menu":       "docs/widget_context_menu.md",
 	"data_grid":          "docs/widget_data_grid.md",
 	"data_source":        "docs/widget_data_source.md",
+	"data_paging":        "docs/widget_data_paging.md",
 	"date_picker":        "docs/widget_date_picker.md",
 	"date_picker_roller": "docs/widget_date_picker_roller.md",
 	"dialog":             "docs/widget_dialog.md",

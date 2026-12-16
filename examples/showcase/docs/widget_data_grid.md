@@ -24,15 +24,41 @@ datagrid.New(w, datagrid.DataGridCfg{
 ## With DataSource
 
 ```go
-source := gui.NewInMemoryDataSource(rows)
-datagrid.New(w, datagrid.DataGridCfg{
-    ID:             "ds-grid",
-    Columns:        cols,
-    DataSource:     source,
-    PaginationKind: datagrid.GridPaginationCursor,
-    PageLimit:      50,
-})
+// ordersApp is the app's own state. It keeps the source: make it once,
+// not on every frame.
+type ordersApp struct {
+	Source    datagrid.DataGridDataSource
+	Selection datagrid.GridSelection
+}
+
+func newOrdersApp(orders []datagrid.GridRow) *ordersApp {
+	return &ordersApp{Source: datagrid.NewInMemoryDataSource(orders)}
+}
+
+func ordersGrid(w *gui.Window) gui.View {
+	app := gui.State[ordersApp](w)
+	return datagrid.New(w, datagrid.DataGridCfg{
+		ID:     "orders",
+		Sizing: gui.FillFill,
+		Columns: []datagrid.GridColumnCfg{
+			{ID: "number", Title: "Order"},
+			{ID: "customer", Title: "Customer"},
+		},
+		DataSource:     app.Source,
+		PaginationKind: datagrid.GridPaginationOffset,
+		PageLimit:      50,
+		Selection:      app.Selection,
+		// The Jump field selects the row it goes to, so it works only
+		// with this callback.
+		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
+			gui.State[ordersApp](ctx.Window).Selection = sel
+		},
+	})
+}
 ```
+
+The Data Source page tells how to write a source, and the Data Grid Paging page
+how the grid pages one.
 
 ## Stdlib Data Binding
 
@@ -134,11 +160,11 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | ColumnOrder            | []string            | Column display order by ID                                                             |
 | RowsData               | []map[string]string | Key-value row data (alt. to Rows)                                                      |
 | Rows                   | []GridRow           | Static row data                                                                        |
-| DataSource             | DataGridDataSource  | Async data backend                                                                     |
-| PaginationKind         | GridPaginationKind  | Cursor or offset pagination                                                            |
-| PageSize               | int                 | Rows per page (static)                                                                 |
-| PageLimit              | int                 | Rows per page (data source)                                                            |
-| PageIndex              | int                 | Current page index                                                                     |
+| DataSource             | DataGridDataSource  | Loads the rows page by page; wins over Rows                                            |
+| PaginationKind         | GridPaginationKind  | How a data source pages: by position (offset) or by cursor                             |
+| PageSize               | int                 | Rows per page of Rows (0: all on one page)                                             |
+| PageLimit              | int                 | Rows per page of a data source (0: PageSize, else 100)                                 |
+| PageIndex              | int                 | The page shown, from 0                                                                 |
 | Query                  | GridQueryState      | Active sorts, filters, search                                                          |
 | Selection              | GridSelection       | Current row selection state                                                            |
 | GroupBy                | []string            | Column IDs for row grouping                                                            |
@@ -240,7 +266,7 @@ The app stores the new value and sets it as `Pin` on the next frame.
 | OnColumnOrderChange    | func([]string, EventCtx)                                          | Column reorder             |
 | OnColumnPinChange      | func(string, GridColumnPin, EventCtx)                             | Column pin changes         |
 | OnHiddenColumnsChange  | func(map[string]bool, EventCtx)                                   | Column visibility changes  |
-| OnPageChange           | func(int, EventCtx)                                               | Page navigation            |
+| OnPageChange           | func(int, EventCtx)                                               | Page change (Rows only)    |
 | OnDetailExpandedChange | func(map[string]bool, EventCtx)                                   | Detail row expand/collapse |
 | OnCellEdit             | func(GridCellEdit, EventCtx)                                      | Inline cell edit committed |
 | OnRowsChange           | func([]GridRow, EventCtx)                                         | Row data changes           |
