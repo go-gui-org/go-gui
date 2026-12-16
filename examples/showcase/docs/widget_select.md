@@ -2,6 +2,9 @@ Dropdown selector with single or multi-select. Each option has a `Label` (the
 text shown) and a `Value` (what `Selected` and `OnSelect` carry), so app state
 can hold a stable key and not the display text.
 
+Use Select to pick one or many values from a fixed list, with optional
+subheadings. To pick one value by typing to filter the list, use Combobox.
+
 For a plain string list, use `Items`. Each string is both label and value. An
 `Items` string with the prefix "---" renders as a subheading.
 
@@ -53,6 +56,20 @@ gui.Select(gui.SelectCfg{
 `SelectOption.Icon` draws an icon before the label in the dropdown row, as on a
 Combobox. On a Select the icon sits between the check mark and the label; a
 Combobox row has no check mark. The closed field shows the label only.
+
+## Type-Ahead
+
+With the select focused, type the first letters of an option to move the
+highlight to it. The match ignores case and skips subheadings. While the list is
+open, letters typed within a second of each other build a longer prefix ("bl"
+finds "Blueberry" past "Banana"). After a pause, or after the list closes, the
+next letter starts a new search. The same letter typed again moves to the next
+option that starts with it. The search wraps from the last option to the first.
+
+A closed select opens when a typed letter matches an option, and ignores a
+letter that matches nothing. Type-ahead moves the highlight only. It does not
+filter the list or change the selection: press Enter or click to pick the
+option.
 
 ## SelectOption
 

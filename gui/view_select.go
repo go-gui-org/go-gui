@@ -194,6 +194,18 @@ type selectView struct {
 }
 
 // Select creates a select (dropdown) view.
+//
+// Use Select to pick one or many values from a fixed list, with
+// optional subheadings to group it (SelectMultiple, NewSelectSubheading).
+// Use Combobox instead to pick one value by typing to filter the list.
+//
+// Typing letters while a Select has focus moves the highlight to the next
+// option whose label starts with them (type-ahead, #1582). While the
+// list is open, keys typed within a second of each other build a longer
+// prefix; a pause or a close starts a new search. A closed Select opens
+// on a match and ignores a key that matches nothing. Type-ahead moves the highlight only: it does not
+// filter the list or change the selection. Enter or a click picks the
+// highlighted option.
 func Select(cfg SelectCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go. Also with FocusDisabled: the dropdown takes an ID
@@ -346,10 +358,9 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			FloatOffsetY:        -sizeBorder,
 			FloatZIndex:         cfg.FloatZIndex,
 			Scrollable:          true,
-			Padding: NewPadding(
-				PadSmall, PadMedium, PadSmall, PadSmall),
-			Spacing: NoSpacing,
-			Content: options,
+			Padding:             selectDropdownPadding(),
+			Spacing:             NoSpacing,
+			Content:             options,
 		}))
 	}
 
@@ -396,6 +407,8 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			selectFocusAmend(colors, cfg.noFocusRing), selectClose),
 		Sound:     fieldSound,
 		OnKeyDown: makeSelectOnKeyDown(&sv.cfg, id, dropdownScrollID),
+		// Type-ahead (#1582): typed characters move the highlight.
+		OnChar: makeSelectOnChar(&sv.cfg, id, dropdownScrollID),
 		OnClick: func(ctx EventCtx) {
 			// Consumed, or a FocusDisabled field, which takes no focus
 			// to mark the press handled, has its open undone by the
@@ -412,6 +425,7 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 				sh := StateMap[string, int](
 					ctx.Window, nsSelectHL, capModerate)
 				sh.Set(id, selectInitialHighlight(cfg))
+				selectTypeaheadClear(id, ctx.Window)
 				// Open with focus, as Combobox does. An accessibility
 				// press runs OnClick without the press walk's focus
 				// take, and the blur dismiss would close an unfocused
@@ -427,6 +441,13 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 		cfg:     ccfg,
 		content: content,
 	}, w)
+}
+
+// selectDropdownPadding is the open dropdown's padding. The layout and
+// the scroll estimate for a dropdown not laid out yet (selectEstimatedListH)
+// both read it, so the two agree on the visible height.
+func selectDropdownPadding() Padding {
+	return NewPadding(PadSmall, PadMedium, PadSmall, PadSmall)
 }
 
 // selectClose closes the dropdown of the select keyed by id.
@@ -646,6 +667,13 @@ func selectSubHeaderView(cfg *SelectCfg, label string) View {
 // selectInitialHighlight returns the index of the option holding the
 // first selected value, or 0 if none match.
 func selectInitialHighlight(cfg *SelectCfg) int {
+	return max(selectSelectedIndex(cfg), 0)
+}
+
+// selectSelectedIndex returns the index of the option holding the first
+// selected value, or -1 if none match. Type-ahead needs the -1: with no
+// selection its search must start at row 0, not after it.
+func selectSelectedIndex(cfg *SelectCfg) int {
 	if len(cfg.Selected) > 0 {
 		for i := range cfg.optionCount() {
 			opt := cfg.optionAt(i)
@@ -654,7 +682,7 @@ func selectInitialHighlight(cfg *SelectCfg) int {
 			}
 		}
 	}
-	return 0
+	return -1
 }
 
 func applySelectDefaults(cfg *SelectCfg) {

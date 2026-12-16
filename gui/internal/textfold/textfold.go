@@ -1,7 +1,7 @@
 // Package textfold matches text without regard to upper and lower case,
 // for a query the user types. The data grid's filters, the in-window file
-// browser, Combobox and CommandPalette all use it, so a letter outside A–Z
-// is found the same way everywhere (#1542).
+// browser, Combobox, CommandPalette and Select's type-ahead all use it, so
+// a letter outside A–Z is found the same way everywhere (#1542).
 //
 // Fold the query once, then test each text as it is. The tests allocate
 // nothing, so they can run on every row for every key typed.

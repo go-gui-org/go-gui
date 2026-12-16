@@ -213,6 +213,7 @@ const (
 	nsAnonTextBlock       = "gui.text.block.anon"
 	nsInputFocus          = "gui.input.focus"
 	nsSelectHL            = "gui.select.highlight"
+	nsSelectTypeahead     = "gui.select.typeahead"
 	nsListboxFocus        = "gui.listbox.focus"
 	nsListboxCache        = "gui.listbox.cache"
 	nsListHeights         = "gui.list.heights"

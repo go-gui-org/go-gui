@@ -1,6 +1,10 @@
 Editable dropdown with type-ahead filtering. Typing narrows the options list and
 ignores case. Selecting an option commits the value.
 
+Use Combobox to pick one value by typing to filter the list. To pick one or many
+values from a fixed list, or to group the list under subheadings, use Select.
+Select's type-ahead moves the highlight and does not filter.
+
 Each option has a `Label` (shown, and matched by the typed query) and a `Value`
 (what `Value` and `OnSelect` carry). For a plain string list, use `Items`: each
 string is both label and value.
