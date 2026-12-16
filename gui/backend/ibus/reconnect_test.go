@@ -593,20 +593,27 @@ func TestStartupClientCloseIsClean(t *testing.T) {
 // changes and key presses start no dial.
 func TestStartupClientCloseStopsRedials(t *testing.T) {
 	d := &fakeDialer{} // every dial fails with errNoInputMethod
+	now := time.Now()
 	c := newClient(nil, d.dial)
 	if c == nil {
 		t.Fatal("no input method at startup gave no client")
 	}
-	c.FocusIn()
 	// Settle the scheduled redial before recording the baseline: Close
 	// does not join its goroutine, so an in-flight dial could otherwise
 	// land after the baseline. The in-flight-close case stays covered by
 	// TestStartupClientCloseIsClean.
+	c.now = func() time.Time { return now }
+	c.FocusIn()
 	waitDial(t, c)
 	c.Close()
 	n := d.n.Load()
+	// Past the backoff: only the closed gate stops the next redial, so a
+	// dial here would mean Close did not stop it. Settle before counting:
+	// a redial runs on its own goroutine.
+	now = now.Add(backoffFor(0) + time.Second)
 	c.FocusIn()
 	c.ProcessKey('a', 30, 0)
+	waitDial(t, c)
 	c.Drain(nil)
 	if got := d.n.Load(); got != n {
 		t.Errorf("closed client dialed %d more times, want none", got-n)
