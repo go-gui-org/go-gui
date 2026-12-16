@@ -37,13 +37,6 @@ const (
 	// can tell key release from key press.
 	releaseMask = 1 << 30
 
-	// A key press must not stall the frame, but an engine is allowed to
-	// be slow now and then: rime routinely answers in 10-70ms and spikes
-	// past that while it loads a dictionary or writes user data (#1556).
-	// A timeout is therefore transient, not fatal; failLimit and
-	// failBackoff bound what a daemon that stays slow can cost.
-	callTimeout = 200 * time.Millisecond
-
 	// After failLimit consecutive key presses fail without the transport
 	// being lost, presses skip the input method for failBackoff. The
 	// first press after the backoff is a single probe: if it fails too,
@@ -67,6 +60,11 @@ const (
 	// goroutine (and, at startup, New).
 	setupTimeout = time.Second
 )
+
+// callTimeout bounds a press's wait for its reply, the writer's wait for
+// one, and Close's wait for Destroy's send. A variable so tests can
+// shorten it.
+var callTimeout = 200 * time.Millisecond
 
 // Kind classifies an event produced by the input method.
 type Kind int
@@ -114,6 +112,24 @@ type Client struct {
 	// closed is set when Close starts. Nothing is queued after it, so no
 	// wake can be in flight once Close returns.
 	closed atomic.Bool
+
+	// The writer goroutine's queue; see write_linux.go. The main thread
+	// enqueues, the writer sends. writeCh is nil until the first send.
+	// writeQuit is closed once by Close to stop the writer; quitOnce
+	// makes that idempotent, since Close must stay safe to call twice.
+	// pressDone is the shared press result channel; writeSeq tells the
+	// waiter whether the result is its own. The writer only receives on
+	// these; the fields themselves are main thread only and never
+	// rewritten once set, so no lock guards them.
+	writeCh   chan writeReq
+	writeQuit chan struct{}
+	quitOnce  sync.Once
+	writeSeq  uint64
+	pressDone chan pressResult
+
+	// writerWg is the writer goroutine, if started; joined by Close.
+	// It stays off wg because tests join readers directly with it.
+	writerWg sync.WaitGroup
 
 	// dial builds a new session; nil means the client never redials (a
 	// literal Client in tests must not reach the developer's daemon). New
@@ -405,26 +421,52 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 		c.endBackoff()
 	}
 	start := c.clock()
-	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
-	defer cancel()
-
+	c.ensureWriter()
+	c.writeSeq++
+	seq := c.writeSeq
 	method := ifaceContext + ".ProcessKeyEvent"
-	call := c.sess.ctx.CallWithContext(ctx, method, 0, keyval, keycode, state)
-	if call.Err != nil {
-		return c.pressFailed(method, start, call.Err)
+	req := writeReq{
+		sess: c.sess, method: method, nargs: 3, seq: seq, done: c.pressDone,
 	}
-	// The call went through, so the transport and the engine are both
-	// alive whatever the reply's shape: a malformed one is treated as
-	// "not consumed" but is no reason to back off. It also proves the
-	// session works, which is what ends the redial backoff (see adopt).
-	c.failures, c.backoffs = 0, 0
-	c.redials, c.redialAt = 0, time.Time{}
-	var consumed bool
-	if err := call.Store(&consumed); err != nil {
-		debugCallFailure(method, c.clock().Sub(start), err, "reply ignored")
-		return false
+	req.args[0], req.args[1], req.args[2] = keyval, keycode, state
+	select {
+	case c.writeCh <- req:
+	default:
+		// The queue is full, so the daemon is wedged: its writes are not
+		// draining. Count it as a failed press and feed the backoff
+		// rather than blocking the frame on it.
+		return c.pressFailed(method, start, context.DeadlineExceeded)
 	}
-	return consumed
+	timer := time.NewTimer(callTimeout)
+	defer timer.Stop()
+	for {
+		select {
+		case res := <-c.pressDone:
+			if res.seq != seq {
+				// A late result for a press the frame already timed
+				// out on; keep waiting for this press's own answer.
+				continue
+			}
+			if res.err != nil {
+				return c.pressFailed(method, start, res.err)
+			}
+			// The call went through, so the transport and the engine
+			// are both alive whatever the reply's shape: a malformed
+			// one is treated as "not consumed" but is no reason to
+			// back off (the writer already logged it). It also proves
+			// the session works, which is what ends the redial backoff
+			// (see adopt).
+			c.failures, c.backoffs = 0, 0
+			c.redials, c.redialAt = 0, time.Time{}
+			// The queue may have been full without a backoff running
+			// (too few failures to start one), in which case a rect is
+			// held with no endBackoff coming to flush it.
+			c.sendPendingRect()
+			return res.consumed
+		case <-timer.C:
+			return c.pressFailed(method, start, context.DeadlineExceeded)
+		}
+	}
 }
 
 // pressFailed handles a ProcessKeyEvent that got no usable reply and
@@ -542,10 +584,18 @@ func (c *Client) endBackoff() {
 	c.mu.Lock()
 	c.abandoned = false
 	c.mu.Unlock()
+	c.sendPendingRect()
+}
+
+// sendPendingRect sends the caret rect SetCursorLocation held when the
+// writer's queue was full. A failed send keeps it held: the X11 caller
+// sends a rect only when it changes, so a dropped one is never resent.
+func (c *Client) sendPendingRect() {
 	if c.havePendingRect {
-		c.havePendingRect = false
 		r := c.pendingRect
-		c.call("SetCursorLocation", r[0], r[1], r[2], r[3])
+		if c.call("SetCursorLocation", r[0], r[1], r[2], r[3]) {
+			c.havePendingRect = false
+		}
 	}
 }
 
@@ -584,17 +634,25 @@ func (c *Client) SetCursorLocation(x, y, w, h int32) {
 	// the older held rect when endBackoff runs, and the X11 caller does not
 	// resend an unchanged rect to correct it.
 	c.havePendingRect = false
-	c.call("SetCursorLocation", x, y, w, h)
+	if !c.call("SetCursorLocation", x, y, w, h) {
+		// The writer's queue is full, so the daemon is wedged; hold the
+		// rect for endBackoff rather than losing a rect the X11 caller
+		// will not resend.
+		c.pendingRect = [4]int32{x, y, w, h}
+		c.havePendingRect = true
+	}
 }
 
 // Close destroys the input context and drops the connection.
 //
-// It waits for every signal goroutine to exit before returning: wake is
-// called from them, and the caller tears down the resources it touches
-// (the X wake connection) right after this returns, so no wake may be in
-// flight. A redial goroutine never calls wake, so Close does not wait for
-// one that is still dialing: it closes its own session when it sees
-// closed.
+// It joins every signal goroutine and the writer with a bounded wait:
+// wake is called from the readers, and the caller tears down the
+// resources it touches (the X wake connection) right after this returns,
+// so no wake may be in flight. On a wedged daemon the join times out
+// and Close detaches instead of hanging: the writer drains when the
+// daemon recovers. A redial goroutine never calls wake, so Close does
+// not wait for one that is still dialing: it closes its own session when
+// it sees closed.
 func (c *Client) Close() {
 	if c == nil {
 		return
@@ -607,21 +665,73 @@ func (c *Client) Close() {
 	if parked != nil {
 		parked.close()
 	}
-	// Destroy goes out before the latch: call is a no-op on a lost
-	// session, so the opposite order never sent it. It asks for no reply,
-	// so Close does not wait on the engine either.
-	c.call("Destroy")
-	if s := c.sess; s != nil {
-		s.lost.Store(true)
-		s.close() // a session built as a literal (tests) has no connection
+	// Destroy goes out before the latch, as before: on a live session it
+	// is sent; on a lost one doWrite fails fast without writing, which
+	// still proves the writer responsive below. The send gets a bounded
+	// wait either way.
+	sentDestroy := false
+	hadWriter := c.writeCh != nil
+	c.ensureWriter()
+	sent := make(chan error, 1)
+	select {
+	case c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".Destroy", sent: sent}:
+		timer := time.NewTimer(callTimeout)
+		select {
+		case sendErr := <-sent:
+			// Best effort: what matters below is that the
+			// send finished, which proves the writer idle.
+			_ = sendErr
+			sentDestroy = true
+		case <-timer.C:
+		}
+		timer.Stop()
+	default:
+		// The queue is full, so the daemon is wedged.
 	}
-	c.wg.Wait()
+	s := c.sess
+	if s != nil {
+		s.lost.Store(true)
+		// A session built as a literal (tests) has no connection.
+		// Conn.Close takes the write lock a blocked send holds, so
+		// closing while the writer may be in SendMessage deadlocks
+		// instead of interrupting it: only close when the Destroy
+		// send above proved the writer idle, or when no writer ever
+		// started. Otherwise mark the session closed; closeDetached
+		// closes its transport once the stuck writer drains.
+		if !hadWriter || sentDestroy {
+			s.close()
+			s = nil
+		} else {
+			s.closed.Store(true)
+			debugCloseDetached("transport left open; the writer is stuck in its send")
+		}
+	}
+	// The writer only receives on writeQuit, so closing it needs no
+	// lock; Once keeps a second Close from closing it twice. It is never
+	// set back to nil: the writer reads the field on every loop, and a
+	// nil would park it past the close.
+	if c.writeCh != nil {
+		c.quitOnce.Do(func() { close(c.writeQuit) })
+	}
+	if !c.joinWaits(callTimeout) {
+		debugCloseDetached("readers or the writer did not exit in time")
+		if s != nil {
+			// Detached with a stuck writer: finish off the main
+			// thread, so Close's bounded wait stands. Once the
+			// blocked send returns, the writer sees writeQuit and
+			// exits; the transport then closes, which ends the
+			// readers too.
+			go c.closeDetached(s)
+		}
+	}
 }
 
-// call sends a fire-and-forget input-context method: the frame never
-// waits on the engine's answer. Messages share one connection and go out
-// in order, so a release or caret move still reaches the engine after
-// the press that preceded it.
+// call queues a fire-and-forget input-context method: the frame never
+// waits on the engine's answer. Messages share one queue and go out in
+// order, so a release or caret move still reaches the engine after
+// the press that preceded it. It reports whether the send was queued; a
+// full queue drops it, which only a wedged daemon causes (see
+// write_linux.go).
 //
 // A reply is still asked for, and dropped. godbus frees a method call's
 // serial only when its reply (or error) arrives; a call sent with
@@ -631,12 +741,8 @@ func (c *Client) Close() {
 // watcher goroutine exits) while the serial is still freed when the
 // reply comes.
 //
-// The write itself is synchronous: godbus writes to the socket on the
-// caller's goroutine with no timeout. During a backoff the daemon may
-// have stopped reading, and every release would then fill the socket
-// buffer until a later write blocks the main thread for good. So while
-// backing off only Reset, FocusOut and Destroy go out. They are rare
-// (focus changes, close), and each carries state the engine must not
+// While backing off only Reset, FocusOut and Destroy go out. They are
+// rare (focus changes, close), and each carries state the engine must not
 // miss: Reset abandons a composition, and FocusOut is how the engine
 // learns no text field has focus. The X11 backend offers every key press
 // to the engine and relies on that focus state, so a FocusOut lost here
@@ -645,30 +751,30 @@ func (c *Client) Close() {
 // offered keys, so releases mean nothing to it, and SetCursorLocation
 // keeps its rect for later. (FocusIn ends the backoff before it sends.)
 //
-// A send that fails does so before Go returns, so its error is already
-// in done: a closed connection or a broken socket latches here. Reading
-// it from the channel, not from the returned Call, is what makes it safe
+// A failed send is handled by the writer: a closed connection or a
+// broken socket latches the session there, where reading the error from
+// the call's channel (not the returned Call) is what makes it safe
 // against the reader goroutine finishing the call at the same time.
-func (c *Client) call(method string, args ...any) {
+func (c *Client) call(method string, args ...any) bool {
 	if c == nil || c.lost() {
-		return
+		return false
 	}
 	if c.backingOff() && method != "Reset" && method != "FocusOut" && method != "Destroy" {
-		return
+		return false
 	}
-	done := make(chan *dbus.Call, 1)
-	ctx, cancel := context.WithCancel(context.Background())
-	c.sess.ctx.GoWithContext(ctx, ifaceContext+"."+method, 0, done, args...)
-	var err error
+	c.ensureWriter()
+	req := writeReq{sess: c.sess, method: ifaceContext + "." + method, nargs: len(args)}
+	if len(args) > len(req.args) {
+		panic("ibus: call " + method + " takes more arguments than a writeReq holds")
+	}
+	// Every call site passes at most four arguments (SetCursorLocation),
+	// which is what args holds.
+	copy(req.args[:], args)
 	select {
-	case finished := <-done:
-		err = finished.Err
-	default: // sent; the reply, if any, lands in done and is dropped
-	}
-	cancel()
-	if err != nil && fatal(err) {
-		c.loseSession(c.sess)
-		debugCallFailure(method, 0, err, "transport lost; redial on next focus or key")
+	case c.writeCh <- req:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -684,109 +790,4 @@ func (c *Client) clock() time.Time {
 		return time.Now()
 	}
 	return c.now()
-}
-
-// --- signals ---
-
-// readSignals translates s's input-method signals into queued events. It
-// exits when the connection closes, which godbus signals by closing the
-// channel; that loses the session, and the next FocusIn or press redials.
-func (c *Client) readSignals(s *session) {
-	defer c.wg.Done()
-	for sig := range s.signals {
-		// A lost session's engine is gone, and the preedit may already
-		// belong to a newer session's engine. Signals still buffered from
-		// the old connection must not redraw the dead composition (loss
-		// and adopt both cleared it) or wipe the new one, so its preedit
-		// state is dropped. Its commits and forwarded keys still go out:
-		// they are text and keys the user typed. A session is always lost
-		// before a newer one replaces it, so this covers the swap too.
-		//
-		// The check here is only a fast path. The one that counts is made
-		// under mu with each write (sessionPreedit), since lost can be set
-		// between this load and the write.
-		if s.lost.Load() && preeditSignal(sig.Name) {
-			continue
-		}
-		switch sig.Name {
-		case ifaceContext + ".UpdatePreeditText",
-			ifaceContext + ".UpdatePreeditTextWithMode":
-			debugDumpPreedit(sig.Body)
-			p, ok := decodePreedit(sig.Body)
-			if !ok {
-				continue
-			}
-			text := p.text
-			if !p.visible {
-				text = ""
-			}
-			// The clause is read from the attributes rather than
-			// cursorPos: the cursor gives at best the clause start and
-			// never its length, and the range is what IBus actually
-			// specifies. Fall back to the cursor when no clause is
-			// marked, which is what plain unconverted typing sends.
-			cursor, selLen := p.cursor, uint32(0)
-			if p.selEnd > p.selStart {
-				cursor, selLen = p.selStart, p.selEnd-p.selStart
-			}
-			//nolint:gosec // clamped in gui.imeUpdate
-			c.sessionEnginePreedit(s, text, int32(cursor), int32(selLen))
-
-		case ifaceContext + ".ShowPreeditText":
-			c.mu.Lock()
-			queued := false
-			if !c.abandoned && !s.lost.Load() {
-				queued = c.pushLocked(Event{
-					Kind: KindPreedit, Text: c.preedit,
-					Cursor: c.preeditCursor, SelLen: c.preeditSelLen,
-				})
-			}
-			c.mu.Unlock()
-			if queued {
-				c.wakeLoop()
-			}
-
-		case ifaceContext + ".HidePreeditText":
-			c.sessionPreedit(s, "", 0, 0)
-
-		case ifaceContext + ".CommitText":
-			if len(sig.Body) == 0 {
-				continue
-			}
-			text, ok := decodeText(sig.Body[0])
-			if !ok || text == "" {
-				continue
-			}
-			// The preedit is consumed by the commit; clear it first so
-			// the caller never renders both. Not for a lost session: the
-			// preedit then belongs to no engine of this commit (see
-			// above), which sessionPreedit checks under mu.
-			c.sessionPreedit(s, "", 0, 0)
-			c.push(Event{Kind: KindCommit, Text: text})
-
-		case ifaceContext + ".ForwardKeyEvent":
-			keyval, keycode, state, ok := decodeForwardKey(sig.Body)
-			if !ok || state&releaseMask != 0 {
-				continue
-			}
-			c.push(Event{
-				Kind:   KindForwardKey,
-				Keyval: keyval, Keycode: keycode, State: state,
-			})
-		}
-	}
-	c.loseSession(s)
-}
-
-// preeditSignal reports whether name is a signal that only changes the
-// preedit state, which a lost session's reader drops.
-func preeditSignal(name string) bool {
-	switch name {
-	case ifaceContext + ".UpdatePreeditText",
-		ifaceContext + ".UpdatePreeditTextWithMode",
-		ifaceContext + ".ShowPreeditText",
-		ifaceContext + ".HidePreeditText":
-		return true
-	}
-	return false
 }

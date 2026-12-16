@@ -525,6 +525,24 @@ and this project adheres to
   them and the in-window file browser use one matcher now. Accents still count:
   `ap` does not find `Äpfel`.
 
+- **A wedged input method no longer freezes the X11 window (#1561).** The IBus
+  client used to write each D-Bus message on the main thread, so a daemon that
+  stopped reading its socket filled the kernel send buffer until the next write
+  blocked the frame forever. Now one writer goroutine owns the input context's
+  writes, fed by a bounded queue, and no input-context call runs on the main
+  thread: a press is enqueued and waits for its reply with the usual 200 ms
+  timeout, while releases, caret moves and focus changes are enqueued without
+  waiting and dropped when the queue is full. A press that cannot be queued
+  counts as a failed press and feeds the existing backoff. A caret rect that
+  cannot be queued is held for the end of the backoff rather than lost, since
+  the caller only sends a rect when it changes. Presses and releases share the
+  queue, so a release never overtakes its press, and a late reply is never read
+  as the answer to a later press. `Close` still offers `Destroy` with the same
+  bounded wait, then closes the connection when that send proved the writer idle
+  (or no writer ever started) and joins it with a bounded wait. On a wedged
+  daemon it detaches instead of hanging, and a cleanup closes the detached
+  session once the stuck writer drains.
+
 - **IBus and fcitx5 input comes back after the daemon restarts (#1560).** On
   X11, a lost connection to the input method (`ibus restart`, `fcitx5 -r`, a
   crash, a switch of IM framework) turned the IBus client off until the app

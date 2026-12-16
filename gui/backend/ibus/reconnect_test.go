@@ -57,8 +57,12 @@ func waitDial(t *testing.T, c *Client) {
 // would, and sends one so the loss is seen.
 func loseTransport(t *testing.T, c *Client, f *fakeCtx) {
 	t.Helper()
+	// Drain first: an earlier send still with the writer would read goErr
+	// concurrently with the write below.
+	flushWrites(t, c)
 	f.goErr = dbus.ErrClosed
 	c.ProcessKeyRelease('x', 53, 0)
+	flushWrites(t, c)
 	if !c.lost() {
 		t.Fatal("ErrClosed did not mark the session lost")
 	}
@@ -106,6 +110,7 @@ func TestReconnectReplaysFocusAndCaret(t *testing.T) {
 	c.ProcessKey('a', 30, 0)           // a press redials too
 	waitDial(t, c)
 	c.Drain(nil) // adopts
+	flushWrites(t, c)
 
 	want := []string{ifaceContext + ".FocusIn", ifaceContext + ".SetCursorLocation"}
 	if len(fresh.sent) != len(want) {

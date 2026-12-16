@@ -120,6 +120,7 @@ func TestTimeoutWithoutPreeditResetsEngine(t *testing.T) {
 	c, _ := newFakeClient(f)
 
 	c.ProcessKey('n', 49, 0)
+	flushWrites(t, c)
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".Reset" {
 		t.Fatalf("no Reset after a timed-out raw key: %v", f.sent)
 	}
@@ -211,6 +212,7 @@ func TestBackoffResetsWithoutPreedit(t *testing.T) {
 	for range failLimit {
 		c.ProcessKey('a', 30, 0)
 	}
+	flushWrites(t, c)
 	if c.retryAt.IsZero() || len(f.sent) != failLimit {
 		t.Fatalf("sent %v, want a backoff and one Reset per failed press", f.sent)
 	}
@@ -301,6 +303,7 @@ func TestBackoffDropsLiveComposition(t *testing.T) {
 	if len(evs) != 1 || evs[0].Kind != KindPreedit || evs[0].Text != "" {
 		t.Errorf("no preedit clear queued: %+v", evs)
 	}
+	flushWrites(t, c)
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".Reset" {
 		t.Errorf("engine not reset: %v", f.sent)
 	}
@@ -354,6 +357,7 @@ func TestFireAndForgetCalls(t *testing.T) {
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.FocusIn()
 	c.FocusOut()
+	flushWrites(t, c)
 
 	want := []string{
 		ifaceContext + ".ProcessKeyEvent",
@@ -385,6 +389,7 @@ func TestFireAndForgetCalls(t *testing.T) {
 
 	f.goErr = dbus.ErrClosed
 	c.SetCursorLocation(1, 2, 3, 4)
+	flushWrites(t, c)
 	if !c.lost() {
 		t.Error("ErrClosed on a send did not latch the client off")
 	}
@@ -395,6 +400,7 @@ func TestReleaseCarriesReleaseMask(t *testing.T) {
 	f := &fakeCtx{}
 	c, _ := newFakeClient(f)
 	c.ProcessKeyRelease('a', 30, 4)
+	flushWrites(t, c)
 	if len(f.lastGo) != 3 || f.lastGo[2] != uint32(4|releaseMask) {
 		t.Errorf("release args = %v, want state with releaseMask", f.lastGo)
 	}
@@ -519,11 +525,13 @@ func TestBackoffSendsOnlyRareStateCalls(t *testing.T) {
 	for range failLimit {
 		c.ProcessKey('a', 30, 0)
 	}
+	flushWrites(t, c)
 	f.sent = nil
 
 	c.ProcessKeyRelease('a', 30, 0)
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.FocusOut()
+	flushWrites(t, c)
 	// FocusOut passes: the X11 backend offers every key to the engine and
 	// relies on its focus state, so a lost FocusOut would let the engine
 	// consume keys meant for a non-text widget after the backoff.
@@ -536,6 +544,7 @@ func TestBackoffSendsOnlyRareStateCalls(t *testing.T) {
 	*now = now.Add(failBackoff)
 	f.sent = nil
 	c.SetCursorLocation(1, 2, 3, 4)
+	flushWrites(t, c)
 	if len(f.sent) != 1 {
 		t.Errorf("caret move after the backoff not sent: %v", f.sent)
 	}
@@ -601,6 +610,7 @@ func TestCaretRectHeldThroughBackoff(t *testing.T) {
 	for range failLimit {
 		c.ProcessKey('a', 30, 0)
 	}
+	flushWrites(t, c)
 	f.sent = nil
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.SetCursorLocation(5, 6, 7, 8)
@@ -611,6 +621,7 @@ func TestCaretRectHeldThroughBackoff(t *testing.T) {
 	f.always = nil
 	*now = now.Add(failBackoff)
 	c.ProcessKey('a', 30, 0)
+	flushWrites(t, c)
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".SetCursorLocation" {
 		t.Fatalf("held rect not sent when the backoff ended: %v", f.sent)
 	}
@@ -634,9 +645,11 @@ func TestCaretRectAfterExpiryBeatsHeldRect(t *testing.T) {
 	c.SetCursorLocation(1, 2, 3, 4) // held
 	f.always = nil
 	*now = now.Add(failBackoff) // expired; retryAt still set until a press
+	flushWrites(t, c)
 	f.sent, f.lastGo = nil, nil
 	c.SetCursorLocation(5, 6, 7, 8)
 	c.ProcessKey('a', 30, 0)
+	flushWrites(t, c)
 
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".SetCursorLocation" {
 		t.Fatalf("sent %v, want the new rect once", f.sent)

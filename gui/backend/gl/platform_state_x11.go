@@ -4,6 +4,7 @@ package gl
 
 import (
 	"runtime"
+	"sync"
 	"syscall"
 
 	"github.com/jezek/xgb"
@@ -23,6 +24,13 @@ type platformState struct {
 	conn     *xgb.Conn
 	wakeConn *xgb.Conn
 	window   xproto.Window
+
+	// wakeMu serializes wake against destroy's teardown of wakeConn. A
+	// detached input-method reader can still be in wake when the window
+	// closes; without this, wake could send on a connection destroy is
+	// closing. Uncontended outside teardown, so the per-redraw cost is
+	// one mutex pair, not a server round trip.
+	wakeMu sync.Mutex
 
 	eglDpy     uintptr
 	eglConfig  uintptr
@@ -206,6 +214,8 @@ func (p *platformState) setCursor(mc gui.MouseCursor) {
 // an occasional round trip once it fills (xgb amortizes this at one per
 // cookieBuffer requests, ~1000) — bounded, and not per call.
 func (p *platformState) wake() {
+	p.wakeMu.Lock()
+	defer p.wakeMu.Unlock()
 	if p.wakeConn == nil {
 		return
 	}
@@ -282,8 +292,12 @@ func (p *platformState) destroy() {
 		p.window = 0
 	}
 	if p.wakeConn != nil {
-		p.wakeConn.Close()
-		p.wakeConn = nil
+		p.wakeMu.Lock()
+		if p.wakeConn != nil {
+			p.wakeConn.Close()
+			p.wakeConn = nil
+		}
+		p.wakeMu.Unlock()
 	}
 	if p.clipReadConn != nil {
 		p.clipReadConn.Close()
