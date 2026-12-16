@@ -160,6 +160,13 @@ and this project adheres to
   toolbar, a switch group and a checkbox group, and the showcase adds a Toggle
   Group page.
 
+- **The showcase catalog footer shows the build version (#1573).** The catalog
+  now ends with `Version <gui.Version>` under the locale and theme controls, in
+  both the inline panel and the narrow-window drawer, so a WebAssembly tester
+  can tell whether the deployed build is recent. The window title already
+  carried the version, but a browser tab hides it. A local build reports
+  `Version dev`.
+
 ### Deprecated
 
 - **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier

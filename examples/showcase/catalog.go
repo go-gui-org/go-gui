@@ -97,6 +97,29 @@ func catalogContent(w *gui.Window, width float32) gui.View {
 					}),
 				},
 			}),
+			showcaseVersionRow(t),
+		},
+	})
+}
+
+// showcaseVersionRow shows the build's version at the foot of the
+// catalog, so a WebAssembly tester can tell whether the deployed
+// showcase is recent (discussion #1414, issue #1573). gui.Version is
+// injected at build time via -ldflags; a local build reports "dev".
+// It sits in its own right-aligned row under the locale and theme
+// controls, so a long version never squeezes them on a narrow drawer.
+func showcaseVersionRow(t gui.Theme) gui.View {
+	style := t.TextStyleCaption
+	style.Color = t.TextStyleSecondary.Color
+	return gui.Row(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		Spacing:    gui.NoSpacing,
+		SizeBorder: gui.NoBorder,
+		HAlign:     gui.HAlignRight,
+		VAlign:     gui.VAlignMiddle,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{Text: "Version " + gui.Version, TextStyle: style}),
 		},
 	})
 }
