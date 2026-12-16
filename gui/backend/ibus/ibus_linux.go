@@ -664,7 +664,10 @@ func (c *Client) Close() {
 		case c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".Destroy", sent: sent}:
 			timer := time.NewTimer(callTimeout)
 			select {
-			case <-sent:
+			case sendErr := <-sent:
+				// Best effort: the connection closes below whether
+				// Destroy went out or not.
+				_ = sendErr
 			case <-timer.C:
 			}
 			timer.Stop()
