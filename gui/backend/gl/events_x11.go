@@ -423,8 +423,10 @@ func (b *Backend) emitChar(r rune, state uint16) {
 // --- IME ---
 //
 // Input methods are reached over D-Bus (see gui/backend/ibus) rather
-// than through XIM. When no input method is running plat.ime is nil and
-// every call below is a no-op, leaving the keysym path above untouched.
+// than through XIM. When the input method refused the context plat.ime
+// is nil; when none is reachable yet it is a lost client that redials
+// in the background (#1570). Until a redial succeeds the calls below
+// leave the keysym path above untouched.
 
 // x11KeycodeOffset converts an X11 keycode to the evdev code IBus wants.
 const x11KeycodeOffset = 8

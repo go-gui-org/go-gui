@@ -4,7 +4,6 @@ package ibus
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -194,15 +193,17 @@ type Client struct {
 }
 
 // New connects to an input method and creates an input context for it.
-// It returns nil when no input method is reachable, which is the normal
-// case on a system without one; the caller then keeps decoding keysyms
-// directly.
+// It returns nil only when the input method refused the context outright
+// with an error reply (such as the portal's AccessDenied in a sandbox):
+// a redial would only be refused again.
 //
-// An input method that was found but did not finish setting up (a
-// daemon still starting at login can miss setupTimeout) is not "none":
-// New then returns a client whose session is lost, so the first FocusIn
-// or key redials it in the background like any lost session. One that
-// refused the input context with an error reply returns nil.
+// When no input method is reachable — the normal case on a system
+// without one, or with a daemon that starts after the app — New returns
+// a client whose session is lost, so the first FocusIn or key press
+// redials it in the background like any lost session (#1570). Until a
+// redial succeeds the caller keeps decoding keysyms directly. A daemon
+// still starting at login that misses setupTimeout, or a reply saying
+// the context's owner is gone, redials the same way.
 //
 // wake is called from a D-Bus goroutine whenever events are queued. It
 // must be safe off the main thread and should make the event loop come
@@ -217,15 +218,19 @@ func New(clientName string, wake func()) *Client {
 // newClient is New with the dial injected, so tests can drive startup.
 func newClient(wake func(), dial func() (*session, error)) *Client {
 	s, err := dial()
-	// No input method, or one that refused the context outright (an error
-	// reply such as the portal's AccessDenied in a sandbox): no client,
-	// as before #1560; a redial would only be refused again. A timeout or
-	// a lost transport, or a reply saying the context's owner is gone, is
-	// a daemon not ready yet, which a redial can fix.
-	if errors.Is(err, errNoInputMethod) || (isErrorReply(err) && !fatal(err)) {
+	// Only a refusal returns nil, as before #1560: a redial would only be
+	// refused again. Anything else — no input method yet, a timeout or a
+	// lost transport, or a reply saying the context's owner is gone — is
+	// a daemon not ready yet, which a redial can fix (#1570).
+	if isErrorReply(err) && !fatal(err) {
 		return nil
 	}
 	c := &Client{wake: wake, dial: dial}
+	// A dial that reports neither a session nor an error found nothing
+	// yet, like discovery finding nothing.
+	if err == nil && s == nil {
+		err = errNoInputMethod
+	}
 	if err != nil {
 		debugReconnect(err)
 		return c // no session: lost() until a redial succeeds
