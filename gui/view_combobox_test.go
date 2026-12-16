@@ -767,6 +767,40 @@ func TestComboboxOpenResetsDropdownScroll(t *testing.T) {
 	}
 }
 
+// A wheel ease still running when the list closes must not overwrite the
+// reset offset on its next tick.
+func TestComboboxOpenCancelsPendingScroll(t *testing.T) {
+	w := &Window{}
+	id := "cb"
+	scrollID := ScopeID(id, "dropdown")
+	w.animMu.Lock()
+	w.scrollSmooth = &scrollSmoothAnimation{}
+	e := w.scrollSmooth.entryFor(scrollID, scrollAxisY)
+	e.active, e.tau, e.current, e.target = true, scrollMomentumTau, -50, -400
+	w.animMu.Unlock()
+	comboboxOpen(id, "", w)
+	if e := w.scrollSmooth.findEntry(scrollID, scrollAxisY); e.active {
+		t.Fatal("opening the combobox left its dropdown ease running")
+	}
+}
+
+// An Android input connection can commit Space as a lone EventChar with no
+// preceding keydown. It must open the list without filtering.
+func TestComboboxCommitOnlySpaceOpens(t *testing.T) {
+	w := &Window{}
+	e := &Event{Type: EventChar, CharCode: charSpace, IMEText: " "}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if !StateReadOr(w, nsCombobox, "cb", false) {
+		t.Fatal("commit-only Space did not open the combobox")
+	}
+	if got := StateReadOr(w, nsComboboxQuery, "cb", ""); got != "" {
+		t.Errorf("query = %q, want empty", got)
+	}
+	if !e.IsHandled {
+		t.Error("commit-only Space was not consumed")
+	}
+}
+
 // Through the window: a focused, closed combobox gets a typed letter as
 // a real EventChar (Window.TestType). The letter opens the list and
 // starts the filter query, as type-ahead does in Select (#1584).
@@ -796,10 +830,10 @@ func TestComboboxTypeOpensClosed(t *testing.T) {
 	}
 }
 
-// On a closed field, a shortcut chord, a control character or a space
-// is not the start of a filter: the field stays closed and the event
-// travels on. AltGr (reported as Ctrl+Alt) types text, so it opens, the
-// same rule as Select type-ahead.
+// On a closed field, a shortcut chord or a control character is not the
+// start of a filter: the field stays closed and the event travels on. A
+// commit-only Space opens without filtering, and AltGr (reported as
+// Ctrl+Alt) types text, so it opens, the same rule as Select type-ahead.
 func TestComboboxClosedIgnoresChordsAndControl(t *testing.T) {
 	cases := []struct {
 		name string
@@ -811,7 +845,7 @@ func TestComboboxClosedIgnoresChordsAndControl(t *testing.T) {
 		{"super", ModSuper, 'b', false},
 		{"tab", 0, '\t', false},
 		{"delete", 0, 0x7f, false},
-		{"space", 0, ' ', false},
+		{"space", 0, ' ', true},
 		{"surrogate", 0, 0xD800, false},
 		{"past max rune", 0, 0x110000, false},
 		{"altgr", ModCtrl | ModAlt, 'ł', true},
@@ -830,9 +864,12 @@ func TestComboboxClosedIgnoresChordsAndControl(t *testing.T) {
 				t.Errorf("consumed = %v, want %v", e.IsHandled, tc.open)
 			}
 			if tc.open {
-				q := StateReadOr(w, nsComboboxQuery, "cb", "")
-				if q != string(tc.ch) {
-					t.Errorf("query = %q, want %q", q, string(tc.ch))
+				want := string(tc.ch)
+				if tc.ch == ' ' {
+					want = ""
+				}
+				if q := StateReadOr(w, nsComboboxQuery, "cb", ""); q != want {
+					t.Errorf("query = %q, want %q", q, want)
 				}
 			}
 		})

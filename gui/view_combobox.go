@@ -440,8 +440,11 @@ func comboboxOpen(id string, focusID string, w *Window) {
 	sh := StateMap[string, int](w, nsComboboxHighlight, capModerate)
 	sh.Set(id, 0)
 	// Row 0 is highlighted, so start at the top rather than at the offset
-	// left by the previous open session.
-	w.scrollY().Set(ScopeID(id, "dropdown"), 0)
+	// left by the previous open session, and stop a wheel ease still
+	// running from it so it cannot overwrite the reset on its next tick.
+	scrollID := ScopeID(id, "dropdown")
+	w.scrollY().Set(scrollID, 0)
+	scrollSmoothCancel(w, scrollID, scrollAxisY)
 	if focusID != "" {
 		w.SetFocus(focusID)
 	}
@@ -501,11 +504,13 @@ func makeComboboxOnChar(cfgID, focusID string) func(EventCtx) {
 		// On an open list the field is the target, so the ignored space
 		// is still consumed and does not reach an ancestor or app
 		// handler (as charHandler claims a click-on-Space char, #658).
-		// On a closed list it is not ours and travels on.
+		// A commit-only Space (Android commits " " with no keydown) opens
+		// a closed list without filtering, so it is ours too.
 		if typed == " " && query == "" {
-			if isOpen {
-				ctx.Consume()
+			if !isOpen {
+				comboboxOpen(cfgID, focusID, ctx.Window)
 			}
+			ctx.Consume()
 			return
 		}
 		// Each key copies the query and each frame filters every item
