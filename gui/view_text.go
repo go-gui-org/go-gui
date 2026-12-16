@@ -246,7 +246,12 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	// render time, about the arranged box's center.
 	applyTextAnimTransform(tv, layout.Shape, animFrame)
 
-	if c.Focusable {
+	// Named and focusable only. Every handler in the set is a no-op on an
+	// unnamed text (they gate on the ID), and the set's OnHover would
+	// otherwise claim the hover walk for the text: layoutHoverDepth stops
+	// at the first handler-bearing shape, so a parent's own Hover fill and
+	// cursor would never apply over this area.
+	if c.Focusable && c.ID != "" {
 		layout.Shape.events = textEventHandlers
 	}
 

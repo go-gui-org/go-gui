@@ -483,6 +483,46 @@ func TestTextHoverNoIBeamWhenNotSelectable(t *testing.T) {
 	}
 }
 
+// TestTextUnnamedKeepsParentHover pins the fix for the review finding on
+// #1587: an unnamed focusable Text attaches no handlers, so the hover walk
+// falls through to the parent — a parent Hover cursor must keep applying
+// over the text's area. With the set attached, the text's OnHover claimed
+// the walk and no-op'd, leaving the parent's cursor unpainted.
+func TestTextUnnamedKeepsParentHover(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	t.Cleanup(w.WindowCleanup)
+	w.TestRender(func(win *Window) View {
+		return Row(ContainerCfg{
+			ID:      "panel",
+			Padding: NoPadding,
+			Hover:   HoverStyle{Cursor: CursorPointingHand},
+			Content: []View{
+				// Deliberate: the test's subject is the degenerate
+				// Focusable-with-no-ID config, so the requiredid
+				// finding is waived here.
+				Text(TextCfg{Text: "unnamed", Focusable: true}), //requiredid:ignore
+			},
+		})
+	})
+	ly, ok := w.layout.FindByID("panel")
+	if !ok {
+		t.Fatal("no panel with effective ID panel")
+	}
+	if len(ly.Children) != 1 {
+		t.Fatalf("panel has %d children, want the one text", len(ly.Children))
+	}
+	txt := &ly.Children[0]
+	x := txt.Shape.X + txt.Shape.Width/2
+	y := txt.Shape.Y + 2
+
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: x, MouseY: y})
+	w.settle()
+	if w.viewState.mouseCursor != CursorPointingHand {
+		t.Fatalf("cursor over unnamed text = %v, want the parent's pointing hand",
+			w.viewState.mouseCursor)
+	}
+}
+
 // TestTextKeyVerticalSnapsToGrapheme is the regression test for
 // vertical motion in a selectable multiline Text parking the caret
 // inside a grapheme cluster. Without a shaped layout (glOK false) the
