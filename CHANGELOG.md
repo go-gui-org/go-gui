@@ -537,9 +537,11 @@ and this project adheres to
   cannot be queued is held for the end of the backoff rather than lost, since
   the caller only sends a rect when it changes. Presses and releases share the
   queue, so a release never overtakes its press, and a late reply is never read
-  as the answer to a later press. `Close` still sends `Destroy`, waits for its
-  send with the same timeout, then closes the connection — which unblocks a
-  stuck writer — and joins it.
+  as the answer to a later press. `Close` still offers `Destroy` with the same
+  bounded wait, then closes the connection when that send proved the writer idle
+  (or no writer ever started) and joins it with a bounded wait; on a wedged
+  daemon it detaches instead of hanging, and the stuck writer drains when the
+  daemon recovers.
 
 - **IBus and fcitx5 input comes back after the daemon restarts (#1560).** On
   X11, a lost connection to the input method (`ibus restart`, `fcitx5 -r`, a

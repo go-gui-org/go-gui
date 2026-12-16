@@ -275,16 +275,21 @@ func TestCloseDropsQueuedPresses(t *testing.T) {
 
 // A press queued before a loss was seen fails fast on the lost flag
 // instead of blocking on the dead connection: the writer never attempts
-// the write.
+// the write. The writer is wedged on a blocker until the loss is
+// recorded, so it can never dequeue the stale press first.
 func TestStalePressFailsFast(t *testing.T) {
-	f := &fakeCtx{}
-	c, _ := newFakeClient(f)
+	c, f := newBlockingClient()
 	defer c.Close()
-	done := make(chan pressResult, 1)
 	c.ensureWriter()
+	// Wedge the writer; the stale press below then stays queued until
+	// after the loss is recorded.
+	c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".ProcessKeyEvent"}
+	<-f.started
+	done := make(chan pressResult, 1)
 	c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".ProcessKeyEvent",
 		nargs: 3, seq: 7, done: done}
 	c.loseSession(c.sess) // the reader saw the loss after the press queued
+	close(f.release)
 	flushWrites(t, c)
 	select {
 	case r := <-done:
@@ -294,8 +299,10 @@ func TestStalePressFailsFast(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("stale press never completed")
 	}
-	if f.calls != 0 {
-		t.Errorf("stale press reached the engine %d times, want 0", f.calls)
+	// Only the blocker reached the engine; the stale press failed fast.
+	// (The blocker's start was already consumed above.)
+	if got := f.sentCount(); got != 0 {
+		t.Errorf("stale press reached the engine %d times, want 0", got)
 	}
 }
 
@@ -353,6 +360,38 @@ func TestEndBackoffKeepsRectWhenQueueFull(t *testing.T) {
 	}
 }
 
+// A held caret rect goes out on the next successful press, not only at
+// endBackoff: a full queue without a backoff running holds a rect no
+// backoff end ever flushes.
+func TestHeldRectFlushedOnSuccessfulPress(t *testing.T) {
+	f := &fakeCtx{consumed: true}
+	c, _ := newFakeClient(f)
+	defer c.Close()
+	c.ensureWriter()
+
+	// Held as a full queue would hold it, with no backoff running.
+	c.havePendingRect = true
+	c.pendingRect = [4]int32{1, 2, 3, 4}
+	if !c.ProcessKey('a', 30, 0) {
+		t.Fatal("press did not reach the engine")
+	}
+	flushWrites(t, c)
+	if c.havePendingRect {
+		t.Error("held rect not sent after a successful press")
+	}
+	want := ifaceContext + ".SetCursorLocation"
+	found := false
+	for _, m := range f.sent {
+		if m == want {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Errorf("sent %v, want a %s after the press", f.sent, want)
+	}
+}
+
 // Close stays safe to call twice: the second call sends nothing and the
 // writer is stopped exactly once.
 func TestCloseTwiceIsSafe(t *testing.T) {
@@ -366,12 +405,13 @@ func TestCloseTwiceIsSafe(t *testing.T) {
 	}
 }
 
-// Close unblocks the writer and joins it: with the writer blocked in a
-// write, Close still returns once the transport-equivalent releases it,
-// and nothing is sent after it. The release comes well after Close's
-// bounded Destroy wait, so a Close that did not join the writer would
-// return in about one timeout; the bounds below tell the two apart.
-func TestCloseJoinsBlockedWriter(t *testing.T) {
+// Close detaches from a blocked writer instead of deadlocking on it:
+// Conn.Close takes the write lock a blocked send holds, so closing the
+// transport would never reach the transport. The release comes well
+// after Close's bounded waits, so a prompt return proves Close did not
+// join the writer; the writer drains when the release lets it. Nothing
+// is sent after Close.
+func TestCloseDetachesFromBlockedWriter(t *testing.T) {
 	withShortTimeout(t, 30*time.Millisecond)
 	c, f := newBlockingClient()
 	c.ensureWriter()
@@ -390,11 +430,23 @@ func TestCloseJoinsBlockedWriter(t *testing.T) {
 	}()
 	start := time.Now()
 	c.Close()
-	if got := time.Since(start); got < 100*time.Millisecond || got >= 5*time.Second {
-		t.Errorf("Close took %v with a blocked writer, want 100ms-5s", got)
+	if got := time.Since(start); got >= 150*time.Millisecond {
+		t.Errorf("Close took %v with a blocked writer, want under 150ms", got)
 	}
-	// Destroy may have started before the latch; what matters is that
-	// nothing is sent after Close.
+	// The stuck writer drains once the release lets it; wait for its
+	// exit so the test leaks neither the goroutine nor the release.
+	exited := make(chan struct{})
+	go func() {
+		c.writerWg.Wait()
+		close(exited)
+	}()
+	select {
+	case <-exited:
+	case <-time.After(5 * time.Second):
+		t.Fatal("blocked writer never exited after release")
+	}
+	// Destroy was dropped with the queue; what matters is that nothing
+	// is sent after Close.
 	f.sentCount()
 	c.FocusIn()
 	if got := f.sentCount(); got != 0 {

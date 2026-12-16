@@ -39,6 +39,16 @@ func debugCallFailure(method string, elapsed time.Duration, err error, outcome s
 	fmt.Fprintf(os.Stderr, "IBUS %s failed after %v: %v; %s\n", method, elapsed, err, outcome)
 }
 
+// debugCloseDetached reports a Close that left the transport open or
+// returned without joining the readers or the writer, so a shutdown
+// that leaks a wedged daemon's connection is diagnosable.
+func debugCloseDetached(reason string) {
+	if !debugPreedit() {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "IBUS Close detached: %s\n", reason)
+}
+
 // debugReconnect reports how a background redial ended (#1560).
 func debugReconnect(err error) {
 	if !debugPreedit() {

@@ -35,10 +35,12 @@ import (
 //
 // Closing the transport unblocks a blocked write (godbus documents that
 // any blocked operation returns with an error once the connection
-// closes), so Close unblocks the writer by closing the session's
-// connection then joins it. Destroy is best effort: Close waits for its
-// send with callTimeout, then closes regardless, so a wedged daemon costs
-// shutdown at most one timeout.
+// closes), but Conn.Close takes the write lock a blocked send holds, so
+// calling it while the writer may be in SendMessage deadlocks instead of
+// interrupting it. Close therefore closes the transport only when the
+// Destroy send proved the writer idle (or no writer ever started), and
+// otherwise detaches with a bounded join: it never hangs, and the stuck
+// writer drains when the daemon recovers.
 
 // writeQueueLimit bounds the writer's queue. Steady state holds at most
 // one or two entries: the main thread blocks on each press, and releases
@@ -102,10 +104,20 @@ func (c *Client) ensureWriter() {
 
 // writeLoop sends every queued request on its session's connection. It
 // exits when Close closes writeQuit, after dropping whatever is still
-// queued, so Close always joins it.
+// queued. Close joins it with a bounded wait and detaches on a wedged
+// daemon rather than hanging.
 func (c *Client) writeLoop() {
 	defer c.writerWg.Done()
 	for {
+		// Quit takes priority: after a blocked send returns, both
+		// writeQuit and the next queued request are ready, and taking
+		// the request would send on a closed client.
+		select {
+		case <-c.writeQuit:
+			c.dropQueuedWrites()
+			return
+		default:
+		}
 		select {
 		case <-c.writeQuit:
 			c.dropQueuedWrites()
@@ -113,6 +125,28 @@ func (c *Client) writeLoop() {
 		case req := <-c.writeCh:
 			c.doWrite(req)
 		}
+	}
+}
+
+// joinWaits waits up to d for the signal readers and the writer to exit
+// and reports whether they did. On a wedged daemon the transport was
+// left open (see Close), so the readers and the writer stay blocked and
+// the wait times out: Close then detaches, and they drain when the
+// daemon recovers.
+func (c *Client) joinWaits(d time.Duration) bool {
+	done := make(chan struct{})
+	go func() {
+		c.wg.Wait()
+		c.writerWg.Wait()
+		close(done)
+	}()
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-done:
+		return true
+	case <-timer.C:
+		return false
 	}
 }
 

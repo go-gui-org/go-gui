@@ -458,6 +458,10 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 			// (see adopt).
 			c.failures, c.backoffs = 0, 0
 			c.redials, c.redialAt = 0, time.Time{}
+			// The queue may have been full without a backoff running
+			// (too few failures to start one), in which case a rect is
+			// held with no endBackoff coming to flush it.
+			c.sendPendingRect()
 			return res.consumed
 		case <-timer.C:
 			return c.pressFailed(method, start, context.DeadlineExceeded)
@@ -580,6 +584,13 @@ func (c *Client) endBackoff() {
 	c.mu.Lock()
 	c.abandoned = false
 	c.mu.Unlock()
+	c.sendPendingRect()
+}
+
+// sendPendingRect sends the caret rect SetCursorLocation held when the
+// writer's queue was full. A failed send keeps it held: the X11 caller
+// sends a rect only when it changes, so a dropped one is never resent.
+func (c *Client) sendPendingRect() {
 	if c.havePendingRect {
 		r := c.pendingRect
 		if c.call("SetCursorLocation", r[0], r[1], r[2], r[3]) {
@@ -634,12 +645,14 @@ func (c *Client) SetCursorLocation(x, y, w, h int32) {
 
 // Close destroys the input context and drops the connection.
 //
-// It waits for every signal goroutine and the writer to exit before
-// returning: wake is called from the readers, and the caller tears down
-// the resources it touches (the X wake connection) right after this
-// returns, so no wake may be in flight. A redial goroutine never calls
-// wake, so Close does not wait for one that is still dialing: it closes
-// its own session when it sees closed.
+// It joins every signal goroutine and the writer with a bounded wait:
+// wake is called from the readers, and the caller tears down the
+// resources it touches (the X wake connection) right after this returns,
+// so no wake may be in flight. On a wedged daemon the join times out
+// and Close detaches instead of hanging: the writer drains when the
+// daemon recovers. A redial goroutine never calls wake, so Close does
+// not wait for one that is still dialing: it closes its own session when
+// it sees closed.
 func (c *Client) Close() {
 	if c == nil {
 		return
@@ -654,9 +667,8 @@ func (c *Client) Close() {
 	}
 	// Destroy goes out before the latch, as before: call is a no-op on a
 	// lost session, so the opposite order never sent it. The send gets a
-	// bounded wait: on a wedged daemon the writer is blocked and the
-	// connection close below unblocks it, so Close never hangs on the
-	// engine either way.
+	// bounded wait.
+	sentDestroy := false
 	if !c.lost() {
 		c.ensureWriter()
 		sent := make(chan error, 1)
@@ -665,20 +677,32 @@ func (c *Client) Close() {
 			timer := time.NewTimer(callTimeout)
 			select {
 			case sendErr := <-sent:
-				// Best effort: the connection closes below whether
-				// Destroy went out or not.
+				// Best effort: what matters below is that the
+				// send finished, which proves the writer idle.
 				_ = sendErr
+				sentDestroy = true
 			case <-timer.C:
 			}
 			timer.Stop()
 		default:
-			// The queue is full, so the daemon is wedged; the close
-			// below still unblocks the writer.
+			// The queue is full, so the daemon is wedged.
 		}
 	}
 	if s := c.sess; s != nil {
 		s.lost.Store(true)
-		s.close() // a session built as a literal (tests) has no connection
+		// A session built as a literal (tests) has no connection.
+		// Conn.Close takes the write lock a blocked send holds, so
+		// closing while the writer may be in SendMessage deadlocks
+		// instead of interrupting it: only close when the Destroy
+		// send above proved the writer idle, or when no writer ever
+		// started. Otherwise mark the session closed and leave the
+		// transport to the writer's eventual drain.
+		if c.writeCh == nil || sentDestroy {
+			s.close()
+		} else {
+			s.closed.Store(true)
+			debugCloseDetached("transport left open; the writer is stuck in its send")
+		}
 	}
 	// The writer only receives on writeQuit, so closing it needs no
 	// lock; Once keeps a second Close from closing it twice. It is never
@@ -687,8 +711,9 @@ func (c *Client) Close() {
 	if c.writeCh != nil {
 		c.quitOnce.Do(func() { close(c.writeQuit) })
 	}
-	c.wg.Wait()
-	c.writerWg.Wait()
+	if !c.joinWaits(callTimeout) {
+		debugCloseDetached("readers or the writer did not exit in time")
+	}
 }
 
 // call queues a fire-and-forget input-context method: the frame never
