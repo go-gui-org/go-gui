@@ -4,6 +4,7 @@ package ibus
 
 import (
 	"context"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -380,14 +381,7 @@ func TestHeldRectFlushedOnSuccessfulPress(t *testing.T) {
 		t.Error("held rect not sent after a successful press")
 	}
 	want := ifaceContext + ".SetCursorLocation"
-	found := false
-	for _, m := range f.sent {
-		if m == want {
-			found = true
-			break
-		}
-	}
-	if !found {
+	if !slices.Contains(f.sent, want) {
 		t.Errorf("sent %v, want a %s after the press", f.sent, want)
 	}
 }
