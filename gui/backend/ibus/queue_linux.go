@@ -3,8 +3,9 @@
 package ibus
 
 // The event queue between the D-Bus signal goroutine and the main
-// thread, and the preedit cache it shares a lock with. Split out of
-// ibus_linux.go, which holds the connection and the input context.
+// thread, the preedit cache it shares a lock with, and the reader that
+// feeds the queue. Split out of ibus_linux.go, which holds the
+// connection and the input context.
 
 // setPreedit caches the preedit for ShowPreeditText to replay and queues
 // it for the caller. The clause range is cached with the text: replaying
@@ -161,4 +162,109 @@ func (c *Client) dropPreeditLocked() bool {
 	}
 	c.queue = kept
 	return c.pushLocked(Event{Kind: KindPreedit})
+}
+
+// --- signals ---
+
+// readSignals translates s's input-method signals into queued events. It
+// exits when the connection closes, which godbus signals by closing the
+// channel; that loses the session, and the next FocusIn or press redials.
+func (c *Client) readSignals(s *session) {
+	defer c.wg.Done()
+	for sig := range s.signals {
+		// A lost session's engine is gone, and the preedit may already
+		// belong to a newer session's engine. Signals still buffered from
+		// the old connection must not redraw the dead composition (loss
+		// and adopt both cleared it) or wipe the new one, so its preedit
+		// state is dropped. Its commits and forwarded keys still go out:
+		// they are text and keys the user typed. A session is always lost
+		// before a newer one replaces it, so this covers the swap too.
+		//
+		// The check here is only a fast path. The one that counts is made
+		// under mu with each write (sessionPreedit), since lost can be set
+		// between this load and the write.
+		if s.lost.Load() && preeditSignal(sig.Name) {
+			continue
+		}
+		switch sig.Name {
+		case ifaceContext + ".UpdatePreeditText",
+			ifaceContext + ".UpdatePreeditTextWithMode":
+			debugDumpPreedit(sig.Body)
+			p, ok := decodePreedit(sig.Body)
+			if !ok {
+				continue
+			}
+			text := p.text
+			if !p.visible {
+				text = ""
+			}
+			// The clause is read from the attributes rather than
+			// cursorPos: the cursor gives at best the clause start and
+			// never its length, and the range is what IBus actually
+			// specifies. Fall back to the cursor when no clause is
+			// marked, which is what plain unconverted typing sends.
+			cursor, selLen := p.cursor, uint32(0)
+			if p.selEnd > p.selStart {
+				cursor, selLen = p.selStart, p.selEnd-p.selStart
+			}
+			//nolint:gosec // clamped in gui.imeUpdate
+			c.sessionEnginePreedit(s, text, int32(cursor), int32(selLen))
+
+		case ifaceContext + ".ShowPreeditText":
+			c.mu.Lock()
+			queued := false
+			if !c.abandoned && !s.lost.Load() {
+				queued = c.pushLocked(Event{
+					Kind: KindPreedit, Text: c.preedit,
+					Cursor: c.preeditCursor, SelLen: c.preeditSelLen,
+				})
+			}
+			c.mu.Unlock()
+			if queued {
+				c.wakeLoop()
+			}
+
+		case ifaceContext + ".HidePreeditText":
+			c.sessionPreedit(s, "", 0, 0)
+
+		case ifaceContext + ".CommitText":
+			if len(sig.Body) == 0 {
+				continue
+			}
+			text, ok := decodeText(sig.Body[0])
+			if !ok || text == "" {
+				continue
+			}
+			// The preedit is consumed by the commit; clear it first so
+			// the caller never renders both. Not for a lost session: the
+			// preedit then belongs to no engine of this commit (see
+			// above), which sessionPreedit checks under mu.
+			c.sessionPreedit(s, "", 0, 0)
+			c.push(Event{Kind: KindCommit, Text: text})
+
+		case ifaceContext + ".ForwardKeyEvent":
+			keyval, keycode, state, ok := decodeForwardKey(sig.Body)
+			if !ok || state&releaseMask != 0 {
+				continue
+			}
+			c.push(Event{
+				Kind:   KindForwardKey,
+				Keyval: keyval, Keycode: keycode, State: state,
+			})
+		}
+	}
+	c.loseSession(s)
+}
+
+// preeditSignal reports whether name is a signal that only changes the
+// preedit state, which a lost session's reader drops.
+func preeditSignal(name string) bool {
+	switch name {
+	case ifaceContext + ".UpdatePreeditText",
+		ifaceContext + ".UpdatePreeditTextWithMode",
+		ifaceContext + ".ShowPreeditText",
+		ifaceContext + ".HidePreeditText":
+		return true
+	}
+	return false
 }
