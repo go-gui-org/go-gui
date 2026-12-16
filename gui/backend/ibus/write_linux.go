@@ -39,8 +39,9 @@ import (
 // calling it while the writer may be in SendMessage deadlocks instead of
 // interrupting it. Close therefore closes the transport only when the
 // Destroy send proved the writer idle (or no writer ever started), and
-// otherwise detaches with a bounded join: it never hangs, and the stuck
-// writer drains when the daemon recovers.
+// otherwise detaches with a bounded join: it never hangs, and
+// closeDetached closes the detached transport once the stuck writer
+// drains.
 
 // writeQueueLimit bounds the writer's queue. Steady state holds at most
 // one or two entries: the main thread blocks on each press, and releases
@@ -126,6 +127,19 @@ func (c *Client) writeLoop() {
 			c.doWrite(req)
 		}
 	}
+}
+
+// closeDetached finishes a Close that detached with a stuck writer. It
+// runs off the main thread, so Close's bounded wait stands. Once the
+// blocked send returns, the writer sees writeQuit and exits; the
+// transport then closes, which ends the readers too. If the daemon never
+// recovers, this goroutine and the connection leak instead of the frame
+// hanging: the shutdown-time tradeoff a wedged daemon forces.
+func (c *Client) closeDetached(s *session) {
+	c.writerWg.Wait()
+	s.close()
+	c.wg.Wait()
+	debugCloseDetached("detached session drained and closed")
 }
 
 // joinWaits waits up to d for the signal readers and the writer to exit

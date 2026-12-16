@@ -665,40 +665,42 @@ func (c *Client) Close() {
 	if parked != nil {
 		parked.close()
 	}
-	// Destroy goes out before the latch, as before: call is a no-op on a
-	// lost session, so the opposite order never sent it. The send gets a
-	// bounded wait.
+	// Destroy goes out before the latch, as before: on a live session it
+	// is sent; on a lost one doWrite fails fast without writing, which
+	// still proves the writer responsive below. The send gets a bounded
+	// wait either way.
 	sentDestroy := false
-	if !c.lost() {
-		c.ensureWriter()
-		sent := make(chan error, 1)
+	hadWriter := c.writeCh != nil
+	c.ensureWriter()
+	sent := make(chan error, 1)
+	select {
+	case c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".Destroy", sent: sent}:
+		timer := time.NewTimer(callTimeout)
 		select {
-		case c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".Destroy", sent: sent}:
-			timer := time.NewTimer(callTimeout)
-			select {
-			case sendErr := <-sent:
-				// Best effort: what matters below is that the
-				// send finished, which proves the writer idle.
-				_ = sendErr
-				sentDestroy = true
-			case <-timer.C:
-			}
-			timer.Stop()
-		default:
-			// The queue is full, so the daemon is wedged.
+		case sendErr := <-sent:
+			// Best effort: what matters below is that the
+			// send finished, which proves the writer idle.
+			_ = sendErr
+			sentDestroy = true
+		case <-timer.C:
 		}
+		timer.Stop()
+	default:
+		// The queue is full, so the daemon is wedged.
 	}
-	if s := c.sess; s != nil {
+	s := c.sess
+	if s != nil {
 		s.lost.Store(true)
 		// A session built as a literal (tests) has no connection.
 		// Conn.Close takes the write lock a blocked send holds, so
 		// closing while the writer may be in SendMessage deadlocks
 		// instead of interrupting it: only close when the Destroy
 		// send above proved the writer idle, or when no writer ever
-		// started. Otherwise mark the session closed and leave the
-		// transport to the writer's eventual drain.
-		if c.writeCh == nil || sentDestroy {
+		// started. Otherwise mark the session closed; closeDetached
+		// closes its transport once the stuck writer drains.
+		if !hadWriter || sentDestroy {
 			s.close()
+			s = nil
 		} else {
 			s.closed.Store(true)
 			debugCloseDetached("transport left open; the writer is stuck in its send")
@@ -713,6 +715,14 @@ func (c *Client) Close() {
 	}
 	if !c.joinWaits(callTimeout) {
 		debugCloseDetached("readers or the writer did not exit in time")
+		if s != nil {
+			// Detached with a stuck writer: finish off the main
+			// thread, so Close's bounded wait stands. Once the
+			// blocked send returns, the writer sees writeQuit and
+			// exits; the transport then closes, which ends the
+			// readers too.
+			go c.closeDetached(s)
+		}
 	}
 }
 

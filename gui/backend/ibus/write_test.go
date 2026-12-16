@@ -386,6 +386,50 @@ func TestHeldRectFlushedOnSuccessfulPress(t *testing.T) {
 	}
 }
 
+// Close on a lost session still closes the transport when the writer is
+// idle: the Destroy probe fails fast on the lost flag without writing,
+// which proves no send is in flight.
+func TestCloseOnLostSessionClosesTransport(t *testing.T) {
+	f := &fakeCtx{}
+	c, _ := newFakeClient(f)
+	loseTransport(t, c, f)
+	sess := c.sess
+	c.Close()
+	if !sess.closed.Load() {
+		t.Error("Close left a lost session's transport open although the writer was idle")
+	}
+}
+
+// Close on a wedged daemon detaches but still closes the transport once
+// the stuck writer drains: closeDetached waits off the main thread.
+func TestCloseDetachedClosesAfterDrain(t *testing.T) {
+	c, f := newBlockingClient()
+	c.ensureWriter()
+	c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".ProcessKeyEvent"}
+	<-f.started // writer wedged
+	close(c.writeQuit)
+
+	done := make(chan struct{})
+	go func() {
+		c.closeDetached(c.sess)
+		close(done)
+	}()
+	select {
+	case <-done:
+		t.Fatal("detached close returned while the writer was still stuck")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(f.release)
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("detached close never closed after the writer drained")
+	}
+	if !c.sess.closed.Load() {
+		t.Error("detached close did not close the session after the drain")
+	}
+}
+
 // Close stays safe to call twice: the second call sends nothing and the
 // writer is stopped exactly once.
 func TestCloseTwiceIsSafe(t *testing.T) {
