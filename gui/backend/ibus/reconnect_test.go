@@ -598,6 +598,11 @@ func TestStartupClientCloseStopsRedials(t *testing.T) {
 		t.Fatal("no input method at startup gave no client")
 	}
 	c.FocusIn()
+	// Settle the scheduled redial before recording the baseline: Close
+	// does not join its goroutine, so an in-flight dial could otherwise
+	// land after the baseline. The in-flight-close case stays covered by
+	// TestStartupClientCloseIsClean.
+	waitDial(t, c)
 	c.Close()
 	n := d.n.Load()
 	c.FocusIn()
