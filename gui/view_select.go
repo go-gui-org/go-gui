@@ -358,10 +358,9 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			FloatOffsetY:        -sizeBorder,
 			FloatZIndex:         cfg.FloatZIndex,
 			Scrollable:          true,
-			Padding: NewPadding(
-				PadSmall, PadMedium, PadSmall, PadSmall),
-			Spacing: NoSpacing,
-			Content: options,
+			Padding:             selectDropdownPadding(),
+			Spacing:             NoSpacing,
+			Content:             options,
 		}))
 	}
 
@@ -442,6 +441,13 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 		cfg:     ccfg,
 		content: content,
 	}, w)
+}
+
+// selectDropdownPadding is the open dropdown's padding. The layout and
+// the scroll estimate for a dropdown not laid out yet (selectEstimatedListH)
+// both read it, so the two agree on the visible height.
+func selectDropdownPadding() Padding {
+	return NewPadding(PadSmall, PadMedium, PadSmall, PadSmall)
 }
 
 // selectClose closes the dropdown of the select keyed by id.

@@ -725,22 +725,22 @@ func TestSelectScrollToUsesMeasuredRowHeight(t *testing.T) {
 			SizeBorder: BorderPx(2),
 		}
 	}
-	// listH = 200 - 2*2 = 196. idx 10 with measured rowH 28
-	// (fontHeight 20 + 8): bottom = 308, scroll = -(308-196).
+	// listH = 200 - 2*2 border - 12 padding = 184. idx 10 with measured
+	// rowH 28 (fontHeight 20 + 8): bottom = 308, scroll = -(308-184).
 	w := &Window{}
 	w.textMeasurer = &stubTextMeasurer{fontHeight: 20}
 	selectScrollTo(newCfg(), "sel-scroll-measured", 10, w)
 	got, _ := w.scrollY().Get("sel-scroll-measured")
-	if want := float32(-112); got != want {
+	if want := float32(-124); got != want {
 		t.Errorf("measured scrollY = %v, want %v", got, want)
 	}
 
 	// No measurer: nominal rowH 22 (14 + 8): bottom = 242,
-	// scroll = -(242-196).
+	// scroll = -(242-184).
 	plain := &Window{}
 	selectScrollTo(newCfg(), "sel-scroll-nominal", 10, plain)
 	got, _ = plain.scrollY().Get("sel-scroll-nominal")
-	if want := float32(-46); got != want {
+	if want := float32(-58); got != want {
 		t.Errorf("nominal scrollY = %v, want %v", got, want)
 	}
 }
@@ -1035,5 +1035,31 @@ func TestSelectSubHeaderSpacingAndAlignment(t *testing.T) {
 					heading.Shape.X, label.Shape.X)
 			}
 		})
+	}
+}
+
+// The scroll estimate for a dropdown not laid out yet must use the same
+// visible height as the laid-out dropdown: its border and its padding.
+// Type-ahead on a closed select scrolls through the estimate, and a
+// taller estimate left the match clipped under the bottom padding.
+func TestSelectEstimatedListHeightMatchesArranged(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	items := make([]string, 30)
+	for i := range items {
+		items[i] = "x"
+	}
+	cfg := SelectCfg{ID: "s", Items: items}
+	w.TestRender(func(*Window) View { return Select(cfg) })
+	if err := w.TestClick("s"); err != nil {
+		t.Fatal(err)
+	}
+	applySelectDefaults(&cfg)
+	_, _, arranged, ok := selectArrangedSpan(&cfg, ScopeID("s", "dropdown"), 0, w)
+	if !ok {
+		t.Fatal("no laid-out dropdown")
+	}
+	theme := w.Theme()
+	if est := selectEstimatedListH(&cfg, &theme); est != arranged {
+		t.Errorf("estimated listH = %v, laid-out listH = %v", est, arranged)
 	}
 }

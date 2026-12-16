@@ -426,7 +426,12 @@ func TestSelectTypeaheadThroughWindowDispatch(t *testing.T) {
 	w.TestRender(func(*Window) View {
 		return Column(ContainerCfg{ID: "panel", Content: []View{Select(cfg)}})
 	})
-	id := "panel:s"
+	// Read the effective ID back; never spell the scope join.
+	ids := w.ResolveID("s")
+	if len(ids) != 1 {
+		t.Fatalf("ResolveID(s) = %q, want one match", ids)
+	}
+	id := ids[0]
 	if err := w.TestType(id, "r"); err != nil {
 		t.Fatal(err)
 	}
@@ -528,5 +533,24 @@ func TestSelectTypeaheadReopenResetsPrefix(t *testing.T) {
 	typeaheadType(&cfg, w, 'b')
 	if got := typeaheadHL(&cfg, w); got != 1 {
 		t.Errorf("highlight = %d, want 1 (Banana)", got)
+	}
+}
+
+// AltGr types letters. Windows reports it as Ctrl+Alt (winkey.ModState),
+// so a Ctrl+Alt character is text, as on X11; Ctrl alone and Super stay
+// shortcuts.
+func TestSelectTypeaheadAcceptsAltGrLetters(t *testing.T) {
+	w := &Window{}
+	syncClock(w)
+	cfg := SelectCfg{ID: "s", Items: []string{"Kraków", "Łódź"}}
+	applySelectDefaults(&cfg)
+	typeaheadOpen(t, &cfg, w)
+	e := &Event{CharCode: 'ł', Modifiers: ModCtrl | ModAlt}
+	selectOnChar(&cfg, cfg.ID, ScopeID(cfg.ID, "dropdown"), e, w)
+	if got := typeaheadHL(&cfg, w); got != 1 {
+		t.Errorf("highlight = %d, want 1 (Łódź)", got)
+	}
+	if !e.IsHandled {
+		t.Error("an AltGr letter was not consumed")
 	}
 }

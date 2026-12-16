@@ -180,8 +180,12 @@ func selectOnChar(
 	cfg *SelectCfg, id, scrollID string, e *Event, w *Window,
 ) {
 	// A shortcut chord (Cmd+B, Ctrl+B) is not typing. Alt and AltGr
-	// stay allowed: on many layouts they type letters.
-	if e.Modifiers&(ModCtrl|ModSuper) != 0 {
+	// stay allowed: on many layouts they type letters. Ctrl with Alt is
+	// AltGr too: Windows reports AltGr as Ctrl+Alt (winkey.ModState),
+	// and X11 types text with it. A control character from such a chord
+	// is still dropped by the printable check below.
+	if e.Modifiers&ModSuper != 0 ||
+		(e.Modifiers&ModCtrl != 0 && e.Modifiers&ModAlt == 0) {
 		return
 	}
 	ch := rune(e.CharCode)

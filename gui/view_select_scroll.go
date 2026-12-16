@@ -20,9 +20,19 @@ func selectScrollTo(cfg *SelectCfg, scrollID string, idx int, w *Window) {
 		top += rows.at(i)
 	}
 	bottom := top + rows.at(idx)
-	listH := selectDropdownMaxH - 2*cfg.SizeBorder.Or(
-		theme.selectStyle.SizeBorder)
-	scrollEnsureSpanVisible(scrollID, top, bottom, listH, w)
+	scrollEnsureSpanVisible(scrollID, top, bottom,
+		selectEstimatedListH(cfg, &theme), w)
+}
+
+// selectEstimatedListH is the visible height of a dropdown at its
+// maximum height, for one not laid out yet: the height less its border
+// and padding, as selectArrangedSpan measures a laid-out one. Without
+// the padding the estimate was 12 px too tall, and a row scrolled to
+// the bottom (type-ahead on a closed select) ended up clipped.
+func selectEstimatedListH(cfg *SelectCfg, theme *Theme) float32 {
+	return selectDropdownMaxH -
+		2*cfg.SizeBorder.Or(theme.selectStyle.SizeBorder) -
+		selectDropdownPadding().Height()
 }
 
 // selectArrangedSpan reads row idx from the dropdown the last frame laid

@@ -178,11 +178,11 @@ func TestSelectScrollToUsesEachRowHeight(t *testing.T) {
 	}
 	// No measurer, bordered theme: row 0 is 48 (40 + 8), the rest 22
 	// (14 + 8). idx 10: top = 48 + 9*22 = 246, bottom = 268,
-	// listH = 196, scroll = -(268-196).
+	// listH = 200 - 2*2 border - 12 padding = 184, scroll = -(268-184).
 	w := &Window{}
 	selectScrollTo(cfg, "sel-rows", 10, w)
 	got, _ := w.scrollY().Get("sel-rows")
-	if want := float32(-72); got != want {
+	if want := float32(-84); got != want {
 		t.Errorf("scrollY = %v, want %v", got, want)
 	}
 }
@@ -202,11 +202,11 @@ func TestSelectScrollToIgnoresShadowedOptions(t *testing.T) {
 			{Label: "a", Value: "a", Icon: IconCfg{SvgData: testIconSvg, Size: 80}},
 		},
 	}
-	// Plain rows 22: idx 10 bottom = 242, listH = 196, scroll = -46.
+	// Plain rows 22: idx 10 bottom = 242, listH = 184, scroll = -58.
 	w := &Window{}
 	selectScrollTo(cfg, "sel-items", 10, w)
 	got, _ := w.scrollY().Get("sel-items")
-	if want := float32(-46); got != want {
+	if want := float32(-58); got != want {
 		t.Errorf("scrollY = %v, want %v", got, want)
 	}
 }
