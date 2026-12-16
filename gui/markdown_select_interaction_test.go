@@ -956,6 +956,43 @@ func TestMarkdownRightClickLeavesSelectionUntouched(t *testing.T) {
 	}
 }
 
+// TestMarkdownMiddlePressLeavesSelectionUntouched asserts the middle
+// button is not a selection gesture either (issue #1581). The press is
+// still taken by the focusable document above the block — pressFocuses
+// focuses it as a left press does, and consumes doing it — but the
+// selection is untouched and no drag is armed.
+func TestMarkdownMiddlePressLeavesSelectionUntouched(t *testing.T) {
+	h := newMdSelectHarness(t)
+	p := h.blockByText(t, "First paragraph text")
+
+	x, y := runePoint(p, 2)
+	h.press(x, y)
+	h.release(x, y)
+	want := p.StartRune + 2
+
+	xm, ym := runePoint(p, 12)
+	h.w.EventFn(&Event{
+		Type: EventMouseDown, MouseButton: MouseMiddle,
+		MouseX: xm, MouseY: ym,
+	})
+	h.w.settle()
+	h.w.EventFn(&Event{
+		Type: EventMouseUp, MouseButton: MouseMiddle,
+		MouseX: xm, MouseY: ym,
+	})
+	h.w.settle()
+
+	if h.w.mouseIsLocked() {
+		t.Error("middle press armed the selection drag")
+	}
+	st := h.selState()
+	if st.SelBeg != want || st.SelEnd != want {
+		t.Errorf("middle press moved selection to [%d,%d), "+
+			"want it untouched at [%d,%d]",
+			st.SelBeg, st.SelEnd, want, want)
+	}
+}
+
 // --- Keyboard: select all and copy ---
 
 func TestMarkdownCtrlASelectsAll(t *testing.T) {

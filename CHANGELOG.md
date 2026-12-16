@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **The text cursor over selectable `Text` (#1581).** `Text` with `Focusable`
+  and a non-empty `ID` is selectable: a click places the caret, a drag selects a
+  range, a double-click selects a word, and Shift with the arrow keys,
+  Cmd/Ctrl+A and Cmd/Ctrl+C work from the keyboard. The pointer showed nothing
+  over such a text, so a reader could not see that it can be selected. The
+  I-beam now shows over every selectable `Text`, as over an `Input` field, and a
+  move that stays inside the text keeps it without asking for a frame. A `Label`
+  stays the plain form; a caller that wants selection writes the text as `Text`.
+
 - **Type-ahead in `Select` (#1582).** With a select focused, typing the first
   letters of an option moves the highlight to it. The match ignores case (the
   same folding as `Combobox`, #1542) and skips subheadings. While the list is
@@ -536,6 +545,20 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **A right or middle press on selectable text no longer disturbs the selection
+  (#1581).** Before, on a selectable `Text` such a press collapsed the selection
+  to the point under the pointer and armed the selection drag — so a right or
+  middle drag moved the selection ends, and the lock a right press took dropped
+  the next left press, which made the following drag select from the wrong
+  place. Right-click is a menu gesture on every platform, and a middle press
+  pastes the primary selection on X11; `RTF` and `Markdown` already reserved
+  right-click, and all three widgets now decline middle the same way, as `Input`
+  always has. A right press on a selectable text now does nothing at all: no
+  focus change, no selection change, and the event stays free for a context
+  menu. A middle press selects nothing: it focuses whatever a middle press on
+  any control focuses — a selectable `Text`, an `RTF` block, the markdown
+  document — and the selection stays as it was.
 
 - **Typing on a focused, closed `Combobox` opens it (#1584).** Before, a typed
   letter did nothing until the list was open: from the keyboard, only Space,

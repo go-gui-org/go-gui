@@ -168,6 +168,11 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
   with `ContainerCfg.Transform`. Clicks and typing follow the drawn view.
   `FlipPanel` is a card that turns over to show its back face
   ([`examples/flip_panel/`](examples/flip_panel/))
+- **Selectable text** — a `Text` with `Focusable` and an `ID` selects and copies
+  like an input: drag a range, double-click a word, Shift+arrows, Cmd/Ctrl+C.
+  The I-beam shows over it. `RTF` selects a whole block; `Markdown` selects
+  across its text blocks, skipping fenced code and tables. See the Text card in
+  [`examples/showcase/`](examples/showcase/)
 - **Professional text & accessibility** — text shaping, rendering, bidirectional
   layout, font fallback, IME, soft-keyboard hints for touch devices, spell
   checking, and full accessibility support

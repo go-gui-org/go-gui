@@ -103,11 +103,15 @@ type textView struct {
 }
 
 // textEventHandlers is a shared handler set for focused text
-// widgets, avoiding per-frame heap allocations.
+// widgets, avoiding per-frame heap allocations. hoverStatic: OnHover
+// only sets the cursor, so a move within the text asks for no rebuild
+// (idleMoveShape).
 var textEventHandlers = &eventHandlers{
 	OnClick:     textOnClick,
 	OnKeyDown:   textOnKeyDown,
+	OnHover:     textOnHover,
 	AmendLayout: textAmendLayout,
+	hoverStatic: true,
 }
 
 func (tv *textView) GenerateLayout(w *Window) Layout {
@@ -242,7 +246,12 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	// render time, about the arranged box's center.
 	applyTextAnimTransform(tv, layout.Shape, animFrame)
 
-	if c.Focusable {
+	// Named and focusable only. Every handler in the set is a no-op on an
+	// unnamed text (they gate on the ID), and the set's OnHover would
+	// otherwise claim the hover walk for the text: layoutHoverDepth stops
+	// at the first handler-bearing shape, so a parent's own Hover fill and
+	// cursor would never apply over this area.
+	if c.Focusable && c.ID != "" {
 		layout.Shape.events = textEventHandlers
 	}
 

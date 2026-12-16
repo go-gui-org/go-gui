@@ -162,6 +162,11 @@ func newTextSelWindow(t *testing.T, cfg TextCfg) (*Window, *Layout) {
 	t.Cleanup(w.WindowCleanup)
 	w.TestRender(func(win *Window) View { return Text(cfg) })
 	ly, ok := w.layout.FindByID(cfg.ID)
+	// An unnamed text (the no-ID hover case) is the root view: FindByID
+	// has no leaf to match, so the root layout is the text itself.
+	if !ok && cfg.ID == "" {
+		return w, &w.layout
+	}
 	if !ok {
 		t.Fatalf("no text with effective ID %s", cfg.ID)
 	}
@@ -310,6 +315,211 @@ func TestTextDragCancelCollapsedSelectionHarmless(t *testing.T) {
 	}
 	if is.CursorPos != 2 {
 		t.Errorf("cursor = %d, want 2", is.CursorPos)
+	}
+}
+
+// --- Issue #1581: non-left presses are not selection gestures ---
+
+// TestTextNonLeftPressDoesNotDisturbSelection pins the guard: a right or
+// middle press on a selectable Text collapses no selection and arms no
+// drag. RTF and markdown decline the non-left presses the same way
+// (view_rtf_select.go, markdown_select.go), Input made the same call
+// (view_input_click.go), and no platform selects on either button.
+// A middle press still focuses the text and consumes the press doing it
+// (pressFocuses, the same as for any control), so the table asserts
+// neither: focus and consumption belong to the dispatch layer, not this
+// handler. Right is pinned by the test below.
+func TestTextNonLeftPressDoesNotDisturbSelection(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		btn  MouseButton
+	}{
+		{"right", MouseRight},
+		{"middle", MouseMiddle},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, ly := newTextSelWindow(t, TextCfg{
+				Text: "hello world", Focusable: true, ID: "f281",
+			})
+
+			// Nothing focused yet.
+			x, y := textRunePoint(ly.Shape, 4)
+			e := Event{Type: EventMouseDown, MouseButton: tc.btn,
+				MouseX: x, MouseY: y}
+			w.EventFn(&e)
+			w.settle()
+			if w.mouseIsLocked() {
+				t.Errorf("%s press armed the selection drag", tc.name)
+			}
+
+			// A standing selection survives the press inside it.
+			x0, y0 := textRunePoint(ly.Shape, 2)
+			x1, y1 := textRunePoint(ly.Shape, 8)
+			w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
+				MouseX: x0, MouseY: y0})
+			w.settle()
+			w.EventFn(&Event{Type: EventMouseMove, MouseButton: MouseInvalid,
+				MouseX: x1, MouseY: y1})
+			w.settle()
+			w.EventFn(&Event{Type: EventMouseUp, MouseButton: MouseLeft,
+				MouseX: x1, MouseY: y1})
+			w.settle()
+			if is := getInputState(w, "f281"); is.selectBeg != 2 || is.selectEnd != 8 {
+				t.Fatalf("drag selected [%d,%d), want [2,8)",
+					is.selectBeg, is.selectEnd)
+			}
+
+			e = Event{Type: EventMouseDown, MouseButton: tc.btn,
+				MouseX: x, MouseY: y}
+			w.EventFn(&e)
+			w.settle()
+			if w.mouseIsLocked() {
+				t.Errorf("%s press armed the selection drag", tc.name)
+			}
+			if is := getInputState(w, "f281"); is.selectBeg != 2 || is.selectEnd != 8 {
+				t.Errorf("%s press collapsed the selection to [%d,%d), want [2,8)",
+					tc.name, is.selectBeg, is.selectEnd)
+			}
+		})
+	}
+}
+
+// TestTextRightPressTakesNoFocus pins the right-only half: a right press
+// skips the generic click-to-focus path too (pressFocuses), so it does
+// nothing at all to a selectable text — no focus, no consumption, and the
+// event stays free for a context menu. A middle press focuses the text
+// the way it focuses any control; that belongs to the dispatch layer.
+func TestTextRightPressTakesNoFocus(t *testing.T) {
+	w, ly := newTextSelWindow(t, TextCfg{
+		Text: "hello world", Focusable: true, ID: "f281",
+	})
+	x, y := textRunePoint(ly.Shape, 4)
+	e := Event{Type: EventMouseDown, MouseButton: MouseRight,
+		MouseX: x, MouseY: y}
+	w.EventFn(&e)
+	w.settle()
+	if w.IsFocus("f281") {
+		t.Error("right press took focus")
+	}
+	if e.IsHandled {
+		t.Error("right press was consumed")
+	}
+}
+
+// --- Issue #1581: the I-beam over selectable text ---
+
+// TestTextHoverSetsIBeamCursor asserts the affordance: a selectable
+// Text shows the text cursor while the pointer is over it, keeps it for
+// a move within the shape (an idle move — no rebuild), and the arrow
+// comes back once the pointer leaves.
+func TestTextHoverSetsIBeamCursor(t *testing.T) {
+	w, ly := newTextSelWindow(t, TextCfg{
+		Text: "hello world", Focusable: true, ID: "f281",
+	})
+
+	x, y := textRunePoint(ly.Shape, 4)
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: x, MouseY: y})
+	w.settle()
+	if w.viewState.mouseCursor != CursorIBeam {
+		t.Fatalf("cursor over selectable text = %v, want CursorIBeam",
+			w.viewState.mouseCursor)
+	}
+
+	// A move inside the shape is idle (hoverStatic) and must keep the
+	// I-beam: the skip path writes the pointer position and nothing else.
+	// The counter pins the "asks for no rebuild" half: without
+	// hoverStatic the move runs a full frame for the same cursor.
+	skipped := w.idleMovesSkipped
+	w.EventFn(&Event{Type: EventMouseMove,
+		MouseX: x + textSelCharW, MouseY: y})
+	w.settle()
+	if w.viewState.mouseCursor != CursorIBeam {
+		t.Fatalf("cursor inside = %v, want CursorIBeam",
+			w.viewState.mouseCursor)
+	}
+	if got := w.idleMovesSkipped - skipped; got != 1 {
+		t.Fatalf("idleMovesSkipped grew by %d, want 1", got)
+	}
+
+	// Leaving the text restores the arrow.
+	w.EventFn(&Event{Type: EventMouseMove,
+		MouseX: x, MouseY: ly.Shape.Y - 20})
+	w.settle()
+	if w.viewState.mouseCursor != CursorArrow {
+		t.Fatalf("cursor after leaving = %v, want CursorArrow",
+			w.viewState.mouseCursor)
+	}
+}
+
+// TestTextHoverNoIBeamWhenNotSelectable asserts the affordance follows
+// selection: plain and disabled text never show the text cursor.
+func TestTextHoverNoIBeamWhenNotSelectable(t *testing.T) {
+	cases := []struct {
+		name string
+		cfg  TextCfg
+	}{
+		{"plain", TextCfg{Text: "hello world", ID: "f281"}},
+		{"disabled", TextCfg{
+			Text: "hello world", ID: "f281",
+			Focusable: true, Disabled: true,
+		}},
+		// Focusable with no ID: the click and key handlers are silent
+		// no-ops on it (canTakeFocus refuses the empty ID), so the
+		// I-beam must not promise selection either.
+		{"no id", TextCfg{Text: "hello world", Focusable: true}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w, ly := newTextSelWindow(t, tc.cfg)
+			x, y := textRunePoint(ly.Shape, 4)
+			w.EventFn(&Event{Type: EventMouseMove,
+				MouseX: x, MouseY: y})
+			w.settle()
+			if w.viewState.mouseCursor == CursorIBeam {
+				t.Fatalf("cursor over %s text = CursorIBeam, want none",
+					tc.name)
+			}
+		})
+	}
+}
+
+// TestTextUnnamedKeepsParentHover pins the fix for the review finding on
+// #1587: an unnamed focusable Text attaches no handlers, so the hover walk
+// falls through to the parent — a parent Hover cursor must keep applying
+// over the text's area. With the set attached, the text's OnHover claimed
+// the walk and no-op'd, leaving the parent's cursor unpainted.
+func TestTextUnnamedKeepsParentHover(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	t.Cleanup(w.WindowCleanup)
+	w.TestRender(func(win *Window) View {
+		return Row(ContainerCfg{
+			ID:      "panel",
+			Padding: NoPadding,
+			Hover:   HoverStyle{Cursor: CursorPointingHand},
+			Content: []View{
+				// Deliberate: the test's subject is the degenerate
+				// Focusable-with-no-ID config, so the requiredid
+				// finding is waived here.
+				Text(TextCfg{Text: "unnamed", Focusable: true}), //requiredid:ignore
+			},
+		})
+	})
+	ly, ok := w.layout.FindByID("panel")
+	if !ok {
+		t.Fatal("no panel with effective ID panel")
+	}
+	if len(ly.Children) != 1 {
+		t.Fatalf("panel has %d children, want the one text", len(ly.Children))
+	}
+	txt := &ly.Children[0]
+	x := txt.Shape.X + txt.Shape.Width/2
+	y := txt.Shape.Y + 2
+
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: x, MouseY: y})
+	w.settle()
+	if w.viewState.mouseCursor != CursorPointingHand {
+		t.Fatalf("cursor over unnamed text = %v, want the parent's pointing hand",
+			w.viewState.mouseCursor)
 	}
 }
 

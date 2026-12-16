@@ -1123,6 +1123,30 @@ func TestRtfSelectLinkRightClickOnPlainRunNoMenu(t *testing.T) {
 	}
 }
 
+// TestRtfSelectMiddlePressDoesNotDisturbSelection pins the non-left
+// guard on the button right-click never covered (issue #1581): a
+// middle press neither collapses a standing selection nor arms the
+// drag. The RTF block keeps its focus — a middle press focuses
+// whatever can take focus (pressFocuses) — so the test asserts only
+// what the guard owns.
+func TestRtfSelectMiddlePressDoesNotDisturbSelection(t *testing.T) {
+	h := newRtfSelectHarness(t, rtfHelloWorld())
+
+	x0, y0 := rtfRunePoint(h.shape(t), 2)
+	h.press(x0, y0)
+	x1, y1 := rtfRunePoint(h.shape(t), 8)
+	h.move(x1, y1)
+	h.release(x1, y1)
+	expectRtfSel(t, h, 2, 8)
+
+	xm, ym := rtfRunePoint(h.shape(t), 5)
+	h.pressButton(xm, ym, MouseMiddle)
+	if h.w.mouseIsLocked() {
+		t.Error("middle press armed the selection drag")
+	}
+	expectRtfSel(t, h, 2, 8)
+}
+
 // TestRtfSelectClickOnLinkNavigatesAndSelects asserts a left click on
 // a link inside a selectable RTF both navigates (OpenURI) and places
 // the selection — rtfOnClick runs first, selection update follows.
