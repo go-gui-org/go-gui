@@ -124,7 +124,8 @@ type comboboxView struct {
 //
 // Use Combobox to pick one value by typing to filter the list: the
 // dropdown shows only the options whose label has the typed letters in
-// order, best match first.
+// order, best match first. Typing on a focused, closed field opens the
+// list and starts the filter with the typed letter.
 //
 // Use Select instead to pick one or many values from a fixed list, or
 // when the list needs subheadings; a Combobox leaves them out. Select
@@ -387,9 +388,10 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		openFocusID = ""
 	}
 	ccfg := ContainerCfg{
-		ID:        cfg.ID,
-		Focusable: !cfg.FocusDisabled,
-		A11YRole:  AccessRoleCombobox,
+		ID:               cfg.ID,
+		Focusable:        !cfg.FocusDisabled,
+		AcceptsTextInput: true,
+		A11YRole:         AccessRoleCombobox,
 		A11YCfg: A11YCfg{
 			A11YLabel:       a11yProseLabel(cfg.A11YLabel, cfg.Placeholder),
 			A11YDescription: cfg.A11YDescription,
@@ -412,7 +414,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		Sound: fieldSound,
 		OnKeyDown: makeComboboxOnKeyDown(id, onSelect, id, filteredIDs,
 			dropdownScrollID, rowH, listH),
-		OnChar: makeComboboxOnChar(id),
+		OnChar: makeComboboxOnChar(id, openFocusID),
 		OnClick: func(ctx EventCtx) {
 			// Consumed for a FocusDisabled field, as in Select (#1183).
 			ctx.Consume()
@@ -437,6 +439,12 @@ func comboboxOpen(id string, focusID string, w *Window) {
 	sq.Set(id, "")
 	sh := StateMap[string, int](w, nsComboboxHighlight, capModerate)
 	sh.Set(id, 0)
+	// Row 0 is highlighted, so start at the top rather than at the offset
+	// left by the previous open session, and stop a wheel ease still
+	// running from it so it cannot overwrite the reset on its next tick.
+	scrollID := ScopeID(id, "dropdown")
+	w.scrollY().Set(scrollID, 0)
+	scrollSmoothCancel(w, scrollID, scrollAxisY)
 	if focusID != "" {
 		w.SetFocus(focusID)
 	}
@@ -453,28 +461,81 @@ func comboboxClose(id string, w *Window) {
 	w.InvalidateLayout()
 }
 
-func makeComboboxOnChar(cfgID string) func(EventCtx) {
+// comboboxQueryMax caps the filter query in bytes. A held key repeats
+// for as long as it is held; without a cap the query, and the cost of
+// filtering against it, grows without limit. 256 bytes is far past what
+// anyone types to narrow a list.
+const comboboxQueryMax = 256
+
+func makeComboboxOnChar(cfgID, focusID string) func(EventCtx) {
 	return func(ctx EventCtx) {
 		// No originating event: no character to append, so decline.
 		if ctx.Event == nil {
 			return
 		}
+		// A shortcut chord or a control character is not typing. The
+		// same check as Select type-ahead, so both widgets agree on
+		// what counts as text (#1584).
+		ch, ok := typedChar(ctx.Event)
+		if !ok {
+			return
+		}
 		ss := StateMap[string, bool](ctx.Window, nsCombobox, capModerate)
 		// Default false: absent entry means "not open".
 		isOpen := ss.GetOr(cfgID, false)
-		if !isOpen {
-			// Closed: typing is not ours to swallow
-			return
-		}
-		ch := rune(ctx.Event.CharCode)
-		if ch < charSpace {
-			// Control characters belong to OnKeyDown
-			return
-		}
 		sq := StateMap[string, string](ctx.Window, nsComboboxQuery, capModerate)
-		// Default "": absent entry means empty initial query.
-		query := sq.GetOr(cfgID, "")
-		query += string(ch)
+		var query string
+		if isOpen {
+			// Default "": absent entry means empty initial query.
+			query = sq.GetOr(cfgID, "")
+		}
+		// An IME commit can type several runes in one event, and
+		// CharCode holds only the first (Event doc): read IMEText, as
+		// Input does, or "東京" filters on "東".
+		typed := ctx.Event.IMEText
+		if typed == "" {
+			typed = string(ch)
+		}
+		// A standalone space is not the start of a filter. The Space
+		// keydown opens a closed list, and the backend then sends the
+		// space character to the now-open field. Taken as text, it would
+		// filter the list that Space just opened. A space inside a query
+		// still types, as does an IME commit that starts with one.
+		// On an open list the field is the target, so the ignored space
+		// is still consumed and does not reach an ancestor or app
+		// handler (as charHandler claims a click-on-Space char, #658).
+		// A commit-only Space (Android commits " " with no keydown) opens
+		// a closed list without filtering, so it is ours too.
+		if typed == " " && query == "" {
+			if !isOpen {
+				comboboxOpen(cfgID, focusID, ctx.Window)
+			}
+			ctx.Consume()
+			return
+		}
+		// Each key copies the query and each frame filters every item
+		// against it, so the query is capped. Past the cap the key on an
+		// open list is still ours (the field is the target), so it is
+		// swallowed, not passed on. On a closed field (an IME commit
+		// longer than the cap) the list does not open and the event
+		// travels on, as any other key a closed field does not take.
+		if len(query)+len(typed) > comboboxQueryMax {
+			if isOpen {
+				ctx.Consume()
+			}
+			return
+		}
+		if !isOpen {
+			// Any other typed character opens the list and starts the
+			// query. focusID is the one OnClick opens with (empty for a
+			// FocusDisabled field, #1183). OnChar reaches only the
+			// focused target, so today the field already holds focus;
+			// the shared value keeps the two open paths alike.
+			// comboboxOpen resets the query to "", so the typed text is
+			// the whole query.
+			comboboxOpen(cfgID, focusID, ctx.Window)
+		}
+		query += typed
 		sq.Set(cfgID, query)
 		sh := StateMap[string, int](ctx.Window, nsComboboxHighlight, capModerate)
 		sh.Set(cfgID, 0)
@@ -535,8 +596,23 @@ func comboboxOnKeyDown(cfgID string, onSelect func(string, EventCtx), focusID st
 	action := listCoreNavigate(e.KeyCode, itemCount)
 
 	if action == listCoreSelectItem {
-		if cur >= 0 && cur < itemCount && onSelect != nil {
-			onSelect(filteredIDs[cur], EventCtx{nil, e, w})
+		// Enter selects from the list the current query produces. The
+		// filteredIDs closure is from the last generated frame, so a
+		// character that opened the field and set the query in the same
+		// batch has not rebuilt it yet. Recompute against the live query
+		// and the cached items so the pick is never from a stale list.
+		ids := filteredIDs
+		cm := StateMap[string, *comboboxItemsCache](
+			w, nsComboboxItems, capModerate)
+		if cache, ok := cm.Get(cfgID); ok && cache != nil {
+			sq := StateMap[string, string](w, nsComboboxQuery, capModerate)
+			query := sq.GetOr(cfgID, "")
+			prepared, _ := listCorePrepareInto(cache.items, query, cur,
+				cache.filtered, cache.ids, cache.scored)
+			ids = prepared.IDs
+		}
+		if cur >= 0 && cur < len(ids) && onSelect != nil {
+			onSelect(ids[cur], EventCtx{nil, e, w})
 			comboboxClose(cfgID, w)
 		}
 		e.IsHandled = true

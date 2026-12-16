@@ -204,8 +204,13 @@ func TestSelectTypeaheadSpaceInsidePrefix(t *testing.T) {
 	}}
 	applySelectDefaults(&cfg)
 	typeaheadOpen(t, &cfg, w)
-	if e := typeaheadType(&cfg, w, ' '); e.IsHandled {
-		t.Error("a leading space was taken as a search")
+	// The open list consumes the space (it is the list's key) but does
+	// not start a search with it.
+	typeaheadType(&cfg, w, ' ')
+	ta := StateReadOr(w, nsSelectTypeahead, cfg.ID, selectTypeahead{})
+	if ta.n != 0 {
+		t.Errorf("a leading space was taken as a search: prefix %q",
+			ta.buf[:ta.n])
 	}
 	for _, ch := range "new j" {
 		typeaheadType(&cfg, w, ch)
@@ -552,5 +557,40 @@ func TestSelectTypeaheadAcceptsAltGrLetters(t *testing.T) {
 	}
 	if !e.IsHandled {
 		t.Error("an AltGr letter was not consumed")
+	}
+}
+
+// Through the window: Space opens a focused, closed select, and the space
+// char the backend sends after the keydown is claimed by the open list,
+// so it does not reach an app handler.
+func TestSelectSpaceCharAfterOpenIsConsumed(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	syncClock(w)
+	cfg := SelectCfg{ID: "s", Placeholder: "Pick", Options: []SelectOption{
+		NewSelectOption("Go", "go"),
+		NewSelectOption("Rust", "rust"),
+	}}
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{ID: "panel", Content: []View{Select(cfg)}})
+	})
+	ids := w.ResolveID("s")
+	if len(ids) != 1 {
+		t.Fatalf("ResolveID(s) = %q, want one match", ids)
+	}
+	id := ids[0]
+	if err := w.TestFocus(id); err != nil {
+		t.Fatal(err)
+	}
+	down := Event{Type: EventKeyDown, KeyCode: KeySpace}
+	w.EventFn(&down)
+	w.settle()
+	if !StateReadOr(w, nsSelect, id, false) {
+		t.Fatal("Space did not open the select")
+	}
+	char := Event{Type: EventChar, CharCode: charSpace}
+	w.EventFn(&char)
+	w.settle()
+	if !char.IsHandled {
+		t.Error("the space char on the open list was not consumed")
 	}
 }

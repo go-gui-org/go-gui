@@ -151,6 +151,28 @@ func makeSelectOnChar(
 	}
 }
 
+// typedChar returns the character an EventChar types, and false when
+// the event is not typing. Select type-ahead and the Combobox filter
+// share it, so both treat the same keys as text (#1584).
+func typedChar(e *Event) (rune, bool) {
+	// A shortcut chord (Cmd+B, Ctrl+B) is not typing. Alt and AltGr
+	// stay allowed: on many layouts they type letters. Ctrl with Alt is
+	// AltGr too: Windows reports AltGr as Ctrl+Alt (winkey.ModState),
+	// and X11 types text with it. A control character from such a chord
+	// is still dropped by the printable check below.
+	if e.Modifiers&ModSuper != 0 ||
+		(e.Modifiers&ModCtrl != 0 && e.Modifiers&ModAlt == 0) {
+		return 0, false
+	}
+	ch := rune(e.CharCode)
+	// Control characters (Enter, Tab, Backspace, Delete) belong to
+	// OnKeyDown.
+	if ch < charSpace || ch == 0x7f || !utf8.ValidRune(ch) {
+		return 0, false
+	}
+	return ch, true
+}
+
 // selectOnChar is Select's type-ahead (#1582). A printable character
 // moves the highlight to the next option whose Label starts with the
 // characters typed so far, compared without case. Subheadings are never
@@ -179,19 +201,8 @@ func makeSelectOnChar(
 func selectOnChar(
 	cfg *SelectCfg, id, scrollID string, e *Event, w *Window,
 ) {
-	// A shortcut chord (Cmd+B, Ctrl+B) is not typing. Alt and AltGr
-	// stay allowed: on many layouts they type letters. Ctrl with Alt is
-	// AltGr too: Windows reports AltGr as Ctrl+Alt (winkey.ModState),
-	// and X11 types text with it. A control character from such a chord
-	// is still dropped by the printable check below.
-	if e.Modifiers&ModSuper != 0 ||
-		(e.Modifiers&ModCtrl != 0 && e.Modifiers&ModAlt == 0) {
-		return
-	}
-	ch := rune(e.CharCode)
-	// Control characters (Enter, Tab, Backspace, Delete) belong to
-	// OnKeyDown.
-	if ch < charSpace || ch == 0x7f || !utf8.ValidRune(ch) {
+	ch, ok := typedChar(e)
+	if !ok {
 		return
 	}
 	n := cfg.optionCount()
@@ -218,8 +229,15 @@ func selectOnChar(
 	}
 	// A leading space is not a search: no label is looked up by it,
 	// and Space has its own job (it opens a closed list). Inside a
-	// prefix it is part of the label ("New York").
+	// prefix it is part of the label ("New York"). The Space keydown
+	// opens a closed list, and the backend then sends the space char to
+	// the now-open list: that char is the list's, so it is consumed and
+	// does not reach an app handler (as charHandler claims a
+	// click-on-Space char, #658). On a closed list it travels on.
 	if ch == charSpace && ta.n == 0 {
+		if isOpen {
+			e.IsHandled = true
+		}
 		return
 	}
 	// Folded here, once per key, so the search compares each label as

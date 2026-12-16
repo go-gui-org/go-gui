@@ -44,7 +44,7 @@ func TestInputOnClickNilLayoutDeclines(t *testing.T) {
 
 func TestComboboxOnCharNilEventDeclines(t *testing.T) {
 	w := newTestWindow()
-	makeComboboxOnChar("cb")(nilEventCtx(w))
+	makeComboboxOnChar("cb", "")(nilEventCtx(w))
 }
 
 func TestComboboxOnKeyDownNilEventDeclines(t *testing.T) {

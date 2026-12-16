@@ -1,5 +1,6 @@
 Editable dropdown with type-ahead filtering. Typing narrows the options list and
-ignores case. Selecting an option commits the value.
+ignores case. Typing on a focused, closed combobox opens the list and starts the
+filter. Selecting an option commits the value.
 
 Use Combobox to pick one value by typing to filter the list. To pick one or many
 values from a fixed list, or to group the list under subheadings, use Select.

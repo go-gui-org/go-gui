@@ -2,6 +2,7 @@ package gui
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -713,5 +714,323 @@ func TestComboboxOpenAndPickKeepFocus(t *testing.T) {
 					w.FocusID(), tc.wantFocus)
 			}
 		})
+	}
+}
+
+// comboboxPanelWindow renders a combobox (Go, Rust, Zig) inside an
+// ID-bearing panel and returns the window and the combobox's effective
+// ID, read back from the frame rather than spelled by hand.
+func comboboxPanelWindow(t *testing.T) (*Window, string) {
+	t.Helper()
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{ID: "panel", Content: []View{
+			Combobox(ComboboxCfg{
+				ID:       "cb",
+				Items:    []string{"Go", "Rust", "Zig"},
+				OnSelect: func(string, EventCtx) {},
+			}),
+		}})
+	})
+	ids := w.ResolveID("cb")
+	if len(ids) != 1 {
+		t.Fatalf("ResolveID(cb) = %q, want one match", ids)
+	}
+	return w, ids[0]
+}
+
+// The focused field must opt in to the platform IME so a native commit can
+// reach OnChar. Direct event tests cannot check this gate.
+func TestComboboxFocusedFieldAcceptsIME(t *testing.T) {
+	w, id := comboboxPanelWindow(t)
+	if err := w.TestFocus(id); err != nil {
+		t.Fatal(err)
+	}
+	_, edit := findEditTargets(&w.layout, w, 0)
+	if edit == nil {
+		t.Fatal("focused combobox has no IME edit context")
+	}
+}
+
+// Each open session starts at the highlighted first row, not at the scroll
+// offset left by the previous session.
+func TestComboboxOpenResetsDropdownScroll(t *testing.T) {
+	w := &Window{}
+	id := "cb"
+	scrollID := ScopeID(id, "dropdown")
+	comboboxOpen(id, "", w)
+	w.scrollY().Set(scrollID, 80)
+	comboboxClose(id, w)
+	comboboxOpen(id, "", w)
+	if got := w.scrollY().GetOr(scrollID, 0); got != 0 {
+		t.Errorf("scroll offset after reopen = %v, want 0", got)
+	}
+}
+
+// A wheel ease still running when the list closes must not overwrite the
+// reset offset on its next tick.
+func TestComboboxOpenCancelsPendingScroll(t *testing.T) {
+	w := &Window{}
+	id := "cb"
+	scrollID := ScopeID(id, "dropdown")
+	w.animMu.Lock()
+	w.scrollSmooth = &scrollSmoothAnimation{}
+	e := w.scrollSmooth.entryFor(scrollID, scrollAxisY)
+	e.active, e.tau, e.current, e.target = true, scrollMomentumTau, -50, -400
+	w.animMu.Unlock()
+	comboboxOpen(id, "", w)
+	if e := w.scrollSmooth.findEntry(scrollID, scrollAxisY); e.active {
+		t.Fatal("opening the combobox left its dropdown ease running")
+	}
+}
+
+// An Android input connection can commit Space as a lone EventChar with no
+// preceding keydown. It must open the list without filtering.
+func TestComboboxCommitOnlySpaceOpens(t *testing.T) {
+	w := &Window{}
+	e := &Event{Type: EventChar, CharCode: charSpace, IMEText: " "}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if !StateReadOr(w, nsCombobox, "cb", false) {
+		t.Fatal("commit-only Space did not open the combobox")
+	}
+	if got := StateReadOr(w, nsComboboxQuery, "cb", ""); got != "" {
+		t.Errorf("query = %q, want empty", got)
+	}
+	if !e.IsHandled {
+		t.Error("commit-only Space was not consumed")
+	}
+}
+
+// Through the window: a focused, closed combobox gets a typed letter as
+// a real EventChar (Window.TestType). The letter opens the list and
+// starts the filter query, as type-ahead does in Select (#1584).
+func TestComboboxTypeOpensClosed(t *testing.T) {
+	w, id := comboboxPanelWindow(t)
+	if err := w.TestType(id, "r"); err != nil {
+		t.Fatal(err)
+	}
+	if !StateReadOr(w, nsCombobox, id, false) {
+		t.Fatal("typing r on the focused, closed combobox did not open it")
+	}
+	if got := StateReadOr(w, nsComboboxQuery, id, ""); got != "r" {
+		t.Errorf("query = %q, want r", got)
+	}
+	if !w.IsFocus(id) {
+		t.Errorf("focus left %q", id)
+	}
+	w.TestRender(nil)
+	cache := StateReadOr[string, *comboboxItemsCache](
+		w, nsComboboxItems, id, nil)
+	if cache == nil || len(cache.ids) != 1 || cache.ids[0] != "Rust" {
+		var got []string
+		if cache != nil {
+			got = cache.ids
+		}
+		t.Errorf("filtered ids = %q, want [Rust]", got)
+	}
+}
+
+// Enter in the same batch as the character that opened the field must
+// select from the filtered list, not from the list the previous frame
+// captured. Typing 'r' filters [Go Rust Zig] to [Rust], so Enter selects
+// Rust.
+func TestComboboxEnterSelectsFilteredAfterType(t *testing.T) {
+	w, id := comboboxPanelWindow(t)
+	makeComboboxOnChar(id, id)(EventCtx{nil,
+		&Event{Type: EventChar, CharCode: 'r'}, w})
+	picked := ""
+	onSelect := func(s string, _ EventCtx) { picked = s }
+	// The stale list the previous (closed) frame produced: all items.
+	e := &Event{Type: EventKeyDown, KeyCode: KeyEnter}
+	comboboxOnKeyDown(id, onSelect, id,
+		[]string{"Go", "Rust", "Zig"}, ScopeID(id, "dropdown"), 0, 0, e, w)
+	if picked != "Rust" {
+		t.Errorf("picked = %q, want Rust", picked)
+	}
+}
+
+// On a closed field, a shortcut chord or a control character is not the
+// start of a filter: the field stays closed and the event travels on. A
+// commit-only Space opens without filtering, and AltGr (reported as
+// Ctrl+Alt) types text, so it opens, the same rule as Select type-ahead.
+func TestComboboxClosedIgnoresChordsAndControl(t *testing.T) {
+	cases := []struct {
+		name string
+		mods Modifier
+		ch   rune
+		open bool
+	}{
+		{"ctrl", ModCtrl, 'b', false},
+		{"super", ModSuper, 'b', false},
+		{"tab", 0, '\t', false},
+		{"delete", 0, 0x7f, false},
+		{"space", 0, ' ', true},
+		{"surrogate", 0, 0xD800, false},
+		{"past max rune", 0, 0x110000, false},
+		{"altgr", ModCtrl | ModAlt, 'ł', true},
+		{"plain", 0, 'b', true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := &Window{}
+			e := &Event{Type: EventChar, CharCode: uint32(tc.ch),
+				Modifiers: tc.mods}
+			makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+			if got := StateReadOr(w, nsCombobox, "cb", false); got != tc.open {
+				t.Errorf("open = %v, want %v", got, tc.open)
+			}
+			if e.IsHandled != tc.open {
+				t.Errorf("consumed = %v, want %v", e.IsHandled, tc.open)
+			}
+			if tc.open {
+				want := string(tc.ch)
+				if tc.ch == ' ' {
+					want = ""
+				}
+				if q := StateReadOr(w, nsComboboxQuery, "cb", ""); q != want {
+					t.Errorf("query = %q, want %q", q, want)
+				}
+			}
+		})
+	}
+}
+
+// On an open field a shortcut chord is not typing either: Cmd+B must
+// not append "b" to the query.
+func TestComboboxOpenIgnoresChord(t *testing.T) {
+	w := &Window{}
+	comboboxOpen("cb", "", w)
+	sq := StateMap[string, string](w, nsComboboxQuery, capModerate)
+	sq.Set("cb", "a")
+	e := &Event{Type: EventChar, CharCode: 'b', Modifiers: ModSuper}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if got := StateReadOr(w, nsComboboxQuery, "cb", ""); got != "a" {
+		t.Errorf("query = %q, want a", got)
+	}
+	if e.IsHandled {
+		t.Error("a chord was consumed")
+	}
+}
+
+// Through the window: Space on a focused, closed combobox opens it, and
+// the space character the backend sends after the keydown does not
+// become the query. A space after other text still types.
+func TestComboboxSpaceOpensWithEmptyQuery(t *testing.T) {
+	w, id := comboboxPanelWindow(t)
+	if err := w.TestFocus(id); err != nil {
+		t.Fatal(err)
+	}
+	down := Event{Type: EventKeyDown, KeyCode: KeySpace}
+	w.EventFn(&down)
+	w.settle()
+	char := Event{Type: EventChar, CharCode: charSpace}
+	w.EventFn(&char)
+	w.settle()
+	if !StateReadOr(w, nsCombobox, id, false) {
+		t.Fatal("Space did not open the combobox")
+	}
+	if got := StateReadOr(w, nsComboboxQuery, id, ""); got != "" {
+		t.Errorf("query after Space = %q, want empty", got)
+	}
+	if !char.IsHandled {
+		t.Error("the space char on the open list was not consumed")
+	}
+	if err := w.TestType(id, "a b"); err != nil {
+		t.Fatal(err)
+	}
+	if got := StateReadOr(w, nsComboboxQuery, id, ""); got != "a b" {
+		t.Errorf("query = %q, want %q", got, "a b")
+	}
+}
+
+// The query stops growing at comboboxQueryMax; keys past it are still
+// consumed, so they do not reach an app handler while the list is open.
+func TestComboboxQueryIsCapped(t *testing.T) {
+	w := &Window{}
+	comboboxOpen("cb", "", w)
+	sq := StateMap[string, string](w, nsComboboxQuery, capModerate)
+	full := strings.Repeat("a", comboboxQueryMax)
+	sq.Set("cb", full)
+	e := &Event{Type: EventChar, CharCode: 'b'}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if got := StateReadOr(w, nsComboboxQuery, "cb", ""); got != full {
+		t.Errorf("query grew past the cap: len %d", len(got))
+	}
+	if !e.IsHandled {
+		t.Error("a key past the cap was not consumed")
+	}
+	// One byte short of the cap: a 2-byte rune would cross it, an ASCII
+	// letter fits.
+	sq.Set("cb", full[1:])
+	e = &Event{Type: EventChar, CharCode: 'é'}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if got := StateReadOr(w, nsComboboxQuery, "cb", ""); got != full[1:] {
+		t.Errorf("2-byte rune crossed the cap: len %d", len(got))
+	}
+	e = &Event{Type: EventChar, CharCode: 'b'}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if got := StateReadOr(w, nsComboboxQuery, "cb", ""); len(got) != comboboxQueryMax {
+		t.Errorf("len = %d, want %d", len(got), comboboxQueryMax)
+	}
+}
+
+// An IME commit can type several runes in one event; CharCode holds only
+// the first. The whole commit opens the list and becomes the query.
+func TestComboboxIMECommitOpensWithWholeText(t *testing.T) {
+	w := &Window{}
+	e := &Event{Type: EventChar, CharCode: '東', IMEText: "東京"}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if !StateReadOr(w, nsCombobox, "cb", false) {
+		t.Fatal("IME commit did not open the combobox")
+	}
+	if got := StateReadOr(w, nsComboboxQuery, "cb", ""); got != "東京" {
+		t.Errorf("query = %q, want 東京", got)
+	}
+}
+
+// An IME commit can start with a space. The whole commit is text, not the
+// standalone Space key.
+func TestComboboxIMECommitStartingWithSpace(t *testing.T) {
+	tests := []struct {
+		name string
+		open bool
+	}{
+		{name: "closed"},
+		{name: "open", open: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := &Window{}
+			if tt.open {
+				comboboxOpen("cb", "", w)
+			}
+			e := &Event{Type: EventChar, CharCode: charSpace, IMEText: " 東京"}
+			makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+			if !StateReadOr(w, nsCombobox, "cb", false) {
+				t.Fatal("IME commit did not open the combobox")
+			}
+			if got := StateReadOr(w, nsComboboxQuery, "cb", ""); got != " 東京" {
+				t.Errorf("query = %q, want %q", got, " 東京")
+			}
+			if !e.IsHandled {
+				t.Error("IME commit was not consumed")
+			}
+		})
+	}
+}
+
+// On a closed field, an IME commit longer than the cap does not open the
+// list and is not consumed: a closed field passes on what it does not
+// take.
+func TestComboboxClosedOverCapCommitTravelsOn(t *testing.T) {
+	w := &Window{}
+	long := strings.Repeat("a", comboboxQueryMax+1)
+	e := &Event{Type: EventChar, CharCode: 'a', IMEText: long}
+	makeComboboxOnChar("cb", "")(EventCtx{nil, e, w})
+	if StateReadOr(w, nsCombobox, "cb", false) {
+		t.Error("an over-cap commit opened the list")
+	}
+	if e.IsHandled {
+		t.Error("an over-cap commit on a closed field was consumed")
 	}
 }
