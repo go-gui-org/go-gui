@@ -596,8 +596,23 @@ func comboboxOnKeyDown(cfgID string, onSelect func(string, EventCtx), focusID st
 	action := listCoreNavigate(e.KeyCode, itemCount)
 
 	if action == listCoreSelectItem {
-		if cur >= 0 && cur < itemCount && onSelect != nil {
-			onSelect(filteredIDs[cur], EventCtx{nil, e, w})
+		// Enter selects from the list the current query produces. The
+		// filteredIDs closure is from the last generated frame, so a
+		// character that opened the field and set the query in the same
+		// batch has not rebuilt it yet. Recompute against the live query
+		// and the cached items so the pick is never from a stale list.
+		ids := filteredIDs
+		cm := StateMap[string, *comboboxItemsCache](
+			w, nsComboboxItems, capModerate)
+		if cache, ok := cm.Get(cfgID); ok && cache != nil {
+			sq := StateMap[string, string](w, nsComboboxQuery, capModerate)
+			query := sq.GetOr(cfgID, "")
+			prepared, _ := listCorePrepareInto(cache.items, query, cur,
+				cache.filtered, cache.ids, cache.scored)
+			ids = prepared.IDs
+		}
+		if cur >= 0 && cur < len(ids) && onSelect != nil {
+			onSelect(ids[cur], EventCtx{nil, e, w})
 			comboboxClose(cfgID, w)
 		}
 		e.IsHandled = true

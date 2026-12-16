@@ -830,6 +830,25 @@ func TestComboboxTypeOpensClosed(t *testing.T) {
 	}
 }
 
+// Enter in the same batch as the character that opened the field must
+// select from the filtered list, not from the list the previous frame
+// captured. Typing 'r' filters [Go Rust Zig] to [Rust], so Enter selects
+// Rust.
+func TestComboboxEnterSelectsFilteredAfterType(t *testing.T) {
+	w, id := comboboxPanelWindow(t)
+	makeComboboxOnChar(id, id)(EventCtx{nil,
+		&Event{Type: EventChar, CharCode: 'r'}, w})
+	picked := ""
+	onSelect := func(s string, _ EventCtx) { picked = s }
+	// The stale list the previous (closed) frame produced: all items.
+	e := &Event{Type: EventKeyDown, KeyCode: KeyEnter}
+	comboboxOnKeyDown(id, onSelect, id,
+		[]string{"Go", "Rust", "Zig"}, ScopeID(id, "dropdown"), 0, 0, e, w)
+	if picked != "Rust" {
+		t.Errorf("picked = %q, want Rust", picked)
+	}
+}
+
 // On a closed field, a shortcut chord or a control character is not the
 // start of a filter: the field stays closed and the event travels on. A
 // commit-only Space opens without filtering, and AltGr (reported as
