@@ -537,6 +537,18 @@ and this project adheres to
 
 ### Fixed
 
+- **Typing on a focused, closed `Combobox` opens it (#1584).** Before, a typed
+  letter did nothing until the list was open: from the keyboard, only Space,
+  Enter and the arrow keys opened it. Now the letter opens the list and becomes
+  the filter, so a keyboard user can tab to the field and type. This matches the
+  type-ahead `Select` got in #1582, and both widgets use one check for what
+  counts as typing: a Cmd or Ctrl shortcut does not open the list or add to the
+  filter, and AltGr (Ctrl+Alt) still types. An IME commit of several characters
+  becomes the whole filter, not only its first character. Space opens the list
+  without adding a space to the empty filter. In both `Combobox` and `Select`,
+  the space character that follows the Space key is now consumed by the open
+  list, so an app's own Space handler no longer fires as well.
+
 - **A search ignores case for every alphabet, not only for A–Z (#1542).** With
   an `InMemoryDataSource`, the quick filter and the filter row of a data grid
   did not find `Äpfel` by `äp`, nor `МОСКВА` by `москва`. `Combobox` and
