@@ -186,7 +186,8 @@ func TestBuildMenubarOrder(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			withPool(t, func() {
-				bar, windows := buildMenubar(tt.cfg)
+				m := buildMenubar(tt.cfg)
+				bar, windows := m.bar, m.windows
 				if got := titles(bar); !slices.Equal(got, tt.want) {
 					t.Fatalf("menubar = %q, want %q", got, tt.want)
 				}
@@ -204,9 +205,13 @@ func TestBuildMenubarOrder(t *testing.T) {
 	}
 }
 
+func testAppMenu(cfg gui.NativeMenubarCfg) objc.ID {
+	return newMenubar().appMenu(cfg, 0, sel("terminate:"))
+}
+
 func TestAppMenu(t *testing.T) {
 	withPool(t, func() {
-		std := appMenu("App", "", false).Send(sel("submenu"))
+		std := testAppMenu(gui.NativeMenubarCfg{AppName: "App"}).Send(sel("submenu"))
 		if got := titles(std); !slices.Equal(got, []string{"About App", "", "Quit App"}) {
 			t.Fatalf("app menu = %q", got)
 		}
@@ -221,7 +226,7 @@ func TestAppMenu(t *testing.T) {
 			t.Errorf("Quit key = %q, want q", k)
 		}
 
-		custom := appMenu("App", "about", false).Send(sel("submenu"))
+		custom := testAppMenu(gui.NativeMenubarCfg{AppName: "App", AboutActionID: "about"}).Send(sel("submenu"))
 		about := item(custom, 0)
 		if a := objc.Send[objc.SEL](about, sel("action")); a != sel("menuItemClicked:") {
 			t.Error("About with an action ID does not go to the callback")
@@ -230,14 +235,16 @@ func TestAppMenu(t *testing.T) {
 			t.Errorf("About ID = %q, want about", id)
 		}
 
-		omit := appMenu("App", "about", true).Send(sel("submenu"))
+		omit := testAppMenu(gui.NativeMenubarCfg{
+			AppName: "App", AboutActionID: "about", OmitAboutItem: true,
+		}).Send(sel("submenu"))
 		if got := titles(omit); !slices.Equal(got, []string{"Quit App"}) {
 			t.Errorf("omitted About: app menu = %q, want [Quit App]", got)
 		}
 
 		// The cgo form passed the name to stringWithUTF8String:, which
 		// gave nil, and NSMenuItem raised on the nil title.
-		bad := appMenu("A\xffB", "", true)
+		bad := testAppMenu(gui.NativeMenubarCfg{AppName: "A\xffB", OmitAboutItem: true})
 		if got := goStr(bad.Send(sel("title"))); got != "A\uFFFDB" {
 			t.Errorf("invalid app name: title = %q, want %q", got, "A\uFFFDB")
 		}
@@ -246,7 +253,7 @@ func TestAppMenu(t *testing.T) {
 
 func TestStripSystemEditItems(t *testing.T) {
 	withPool(t, func() {
-		edit := stdMenu("Edit", editItems)
+		edit := newMenubar().editMenu()
 		sub := edit.Send(sel("submenu"))
 		sub.Send(sel("addItem:"), separator())
 		for _, s := range []string{"Start Dictation…", "AutoFill", "Writing Tools"} {
@@ -257,7 +264,7 @@ func TestStripSystemEditItems(t *testing.T) {
 		bar.Send(sel("addItem:"), newItem("Edit", 0, ""))
 		bar.Send(sel("addItem:"), edit)
 
-		stripSystemEditItems(bar)
+		stripSystemEditItems(bar, 0)
 
 		want := []string{"Undo", "Redo", "", "Cut", "Copy", "Paste", "", "Select All"}
 		if got := titles(sub); !slices.Equal(got, want) {

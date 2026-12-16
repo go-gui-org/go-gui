@@ -267,134 +267,6 @@ func buildMenu(title string, items []gui.NativeMenuItemCfg, tag int) objc.ID {
 	return menu
 }
 
-// stdItem is one item of a standard menu. An empty title is a separator.
-type stdItem struct {
-	title, action, key string
-	mods               uint
-}
-
-// editItems are the standard Edit menu items. They go to the responder
-// chain, so a text view handles them.
-var editItems = []stdItem{
-	{"Undo", "undo:", "z", modCommand},
-	{"Redo", "redo:", "Z", modCommand | modShift},
-	{},
-	{"Cut", "cut:", "x", modCommand},
-	{"Copy", "copy:", "c", modCommand},
-	{"Paste", "paste:", "v", modCommand},
-	{},
-	{"Select All", "selectAll:", "a", modCommand},
-}
-
-// windowItems mirror the menu the metal backend installs by default, so an
-// app that replaces the default menubar with SetNativeMenubar doesn't silently
-// lose Cmd+W / Cmd+M.
-var windowItems = []stdItem{
-	{"Close", "performClose:", "w", modCommand},
-	{"Minimize", "performMiniaturize:", "m", modCommand},
-	{"Zoom", "performZoom:", "", 0},
-	{},
-	{"Bring All to Front", "arrangeInFront:", "", 0},
-}
-
-// stdMenu returns a menubar item whose submenu holds items.
-func stdMenu(title string, items []stdItem) objc.ID {
-	menu := newMenu(title)
-	for _, s := range items {
-		if s.title == "" {
-			menu.Send(sel("addItem:"), separator())
-			continue
-		}
-		mi := newItem(s.title, sel(s.action), s.key)
-		if s.key != "" {
-			mi.Send(sel("setKeyEquivalentModifierMask:"), s.mods)
-		}
-		menu.Send(sel("addItem:"), mi)
-	}
-	item := newItem(title, 0, "")
-	item.Send(sel("setSubmenu:"), menu)
-	return item
-}
-
-// appMenu returns the app menu: About, then Quit.
-func appMenu(name, aboutActionID string, omitAboutItem bool) objc.ID {
-	menu := newMenu(name)
-	// omitAboutItem leaves the app menu with Quit only — for apps that
-	// place About under their own Help menu. The separator goes with it:
-	// a leading separator above Quit reads as a rendering bug.
-	if !omitAboutItem {
-		title := "About " + name
-		var about objc.ID
-		if aboutActionID != "" {
-			// Route through the user action callback so the app can show
-			// its own About dialog instead of the system About panel.
-			// Deliberate deviation from the AppKit-selector pattern used
-			// by Quit: About content is app-defined, not OS-defined.
-			about = newItem(title, sel("menuItemClicked:"), "")
-			about.Send(sel("setTarget:"), menuTarget())
-			about.Send(sel("setRepresentedObject:"), darwinffi.NSString(aboutActionID))
-		} else {
-			about = newItem(title, sel("orderFrontStandardAboutPanel:"), "")
-		}
-		menu.Send(sel("addItem:"), about)
-		menu.Send(sel("addItem:"), separator())
-	}
-	quit := newItem("Quit "+name, sel("terminate:"), "q")
-	quit.Send(sel("setKeyEquivalentModifierMask:"), uint(modCommand))
-	menu.Send(sel("addItem:"), quit)
-
-	item := newItem(name, 0, "")
-	item.Send(sel("setSubmenu:"), menu)
-	return item
-}
-
-// itemTitle returns the title of the item at index i of menu.
-func itemTitle(menu objc.ID, i int) string {
-	t := menu.Send(sel("itemAtIndex:"), i).Send(sel("title"))
-	return darwinffi.GoString(uintptr(t))
-}
-
-// buildMenubar returns the autoreleased menubar for cfg, and the Window
-// submenu (0 when cfg has none) for setWindowsMenu:.
-func buildMenubar(cfg gui.NativeMenubarCfg) (bar, windows objc.ID) {
-	bar = newMenu("")
-	bar.Send(sel("addItem:"), appMenu(cfg.AppName, cfg.AboutActionID, cfg.OmitAboutItem))
-
-	for i := range cfg.Menus {
-		m := &cfg.Menus[i]
-		top := newItem(m.Title, 0, "")
-		top.Send(sel("setSubmenu:"), buildMenu(m.Title, m.Items, 0))
-		bar.Send(sel("addItem:"), top)
-	}
-
-	if cfg.IncludeEditMenu {
-		// Insert after File if present, or at index 1.
-		idx := 1
-		if objc.Send[int](bar, sel("numberOfItems")) > 1 {
-			idx = 2
-		}
-		bar.Send(sel("insertItem:atIndex:"), stdMenu("Edit", editItems), idx)
-	}
-
-	// macOS convention puts the Window menu second to last, immediately
-	// before Help — so insert before a user-supplied Help menu when there
-	// is one, else append.
-	if cfg.IncludeWindowMenu {
-		n := objc.Send[int](bar, sel("numberOfItems"))
-		idx := n
-		for i := range n {
-			if itemTitle(bar, i) == "Help" {
-				idx = i
-				break
-			}
-		}
-		wm := stdMenu("Window", windowItems)
-		bar.Send(sel("insertItem:atIndex:"), wm, idx)
-		windows = wm.Send(sel("submenu"))
-	}
-	return bar, windows
-}
-
 // isSystemEditItem reports whether title names an item that macOS adds
 // to the Edit menu by itself.
 func isSystemEditItem(title string) bool {
@@ -405,13 +277,15 @@ func isSystemEditItem(title string) bool {
 
 // stripSystemEditItems removes the items that macOS adds (AutoFill,
 // Writing Tools, Start Dictation) from the Edit menu of bar, and then a
-// separator that the removal leaves at the end.
-func stripSystemEditItems(bar objc.ID) {
+// separator that the removal leaves at the end. added is the Edit submenu
+// that go-gui added, or 0: then the app's own "Edit" is meant.
+func stripSystemEditItems(bar, added objc.ID) {
 	n := objc.Send[int](bar, sel("numberOfItems"))
 	for i := range n {
 		top := bar.Send(sel("itemAtIndex:"), i)
 		edit := top.Send(sel("submenu"))
-		if itemTitle(bar, i) != "Edit" || edit == 0 {
+		if edit == 0 || added != 0 && edit != added ||
+			added == 0 && itemTitle(bar, i) != "Edit" {
 			continue
 		}
 		// Back to front, so a removal does not move the items still to
@@ -435,7 +309,7 @@ func stripSystemEditItems(bar objc.ID) {
 func stripMainMenuEditItems(_ objc.ID, _ objc.SEL, _ objc.ID) {
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
-	stripSystemEditItems(nsApp().Send(sel("mainMenu")))
+	stripSystemEditItems(nsApp().Send(sel("mainMenu")), installed.edit)
 }
 
 func encodeShortcut(s gui.Shortcut) (byte, int) {
@@ -506,13 +380,7 @@ func SetMenubar(
 
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
-	bar, windows := buildMenubar(cfg)
-	app := nsApp()
-	if windows != 0 {
-		// AppKit appends the open-window list to this menu.
-		app.Send(sel("setWindowsMenu:"), windows)
-	}
-	app.Send(sel("setMainMenu:"), bar)
+	buildMenubar(cfg).install()
 
 	if cfg.SuppressSystemEditItems {
 		// macOS adds its items after setMainMenu: returns, so remove them
@@ -531,7 +399,7 @@ func ClearMenubar() {
 	mu.Unlock()
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
-	nsApp().Send(sel("setMainMenu:"), newMenu(""))
+	newMenubar().install()
 }
 
 // imageFromPNG returns an autoreleased template NSImage of the standard

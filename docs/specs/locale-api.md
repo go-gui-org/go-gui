@@ -88,10 +88,45 @@ name, is a `Str…` field of `Locale`. An app's own text wins.
 - A total with no label is named after the column's title, not its ID.
 - A scrollbar gets its name when the tree for the screen reader is built, not in
   the widget. A bar is built every frame, and a name there costs an allocation.
-- The titles of the system menus and dialogs are not part of this.
+
+## System menus and dialogs
+
+Issue #1567. macOS has no ready-made titles for the standard menus, and each app
+brings its own, so go-gui writes About, Quit, Edit and Window. Their texts and
+the dialog buttons are `Str…` fields too.
+
+- `SetLocale` changes the titles of the installed menu bar in place. Building it
+  again would also replace the app's own menus and the list of open windows.
+  Leaving it to the app cannot reach the menu bar of an app that sets none. A
+  title changed only when its menu opens is too late for `Edit` and `Window`,
+  which are always on screen.
+- The app's own menus stay as they are. Only the app knows its translations.
+- go-gui does not translate what macOS writes: more than 50 entries in the Edit
+  and Window menus, such as Writing Tools, and the titles of Undo and Redo. They
+  change with the macOS version, and macOS has them in its own languages. It
+  picks one when the app starts: the first of the user's languages that the app
+  lists under `CFBundleLocalizations` in `Info.plist`, or English if it lists
+  none. A later change does not reach them (tried on macOS 27). So the Edit and
+  Window menus are in two languages when the app's locale is not the one macOS
+  picked.
+- NSAlert gives Esc to a button called `Cancel` and Cmd+D to one called
+  `Don't Save`, by the English title. The shortcuts are set explicitly, so a
+  translated alert keeps them.
+- zenity ends with exit code 1 for a third button, as for Cancel, and prints the
+  button's label. Any output means the third button. The label is not compared,
+  because it is a translation.
+- kdialog's message box keeps the system's text on its one button. Older
+  versions do not know `--ok-label` and then show no dialog.
+- Windows writes the buttons of a message box itself, in its own language.
 
 ## Rejected Approaches
 
+- **The menus that go-gui adds in the language macOS picked**, so that Edit and
+  Window are always in one language (#1567). They would then differ from the
+  app's own menus, such as File, although go-gui and the app can agree on both.
+- **An undo manager of go-gui's own that names Undo and Redo** (#1567). It is
+  code for two of more than 50 entries. macOS names them all once the app lists
+  its languages.
 - **A locale per window and subtree, like the theme**
   (`docs/specs/per-window-theme.md`). Language is normally one choice for the
   whole app. Layout, drawing and events read the text direction too, often

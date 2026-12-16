@@ -117,7 +117,18 @@
     "vertical_scrollbar": "垂直スクロールバー",
     "weaving": "組み立て中…",
     "working": "作業中…",
-    "yes": "はい"
+    "yes": "はい",
+    "about_app": "%sについて",
+    "quit_app": "%sを終了",
+    "menu_edit": "編集",
+    "menu_window": "ウインドウ",
+    "menu_help": "ヘルプ",
+    "close": "閉じる",
+    "minimize": "しまう",
+    "zoom": "拡大/縮小",
+    "bring_all_to_front": "すべてを手前に移動",
+    "dont_save": "保存しない",
+    "files": "ファイル"
   },
   "weekdays_short": [
     "日",

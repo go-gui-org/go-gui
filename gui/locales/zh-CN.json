@@ -117,7 +117,18 @@
     "vertical_scrollbar": "垂直滚动条",
     "weaving": "正在编排…",
     "working": "正在处理…",
-    "yes": "是"
+    "yes": "是",
+    "about_app": "关于 %s",
+    "quit_app": "退出 %s",
+    "menu_edit": "编辑",
+    "menu_window": "窗口",
+    "menu_help": "帮助",
+    "close": "关闭",
+    "minimize": "最小化",
+    "zoom": "缩放",
+    "bring_all_to_front": "前置全部窗口",
+    "dont_save": "不保存",
+    "files": "文件"
   },
   "weekdays_short": [
     "日",

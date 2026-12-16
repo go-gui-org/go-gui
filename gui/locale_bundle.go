@@ -252,6 +252,18 @@ func (b *localeBundle) toLocale() (Locale, error) {
 		StrMin:   bundleStr(b.Strings, "min", d.StrMin),
 		StrMax:   bundleStr(b.Strings, "max", d.StrMax),
 
+		StrAboutApp:        bundleStr(b.Strings, "about_app", d.StrAboutApp),
+		StrQuitApp:         bundleStr(b.Strings, "quit_app", d.StrQuitApp),
+		StrMenuEdit:        bundleStr(b.Strings, "menu_edit", d.StrMenuEdit),
+		StrMenuWindow:      bundleStr(b.Strings, "menu_window", d.StrMenuWindow),
+		StrMenuHelp:        bundleStr(b.Strings, "menu_help", d.StrMenuHelp),
+		StrClose:           bundleStr(b.Strings, "close", d.StrClose),
+		StrMinimize:        bundleStr(b.Strings, "minimize", d.StrMinimize),
+		StrZoom:            bundleStr(b.Strings, "zoom", d.StrZoom),
+		StrBringAllToFront: bundleStr(b.Strings, "bring_all_to_front", d.StrBringAllToFront),
+		StrDontSave:        bundleStr(b.Strings, "dont_save", d.StrDontSave),
+		StrFiles:           bundleStr(b.Strings, "files", d.StrFiles),
+
 		StrDatePicker:    bundleStr(b.Strings, "date_picker", d.StrDatePicker),
 		StrDateRoller:    bundleStr(b.Strings, "date_roller", d.StrDateRoller),
 		StrDateInput:     bundleStr(b.Strings, "date_input", d.StrDateInput),

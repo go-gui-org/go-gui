@@ -118,7 +118,18 @@
     "vertical_scrollbar": "פס גלילה אנכי",
     "weaving": "שוזר…",
     "working": "עובד…",
-    "yes": "כן"
+    "yes": "כן",
+    "about_app": "אודות %s",
+    "quit_app": "סיום %s",
+    "menu_edit": "עריכה",
+    "menu_window": "חלון",
+    "menu_help": "עזרה",
+    "close": "סגירה",
+    "minimize": "מזעור",
+    "zoom": "הגדלה/הקטנה",
+    "bring_all_to_front": "הבאת הכול לחזית",
+    "dont_save": "לא לשמור",
+    "files": "קבצים"
   },
   "weekdays_short": [
     "א",

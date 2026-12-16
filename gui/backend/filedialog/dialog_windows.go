@@ -224,7 +224,8 @@ func ShowFolderDialog(title, _ string) gui.PlatformDialogResult {
 	}
 }
 
-// ShowMessageDialog shows a Win32 message box.
+// ShowMessageDialog shows a Win32 message box. Windows writes the buttons
+// of every message box in its own language, not in the app's.
 func ShowMessageDialog(title, body string,
 	level gui.NativeAlertLevel) gui.NativeAlertResult {
 
@@ -312,7 +313,7 @@ func buildFilter(extensions []string) *uint16 {
 	for i, ext := range extensions {
 		globs[i] = "*." + ext
 	}
-	desc := "Files (" + strings.Join(globs, ", ") + ")"
+	desc := gui.CurrentLocale().StrFiles + " (" + strings.Join(globs, ", ") + ")"
 	pattern := strings.Join(globs, ";")
 
 	descU := utf16.Encode([]rune(desc))

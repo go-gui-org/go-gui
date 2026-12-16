@@ -118,7 +118,18 @@
     "vertical_scrollbar": "شريط التمرير العمودي",
     "weaving": "جارٍ النسج…",
     "working": "جارٍ العمل…",
-    "yes": "نعم"
+    "yes": "نعم",
+    "about_app": "حول %s",
+    "quit_app": "إنهاء %s",
+    "menu_edit": "تحرير",
+    "menu_window": "نافذة",
+    "menu_help": "مساعدة",
+    "close": "إغلاق",
+    "minimize": "تصغير",
+    "zoom": "تكبير/تصغير",
+    "bring_all_to_front": "إحضار الكل إلى الأمام",
+    "dont_save": "عدم الحفظ",
+    "files": "ملفات"
   },
   "weekdays_short": [
     "ح",

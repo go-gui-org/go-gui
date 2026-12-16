@@ -158,6 +158,9 @@ func ShowFolderDialog(title, startDir string) gui.PlatformDialogResult {
 	}
 }
 
+// The buttons below get the texts of the app's locale. Without a label,
+// zenity and kdialog write them in the system's language.
+
 // ShowMessageDialog shows an informational message via zenity or kdialog.
 func ShowMessageDialog(title, body string,
 	level gui.NativeAlertLevel) gui.NativeAlertResult {
@@ -168,9 +171,12 @@ func ShowMessageDialog(title, body string,
 	switch detectedTool {
 	case toolZenity:
 		args = []string{"zenity", zenityAlertFlag(level),
-			"--title", title, "--text", body}
+			"--title", title, "--text", body,
+			"--ok-label", gui.CurrentLocale().StrOK}
 
 	case toolKdialog:
+		// No label: an older kdialog has no --ok-label and then shows
+		// no dialog at all.
 		args = []string{"kdialog", kdialogMsgFlag(level),
 			body, "--title", title}
 
@@ -192,16 +198,19 @@ func ShowConfirmDialog(title, body string,
 	_ gui.NativeAlertLevel) gui.NativeAlertResult {
 
 	detectDialogTool()
+	loc := gui.CurrentLocale()
 	var args []string
 
 	switch detectedTool {
 	case toolZenity:
 		args = []string{"zenity", "--question",
-			"--title", title, "--text", body}
+			"--title", title, "--text", body,
+			"--ok-label", loc.StrYes, "--cancel-label", loc.StrNo}
 
 	case toolKdialog:
 		args = []string{"kdialog", "--yesno",
-			body, "--title", title}
+			body, "--title", title,
+			"--yes-label", loc.StrYes, "--no-label", loc.StrNo}
 
 	default:
 		return noToolAlert()
@@ -218,6 +227,9 @@ func ShowConfirmDialog(title, body string,
 
 // --- helpers ---
 
+// runDialog runs the dialog tool and returns what it printed. Exit code 1
+// is a cancel, but the output still counts: zenity ends with 1 for an extra
+// button too, and prints the button's label.
 func runDialog(args []string) (string, gui.NativeDialogStatus, error) {
 	// #nosec G204 — binary set by code (zenity/kdialog), no shell, argv passed directly to execve
 	cmd := exec.Command(args[0], args[1:]...)
@@ -228,7 +240,7 @@ func runDialog(args []string) (string, gui.NativeDialogStatus, error) {
 	}
 	if exitErr, ok := err.(*exec.ExitError); ok {
 		if exitErr.ExitCode() == 1 {
-			return "", gui.DialogCancel, nil
+			return string(out), gui.DialogCancel, nil
 		}
 	}
 	return "", gui.DialogError, err
@@ -258,7 +270,7 @@ func zenityFilter(extensions []string) string {
 	for i, ext := range extensions {
 		globs[i] = "*." + ext
 	}
-	return "Files | " + strings.Join(globs, " ")
+	return gui.CurrentLocale().StrFiles + " | " + strings.Join(globs, " ")
 }
 
 func kdialogFilter(extensions []string) string {
@@ -331,31 +343,33 @@ func noToolAlert() gui.NativeAlertResult {
 	}
 }
 
-// ShowSaveDiscardDialog shows a Save/Discard/Cancel dialog.
+// ShowSaveDiscardDialog shows a Save/Don't Save/Cancel dialog.
 //
-// kdialog: --warningyesnocancel (Yes→Save, No→Discard, Cancel→Cancel).
-// zenity: --question with --extra-button "Discard" (Save→exit 0,
-// Discard→exit 0 + stdout "Discard", Cancel→exit 1).
+// kdialog: --warningyesnocancel (Yes→Save, No→Don't Save, Cancel→Cancel).
+// zenity: --question with --extra-button (Save→exit 0, Don't Save→exit 1
+// with the label on stdout, Cancel→exit 1 with no output).
 func ShowSaveDiscardDialog(title, body string,
 	_ gui.NativeAlertLevel) gui.NativeAlertResult {
 
 	detectDialogTool()
+	loc := gui.CurrentLocale()
 	var args []string
 
 	switch detectedTool {
 	case toolZenity:
 		args = []string{"zenity", "--question",
 			"--title", title, "--text", body,
-			"--ok-label", "Save", "--cancel-label", "Cancel",
-			"--extra-button", "Discard"}
+			"--ok-label", loc.StrSave, "--cancel-label", loc.StrCancel,
+			"--extra-button", loc.StrDontSave}
 		out, status, err := runDialog(args)
 		if err != nil {
 			return gui.NativeAlertResult{
 				Status: gui.DialogError, ErrorMessage: err.Error(),
 			}
 		}
-		// Extra buttons print their label to stdout and return 0.
-		if strings.TrimSpace(out) == "Discard" {
+		// Only the extra button prints something. Its text is not
+		// compared: the label is a translation.
+		if strings.TrimSpace(out) != "" {
 			return gui.NativeAlertResult{Status: gui.DialogDiscard}
 		}
 		return gui.NativeAlertResult{Status: status}
@@ -367,7 +381,9 @@ func ShowSaveDiscardDialog(title, body string,
 		// #nosec G204 — binary set by code, no shell
 		cmd := exec.Command("kdialog",
 			"--warningyesnocancel", body,
-			"--title", title)
+			"--title", title,
+			"--yes-label", loc.StrSave, "--no-label", loc.StrDontSave,
+			"--cancel-label", loc.StrCancel)
 		out, err := cmd.Output()
 		if err == nil {
 			return gui.NativeAlertResult{Status: gui.DialogOK}

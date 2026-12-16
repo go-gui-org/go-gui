@@ -117,7 +117,18 @@
     "vertical_scrollbar": "Barre de défilement verticale",
     "weaving": "Assemblage…",
     "working": "Travail en cours…",
-    "yes": "Oui"
+    "yes": "Oui",
+    "about_app": "À propos de %s",
+    "quit_app": "Quitter %s",
+    "menu_edit": "Édition",
+    "menu_window": "Fenêtre",
+    "menu_help": "Aide",
+    "close": "Fermer",
+    "minimize": "Placer dans le Dock",
+    "zoom": "Réduire/agrandir",
+    "bring_all_to_front": "Tout ramener au premier plan",
+    "dont_save": "Ne pas enregistrer",
+    "files": "Fichiers"
   },
   "weekdays_short": [
     "D",

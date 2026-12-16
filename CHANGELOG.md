@@ -239,6 +239,23 @@ and this project adheres to
 
 ### Changed
 
+- **System menus and dialogs follow the locale (#1567).** On macOS, the menus
+  that go-gui adds to the menu bar (the app menu with About and Quit, Edit, and
+  Window) and the buttons of alerts were English in every locale. On Linux, some
+  buttons were English and others in the system's language. All of them have the
+  texts of the app's locale now, and `SetLocale` changes the titles of an
+  installed macOS menu bar in place. Eleven new `Str…` fields of `Locale` hold
+  the texts, such as `StrQuitApp` (`Quit %s`) and `StrDontSave`, translated for
+  every bundled locale, so an app can also use its own words. The app's own
+  menus are not translated: after a change of locale, call
+  `App.SetNativeMenubar` again with the new texts. macOS itself names Undo, Redo
+  and the items it adds, in the language it picked for the app at the start. On
+  macOS, the Window menu now also goes before a Help menu whose title is the
+  locale's word for it, such as `Hilfe`. On Linux, the third button of
+  `NativeSaveDiscardDialog` reads `Don't Save` instead of `Discard`, as on
+  macOS. Windows writes the buttons of its message boxes in its own language,
+  and a message box of kdialog does the same.
+
 - **BREAKING: `gui.ASCIILower` is removed (#1542).** go-gui no longer uses it,
   and a comparison built on it misses every letter outside A–Z. Use
   `strings.EqualFold` or `unicode.ToLower` instead.
@@ -559,6 +576,12 @@ and this project adheres to
   menu. A middle press selects nothing: it focuses whatever a middle press on
   any control focuses — a selectable `Text`, an `RTF` block, the markdown
   document — and the selection stays as it was.
+
+- **"Don't Save" was taken for "Cancel" on Linux with zenity (#1567).**
+  `NativeSaveDiscardDialog` reported `DialogCancel` when the user chose the
+  button to discard the changes, because zenity ends with the same exit code for
+  both. An app then stayed open with the changes unsaved. It reports
+  `DialogDiscard` now.
 
 - **Typing on a focused, closed `Combobox` opens it (#1584).** Before, a typed
   letter did nothing until the list was open: from the keyboard, only Space,
