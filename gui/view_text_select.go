@@ -91,6 +91,20 @@ func textOnClick(ctx EventCtx) {
 	if shape.TC == nil || shape.ID == "" || !shape.Focusable {
 		return
 	}
+	// A non-left press is not a selection gesture. Right-click is
+	// reserved for context menus on every platform, and RTF and markdown
+	// reserve it for theirs (view_rtf_select.go, markdown_select.go); a
+	// middle press on X11 pastes the primary selection. Input made the
+	// same call: only the left button places the caret
+	// (view_input_click.go). Without the guard a stray press collapses
+	// the selection under the pointer and arms the drag below — and the
+	// lock it takes then drops the next left press, so one stray press
+	// corrupts the following drag too. A middle press still focuses the
+	// text, as a middle press on any control focuses it (pressFocuses);
+	// it selects nothing.
+	if ctx.Event.MouseButton != MouseLeft {
+		return
+	}
 	ctx.Window.SetFocus(shape.idKey())
 
 	text := shape.TC.Text
@@ -314,6 +328,22 @@ func textOnClick(ctx EventCtx) {
 			dim.Set(dragFocusID, dis)
 		},
 	})
+}
+
+// textOnHover shows the text cursor over a selectable text, the affordance
+// an Input gives its field (view_input.go). It reads no pointer position
+// and runs no app code, so its handler set is hoverStatic (view_text.go):
+// a move that stays inside the text is an idle move and asks for no
+// rebuild, and the cursor survives it because the idle path writes the
+// position and nothing else (window_idle_move.go).
+func textOnHover(ctx EventCtx) {
+	// The hover walk already skips a disabled shape (layoutHoverDepth).
+	// The ID arm matches the click and key handlers, which are no-ops on
+	// an unnamed text: the I-beam must not promise what they refuse.
+	if ctx.Layout.Shape.Disabled || ctx.Layout.Shape.ID == "" {
+		return
+	}
+	ctx.Window.setMouseCursor(CursorIBeam)
 }
 
 // textOnKeyDown is a read-only key handler for text navigation

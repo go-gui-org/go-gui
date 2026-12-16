@@ -103,11 +103,15 @@ type textView struct {
 }
 
 // textEventHandlers is a shared handler set for focused text
-// widgets, avoiding per-frame heap allocations.
+// widgets, avoiding per-frame heap allocations. hoverStatic: OnHover
+// only sets the cursor, so a move within the text asks for no rebuild
+// (idleMoveShape).
 var textEventHandlers = &eventHandlers{
 	OnClick:     textOnClick,
 	OnKeyDown:   textOnKeyDown,
+	OnHover:     textOnHover,
 	AmendLayout: textAmendLayout,
+	hoverStatic: true,
 }
 
 func (tv *textView) GenerateLayout(w *Window) Layout {

@@ -98,7 +98,10 @@ func rtfSelectOnClick(ctx EventCtx) {
 	// way a browser drops the old highlight — but it must not arm the
 	// drag below. See the linkHit guard before MouseLock.
 	linkHit := rtfClickLink(ctx)
-	if ctx.Event.MouseButton == MouseRight {
+	// A non-left press never selects. Right is reserved for the link
+	// menu above; middle is no platform's selection gesture, the same
+	// rule as textOnClick and inputOnClick (issue #1581).
+	if ctx.Event.MouseButton != MouseLeft {
 		return
 	}
 	shape := ctx.Layout.Shape
