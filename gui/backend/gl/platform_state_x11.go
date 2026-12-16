@@ -137,8 +137,10 @@ type platformState struct {
 	stateHidden bool
 	unmapped    bool
 
-	// Input method. ime is nil when none is reachable, in which case
-	// key presses keep going straight through the keysym path. imeBuf
+	// Input method. On X11, ime is nil only when the input method refused
+	// the context; when none is reachable yet it is a lost client that
+	// redials in the background (#1570), and key presses keep going
+	// straight through the keysym path until one succeeds. imeBuf
 	// is reused by drainIME to keep the handoff allocation-free.
 	// imeRect caches the last caret rect reported to IBus in root
 	// pixels, so the per-frame re-report from the render path costs

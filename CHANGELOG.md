@@ -1008,6 +1008,15 @@ and this project adheres to
   `examples/benchmark` with 5000 widgets, allocations per frame fell by 45% to
   68%. A pooled wrap row also no longer allocates a `Shape` on the heap.
 
+- **An X11 app picks up an input method that starts after it (#1570).** Before,
+  starting the app with no input method reachable (an autostart slower than the
+  app, or a daemon started later) left keys going in as raw keysyms for the life
+  of the app: CJK and compose input never worked until a restart. Now the client
+  redials in the background on focus-in and key presses, rate-limited like a
+  reconnect (one dial per backoff, doubling from 1s to 30s), so input reaches a
+  method that appears once a later focus-in or key press picks it up. A method
+  that refused the context still gives no client, as before.
+
 ## [v0.101.0] - 2026-12-01
 
 ### Added

@@ -135,3 +135,65 @@ func TestLiveReconnectAfterRestart(t *testing.T) {
 	}
 	c.FocusOut()
 }
+
+// The #1570 scenario against the real daemon: stop it, create the client
+// with nothing reachable, start it again and confirm input works. It
+// stops the input method the developer is typing with, so it needs the
+// same opt-in as the restart test above; the daemon is started again on
+// the way out, even on failure.
+func TestLivePickupAfterStart(t *testing.T) {
+	if os.Getenv("GOGUI_IBUS_RESTART_IT") != "1" {
+		t.Skip("set GOGUI_IBUS_RESTART_IT=1 to stop ibus-daemon with no client yet")
+	}
+	if _, err := exec.LookPath("ibus"); err != nil {
+		t.Skip("no ibus command to stop the daemon with")
+	}
+	if _, err := exec.LookPath("ibus-daemon"); err != nil {
+		t.Skip("no ibus-daemon command to start the daemon with")
+	}
+	// A failure here only means there was nothing to stop — which is the
+	// state the test wants — so log it and continue. If a daemon is in
+	// fact still running, New below returns a live client and the test
+	// skips instead of testing nothing.
+	if out, err := exec.Command("ibus", "exit").CombinedOutput(); err != nil {
+		t.Logf("ibus exit: %v: %s", err, out)
+	}
+	t.Cleanup(func() {
+		if out, err := exec.Command("ibus-daemon", "--daemonize", "--replace").CombinedOutput(); err != nil {
+			t.Logf("ibus-daemon start on cleanup: %v: %s", err, out)
+		}
+	})
+
+	c := New("go-gui-test", nil)
+	if c == nil {
+		t.Fatal("New with the daemon stopped gave nil; want a lost client that redials")
+	}
+	t.Cleanup(c.Close)
+	if !c.lost() {
+		t.Skip("the daemon respawned before New ran: nothing to pick up")
+	}
+
+	if out, err := exec.Command("ibus-daemon", "--daemonize", "--replace").CombinedOutput(); err != nil {
+		t.Fatalf("ibus-daemon start: %v: %s", err, out)
+	}
+	// Each pass presses a key, as typing in the app would, and FocusIn
+	// redials until the daemon answers.
+	const xkA, evdevA = 0x61, 30
+	deadline := time.Now().Add(20 * time.Second)
+	for c.lost() {
+		if time.Now().After(deadline) {
+			t.Fatal("client did not pick up the started daemon")
+		}
+		time.Sleep(100 * time.Millisecond)
+		c.FocusIn()
+		c.ProcessKey(xkA, evdevA, 0)
+		c.ProcessKeyRelease(xkA, evdevA, 0)
+		c.Drain(nil)
+	}
+	t.Logf("engine consumed 'a' after pickup: %v", c.ProcessKey(xkA, evdevA, 0))
+	c.ProcessKeyRelease(xkA, evdevA, 0)
+	if c.lost() {
+		t.Fatal("picked-up session lost on its first key")
+	}
+	c.FocusOut()
+}

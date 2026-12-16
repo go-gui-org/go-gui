@@ -452,17 +452,20 @@ func TestLostSessionReaderDrawsNothing(t *testing.T) {
 }
 
 // A daemon still starting at login can miss setupTimeout. That is not
-// "no input method": New must return a client that redials on the first
-// FocusIn, not nil, which would leave raw keysyms for the window's life.
-// Only discovery finding nothing returns nil.
+// a refusal: New must return a client that redials on the first FocusIn,
+// not nil, which would leave raw keysyms for the window's life. Only a
+// refusal returns nil; having nothing to discover yet redials too
+// (TestStartupNoInputMethodRedials).
 func TestStartupSetupFailureRedials(t *testing.T) {
-	if c := newClient(nil, func() (*session, error) { return nil, errNoInputMethod }); c != nil {
-		t.Fatal("no input method at all must still give a nil client")
-	}
 	// A permanent refusal (the portal denying a sandboxed app) gives no
-	// client either: a redial would be refused again every backoff.
+	// client either: a redial would be refused again every backoff. Both
+	// error-reply shapes refuse alike.
 	denied := dbus.Error{Name: "org.freedesktop.DBus.Error.AccessDenied"}
 	if c := newClient(nil, func() (*session, error) { return nil, denied }); c != nil {
+		t.Fatal("a refused CreateInputContext must give a nil client")
+	}
+	deniedPtr := &dbus.Error{Name: "org.freedesktop.DBus.Error.AccessDenied"}
+	if c := newClient(nil, func() (*session, error) { return nil, deniedPtr }); c != nil {
 		t.Fatal("a refused CreateInputContext must give a nil client")
 	}
 	// A reply saying the name has no owner yet is a daemon still
@@ -490,6 +493,118 @@ func TestStartupSetupFailureRedials(t *testing.T) {
 	waitDial(t, c)
 	if !c.ProcessKey('a', 30, 0) {
 		t.Error("key did not reach the engine after the startup redial")
+	}
+}
+
+// Startup with no input method, then one appears (#1570): the client
+// from New is lost, FocusIn redials, and keys reach the new engine.
+func TestStartupNoInputMethodRedials(t *testing.T) {
+	fresh := &fakeCtx{consumed: true}
+	var n atomic.Int32
+	c := newClient(nil, func() (*session, error) {
+		if n.Add(1) == 1 {
+			return nil, nil // nothing reachable at startup; no error reported
+		}
+		return &session{ctx: fresh}, nil // the IM started since
+	})
+	if c == nil {
+		t.Fatal("no input method at startup gave no client to redial")
+	}
+	if !c.lost() {
+		t.Fatal("a client with no session is not lost")
+	}
+	// FocusIn alone must start the redial: nothing has pressed a key yet.
+	c.FocusIn()
+	waitDial(t, c)
+	if got := n.Load(); got != 2 {
+		t.Fatalf("dialed %d times, want 2 (startup plus one redial)", got)
+	}
+	if !c.ProcessKey('a', 30, 0) {
+		t.Error("key did not reach the engine after the IM appeared")
+	}
+	if fresh.calls != 1 {
+		t.Errorf("new engine saw %d presses, want 1", fresh.calls)
+	}
+}
+
+// With no input method ever present, redials stay rate-limited: one
+// dial per backoff, never one per focus change or key press.
+func TestStartupWithoutIMStaysRateLimited(t *testing.T) {
+	now := time.Now()
+	d := &fakeDialer{} // every dial fails with errNoInputMethod
+	c := newClient(nil, d.dial)
+	if c == nil {
+		t.Fatal("no input method at startup gave no client")
+	}
+	c.now = func() time.Time { return now }
+	dials := func() int32 { return d.n.Load() }
+	if got := dials(); got != 1 {
+		t.Fatalf("New dialed %d times, want 1", got)
+	}
+
+	c.FocusIn()
+	waitDial(t, c)
+	c.Drain(nil)
+	if got := dials(); got != 2 {
+		t.Fatalf("dialed %d times, want 2 (startup plus one redial)", got)
+	}
+	// Still inside the first backoff: no further dial, and the key falls
+	// through to the keysym path so plain typing keeps working.
+	c.FocusIn()
+	if c.ProcessKey('a', 30, 0) {
+		t.Error("lost startup client consumed a key")
+	}
+	waitDial(t, c)
+	c.Drain(nil)
+	if got := dials(); got != 2 {
+		t.Fatalf("dialed %d times inside one backoff, want 2", got)
+	}
+
+	// Past the backoff: one more dial, then quiet again.
+	now = now.Add(backoffFor(0))
+	c.FocusIn()
+	waitDial(t, c)
+	c.Drain(nil)
+	if got := dials(); got != 3 {
+		t.Fatalf("dialed %d times after the backoff, want 3", got)
+	}
+}
+
+// Closing a client that never connected must return promptly and stay
+// safe to call twice: every machine without an input method now tears
+// one down with each window (#1570).
+func TestStartupClientCloseIsClean(t *testing.T) {
+	c := newClient(nil, (&fakeDialer{}).dial)
+	if c == nil {
+		t.Fatal("no input method at startup gave no client")
+	}
+	c.FocusIn() // a redial may still be in flight when Close runs
+	c.Close()
+	c.Close()
+	if c.ProcessKey('a', 30, 0) {
+		t.Error("closed startup client consumed a key")
+	}
+	if got := c.Drain(nil); len(got) != 0 {
+		t.Errorf("closed startup client drained %v", got)
+	}
+}
+
+// Closing must also stop future redials: with the client closed, focus
+// changes and key presses start no dial.
+func TestStartupClientCloseStopsRedials(t *testing.T) {
+	d := &fakeDialer{} // every dial fails with errNoInputMethod
+	c := newClient(nil, d.dial)
+	if c == nil {
+		t.Fatal("no input method at startup gave no client")
+	}
+	c.FocusIn()
+	c.Close()
+	n := d.n.Load()
+	c.FocusIn()
+	c.ProcessKey('a', 30, 0)
+	c.Drain(nil)
+	if got := d.n.Load(); got != n {
+		t.Errorf("closed client dialed %d more times, want none", got-n)
 	}
 }
 
