@@ -117,7 +117,18 @@
     "vertical_scrollbar": "세로 스크롤바",
     "weaving": "엮는 중…",
     "working": "작업 중…",
-    "yes": "예"
+    "yes": "예",
+    "about_app": "%s에 관하여",
+    "quit_app": "%s 종료",
+    "menu_edit": "편집",
+    "menu_window": "윈도우",
+    "menu_help": "도움말",
+    "close": "닫기",
+    "minimize": "최소화",
+    "zoom": "확대/축소",
+    "bring_all_to_front": "모두 앞으로 가져오기",
+    "dont_save": "저장 안 함",
+    "files": "파일"
   },
   "weekdays_short": [
     "일",

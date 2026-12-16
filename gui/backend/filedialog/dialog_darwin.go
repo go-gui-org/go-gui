@@ -5,6 +5,7 @@ package filedialog
 
 import (
 	"math"
+	"strings"
 	"sync"
 
 	"github.com/ebitengine/purego/objc"
@@ -35,6 +36,7 @@ const (
 	nsAlertStyleWarning  = 0
 	nsAlertStyleInfo     = 1
 	nsAlertStyleCritical = 2
+	nsEventModCommand    = 1 << 20 // NSEventModifierFlagCommand
 	nsBookmarkSecurity   = 1 << 11 // NSURLBookmarkCreationWithSecurityScope
 	nsEventMaskAny       = math.MaxUint
 	activateWaitSeconds  = 0.5
@@ -60,7 +62,7 @@ var dl struct {
 	selTypeForExt, selArrayCap, selAddObject                        objc.SEL
 	selStyle, selMessage, selInformative, selAddButton              objc.SEL
 	selIsActive, selActivate, selDateSinceNow, selIntervalSinceNow  objc.SEL
-	selNextEvent, selSendEvent                                      objc.SEL
+	selNextEvent, selSendEvent, selKeyEquivalent, selKeyModifiers   objc.SEL
 }
 
 func load() {
@@ -105,6 +107,8 @@ func load() {
 		dl.selMessage = darwinffi.Sel("setMessageText:")
 		dl.selInformative = darwinffi.Sel("setInformativeText:")
 		dl.selAddButton = darwinffi.Sel("addButtonWithTitle:")
+		dl.selKeyEquivalent = darwinffi.Sel("setKeyEquivalent:")
+		dl.selKeyModifiers = darwinffi.Sel("setKeyEquivalentModifierMask:")
 		dl.selIsActive = darwinffi.Sel("isActive")
 		dl.selActivate = darwinffi.Sel("activateIgnoringOtherApps:")
 		dl.selDateSinceNow = darwinffi.Sel("dateWithTimeIntervalSinceNow:")
@@ -270,16 +274,36 @@ func alertStyle(level gui.NativeAlertLevel) int {
 	}
 }
 
+// alertButton is a button of an alert. NSAlert gives Esc to a button called
+// "Cancel" and Cmd+D to one called "Don't Save", by the English title, so
+// key and mods set the shortcut for every language. An empty key keeps what
+// NSAlert does: the first button gets Return.
+type alertButton struct {
+	title, key string
+	mods       uint
+}
+
+func okButton(title string) alertButton       { return alertButton{title: title} }
+func cancelButton(title string) alertButton   { return alertButton{title: title, key: "\x1b"} }
+func dontSaveButton(title string) alertButton { return alertButton{title, "d", nsEventModCommand} }
+
 // newAlert returns a new NSAlert with the text, style and buttons.
 // The caller releases it. It shows nothing, so a test can call it.
 func newAlert(title, body string, level gui.NativeAlertLevel,
-	buttons ...string) objc.ID {
+	buttons ...alertButton) objc.ID {
 	alert := dl.clsAlert.Send(dl.selAlloc).Send(dl.selInit)
 	alert.Send(dl.selStyle, alertStyle(level))
 	setString(alert, dl.selMessage, title)
 	setString(alert, dl.selInformative, body)
 	for _, b := range buttons {
-		alert.Send(dl.selAddButton, darwinffi.NSString(b))
+		// A title that is not valid UTF-8 would be nil, and NSAlert raises
+		// an exception on that.
+		btn := alert.Send(dl.selAddButton,
+			darwinffi.NSString(strings.ToValidUTF8(b.title, "\uFFFD")))
+		if b.key != "" {
+			btn.Send(dl.selKeyEquivalent, darwinffi.NSString(b.key))
+			btn.Send(dl.selKeyModifiers, b.mods)
+		}
 	}
 	return alert
 }
@@ -287,7 +311,7 @@ func newAlert(title, body string, level gui.NativeAlertLevel,
 // runAlert shows an alert with the buttons and returns the
 // NSModalResponse of the button the user pressed.
 func runAlert(title, body string, level gui.NativeAlertLevel,
-	buttons ...string) int {
+	buttons ...alertButton) int {
 	load()
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
@@ -300,15 +324,17 @@ func runAlert(title, body string, level gui.NativeAlertLevel,
 // ShowMessageDialog shows a native message alert.
 func ShowMessageDialog(title, body string,
 	level gui.NativeAlertLevel) gui.NativeAlertResult {
-	runAlert(title, body, level, "OK")
+	runAlert(title, body, level, okButton(gui.CurrentLocale().StrOK))
 	return buildAlertResult(dialogOK, "")
 }
 
 // ShowConfirmDialog shows a native OK/Cancel alert.
 func ShowConfirmDialog(title, body string,
 	level gui.NativeAlertLevel) gui.NativeAlertResult {
+	loc := gui.CurrentLocale()
 	status := dialogCancel
-	if runAlert(title, body, level, "OK", "Cancel") == nsAlertFirstButton {
+	if runAlert(title, body, level, okButton(loc.StrOK),
+		cancelButton(loc.StrCancel)) == nsAlertFirstButton {
 		status = dialogOK
 	}
 	return buildAlertResult(status, "")
@@ -319,8 +345,10 @@ func ShowConfirmDialog(title, body string,
 // first button is Save and the third is Don't Save.
 func ShowSaveDiscardDialog(title, body string,
 	level gui.NativeAlertLevel) gui.NativeAlertResult {
+	loc := gui.CurrentLocale()
 	status := dialogCancel
-	switch runAlert(title, body, level, "Save", "Cancel", "Don't Save") {
+	switch runAlert(title, body, level, okButton(loc.StrSave),
+		cancelButton(loc.StrCancel), dontSaveButton(loc.StrDontSave)) {
 	case nsAlertFirstButton:
 		status = dialogOK
 	case nsAlertThirdButton:

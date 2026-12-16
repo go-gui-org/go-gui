@@ -196,6 +196,39 @@ label := de.T("Cart") // "Warenkorb"
 | StrMin             | "min"                            | Group total with no label              |
 | StrMax             | "max"                            | Group total with no label              |
 
+### System Menus and Dialogs
+
+These are the texts in the macOS menu bar and on the buttons of the system's
+dialogs. The menu bar follows `SetLocale`.
+
+| Field              | Default              | Description                            |
+| ------------------ | -------------------- | -------------------------------------- |
+| StrAboutApp        | "About %s"           | macOS app menu; `%s` is the app's name |
+| StrQuitApp         | "Quit %s"            | macOS app menu; `%s` is the app's name |
+| StrMenuEdit        | "Edit"               | macOS menu title                       |
+| StrMenuWindow      | "Window"             | macOS menu title                       |
+| StrMenuHelp        | "Help"               | Finds the app's Help menu (see below)  |
+| StrClose           | "Close"              | macOS Window menu                      |
+| StrMinimize        | "Minimize"           | macOS Window menu                      |
+| StrZoom            | "Zoom"               | macOS Window menu                      |
+| StrBringAllToFront | "Bring All to Front" | macOS Window menu                      |
+| StrDontSave        | "Don't Save"         | Save dialog, macOS and Linux           |
+| StrFiles           | "Files"              | File type filter, Linux and Windows    |
+
+The Edit menu also uses `StrCut`, `StrCopy`, `StrPaste` and `StrSelectAll`, and
+the dialogs use `StrOK`, `StrCancel`, `StrYes`, `StrNo` and `StrSave`. Windows
+writes the buttons of its message boxes in its own language.
+
+The menus you pass to `App.SetNativeMenubar` keep the texts you gave them. After
+a change of locale, call it again with the new ones. Give your Help menu the
+title "Help" or the text of `StrMenuHelp`: the Window menu then goes before it.
+
+macOS adds entries of its own to the Edit and Window menus, such as Start
+Dictation, and it names Undo and Redo. go-gui does not translate those. macOS
+shows them in the user's language if the app's `Info.plist` lists that language
+under `CFBundleLocalizations`, and in English if the app lists none. macOS picks
+the language when the app starts, so these entries do not follow `SetLocale`.
+
 ### Names for Screen Readers
 
 A widget tells a screen reader one of these names when the app sets no
@@ -265,6 +298,8 @@ gui.LocaleDeDE.FormatCurrency(1234.5) // 1.234,50 €
 - The dates, counts and totals of a data grid
 - Every text a widget shows, such as the buttons of a dialog and the text field
   menu, and the default names for screen readers
+- The menus go-gui adds to the macOS menu bar, and the buttons of system dialogs
+  (not on Windows)
 - RTL text direction (ar-SA, he-IL)
 
 `FirstDayOfWeek` on a calendar, `DateFormat` on an `InputDate` and `Number` on a

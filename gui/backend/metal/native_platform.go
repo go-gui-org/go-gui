@@ -226,6 +226,9 @@ func (n *nativePlatform) ClearNativeMenubar() {
 	nativemenu.ClearMenubar()
 }
 
+// LocaleChanged gives the menus that go-gui added the new locale's texts.
+func (n *nativePlatform) LocaleChanged() { nativemenu.LocaleChanged() }
+
 // --- System tray ---
 
 func (n *nativePlatform) CreateSystemTray(

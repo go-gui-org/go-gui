@@ -117,7 +117,18 @@
     "vertical_scrollbar": "Vertikale Bildlaufleiste",
     "weaving": "Verknüpft…",
     "working": "Arbeitet…",
-    "yes": "Ja"
+    "yes": "Ja",
+    "about_app": "Über %s",
+    "quit_app": "%s beenden",
+    "menu_edit": "Bearbeiten",
+    "menu_window": "Fenster",
+    "menu_help": "Hilfe",
+    "close": "Schließen",
+    "minimize": "Im Dock ablegen",
+    "zoom": "Zoomen",
+    "bring_all_to_front": "Alle nach vorne bringen",
+    "dont_save": "Nicht speichern",
+    "files": "Dateien"
   },
   "weekdays_short": [
     "S",

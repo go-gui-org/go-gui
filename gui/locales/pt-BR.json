@@ -117,7 +117,18 @@
     "vertical_scrollbar": "Barra de rolagem vertical",
     "weaving": "Entrelaçando…",
     "working": "Trabalhando…",
-    "yes": "Sim"
+    "yes": "Sim",
+    "about_app": "Sobre o %s",
+    "quit_app": "Encerrar %s",
+    "menu_edit": "Editar",
+    "menu_window": "Janela",
+    "menu_help": "Ajuda",
+    "close": "Fechar",
+    "minimize": "Minimizar",
+    "zoom": "Zoom",
+    "bring_all_to_front": "Trazer tudo para a frente",
+    "dont_save": "Não salvar",
+    "files": "Arquivos"
   },
   "weekdays_short": [
     "D",

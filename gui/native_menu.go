@@ -18,7 +18,11 @@ type NativeMenuCfg struct {
 	Items []NativeMenuItemCfg
 }
 
-// NativeMenubarCfg configures the native OS menubar.
+// NativeMenubarCfg configures the native OS menubar. The menus that go-gui
+// adds (the app menu, Edit and Window) have the texts of the app's locale
+// and follow SetLocale. The texts in Menus are the app's own: after a
+// change of locale, call App.SetNativeMenubar again with the new ones.
+// macOS names Undo, Redo and the items it adds itself.
 type NativeMenubarCfg struct {
 	OnAction func(id string) // fallback for items without CommandID
 	AppName  string          // "About <AppName>", etc.

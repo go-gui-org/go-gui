@@ -39,6 +39,7 @@ import (
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 
+	"github.com/go-gui-org/go-gui/gui/backend/nativemenu"
 	"github.com/go-gui-org/go-gui/gui/internal/darwinffi"
 )
 
@@ -207,44 +208,7 @@ func metalAppInit() {
 		appDelegate = objc.ID(delegateClass).Send(sels.new)
 	}
 
-	bar := darwinffi.Class("NSMenu").Send(sels.new).Send(sels.autorelease)
-	appMenu := darwinffi.Class("NSMenu").Send(sels.new).Send(sels.autorelease)
-	addItem := func(menu objc.ID, title, action, key string) objc.ID {
-		var sel objc.SEL
-		if action != "" {
-			sel = darwinffi.Sel(action)
-		}
-		return menu.Send(darwinffi.Sel("addItemWithTitle:action:keyEquivalent:"),
-			nsStr(title), sel, darwinffi.NSString(key))
-	}
-	separator := func(menu objc.ID) {
-		menu.Send(darwinffi.Sel("addItem:"),
-			darwinffi.Class("NSMenuItem").Send(darwinffi.Sel("separatorItem")))
-	}
-	submenuItem := func(title string, sub objc.ID) objc.ID {
-		item := darwinffi.Class("NSMenuItem").Send(sels.alloc).Send(
-			darwinffi.Sel("initWithTitle:action:keyEquivalent:"),
-			nsStr(title), objc.SEL(0), darwinffi.NSString("")).Send(sels.autorelease)
-		item.Send(darwinffi.Sel("setSubmenu:"), sub)
-		return item
-	}
-
-	addItem(appMenu, "About "+appName, "orderFrontStandardAboutPanel:", "")
-	separator(appMenu)
-	quitItem := addItem(appMenu, "Quit "+appName, "quit:", "q")
-	quitItem.Send(darwinffi.Sel("setKeyEquivalentModifierMask:"), uint(nsEventModifierFlagCommand))
-	quitItem.Send(darwinffi.Sel("setTarget:"), appDelegate)
-	bar.Send(darwinffi.Sel("addItem:"), submenuItem(appName, appMenu))
-
-	windowMenu := darwinffi.Class("NSMenu").Send(sels.new).Send(sels.autorelease)
-	addItem(windowMenu, "Close", "performClose:", "w")
-	addItem(windowMenu, "Minimize", "performMiniaturize:", "m")
-	addItem(windowMenu, "Zoom", "performZoom:", "")
-	separator(windowMenu)
-	addItem(windowMenu, "Bring All to Front", "arrangeInFront:", "")
-	bar.Send(darwinffi.Sel("addItem:"), submenuItem("Window", windowMenu))
-	objs.app.Send(darwinffi.Sel("setWindowsMenu:"), windowMenu)
-	objs.app.Send(darwinffi.Sel("setMainMenu:"), bar)
+	nativemenu.InstallDefaultMenubar(appName, appDelegate, darwinffi.Sel("quit:"))
 
 	objs.app.Send(darwinffi.Sel("setDelegate:"), appDelegate)
 	// finishLaunching waits for metalAppFinishLaunch. Activate early so

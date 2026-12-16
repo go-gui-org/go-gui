@@ -117,7 +117,18 @@
     "replace_file": "%s už existuje. Nahradiť?",
     "bad_file_name": "Zadajte názov súboru, nie cestu.",
     "not_a_folder": "Nie je priečinok: %s",
-    "no_folders": "Žiadne priečinky"
+    "no_folders": "Žiadne priečinky",
+    "about_app": "O aplikácii %s",
+    "quit_app": "Ukončiť %s",
+    "menu_edit": "Úpravy",
+    "menu_window": "Okno",
+    "menu_help": "Pomocník",
+    "close": "Zatvoriť",
+    "minimize": "Minimalizovať",
+    "zoom": "Zväčšiť",
+    "bring_all_to_front": "Preniesť všetko dopredu",
+    "dont_save": "Neuložiť",
+    "files": "Súbory"
   },
   "weekdays_short": [
     "Ne",

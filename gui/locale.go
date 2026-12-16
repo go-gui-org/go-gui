@@ -168,6 +168,19 @@ type Locale struct {
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrHue, StrSat, StrValue, StrLightness string
 
+	// The menus and dialogs that a backend builds with the operating
+	// system (#1567). StrAboutApp and StrQuitApp take the app's name at
+	// %s; a text with no %s shows as it is. StrMenuHelp is the title
+	// that marks an app's own Help menu: it stays the last one.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrAboutApp, StrQuitApp, StrMenuEdit, StrMenuWindow, StrMenuHelp string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrClose, StrMinimize, StrZoom, StrBringAllToFront string
+	// StrDontSave is the button that closes without saving. StrFiles
+	// names the file type filter of an open or save dialog.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrDontSave, StrFiles string
+
 	// Data grid strings.
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrColumns, StrSelected, StrDraft, StrDirty string
@@ -307,6 +320,18 @@ func localeDefaults() Locale {
 		StrCopy:      "Copy",
 		StrPaste:     "Paste",
 		StrSelectAll: "Select All",
+
+		StrAboutApp:        "About %s",
+		StrQuitApp:         "Quit %s",
+		StrMenuEdit:        "Edit",
+		StrMenuWindow:      "Window",
+		StrMenuHelp:        "Help",
+		StrClose:           "Close",
+		StrMinimize:        "Minimize",
+		StrZoom:            "Zoom",
+		StrBringAllToFront: "Bring All to Front",
+		StrDontSave:        "Don't Save",
+		StrFiles:           "Files",
 
 		StrDatesSelected: "Dates selected: %s",
 		StrTypeCommand:   "Type a command...",
@@ -487,6 +512,21 @@ func SetLocale(l Locale) {
 	activeLocale = filled
 	activeLocaleMu.Unlock()
 	invalidateAllWindows()
+	notifyLocaleChanged()
+}
+
+// notifyLocaleChanged tells the backend, which can have texts of the locale
+// in a system menu (#1567). A platform with such a menu has a method
+// LocaleChanged(). The call goes through the command queue, because a
+// system menu belongs to the main thread.
+func notifyLocaleChanged() {
+	for _, w := range snapshotLiveWindows() {
+		w.QueueCommand(func(w *Window) {
+			if p, ok := w.nativePlatform.(interface{ LocaleChanged() }); ok {
+				p.LocaleChanged()
+			}
+		})
+	}
 }
 
 // SetLocaleID sets the app's locale to the registered locale id, as

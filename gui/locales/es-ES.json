@@ -117,7 +117,18 @@
     "vertical_scrollbar": "Barra de desplazamiento vertical",
     "weaving": "Entretejiendo…",
     "working": "Trabajando…",
-    "yes": "Sí"
+    "yes": "Sí",
+    "about_app": "Acerca de %s",
+    "quit_app": "Salir de %s",
+    "menu_edit": "Edición",
+    "menu_window": "Ventana",
+    "menu_help": "Ayuda",
+    "close": "Cerrar",
+    "minimize": "Minimizar",
+    "zoom": "Zoom",
+    "bring_all_to_front": "Traer todo al frente",
+    "dont_save": "No guardar",
+    "files": "Archivos"
   },
   "weekdays_short": [
     "D",
