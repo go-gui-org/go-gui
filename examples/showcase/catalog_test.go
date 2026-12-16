@@ -205,3 +205,33 @@ func TestCatalogSelectedRowKeepsFillOnHover(t *testing.T) {
 		t.Errorf("hovered selected row fill = %v, want selected fill %v", s.Color, want)
 	}
 }
+
+// The catalog footer shows the build version, so a WebAssembly tester
+// can tell whether the deployed showcase is recent (#1573). The window
+// title carries it too, but a browser tab hides that.
+func TestCatalogFooterShowsVersion(t *testing.T) {
+	app := newShowcaseApp()
+	app.SelectedGroup = groupAll
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 950, Height: 700})
+	layout := gui.GenerateViewLayout(catalogContent(w, catalogWidth), w)
+
+	want := "Version " + gui.Version
+	found := false
+	var walk func(l *gui.Layout)
+	walk = func(l *gui.Layout) {
+		if found {
+			return
+		}
+		if l.Shape != nil && l.Shape.TC != nil && l.Shape.TC.Text == want {
+			found = true
+			return
+		}
+		for i := range l.Children {
+			walk(&l.Children[i])
+		}
+	}
+	walk(&layout)
+	if !found {
+		t.Fatalf("catalog footer has no %q text", want)
+	}
+}
