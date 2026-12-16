@@ -10,6 +10,19 @@ and this project adheres to
 
 ### Added
 
+- **Type-ahead in `Select` (#1582).** With a select focused, typing the first
+  letters of an option moves the highlight to it. The match ignores case (the
+  same folding as `Combobox`, #1542) and skips subheadings. While the list is
+  open, letters typed within a second of each other build a longer prefix; a
+  pause or a close starts a new search. The same letter typed again steps to the
+  next option that starts with it, and the search wraps. A closed select opens
+  on a match and ignores a letter that matches nothing. Type-ahead moves the
+  highlight only: it does not filter the list or change the selection, so Enter
+  or a click still makes the choice. A long list can now be used from the
+  keyboard without arrowing through it. The Select and Combobox docs now say
+  when to use each: Select to pick one or many values from a fixed list with
+  optional subheadings, Combobox to pick one value by typing to filter.
+
 - **A Common Types page in the showcase and in `docs/common-types.md` (#1536).**
   The widget guides name types such as `Padding`, `Color`, `Sizing`,
   `TextStyle`, `ColorSet` and `Opt[T]` in their property tables, but did not

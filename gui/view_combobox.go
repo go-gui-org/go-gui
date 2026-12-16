@@ -121,6 +121,14 @@ type comboboxView struct {
 }
 
 // Combobox creates a combobox view.
+//
+// Use Combobox to pick one value by typing to filter the list: the
+// dropdown shows only the options whose label has the typed letters in
+// order, best match first.
+//
+// Use Select instead to pick one or many values from a fixed list, or
+// when the list needs subheadings; a Combobox leaves them out. Select
+// also has type-ahead, but it moves the highlight and does not filter.
 func Combobox(cfg ComboboxCfg) View {
 	// No ID: take a generated leaf at generation time (#881); see
 	// id_auto.go.
