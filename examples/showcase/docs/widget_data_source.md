@@ -224,8 +224,13 @@ func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbort
 }
 ```
 
-To let the user sort by name, put the name into the marker too. The section
-"Pages by cursor" below shows the query for that.
+In this example, the user can search but not sort. The list is always in the
+order of the IDs, so the ID is enough as a marker.
+
+The marker needs the values the list is sorted by. If the user should also sort
+by name, put the name and the ID into it, such as `Dan` and `640`. The ID is
+needed because there may be more than one Dan. "Pages by cursor" below shows the
+query.
 
 ### What the examples leave out
 
