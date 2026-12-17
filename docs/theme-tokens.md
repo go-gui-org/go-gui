@@ -18,8 +18,9 @@ Base text style, font families, and the size ladder.
 - `IconFontFamily` — font family for themed icon styles. Empty falls back to
   `IconFontName`.
 - `SizeTextTiny`, `SizeTextXSmall`, `SizeTextSmall`, `SizeTextMedium`,
-  `SizeTextLarge`, `SizeTextXLarge` — text size ladder. Zero takes the built-in
-  default.
+  `SizeTextLarge`, `SizeTextXLarge` — text size ladder. An unset rung derives
+  from `TextStyleDef.Size`, so stating the body size alone completes the ladder;
+  a stated rung always wins.
 
 ## Shape
 
@@ -120,7 +121,8 @@ unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
 - `Name` — theme name. Names are not unique. Key theme-dependent state on
   `Theme.id`.
 - `Sounds` — sound set. Zero is silent.
-- `TitlebarDark` — dark titlebar flag.
+- `TitlebarDark` — ask the native platform for a dark titlebar appearance (false
+  asks light). Platforms without titlebar styling ignore it.
 - `FillBorder` — fill border flag.
 - `ToastAnchor` — window corner where toasts stack. Zero (`ToastTopLeft`) is a
   valid choice.

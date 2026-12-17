@@ -286,8 +286,11 @@ and this project adheres to
   progression, `ColorBorderFocus` and `ColorSeparator` resolve from
   `ColorSelect` and `ColorBorder` when unset (#1432), and the status colors are
   fills — status text takes the derived text roles. `Name` says it is
-  display-only. `docs/theme-tokens.md` and the wiki now state the fallbacks,
-  which they contradicted. No behaviour change.
+  display-only. The sizing ladders are commented too: padding, radius, spacing
+  and control sizes take the preset's seeded values, size rungs derive from
+  `TextStyleDef.Size`, and `TitlebarDark` asks the platform for a dark titlebar.
+  `docs/theme-tokens.md` and the wiki now state the fallbacks, which they
+  contradicted. No behaviour change.
 
 - **The `DataGridCfg` doc comments are complete (#1534).** 66 of 81 fields had
   none. The comments now say what was unstated: `Selection`, `Query`,

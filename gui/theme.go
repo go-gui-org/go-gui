@@ -397,6 +397,12 @@ type ThemeCfg struct {
 	IconFontFamily string
 
 	// --- Spacing: padding ladder and form density ---
+	// Padding is the base rung of the padding ladder: the inset
+	// inside a container. PaddingSmall, PaddingMedium and
+	// PaddingLarge are its tiers. These size the inside of things;
+	// the gap between things is the Spacing ladder. Unset takes the
+	// preset's value: built-in themes seed the full ladder, so
+	// state a rung only to move it.
 	Padding Padding
 
 	PaddingSmall  Padding
@@ -426,6 +432,12 @@ type ThemeCfg struct {
 	Sounds SoundSet
 
 	// --- Shape: border width and radius ladder ---
+	// SizeBorder is the border width in pixels. Zero is a real
+	// choice (no border): this is a plain float, not the
+	// self-flagging Border type. Radius is the base rung of the
+	// corner radius ladder; RadiusSmall and RadiusMedium are its
+	// tiers (RadiusLarge below is the reserved top tier). Unset
+	// takes the preset's value.
 	SizeBorder float32
 	Radius     float32
 
@@ -443,12 +455,18 @@ type ThemeCfg struct {
 	// SpacingTight seeds Theme.SpacingTight; see there.
 	//
 	// exportaudit:keep — themable tight spacing.
-	SpacingTight  float32
+	SpacingTight float32
+	// SpacingSmall, SpacingMedium and SpacingLarge are the rest of
+	// the gap ladder: the space between things, as SpacingTight is
+	// the inside-a-composite tier. Unset takes the preset's value.
 	SpacingSmall  float32
 	SpacingMedium float32
 	SpacingLarge  float32
 
 	// --- Type: text size ladder ---
+	// SizeTextTiny is the smallest rung of the ladder below. Every
+	// rung derives from TextStyleDef.Size when unset, so stating
+	// the body size alone completes the ladder.
 	SizeTextTiny float32
 	// SizeTextXSmall .. SizeTextXLarge are the text size ladder. Zero
 	// takes the built-in defaults.
@@ -467,12 +485,20 @@ type ThemeCfg struct {
 	// ScrollMultiplier scales wheel/trackpad scroll distance.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ScrollMultiplier float32
+	// ScrollDeltaLine and ScrollDeltaPage are keyboard scroll
+	// distances in text lines: the arrow keys step one line
+	// distance, the page keys one page distance. Zero takes the
+	// built-in defaults.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ScrollDeltaLine float32
 	// exportaudit:keep — caller-facing config (issue #372)
 	ScrollDeltaPage float32
 
 	// --- Control sizes: widget geometry ---
+	// Per-control geometry sizes (switch, radio, scrollbar,
+	// progress bar, slider, separator). Zero takes the preset's
+	// value: built-in themes seed each one, so state a size only
+	// to move that control.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SizeSwitchWidth float32
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -656,6 +682,9 @@ type ThemeCfg struct {
 	ToastAnchor Opt[ToastAnchor]
 
 	// --- Window chrome and flags ---
+	// TitlebarDark asks the native platform for a dark window
+	// titlebar appearance; false asks for a light one. Platforms
+	// without titlebar styling ignore it.
 	TitlebarDark bool
 	// exportaudit:keep — documented public API (showcase docs)
 	//
