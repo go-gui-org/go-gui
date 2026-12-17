@@ -280,6 +280,16 @@ and this project adheres to
 
 ### Changed
 
+- **The `ButtonCfg` doc comments and guide are complete (#1534).** The comments
+  now say what the names don't: `OnHover` runs only on an enabled button with
+  `OnClick` (or `Loading`) and has no leave side, `BlurRadius` is a backdrop
+  blur and not the shadow's blur (the old comment said "0 = no shadow"),
+  `Invisible` takes no space, and `HAlign`/`VAlign` are `Opt` because unset
+  centers. The old `OnHover` comment named a `HoverEntered` event field that
+  does not exist. The guide gains the `Variant`, float, `FocusDisabled`, `Sound`
+  and `SoundDisabled` rows and an `AmendLayout` event row, and its `Invisible`
+  row no longer says the button keeps its place. No behaviour change.
+
 - **`OnHover` docs say when it runs and in which coordinates (#1534).** The
   `ContainerCfg`, `DrawCanvasCfg` and guide text said `OnHover` runs once when
   the pointer enters and gets shape-local coordinates. It runs in each layout

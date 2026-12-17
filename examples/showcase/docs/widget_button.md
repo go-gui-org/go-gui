@@ -83,25 +83,33 @@ gui.Button(gui.ButtonCfg{
 
 ## Key Properties
 
-| Property     | Type            | Description                       |
-| ------------ | --------------- | --------------------------------- |
-| Content      | []View          | Child views inside the button     |
-| Label        | string          | Button text                       |
-| Icon         | IconCfg         | Icon before the label             |
-| Float        | bool            | Float above siblings              |
-| HAlign       | HorizontalAlign | Horizontal content alignment      |
-| VAlign       | VerticalAlign   | Vertical content alignment        |
-| Disabled     | bool            | Disable interaction               |
-| Loading      | bool            | Spinner in place of content, busy |
-| HoldDuration | time.Duration   | Hold this long to fire OnClick    |
-| Invisible    | bool            | Hide without removing from layout |
-| Sizing       | Sizing          | Combined axis sizing mode         |
-| Width        | float32         | Fixed width                       |
-| Height       | float32         | Fixed height                      |
-| MinWidth     | float32         | Minimum width                     |
-| MaxWidth     | float32         | Maximum width                     |
-| MinHeight    | float32         | Minimum height                    |
-| MaxHeight    | float32         | Maximum height                    |
+| Property      | Type            | Description                                   |
+| ------------- | --------------- | --------------------------------------------- |
+| Content       | []View          | Child views inside the button                 |
+| Label         | string          | Button text, recolored for the variant        |
+| Icon          | IconCfg         | Icon before the label                         |
+| Variant       | ButtonVariant   | Secondary (default), Primary, Ghost or Danger |
+| Float         | bool            | Float above siblings (see ContainerCfg)       |
+| FloatAnchor   | FloatAttach     | Anchor point for a floating button            |
+| FloatTieOff   | FloatAttach     | Which point of the float sits on the anchor   |
+| FloatOffsetX  | float32         | Float offset from the anchor, x               |
+| FloatOffsetY  | float32         | Float offset from the anchor, y               |
+| HAlign        | HorizontalAlign | Horizontal content alignment (unset centers)  |
+| VAlign        | VerticalAlign   | Vertical content alignment (unset centers)    |
+| FocusDisabled | bool            | Opt out of the default-on focus               |
+| Disabled      | bool            | Disable interaction                           |
+| Loading       | bool            | Spinner in place of content, busy             |
+| HoldDuration  | time.Duration   | Hold this long to fire OnClick                |
+| Sound         | SoundCue        | Click cue; zero takes the theme's             |
+| SoundDisabled | bool            | No click cue for this button                  |
+| Invisible     | bool            | Takes no space and draws nothing              |
+| Sizing        | Sizing          | Combined axis sizing mode                     |
+| Width         | float32         | Fixed width                                   |
+| Height        | float32         | Fixed height                                  |
+| MinWidth      | float32         | Minimum width                                 |
+| MaxWidth      | float32         | Maximum width                                 |
+| MinHeight     | float32         | Minimum height                                |
+| MaxHeight     | float32         | Maximum height                                |
 
 ## Appearance
 
@@ -112,16 +120,23 @@ gui.Button(gui.ButtonCfg{
 | SizeBorder | Border       | Border width                                                                                      |
 | Color      | Color        | Resting background (resting only; hover, press and focus come from `Colors.Base`, else the theme) |
 | Colors     | ColorSet     | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus                                  |
-| BlurRadius | float32      | Background blur radius                                                                            |
+| BlurRadius | float32      | Backdrop blur behind the fill                                                                     |
 | Shadow     | *BoxShadow   | Drop shadow; see Box Shadows                                                                      |
 | Gradient   | *GradientDef | Background gradient; see Gradient                                                                 |
 
 ## Events
 
-| Callback | Signature      | Fired when     |
-| -------- | -------------- | -------------- |
-| OnClick  | func(EventCtx) | Button clicked |
-| OnHover  | func(EventCtx) | Mouse hover    |
+| Callback    | Signature      | Fired when                                            |
+| ----------- | -------------- | ----------------------------------------------------- |
+| OnClick     | func(EventCtx) | Left press, or Space/Enter while focused              |
+| OnHover     | func(EventCtx) | Each layout pass while the pointer is over the button |
+| AmendLayout | func(EventCtx) | After layout; `ctx.Event` is nil                      |
+
+`OnHover` runs only on an enabled button that has `OnClick` (or is `Loading`). A
+pointer move inside the button runs it again. There is no leave callback. A
+`Loading` button keeps `OnHover` but never fires `OnClick`, and reports the busy
+state to assistive tech. With `HoldDuration` set, `OnClick` fires when the hold
+completes, not on the press.
 
 ## Accessibility
 
