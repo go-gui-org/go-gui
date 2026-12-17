@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Added
 
+- **Slider thumb styling, focus ring on the thumb (#1577).** `SliderCfg` grows
+  `ColorThumbBorder`, `SizeBorderThumb` and `RadiusThumb`: the thumb's border
+  color, border width and corner radius. The border color and width fall back to
+  the slider's own; the radius falls back to half the thumb size, which renders
+  the circle the thumb has always drawn — and a set radius can square its
+  corners. The keyboard-focus ring now draws around the thumb instead of around
+  the whole control, so the glow follows the handle the arrow keys move. The
+  thumb renders as a rounded rect whose default radius (half the thumb size)
+  draws the same circle as before.
+
 - **The text cursor over selectable `Text` (#1581).** `Text` with `Focusable`
   and a non-empty `ID` is selectable: a click places the caret, a drag selects a
   range, a double-click selects a word, and Shift with the arrow keys,

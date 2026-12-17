@@ -811,7 +811,8 @@ backend changed. What had to be true, and how each was pinned:
    `focusRingAmend(Color{}, Color{})` after their own hooks — ring shadow on the
    focusable row, per-state pill/track colors untouched. `RadioButtonGroup` has
    no focusable shape of its own (focus governs the options), so its `Radio`s
-   carry it.
+   carry it. (Amended by #1577: the slider's ring moved off the wrapper onto the
+   thumb, applied in `sliderAmendLayoutSlide`; the other widgets keep the hook.)
 3. **The ring renders in both polarities.** This was a real bug, caught by the
    light-theme goldens: `renderShapeInner`'s visibility prune
    (`gui/render_layout.go`) counted gradients but not shadows as FX, so a

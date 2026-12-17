@@ -328,6 +328,14 @@ var snippetEntries = []snippetEntry{
 		},
 	},
 	{
+		sourceFile: "demo_selection.go",
+		beginMark:  "// doc:snippet-begin slider-thumb-styling",
+		endMark:    "// doc:snippet-end slider-thumb-styling",
+		anchor:     "ColorThumbBorder: t.ColorAccent,",
+		heading:    "## Thumb Styling",
+		guides:     []string{"docs/widget_slider.md"},
+	},
+	{
 		sourceFile: "../get_started/main.go",
 		anchor:     "func mainView(",
 		heading:    "## It's just Go",

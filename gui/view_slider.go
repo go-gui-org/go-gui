@@ -51,6 +51,21 @@ type SliderCfg struct {
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorLeft Color
+	// ColorThumbBorder paints the thumb's border. Unset takes the
+	// slider's border, the same color the track draws.
+	// exportaudit:keep — caller-facing config (issue #1577)
+	ColorThumbBorder Color
+	// SizeBorderThumb is the thumb's border width. Unset takes the
+	// slider's SizeBorder, the width the track draws.
+	// exportaudit:keep — caller-facing config (issue #1577)
+	SizeBorderThumb Border
+	// RadiusThumb rounds the thumb's corners. Unset takes half the
+	// thumb size, which renders the circle the thumb has always drawn;
+	// a larger value is clamped to half the thumb size, so the thumb
+	// stays a circle rather than vanishing on backends that do not
+	// clamp an oversized radius themselves (#1594 review).
+	// exportaudit:keep — caller-facing config (issue #1577)
+	RadiusThumb Radius
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
@@ -81,9 +96,11 @@ type SliderCfg struct {
 	// track, half a handle from each end, and a press maps to a value
 	// over the same span. A nil part is left out.
 	//
-	// With Look set, the color, border, radius, thumb size and focus ring
-	// fields are not used; the look draws them. Width and Height still
-	// size the slider (#664, docs/specs/slider-look-hook.md).
+	// With Look set, the color, border, radius, thumb size, the thumb
+	// styling fields (ColorThumbBorder, SizeBorderThumb, RadiusThumb)
+	// and the focus ring are not used; the look draws them. Width and
+	// Height still size the slider (#664,
+	// docs/specs/slider-look-hook.md).
 	Look func(SliderLookState) SliderParts
 }
 
@@ -136,6 +153,17 @@ func Slider(cfg SliderCfg) View {
 	}
 	radius := cfg.Radius.Or(guiTheme.sliderStyle.Radius)
 	radiusBorder := cfg.RadiusBorder.Or(radius)
+	// Thumb styling (#1577). No new theme slots: every default is a
+	// value already resolved above, so a theme that never heard of the
+	// thumb keeps drawing it as it always did — and a custom ThumbSize
+	// still rounds to that size, which a fixed theme slot would not.
+	// The radius is clamped to half the thumb here, not left to the
+	// renderers: the Metal path forwards an oversized radius where the
+	// soft and web paths clamp it, so an over-round thumb would draw
+	// differently per backend (#1594 review).
+	colorThumbBorder := colorOr(cfg.ColorThumbBorder, cfg.Colors.Border)
+	sizeBorderThumb := cfg.SizeBorderThumb.Or(sizeBorder)
+	radiusThumb := f32Min(cfg.RadiusThumb.Or(cfg.ThumbSize/2), cfg.ThumbSize/2)
 	if cfg.Max == 0 && cfg.Min == 0 {
 		cfg.Max = 100
 	}
@@ -180,6 +208,11 @@ func Slider(cfg SliderCfg) View {
 	// because nothing was activated (issue #468).
 	rejectCue := resolveSoundCue(
 		guiTheme.Sounds.Error, SoundNone, cfg.SoundDisabled)
+	// The focus ring lands on the thumb (#1577). Captured here, like
+	// every theme read in this factory: the amend runs under the frame
+	// lock, where guiTheme may have left a Themed scope
+	// (focusRingAmend captures it the same way).
+	ring := guiTheme.focusRing
 	size := cfg.Size
 	szBorder := sizeBorder
 	thumbSize := cfg.ThumbSize
@@ -237,16 +270,15 @@ func Slider(cfg SliderCfg) View {
 		touchDragAxis: sliderDragAxis(vertical),
 		OnClick: sliderPressHandler(sliderID, onChange, value,
 			minVal, maxVal, vertical, roundValue, sliderLookSlots{}),
-		AmendLayout: amendAll(
-			func(ctx EventCtx) {
-				sliderAmendLayoutSlide(ctx.Layout, ctx.Window,
-					onChange, value, minVal, maxVal, step, size, szBorder,
-					vertical, colors.Focus, colorLeft, disabled,
-					ctx.Layout.Shape.idKey(), roundValue)
-			},
-			// Ring shadow on the focusable wrapper; the track keeps its
-			// own fill and the thumb its accent (visual-refresh § 5.4).
-			focusRingAmend(Color{}, Color{})),
+		// One hook now: the ring is applied to the thumb inside
+		// sliderAmendLayoutSlide (#1577), so the amendAll composition
+		// the wrapper ring needed is gone.
+		AmendLayout: func(ctx EventCtx) {
+			sliderAmendLayoutSlide(ctx.Layout, ctx.Window,
+				onChange, value, minVal, maxVal, step, size, szBorder,
+				vertical, colors.Focus, colorLeft, disabled,
+				ctx.Layout.Shape.idKey(), roundValue, ring)
+		},
 		OnHover: func(ctx EventCtx) {
 			ctx.Window.SetMouseCursorPointingHand()
 			if len(ctx.Layout.Children) > 0 {
@@ -277,13 +309,18 @@ func Slider(cfg SliderCfg) View {
 						Color:       cfg.ColorLeft,
 						ColorBorder: cfg.ColorLeft,
 					}),
-					Circle(ContainerCfg{
+					// A rounded rect, not a Circle: the default radius
+					// (half the thumb) renders the circle the thumb has
+					// always drawn, and a set RadiusThumb can now square
+					// its corners (#1577).
+					container(ContainerCfg{
 						Sizing:      FixedFixed,
 						Width:       cfg.ThumbSize,
 						Height:      cfg.ThumbSize,
 						Color:       cfg.ColorThumb,
-						ColorBorder: colors.Border,
-						SizeBorder:  BorderPx(sizeBorder),
+						ColorBorder: colorThumbBorder,
+						SizeBorder:  BorderPx(sizeBorderThumb),
+						Radius:      RadiusPx(radiusThumb),
 						Padding:     NoPadding,
 						AmendLayout: func(ctx EventCtx) {
 							sliderAmendLayoutThumb(
@@ -356,174 +393,6 @@ func sliderPressHandler(
 	}
 }
 
-// sliderLookSlots records which children of a Look slider hold which
-// part. A nil part is left out, so the indexes vary; -1 is absent. The
-// zero value, on false, is the stock slider.
-type sliderLookSlots struct {
-	on                  bool
-	track, fill, handle int
-}
-
-// part returns the child in slot i, or nil when the slot is absent or the
-// tree does not have that child.
-func (s sliderLookSlots) part(layout *Layout, i int) *Layout {
-	if i < 0 || i >= len(layout.Children) {
-		return nil
-	}
-	return &layout.Children[i]
-}
-
-// sliderLookView defers a Look to layout generation, where the effective
-// ID, and so the interaction state, can be read. Slider has computed the
-// defaults and the wrapper size before this runs.
-type sliderLookView struct {
-	cfg           SliderCfg
-	width, height float32
-	axis          Axis
-	rejectCue     SoundCue
-}
-
-func (v sliderLookView) GenerateLayout(w *Window) Layout {
-	cfg := v.cfg
-	pct := (f32Clamp(cfg.Value, cfg.Min, cfg.Max) - cfg.Min) / (cfg.Max - cfg.Min)
-	parts := cfg.Look(SliderLookState{
-		InteractionState: w.interactionState(w.EffID(cfg.ID)),
-		Pct:              pct,
-	})
-
-	slots := sliderLookSlots{on: true, track: -1, fill: -1, handle: -1}
-	content := make([]View, 0, 3)
-	if parts.Track != nil {
-		slots.track = len(content)
-		content = append(content, parts.Track)
-	}
-	if parts.Fill != nil {
-		slots.fill = len(content)
-		content = append(content, parts.Fill)
-	}
-	if parts.Handle != nil {
-		slots.handle = len(content)
-		content = append(content, parts.Handle)
-	}
-
-	onChange := cfg.OnChange
-	value, minVal, maxVal := cfg.Value, cfg.Min, cfg.Max
-	step, roundValue, vertical := cfg.Step, cfg.RoundValue, cfg.Vertical
-	rejectCue := v.rejectCue
-	field := container(ContainerCfg{
-		ID:        cfg.ID,
-		Focusable: !cfg.FocusDisabled,
-		A11YRole:  AccessRoleSlider,
-		a11Y: w.allocAccessInfo(accessInfo{
-			Label:       a11yLabel(cfg.A11YLabel, cfg.ID),
-			Description: cfg.A11YDescription,
-			ValueNum:    cfg.Value,
-			ValueMin:    cfg.Min,
-			ValueMax:    cfg.Max,
-		}),
-		Width:      v.width,
-		Height:     v.height,
-		Disabled:   cfg.Disabled,
-		Invisible:  cfg.Invisible,
-		Padding:    NoPadding,
-		SizeBorder: NoBorder,
-		Sizing:     cfg.Sizing,
-		HAlign:     HAlignCenter,
-		VAlign:     VAlignMiddle,
-		axis:       v.axis,
-		// As on the stock slider (#1226).
-		touchDragAxis: sliderDragAxis(vertical),
-		OnClick: sliderPressHandler(cfg.ID, onChange, value,
-			minVal, maxVal, vertical, roundValue, slots),
-		AmendLayout: func(ctx EventCtx) {
-			sliderAmendLayoutLook(ctx.Layout, slots, pct, vertical)
-		},
-		OnHover: func(ctx EventCtx) {
-			ctx.Window.SetMouseCursorPointingHand()
-		},
-		OnKeyDown: func(ctx EventCtx) {
-			sliderOnKeyDown(ctx.Event, ctx.Window,
-				onChange, value, minVal, maxVal, step, roundValue,
-				rejectCue)
-		},
-		OnMouseScroll: func(ctx EventCtx) {
-			sliderOnMouseScroll(ctx.Event, ctx.Window, onChange,
-				ctx.Layout.Shape.idKey(),
-				value, minVal, maxVal, step, roundValue)
-		},
-		Content: content,
-	})
-	layout := generateViewLayout(field, w)
-	// Fill and Handle leave the flow here, after generation, because a
-	// View has no field for it. Sizing runs later, in arrange, so the
-	// track is sized as if they were not there.
-	if c := slots.part(&layout, slots.fill); c != nil {
-		c.Shape.outOfFlow = true
-	}
-	if c := slots.part(&layout, slots.handle); c != nil {
-		c.Shape.outOfFlow = true
-	}
-	return layout
-}
-
-// sliderLookSpan returns where the handle center travels along the main
-// axis: the track, or the whole slider without one, inset by half the
-// handle at each end.
-func sliderLookSpan(layout *Layout, slots sliderLookSlots, vertical bool) (start, length float32) {
-	bar := layout
-	if t := slots.part(layout, slots.track); t != nil {
-		bar = t
-	}
-	start, length = bar.Shape.X, bar.Shape.Width
-	if vertical {
-		start, length = bar.Shape.Y, bar.Shape.Height
-	}
-	if h := slots.part(layout, slots.handle); h != nil {
-		half := h.Shape.Width / 2
-		if vertical {
-			half = h.Shape.Height / 2
-		}
-		start += half
-		length -= 2 * half
-	}
-	return start, length
-}
-
-// sliderAmendLayoutLook places Fill and Handle on the arranged track. It
-// runs after the parts' own AmendLayout (layoutAmend is post-order) and
-// before clips are computed, so moved parts get clips for where they
-// end up.
-func sliderAmendLayoutLook(layout *Layout, slots sliderLookSlots, pct float32, vertical bool) {
-	bar := layout
-	if t := slots.part(layout, slots.track); t != nil {
-		bar = t
-	}
-	start, length := sliderLookSpan(layout, slots, vertical)
-	center := start + f32Max(length, 0)*pct
-	// Cross-axis center of the track: both parts sit on it.
-	crossMid := bar.Shape.Y + bar.Shape.Height/2
-	if vertical {
-		crossMid = bar.Shape.X + bar.Shape.Width/2
-	}
-
-	if f := slots.part(layout, slots.fill); f != nil {
-		if vertical {
-			layoutShift(f, crossMid-f.Shape.Width/2-f.Shape.X, bar.Shape.Y-f.Shape.Y)
-			f.Shape.Height = f32Max(center-bar.Shape.Y, 0)
-		} else {
-			layoutShift(f, bar.Shape.X-f.Shape.X, crossMid-f.Shape.Height/2-f.Shape.Y)
-			f.Shape.Width = f32Max(center-bar.Shape.X, 0)
-		}
-	}
-	if h := slots.part(layout, slots.handle); h != nil {
-		if vertical {
-			layoutShift(h, crossMid-h.Shape.Width/2-h.Shape.X, center-h.Shape.Height/2-h.Shape.Y)
-		} else {
-			layoutShift(h, center-h.Shape.Width/2-h.Shape.X, crossMid-h.Shape.Height/2-h.Shape.Y)
-		}
-	}
-}
-
 // layoutShift moves a shape and its whole subtree, so a part's children
 // stay where they were drawn inside it.
 func layoutShift(layout *Layout, dx, dy float32) {
@@ -541,12 +410,18 @@ func layoutShiftDepth(layout *Layout, dx, dy float32, depth int) {
 	}
 }
 
+// sliderAmendLayoutSlide wires the wheel handler on the wrapper, sizes
+// the filled side of the track, and paints the interaction states on
+// the thumb: the focus ring (#1577 — on the thumb, not the wrapper, so
+// the glow follows the handle the arrows move), the accent fill on
+// focus, and the pressed color during a drag.
 func sliderAmendLayoutSlide(
 	layout *Layout, w *Window,
 	onChange func(float32, EventCtx),
 	value, minVal, maxVal, step, size, sizeBorder float32,
 	vertical bool, colorFocus, colorLeft Color,
 	disabled bool, focusID string, roundValue bool,
+	ring *BoxShadow,
 ) {
 	if layout.Shape.events == nil {
 		layout.Shape.events = &eventHandlers{}
@@ -586,6 +461,21 @@ func sliderAmendLayoutSlide(
 		return
 	}
 	if w != nil {
+		focused := w.IsFocus(focusID)
+		// Before the pressed branch, so a held drag keeps the ring as
+		// the wrapper ring it replaced did. applyFocusRingShadow is
+		// inert under a theme with no ring and never displaces a
+		// shadow a shape already owns.
+		//
+		// The thumb's arranged flag, not the captured cfg.Disabled:
+		// a disabled ancestor stamps the shape after generation, and
+		// layoutDisables runs before this hook, so a slider disabled
+		// only by inheritance draws no ring on the frame it loses
+		// focus in (#1594 review). The old wrapper hook read the
+		// same flag (focusRingAmendRing).
+		if focused && !thumb.Shape.Disabled {
+			applyFocusRingShadow(thumb.Shape, w, ring)
+		}
 		ps := StateMapRead[string, bool](w, nsSliderPress)
 		if ps != nil {
 			if pressed, ok := ps.Get(layout.Shape.idKey()); ok && pressed {
@@ -593,7 +483,7 @@ func sliderAmendLayoutSlide(
 				return
 			}
 		}
-		if w.IsFocus(focusID) {
+		if focused && !thumb.Shape.Disabled {
 			thumb.Shape.Color = colorFocus
 		}
 	}

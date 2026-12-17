@@ -736,10 +736,11 @@ func demoForms(w *gui.Window) gui.View {
 
 func labeledRow(t gui.Theme, label string, content gui.View) gui.View {
 	return gui.Row(gui.ContainerCfg{
-		Sizing:  gui.FillFit,
-		Spacing: gui.SpacingSmall,
-		Padding: gui.NoPadding,
-		VAlign:  gui.VAlignMiddle,
+		Sizing:     gui.FillFit,
+		Spacing:    gui.SpacingSmall,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		VAlign:     gui.VAlignMiddle,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
 				Text:      label,
