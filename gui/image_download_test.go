@@ -14,6 +14,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -103,8 +104,7 @@ func TestResolveImageSrcURLTooLong(t *testing.T) {
 		t.Fatalf("oversized URL: got %q, want \"\"", got)
 	}
 	// No download should have been scheduled.
-	dl := StateMapRead[string, int64](w, nsActiveDownloads)
-	if dl != nil && dl.Contains(huge) {
+	if _, ok := w.viewState.activeDownloads[huge]; ok {
 		t.Fatal("oversized URL should not schedule a download")
 	}
 }
@@ -136,8 +136,7 @@ func TestResolveImageSrcResolvedCacheHit(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, sentinel)
 	}
 	// No download should have been scheduled.
-	dl := StateMapRead[string, int64](w, nsActiveDownloads)
-	if dl != nil && dl.Contains(url) {
+	if _, ok := w.viewState.activeDownloads[url]; ok {
 		t.Fatal("unexpected download scheduled for cached URL")
 	}
 }
@@ -193,11 +192,129 @@ func TestResolveImageSrcHTTPNotCached(t *testing.T) {
 		t.Fatalf("not cached: got %q, want \"\"", got)
 	}
 
-	dl := StateMap[string, int64](
-		w, nsActiveDownloads, capScroll)
-	if !dl.Contains(url) {
+	if _, ok := w.viewState.activeDownloads[url]; !ok {
 		t.Fatal("expected active download entry")
 	}
+}
+
+// blockedFetcher counts the fetches of each URL. Every fetch blocks until
+// release is closed and then fails, so no test that uses it writes a cache
+// file.
+type blockedFetcher struct {
+	release chan struct{}
+	mu      sync.Mutex
+	hits    map[string]int
+}
+
+func newBlockedFetcher() *blockedFetcher {
+	return &blockedFetcher{
+		release: make(chan struct{}),
+		hits:    make(map[string]int),
+	}
+}
+
+func (f *blockedFetcher) fetch(
+	ctx context.Context, url string,
+) (*http.Response, error) {
+	f.mu.Lock()
+	f.hits[url]++
+	f.mu.Unlock()
+	select {
+	case <-f.release:
+	case <-ctx.Done():
+	}
+	return nil, errors.New("blocked fetcher released")
+}
+
+// checkHits fails the test unless each URL was fetched exactly want times.
+func (f *blockedFetcher) checkHits(t *testing.T, urls []string, want int) {
+	t.Helper()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	bad := 0
+	for _, u := range urls {
+		if f.hits[u] != want {
+			bad++
+		}
+	}
+	if bad > 0 {
+		t.Fatalf("%d of %d URLs not fetched exactly %d time(s); "+
+			"first URL: %d", bad, len(urls), want, f.hits[urls[0]])
+	}
+}
+
+// TestResolveImageSrcManyInFlightDownloadOnce is the #1599 regression for
+// eviction. A URL counts as in flight from the moment its goroutine starts,
+// and most of them only wait for a download slot. With more such URLs than
+// a capped map holds, the map dropped markers of live downloads, and each
+// view pass started those downloads again.
+func TestResolveImageSrcManyInFlightDownloadOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		// The semaphore is a channel and belongs to the bubble that
+		// makes it, so no other test may see this one. A download that
+		// an earlier test left running is no risk: it got its own
+		// semaphore when it started.
+		resetDownloadSem()
+		defer resetDownloadSem()
+
+		f := newBlockedFetcher()
+		w := &Window{Config: WindowCfg{ImageFetcher: f.fetch}}
+		w.ctx = t.Context()
+
+		urls := make([]string, capScroll+50)
+		for i := range urls {
+			urls[i] = fmt.Sprintf(
+				"http://example.invalid/%s/%d.png", t.Name(), i)
+		}
+		resolveAll := func() {
+			for _, u := range urls {
+				if got := resolveImageSrc(w, u); got != "" {
+					t.Fatalf("resolveImageSrc(%q) = %q, want \"\"", u, got)
+				}
+			}
+		}
+
+		for range 3 {
+			resolveAll()
+			synctest.Wait()
+		}
+		close(f.release)
+		synctest.Wait()
+		f.checkHits(t, urls, 1)
+
+		// The markers go away with their downloads: the next pass tries
+		// every failed URL again.
+		drainQueuedCommands(w)
+		resolveAll()
+		synctest.Wait()
+		f.checkHits(t, urls, 2)
+	})
+}
+
+// TestResolveImageSrcSetViewKeepsInFlight is the #1599 regression for a
+// view change. SetView clears the state registry, but the download goroutine
+// keeps running, so a view that shows the same image must not start a second
+// download.
+func TestResolveImageSrcSetViewKeepsInFlight(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		resetDownloadSem()
+		defer resetDownloadSem()
+
+		f := newBlockedFetcher()
+		w := &Window{Config: WindowCfg{ImageFetcher: f.fetch}}
+		w.ctx = t.Context()
+		url := "http://example.invalid/" + t.Name() + ".png"
+
+		resolveImageSrc(w, url)
+		synctest.Wait()
+		w.SetView(func(*Window) View { return Column(ContainerCfg{}) })
+		resolveImageSrc(w, url)
+		synctest.Wait()
+
+		close(f.release)
+		synctest.Wait()
+		f.checkHits(t, []string{url}, 1)
+	})
 }
 
 func TestDefaultImageFetcherUserAgent(t *testing.T) {
@@ -243,7 +360,7 @@ func TestDownloadImageStatusOK(t *testing.T) {
 	w := &Window{}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	if _, err := os.Stat(base + ".png"); err != nil {
@@ -274,7 +391,7 @@ func TestDownloadImageStatus429(t *testing.T) {
 	w := &Window{}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	for _, ext := range []string{".png", ".jpg", ".svg"} {
@@ -299,7 +416,7 @@ func TestDownloadImageRejectsNonImageContentType(t *testing.T) {
 	w := &Window{}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	for _, ext := range []string{".png", ".jpg", ".svg"} {
@@ -325,7 +442,7 @@ func TestDownloadImageContentLengthTooLarge(t *testing.T) {
 	w := &Window{}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 10, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 10, w, nil)
 	drainQueuedCommands(w)
 
 	for _, ext := range []string{".png", ".jpg", ".svg"} {
@@ -355,7 +472,7 @@ func TestDownloadImageBodySizeLimits(t *testing.T) {
 		w := &Window{}
 		w.ctx = t.Context()
 
-		downloadImage(t.Context(), srv.URL+"/exact", base, 10, w, nil)
+		downloadImage(t.Context(), getDownloadSem(w), srv.URL+"/exact", base, 10, w, nil)
 		drainQueuedCommands(w)
 
 		if _, err := os.Stat(base + ".png"); err != nil {
@@ -369,7 +486,7 @@ func TestDownloadImageBodySizeLimits(t *testing.T) {
 		w := &Window{}
 		w.ctx = t.Context()
 
-		downloadImage(t.Context(), srv.URL+"/too-large", base, 10, w, nil)
+		downloadImage(t.Context(), getDownloadSem(w), srv.URL+"/too-large", base, 10, w, nil)
 		drainQueuedCommands(w)
 
 		for _, ext := range []string{".png", ".jpg", ".svg"} {
@@ -382,6 +499,7 @@ func TestDownloadImageBodySizeLimits(t *testing.T) {
 
 func TestDownloadImageFetcherError(t *testing.T) {
 	resetDownloadSem()
+	url := "http://example.invalid/x.png"
 	fetcher := func(
 		_ context.Context, _ string,
 	) (*http.Response, error) {
@@ -393,8 +511,11 @@ func TestDownloadImageFetcherError(t *testing.T) {
 	w := &Window{Config: WindowCfg{ImageFetcher: fetcher}}
 	w.ctx = t.Context()
 
-	downloadImage(
-		t.Context(), "http://example.invalid/x.png", base, 0, w, nil)
+	// Mark the URL as resolveImageSrc does, so the check below sees the
+	// download remove it.
+	w.viewState.activeDownloads = map[string]struct{}{url: {}}
+
+	downloadImage(t.Context(), getDownloadSem(w), url, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	for _, ext := range []string{".png", ".jpg", ".svg"} {
@@ -403,8 +524,7 @@ func TestDownloadImageFetcherError(t *testing.T) {
 		}
 	}
 	// Active-download entry must be cleared so next frame retries.
-	dl := StateMapRead[string, int64](w, nsActiveDownloads)
-	if dl != nil && dl.Contains("http://example.invalid/x.png") {
+	if _, ok := w.viewState.activeDownloads[url]; ok {
 		t.Fatal("active download entry not cleared after error")
 	}
 }
@@ -423,7 +543,7 @@ func TestDownloadImageSVGExtension(t *testing.T) {
 	w := &Window{}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	if _, err := os.Stat(base + ".svg"); err != nil {
@@ -481,7 +601,7 @@ func TestDownloadImageUsesConfigFetcher(t *testing.T) {
 	w := &Window{Config: WindowCfg{ImageFetcher: fetcher}}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	if calls.Load() != 1 {
@@ -530,7 +650,7 @@ func TestDownloadImageSemaphoreCap(t *testing.T) {
 		wg.Go(func() {
 			base := filepath.Join(
 				dir, fmt.Sprintf("img%d", i))
-			downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+			downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 		})
 	}
 
@@ -581,7 +701,7 @@ func TestDownloadImage_OverrideFetcherPreemptsConfig(t *testing.T) {
 	w := &Window{Config: WindowCfg{ImageFetcher: cfgFetcher}}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, overrideFetcher)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, overrideFetcher)
 	drainQueuedCommands(w)
 
 	if got := overrideHits.Load(); got != 1 {
@@ -616,7 +736,7 @@ func TestDownloadImage_NilOverrideFallsBackToConfig(t *testing.T) {
 	w := &Window{Config: WindowCfg{ImageFetcher: cfgFetcher}}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	if got := cfgHits.Load(); got != 1 {
@@ -655,7 +775,11 @@ func TestDownloadImageRejectsUnsupportedContentType(t *testing.T) {
 	w := &Window{}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	// Mark the URL as resolveImageSrc does, so the check below sees the
+	// download remove it.
+	w.viewState.activeDownloads = map[string]struct{}{srv.URL: {}}
+
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	for _, ext := range []string{".png", ".jpg", ".svg"} {
@@ -663,8 +787,7 @@ func TestDownloadImageRejectsUnsupportedContentType(t *testing.T) {
 			t.Fatalf("unsupported body was cached at %s", base+ext)
 		}
 	}
-	dl := StateMapRead[string, int64](w, nsActiveDownloads)
-	if dl != nil && dl.Contains(srv.URL) {
+	if _, ok := w.viewState.activeDownloads[srv.URL]; ok {
 		t.Fatal("active download entry not cleared after reject")
 	}
 }
@@ -685,7 +808,7 @@ func TestDownloadImageAtomicWrite(t *testing.T) {
 	w := &Window{}
 	w.ctx = t.Context()
 
-	downloadImage(t.Context(), srv.URL, base, 0, w, nil)
+	downloadImage(t.Context(), getDownloadSem(w), srv.URL, base, 0, w, nil)
 	drainQueuedCommands(w)
 
 	entries, err := os.ReadDir(dir)

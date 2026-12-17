@@ -158,7 +158,7 @@ func (b DrawCanvasTriBatch) TransformAffine() (
 // for this entry's http/https download. It is set through
 // DrawContext.ImageWithFetcher, likewise not an exported field. Typical use is map-tile rendering
 // where each tile source wants its own User-Agent. Known limit:
-// downloads are URL-keyed and deduped process-wide, so the first
+// downloads are URL-keyed and deduped per window, so the first
 // entry observed for a given URL binds the fetcher for that URL's
 // in-flight download. Consumers wiring two fetchers to overlapping
 // URL namespaces must route via URL prefix themselves.
