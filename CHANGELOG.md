@@ -280,6 +280,15 @@ and this project adheres to
 
 ### Changed
 
+- **The `DataGridCfg` doc comments are complete (#1534).** 66 of 81 fields had
+  none. The comments now say what was unstated: `Selection`, `Query`,
+  `PageIndex`, `ColumnOrder` and the hidden/expanded ID sets are controlled
+  state the app passes back from the change callbacks; `DataSource` takes
+  precedence over `RowsData` and `Rows`; `PageLimit` sizes source fetches while
+  `PageSize` pages a `Rows` grid; `OnRowsChange` fires only after a toolbar save
+  commits, `OnCRUDError` when it fails, and `OnCopyRows` returning false copies
+  tab-separated values. No behaviour change.
+
 - **The DrawCanvas guide and `DrawCanvasCfg` doc comments are complete
   (#1534).** The guide's property and events tables listed 10 of 27 fields and
   none of the move, up, leave, gesture or file-drop callbacks; both tables now
