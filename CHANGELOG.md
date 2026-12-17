@@ -287,7 +287,11 @@ and this project adheres to
   precedence over `RowsData` and `Rows`; `PageLimit` sizes source fetches while
   `PageSize` pages a `Rows` grid; `OnRowsChange` fires only after a toolbar save
   commits, `OnCRUDError` when it fails, and `OnCopyRows` returning false copies
-  tab-separated values. No behaviour change.
+  tab-separated values. The remaining `GridColumnCfg` fields are commented too
+  (capability bools opt-in, widths default 120 within 60–600), the guide lists
+  the fields it missed and drops a `Scrollable` row for a field the grid does
+  not have, and its `OnRowActivate` row now says Enter, the only activation the
+  grid raises. No behaviour change.
 
 - **The DrawCanvas guide and `DrawCanvasCfg` doc comments are complete
   (#1534).** The guide's property and events tables listed 10 of 27 fields and
