@@ -329,7 +329,9 @@ and this project adheres to
   `AllowCreate`, `AllowDelete` and the source, as the buttons do. With a source
   that cannot delete, Delete still drops a new row that is not saved yet. A row
   the source gave no `ID` can no longer be edited or deleted: no source could
-  know which row was meant.
+  know which row was meant. IDs that begin with `__draft_` or `__src_` are the
+  grid's own, for new rows and for rows without an ID. The docs now say not to
+  use them for your rows.
 
 - **BREAKING: `InMemoryDataSource` reads only its own cursors (#1578).** To open
   a grid at position 50 with the grid's `Cursor`, write `i:50`. `50` worked too,

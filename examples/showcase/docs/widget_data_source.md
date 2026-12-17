@@ -615,7 +615,9 @@ What your source cannot save, the user cannot change. The grid looks at
 - Without `SupportsUpdate`, only the cells of new rows can be edited.
 
 Every row needs an `ID` of its own. A row without one can be seen but not
-changed or deleted, because your source could not know which row is meant.
+changed or deleted, because your source could not know which row is meant. Do
+not use IDs that begin with `__draft_` or `__src_`: the grid makes such IDs
+itself, for new rows and for rows without an ID.
 
 ### What the source receives
 

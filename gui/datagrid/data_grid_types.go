@@ -63,6 +63,10 @@ type GridSelection struct {
 
 // GridRow represents a single data row with an ID and
 // column-keyed cell values.
+//
+// IDs that begin with "__draft_" or "__src_" are the grid's own: it
+// gives them to new rows that are not saved yet and to rows of a data
+// source without an ID. Do not use such IDs for your rows.
 type GridRow struct {
 	Cells map[string]string
 	ID    string

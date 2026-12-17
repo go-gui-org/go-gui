@@ -369,8 +369,10 @@ func dataGridRowDeleteButton(dctx dataGridCtx, rowID string) gg.View {
 	onSelectionChange := cfg.OnSelectionChange
 	focusID := dctx.focusID
 	return gg.Button(gg.ButtonCfg{
-		ID:         gg.ScopeID(gridID, "row-delete", rowID),
-		Disabled:   !cfg.blocked.deletes(gridID, rowID),
+		ID: gg.ScopeID(gridID, "row-delete", rowID),
+		// No list of new rows: the buttons are left out when only new
+		// rows can be deleted (rowDeleteEnabled).
+		Disabled:   !cfg.blocked.deletes(rowID, nil),
 		Width:      dataGridRowDeleteWidth,
 		Sizing:     gg.FixedFill,
 		Padding:    gg.NoPadding,

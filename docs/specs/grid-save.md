@@ -34,7 +34,10 @@ it also when the source cannot delete.
 
 The grid knows its own IDs by their exact form: `__src_o_12` for a row without
 an ID, `__draft_customers_3` for a new row. An ID of the app that only begins
-like one, such as `__src_o_customer`, is a normal ID.
+like one, such as `__src_o_customer`, is a normal ID. An ID of the app in the
+exact form cannot be told from the grid's, so the docs of `GridRow` reserve the
+two beginnings. Where the grid has the list of its new rows at hand, it asks the
+list and not the form.
 
 **Changes belong to a row's ID, not to a page.** When another page arrives, the
 grid puts the changes back on the rows it finds there. The other changed rows

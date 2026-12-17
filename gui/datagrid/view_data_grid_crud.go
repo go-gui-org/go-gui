@@ -146,7 +146,7 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID, addFocusID string) gg.View {
 	hasUnsaved := dataGridCrudHasUnsaved(state)
 	canCreate := !cfg.blocked.add
-	canDelete := cfg.blocked.deletesSelected(cfg.ID, cfg.Selection)
+	canDelete := cfg.blocked.deletesSelected(cfg.Selection, state.DraftRowIDs)
 	blocked := cfg.blocked
 	selectedCount := len(cfg.Selection.SelectedRowIDs)
 	gridID := cfg.ID
@@ -320,9 +320,10 @@ func dataGridCrudDeleteSelected(gridID string, selection GridSelection, blocked 
 	if len(selection.SelectedRowIDs) == 0 {
 		return
 	}
+	state, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Get(gridID)
 	ids := make([]string, 0, len(selection.SelectedRowIDs))
 	for rowID, selected := range selection.SelectedRowIDs {
-		if selected && rowID != "" && blocked.deletes(gridID, rowID) {
+		if selected && rowID != "" && blocked.deletes(rowID, state.DraftRowIDs) {
 			ids = append(ids, rowID)
 		}
 	}

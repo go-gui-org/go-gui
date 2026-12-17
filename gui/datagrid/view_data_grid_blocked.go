@@ -98,24 +98,25 @@ func dataGridIsNumber(s string) bool {
 	return s != ""
 }
 
-// deletes reports whether the user can delete this row.
-func (b dataGridBlocked) deletes(gridID, rowID string) bool {
+// deletes reports whether the user can delete this row. drafts are the
+// grid's new rows, dataGridCrudState.DraftRowIDs.
+func (b dataGridBlocked) deletes(rowID string, drafts map[string]bool) bool {
 	switch {
 	case b.delete:
 		return false
 	case b.noID && dataGridSourceMadeRowID(rowID):
 		return false
 	case b.deleteSaved:
-		return dataGridIsDraftRowID(gridID, rowID)
+		return drafts[rowID]
 	}
 	return true
 }
 
 // deletesSelected reports whether the selection holds a row the user
 // can delete.
-func (b dataGridBlocked) deletesSelected(gridID string, selection GridSelection) bool {
+func (b dataGridBlocked) deletesSelected(selection GridSelection, drafts map[string]bool) bool {
 	for rowID, selected := range selection.SelectedRowIDs {
-		if selected && b.deletes(gridID, rowID) {
+		if selected && b.deletes(rowID, drafts) {
 			return true
 		}
 	}

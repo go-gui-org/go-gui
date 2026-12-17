@@ -54,6 +54,21 @@ func TestNewRowCanBeDroppedWithoutDelete(t *testing.T) {
 	}
 }
 
+// A row the source has is not a new row, also when its ID looks like the
+// temporary ID of one. A source that cannot delete keeps it.
+func TestSavedRowWithDraftLikeIDStays(t *testing.T) {
+	saved := dataGridDraftRowIDPrefix("g") + "7"
+	g := newBlockedGrid(t, GridDataCapabilities{SupportsCreate: true}, GridPaginationOffset, saved, "b")
+	g.selectRow(saved)
+	if !g.disabled(t, "g:crud_delete") {
+		t.Error("Delete is on for a row the source cannot delete")
+	}
+	g.key(t, gg.KeyDelete)
+	if state := g.crud(); dataGridCrudHasUnsaved(state) || len(state.WorkingRows) != 2 {
+		t.Errorf("the row was deleted: %+v", state)
+	}
+}
+
 // Only the exact form of an ID the grid makes counts as one. An ID of
 // the app's own may begin the same way.
 func TestRowIDsThatLookLikeTheGridsOwn(t *testing.T) {
