@@ -136,6 +136,10 @@ type dataGridCrudMutationResult struct {
 	created    []GridRow // server-returned created rows
 	rowCount   int       // -1 when unknown
 	requestID  uint64    // dataGridCrudState.RequestID the save ran under
+	// run is the save's controller. It is unique to the save, while
+	// requestID starts over when the grid's state is evicted and created
+	// again (#1597).
+	run *gg.GridAbortController
 }
 
 type dataGridCrudSaveContext struct {
@@ -241,6 +245,7 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 				saveCreates, saveUpdates, saveEdits, saveDeletes,
 				ctrl.Signal, nextRequestID)
 			result.requestID = nextRequestID
+			result.run = ctrl
 			if wCtx.Err() != nil {
 				return
 			}
@@ -330,9 +335,12 @@ func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResul
 	// a newer save is stale. Applying it would restore or commit rows
 	// the user has since discarded or changed, and clear the flags of
 	// the save that now runs. dataGridCrudCancel and dataGridCrudSave
-	// both bump RequestID, so a mismatch means the result is stale.
+	// both bump RequestID, so a mismatch means the result is stale. So
+	// does another controller: the grid's state was evicted and created
+	// again, and a save of the new state has the old save's number.
 	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
-	if cur, ok := dgCrud.Get(gridID); !ok || cur.RequestID != result.requestID {
+	if cur, ok := dgCrud.Get(gridID); !ok ||
+		cur.RequestID != result.requestID || cur.ActiveAbort != result.run {
 		return
 	}
 	if result.errMsg != "" {

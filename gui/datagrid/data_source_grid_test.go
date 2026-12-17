@@ -378,7 +378,7 @@ func TestDataGridSourceDropIfStaleMatching(t *testing.T) {
 		StaleDropCount: 0,
 	}
 	// Matching request ID → not stale.
-	dropped := dataGridSourceDropIfStale(5, &state, nil, "grid1")
+	dropped := dataGridSourceDropIfStale(5, nil, &state, nil, "grid1")
 	if dropped {
 		t.Fatal("should not drop matching request ID")
 	}
@@ -711,7 +711,7 @@ func TestSourceJumpWhileLoadingReplacesFetch(t *testing.T) {
 		t.Fatal("in-flight fetch not replaced by the jump")
 	}
 	// A result the old fetch already queued must now be stale.
-	dataGridSourceApplySuccess("g1", 5, GridDataResult{
+	dataGridSourceApplySuccess("g1", 5, ctrl, GridDataResult{
 		Rows: []GridRow{{ID: "old"}}, RowCount: -1}, GridDataCapabilities{}, w)
 	state, _ = dgSource.Get("g1")
 	if len(state.Rows) != 0 {
@@ -938,11 +938,12 @@ func TestSourceOffsetStartsOnPageIndex(t *testing.T) {
 func TestSourceForceRefetchStalesQueuedResult(t *testing.T) {
 	w := gg.NewWindow(gg.WindowCfg{})
 	defer w.Close()
+	ctrl := gg.NewGridAbortController()
 	dgSource := gg.StateMap[string, dataGridSourceState](w, nsDgSource, 4)
 	dgSource.Set("g1", dataGridSourceState{Loading: true, RequestID: 5,
-		ActiveAbort: gg.NewGridAbortController()})
+		ActiveAbort: ctrl})
 	dataGridSourceForceRefetch("g1", w)
-	dataGridSourceApplySuccess("g1", 5, GridDataResult{
+	dataGridSourceApplySuccess("g1", 5, ctrl, GridDataResult{
 		Rows: []GridRow{{ID: "old"}}, RowCount: -1}, GridDataCapabilities{}, w)
 	state, _ := dgSource.Get("g1")
 	if len(state.Rows) != 0 {

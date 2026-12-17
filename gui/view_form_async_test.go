@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -131,8 +132,8 @@ func TestFormSubmitWaitsForRunningCheck(t *testing.T) {
 // Two things keep the old result out, and the test checks each one
 // directly instead of waiting for a goroutine: the old check's signal
 // is aborted, so its goroutine drops the result instead of queuing it;
-// and a result that was queued anyway carries an outdated request ID,
-// so formApplyAsyncResult ignores it.
+// and a result that was queued anyway carries the old run's
+// controller, so formApplyAsyncResult ignores it.
 func TestFormValueChangeStopsRunningCheck(t *testing.T) {
 	// One gate per value: the new value's check can return while the
 	// old one is still held.
@@ -162,16 +163,16 @@ func TestFormValueChangeStopsRunningCheck(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("the old check never started")
 	}
-	firstSeq := formRuntimeRead(w, "f").fields["name"].requestSeq
+	firstRun := formRuntimeRead(w, "f").fields["name"].activeAbort
 
 	app.Name = "xadmin"
 	w.TestRender(nil)
 	field := formRuntimeRead(w, "f").fields["name"]
-	if field.requestSeq == firstSeq || field.asyncFor != "xadmin" ||
+	if field.activeAbort == firstRun || field.asyncFor != "xadmin" ||
 		!formRuntimeRead(w, "f").submitWaiting {
-		t.Fatalf("after the change: check for %q (seq %d, first %d), "+
+		t.Fatalf("after the change: check for %q (new run: %v), "+
 			"waiting=%v; want a new check of %q and a waiting submit",
-			field.asyncFor, field.requestSeq, firstSeq,
+			field.asyncFor, field.activeAbort != firstRun,
 			formRuntimeRead(w, "f").submitWaiting, "xadmin")
 	}
 	if !signal.IsAborted() {
@@ -187,7 +188,7 @@ func TestFormValueChangeStopsRunningCheck(t *testing.T) {
 	}
 	// The old check's result, had it been queued, arrives now. It must
 	// not reach the field.
-	formApplyAsyncResult(w, "f", "name", firstSeq,
+	formApplyAsyncResult(w, "f", "name", firstRun,
 		[]FormIssue{{Msg: "taken: admin"}})
 	w.TestRender(nil)
 	fs, _ := w.FormFieldState("f", "name")
@@ -325,5 +326,123 @@ func TestFormAsyncResultReusedForSameValue(t *testing.T) {
 	waitRuns(2)
 	if n := runs.Load(); n != 2 {
 		t.Fatalf("after a new value: %d runs, want 2", n)
+	}
+}
+
+// A field can be dropped and registered again while its check runs: the
+// form's state is evicted, or the view skips the field for one frame.
+// The new field starts a run of its own. The result of the run from
+// before the drop must not count as the result of the new one (#1597):
+// the new value would pass as checked, and a waiting submit would send
+// it.
+func TestFormLateResultAfterStateDropped(t *testing.T) {
+	const formID, fieldID = "f", "name"
+
+	// queued waits until the old run's result is in the command queue.
+	queued := func(t *testing.T, w *Window) {
+		t.Helper()
+		deadline := time.Now().Add(2 * time.Second)
+		for w.pendingCommandCount() == 0 {
+			if time.Now().After(deadline) {
+				t.Fatal("the check queued no result")
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+
+	for _, tt := range []struct {
+		name string
+		// queuedFirst has the old result in the queue before the drop.
+		// formCleanupStale aborts a run that is still going, and that
+		// run then queues nothing.
+		queuedFirst bool
+		drop        func(w *Window)
+	}{
+		{"form evicted", false, func(w *Window) {
+			for i := range capModerate {
+				formRuntime(w, "other"+strconv.Itoa(i))
+			}
+		}},
+		{"field missing for one frame", true, func(w *Window) {
+			// The first call ends the frame that registered the field,
+			// the second one a frame that did not.
+			formCleanupStale(w, formID)
+			formCleanupStale(w, formID)
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			// "ann" is free, "admin" is taken. One gate per value, so
+			// the old check can return while the new one is held.
+			gates := map[string]chan struct{}{
+				"ann":   make(chan struct{}),
+				"admin": make(chan struct{}),
+			}
+			started := make(chan struct{}, 2)
+			val := func(f FormFieldSnapshot, _ FormSnapshot, _ *GridAbortSignal) []FormIssue {
+				started <- struct{}{}
+				<-gates[f.Value]
+				if f.Value == "admin" {
+					return []FormIssue{{Msg: "taken"}}
+				}
+				return nil
+			}
+			w := newTestWindow()
+			submits := 0
+			pass := func() {
+				formProcessRequests(w, formID,
+					func(FormSubmitEvent, EventCtx) { submits++ }, nil, soundCues{})
+			}
+			submit := func(value string) {
+				t.Helper()
+				formApplyCfg(w, formID, FormCfg{ID: formID})
+				FormRegisterFieldByID(w, formID, FormFieldAdapterCfg{
+					FieldID: fieldID, Value: value,
+					AsyncValidators: []FormAsyncValidator{val},
+				})
+				FormRequestSubmit(w, formID)
+				pass()
+				select {
+				case <-started:
+				case <-time.After(2 * time.Second):
+					t.Fatalf("the check of %q never started", value)
+				}
+			}
+
+			submit("ann")
+			if tt.queuedFirst {
+				close(gates["ann"])
+				queued(t, w)
+			}
+			tt.drop(w)
+			if _, ok := w.FormFieldState(formID, fieldID); ok {
+				t.Fatal("the field was not dropped; the test checks nothing")
+			}
+			submit("admin")
+			if !tt.queuedFirst {
+				close(gates["ann"])
+				queued(t, w)
+			}
+
+			w.flushCommands()
+			pass()
+			fs, _ := w.FormFieldState(formID, fieldID)
+			if !fs.Pending || len(fs.Errors) != 0 || submits != 0 {
+				t.Errorf("the old result landed on the new field: "+
+					"pending=%v errors=%v OnSubmit=%d; want true, none, 0",
+					fs.Pending, fs.Errors, submits)
+			}
+
+			// The new field's own result still lands, and rejects.
+			close(gates["admin"])
+			queued(t, w)
+			w.flushCommands()
+			pass()
+			fs, _ = w.FormFieldState(formID, fieldID)
+			if fs.Pending || len(fs.Errors) != 1 || submits != 0 {
+				t.Errorf("after the new check: pending=%v errors=%v "+
+					"OnSubmit=%d; want false, one error, 0",
+					fs.Pending, fs.Errors, submits)
+			}
+		})
 	}
 }

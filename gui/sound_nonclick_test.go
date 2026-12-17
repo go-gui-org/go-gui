@@ -240,7 +240,7 @@ func TestSoundFormSubmitWaitsForPending(t *testing.T) {
 			}
 			// The check returns; the next pass decides the submit.
 			field := state.fields["name"]
-			formApplyAsyncResult(w, formID, "name", field.requestSeq, tt.issues)
+			formApplyAsyncResult(w, formID, "name", field.activeAbort, tt.issues)
 			formProcessRequests(w, formID, nil, nil, cues)
 			if len(spy.cues) != 1 || spy.cues[0] != tt.want {
 				t.Errorf("cues = %v, want [%v]", spy.cues, tt.want)
