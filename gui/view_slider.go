@@ -31,7 +31,12 @@ type SliderCfg struct {
 	Width        float32
 	Height       float32
 	Size         float32 // ergonomics-audit:opt-plain — a zero-size slider is meaningless; 0 falls back to the theme
-	ThumbSize    float32
+	// ThumbSize is the width and height of the thumb. 0 takes the theme
+	// default. The thumb stays inside the slider: its center travels the
+	// track less half a thumb at each end, and a press maps to a value
+	// over the same span. A track not longer than the thumb cannot hold
+	// it: the thumb sits at the track's start and overhangs the far end.
+	ThumbSize float32
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
 
@@ -195,7 +200,6 @@ func Slider(cfg SliderCfg) View {
 		wrapperHeight = cfg.Height
 	}
 
-	sliderID := cfg.ID
 	onChange := cfg.OnChange
 	value := cfg.Value
 	minVal := cfg.Min
@@ -268,7 +272,7 @@ func Slider(cfg SliderCfg) View {
 		// A touch pan along the track drags, also in a page that
 		// scrolls on that axis (#1226).
 		touchDragAxis: sliderDragAxis(vertical),
-		OnClick: sliderPressHandler(sliderID, onChange, value,
+		OnClick: sliderPressHandler(onChange, value,
 			minVal, maxVal, vertical, roundValue, sliderLookSlots{}),
 		// One hook now: the ring is applied to the thumb inside
 		// sliderAmendLayoutSlide (#1577), so the amendAll composition
@@ -276,8 +280,8 @@ func Slider(cfg SliderCfg) View {
 		AmendLayout: func(ctx EventCtx) {
 			sliderAmendLayoutSlide(ctx.Layout, ctx.Window,
 				onChange, value, minVal, maxVal, step, size, szBorder,
-				vertical, colors.Focus, colorLeft, disabled,
-				ctx.Layout.Shape.idKey(), roundValue, ring)
+				thumbSize, vertical, colors.Focus, colorLeft, disabled,
+				roundValue, ring)
 		},
 		OnHover: func(ctx EventCtx) {
 			ctx.Window.SetMouseCursorPointingHand()
@@ -347,29 +351,31 @@ func sliderDragAxis(vertical bool) ScrollbarOrientation {
 // sliderPressHandler sets the value under a press and starts the drag.
 // The stock slider and a Look share it; slots is zero for the stock one.
 func sliderPressHandler(
-	sliderID string,
 	onChange func(float32, EventCtx),
 	value, minVal, maxVal float32,
 	vertical, roundValue bool, slots sliderLookSlots,
 ) func(EventCtx) {
 	return func(ctx EventCtx) {
-		// Press state is keyed by the wrapper's effective ID — the
-		// same key sliderAmendLayoutSlide reads off the shape. The
-		// captured sliderID is only a leaf: Slider builds its tree
-		// with no Window in hand.
+		// The wrapper's effective ID, read off the shape because Slider
+		// builds its tree with no Window in hand. It keys the press
+		// state, as sliderAmendLayoutSlide reads it, and finds this
+		// slider again during the drag.
 		pressID := ctx.Layout.Shape.idKey()
 		ps := StateMap[string, bool](ctx.Window, nsSliderPress, capModerate)
 		ps.Set(pressID, true)
 		ev := *ctx.Event
 		ev.MouseX = ctx.Event.MouseX + ctx.Layout.Shape.X
 		ev.MouseY = ctx.Event.MouseY + ctx.Layout.Shape.Y
-		sliderMouseMove(ctx.Layout, &ev, ctx.Window,
-			sliderID, onChange, value,
+		// The last value this press reported. The drag keeps these
+		// handlers until release, so value stays the one at the press;
+		// compared with that, a drag back to it would report nothing.
+		last := sliderMouseMove(ctx.Layout, &ev, ctx.Window,
+			pressID, onChange, value,
 			minVal, maxVal, vertical, roundValue, slots)
 		ctx.Window.MouseLock(MouseLockCfg{
 			MouseMove: func(ctx EventCtx) {
-				sliderMouseMove(ctx.Layout, ctx.Event, ctx.Window,
-					sliderID, onChange, value,
+				last = sliderMouseMove(ctx.Layout, ctx.Event, ctx.Window,
+					pressID, onChange, last,
 					minVal, maxVal, vertical, roundValue, slots)
 			},
 			MouseUp: func(ctx EventCtx) {
@@ -410,6 +416,23 @@ func layoutShiftDepth(layout *Layout, dx, dy float32, depth int) {
 	}
 }
 
+// sliderStockTree returns the track and thumb of a stock slider tree:
+// wrapper -> track -> [fill, thumb]. Either is nil when the tree does
+// not have them. The draw path and the press path read the tree through
+// this one probe, so a change to the stock tree's shape cannot move one
+// and leave the other behind — a wrong draw shows, while a press that
+// misses the tree silently falls back to a whole-slider span.
+func sliderStockTree(sl *Layout) (track, thumb *Layout) {
+	if sl == nil || len(sl.Children) == 0 {
+		return nil, nil
+	}
+	track = &sl.Children[0]
+	if len(track.Children) < 2 {
+		return nil, nil
+	}
+	return track, &track.Children[1]
+}
+
 // sliderAmendLayoutSlide wires the wheel handler on the wrapper, sizes
 // the filled side of the track, and paints the interaction states on
 // the thumb: the focus ring (#1577 — on the thumb, not the wrapper, so
@@ -418,9 +441,9 @@ func layoutShiftDepth(layout *Layout, dx, dy float32, depth int) {
 func sliderAmendLayoutSlide(
 	layout *Layout, w *Window,
 	onChange func(float32, EventCtx),
-	value, minVal, maxVal, step, size, sizeBorder float32,
+	value, minVal, maxVal, step, size, sizeBorder, thumbSize float32,
 	vertical bool, colorFocus, colorLeft Color,
-	disabled bool, focusID string, roundValue bool,
+	disabled bool, roundValue bool,
 	ring *BoxShadow,
 ) {
 	if layout.Shape.events == nil {
@@ -432,28 +455,25 @@ func sliderAmendLayoutSlide(
 			value, minVal, maxVal, step, roundValue)
 	}
 
-	if len(layout.Children) == 0 {
-		return
-	}
-	track := &layout.Children[0]
-	if len(track.Children) < 2 {
+	track, thumb := sliderStockTree(layout)
+	if track == nil {
 		return
 	}
 	leftBar := &track.Children[0]
-	thumb := &track.Children[1]
 
-	clamped := f32Clamp(value, minVal, maxVal)
-	percent := (clamped - minVal) / (maxVal - minVal)
-
+	// The fill runs from the inner edge of the track border to the thumb
+	// center. Its start is set here, not left to arrange: a right-to-left
+	// row puts its first child at the right, but the value always runs
+	// from the left.
+	center := sliderThumbCenter(track.Shape, value, minVal, maxVal,
+		thumbSize, vertical)
 	if vertical {
-		h := track.Shape.Height
-		y := f32Min(h*percent, h)
-		leftBar.Shape.Height = y
+		leftBar.Shape.Y = track.Shape.Y + sizeBorder
+		leftBar.Shape.Height = f32Max(center-leftBar.Shape.Y, 0)
 		leftBar.Shape.Width = size - sizeBorder*2
 	} else {
-		wd := track.Shape.Width
-		x := f32Min(wd*percent, wd)
-		leftBar.Shape.Width = x
+		leftBar.Shape.X = track.Shape.X + sizeBorder
+		leftBar.Shape.Width = f32Max(center-leftBar.Shape.X, 0)
 		leftBar.Shape.Height = size - sizeBorder*2
 	}
 
@@ -461,7 +481,7 @@ func sliderAmendLayoutSlide(
 		return
 	}
 	if w != nil {
-		focused := w.IsFocus(focusID)
+		focused := w.IsFocus(layout.Shape.idKey())
 		// Before the pressed branch, so a held drag keeps the ring as
 		// the wrapper ring it replaced did. applyFocusRingShadow is
 		// inert under a theme with no ring and never displaces a
@@ -489,6 +509,39 @@ func sliderAmendLayoutSlide(
 	}
 }
 
+// sliderSpan returns the span a handle center travels along bar on the
+// main axis: the bar inset by half a handle at each end, so the handle
+// stays inside it. length is negative when the bar is shorter than the
+// handle. The stock slider and a Look share it.
+func sliderSpan(bar *Shape, half float32, vertical bool) (start, length float32) {
+	start, length = bar.X, bar.Width
+	if vertical {
+		start, length = bar.Y, bar.Height
+	}
+	return start + half, length - 2*half
+}
+
+// sliderSpanCenter maps pct onto the span sliderSpan returned: where a
+// handle's center sits at pct of the range. A span with no travel pins
+// the center at its start. The stock slider and a Look share it, so the
+// two cannot drift on where a handle sits.
+func sliderSpanCenter(start, length, pct float32) float32 {
+	return start + f32Max(length, 0)*pct
+}
+
+// sliderThumbCenter returns where the stock thumb's center sits on the
+// main axis, in window coordinates. The thumb and the fill both read it,
+// so the fill always ends at the thumb center.
+func sliderThumbCenter(
+	track *Shape, value, minVal, maxVal, thumbSize float32, vertical bool,
+) float32 {
+	pct := (f32Clamp(value, minVal, maxVal) - minVal) / (maxVal - minVal)
+	start, length := sliderSpan(track, thumbSize/2, vertical)
+	return sliderSpanCenter(start, length, pct)
+}
+
+// sliderAmendLayoutThumb centers the thumb on the value along the track,
+// and on the track across it.
 func sliderAmendLayoutThumb(
 	layout *Layout, _ *Window,
 	value, minVal, maxVal, thumbSize float32, vertical bool,
@@ -496,88 +549,77 @@ func sliderAmendLayoutThumb(
 	if layout.Parent == nil {
 		return
 	}
-	clamped := f32Clamp(value, minVal, maxVal)
-	percent := (clamped - minVal) / (maxVal - minVal)
+	track := layout.Parent.Shape
 	radius := thumbSize / 2
-
+	center := sliderThumbCenter(track, value, minVal, maxVal, thumbSize, vertical)
 	if vertical {
-		h := layout.Parent.Shape.Height
-		y := f32Min(h*percent, h)
-		layout.Shape.Y = layout.Parent.Shape.Y + y - radius
-		layout.Shape.X = layout.Parent.Shape.X +
-			layout.Parent.Shape.Width/2 - radius
+		layout.Shape.Y = center - radius
+		layout.Shape.X = track.X + track.Width/2 - radius
 	} else {
-		wd := layout.Parent.Shape.Width
-		x := f32Min(wd*percent, wd)
-		layout.Shape.X = layout.Parent.Shape.X + x - radius
-		layout.Shape.Y = layout.Parent.Shape.Y +
-			layout.Parent.Shape.Height/2 - radius
+		layout.Shape.X = center - radius
+		layout.Shape.Y = track.Y + track.Height/2 - radius
 	}
 }
 
+// sliderPressSpan returns the span a press maps over: the span the
+// handle center travels, so a press on the handle where it is drawn gives
+// the value it is drawn for. A track no longer than the handle leaves no
+// travel; the whole slider is used then, so every value stays reachable
+// and the mapping does not divide by zero (trackFraction does the same).
+func sliderPressSpan(sl *Layout, slots sliderLookSlots, vertical bool) (start, length float32) {
+	if slots.on {
+		start, length = sliderLookSpan(sl, slots, vertical)
+	} else if track, thumb := sliderStockTree(sl); track != nil {
+		// The thumb is square, so its width is its length on either
+		// axis.
+		start, length = sliderSpan(track.Shape,
+			thumb.Shape.Width/2, vertical)
+	}
+	if length <= 0 {
+		return sliderSpan(sl.Shape, 0, vertical)
+	}
+	return start, length
+}
+
+// sliderMouseMove reports the value under the pointer when it differs
+// from curValue, and returns the value the slider then has. effID is the
+// slider's effective ID: a drag searches from the window root, where the
+// leaf alone can also name a slider in another scope.
 func sliderMouseMove(
 	layout *Layout, e *Event, w *Window,
-	sliderID string,
+	effID string,
 	onChange func(float32, EventCtx),
 	curValue, minVal, maxVal float32,
 	vertical, roundValue bool, slots sliderLookSlots,
-) {
+) float32 {
 	if onChange == nil {
-		return
+		return curValue
 	}
 	sl, ok := layout.FindLayout(func(n Layout) bool {
-		return n.Shape.ID == sliderID
+		return n.Shape.idKey() == effID
 	})
 	if !ok {
-		return
+		return curValue
 	}
 	w.SetMouseCursorPointingHand()
-	shape := sl.Shape
-	if slots.on {
-		// A Look maps the press over the span the handle center travels,
-		// so a press on the handle's rest position at either end is the
-		// bound, as the handle is drawn.
-		start, length := sliderLookSpan(sl, slots, vertical)
-		pos := e.MouseX
-		if vertical {
-			pos = e.MouseY
-		}
-		pct := float32(0)
-		if length > 0 {
-			pct = f32Clamp((pos-start)/length, 0, 1)
-		}
-		v := minVal + (maxVal-minVal)*pct
-		if roundValue {
-			v = float32(math.Round(float64(v)))
-		}
-		if v != curValue {
-			onChange(v, EventCtx{nil, e, w})
-		}
-		return
+	start, length := sliderPressSpan(sl, slots, vertical)
+	if length <= 0 {
+		// A slider with no size, as when its parent collapses during a
+		// drag: no position means a value, so the value stays.
+		return curValue
 	}
+	pos := e.MouseX
 	if vertical {
-		h := shape.Height
-		pct := f32Clamp((e.MouseY-shape.Y)/h, 0, 1)
-		val := minVal + (maxVal-minVal)*pct
-		v := f32Clamp(val, minVal, maxVal)
-		if roundValue {
-			v = float32(math.Round(float64(v)))
-		}
-		if v != curValue {
-			onChange(v, EventCtx{nil, e, w})
-		}
-	} else {
-		wd := shape.Width
-		pct := f32Clamp((e.MouseX-shape.X)/wd, 0, 1)
-		val := minVal + (maxVal-minVal)*pct
-		v := f32Clamp(val, minVal, maxVal)
-		if roundValue {
-			v = float32(math.Round(float64(v)))
-		}
-		if v != curValue {
-			onChange(v, EventCtx{nil, e, w})
-		}
+		pos = e.MouseY
 	}
+	v := minVal + (maxVal-minVal)*f32Clamp((pos-start)/length, 0, 1)
+	if roundValue {
+		v = float32(math.Round(float64(v)))
+	}
+	if v != curValue {
+		onChange(v, EventCtx{nil, e, w})
+	}
+	return v
 }
 
 // sliderOnKeyDown moves the value by one step, or to a bound.

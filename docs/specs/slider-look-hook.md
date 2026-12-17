@@ -55,7 +55,8 @@ type SliderParts struct {
   - The fill subtree is moved to the track start, centered across it, and its
     length is set from the track start to the handle center.
 - A press maps over the same inset span, so the value under the pointer is the
-  value where the handle is drawn.
+  value where the handle is drawn. If the handle has no travel, a press maps
+  over the whole slider (#1593).
 - A nil part is left out. With no track the root is the track. With no handle
   there is no inset.
 - `Color*`, `SizeBorder`, `Radius`, `ThumbSize`, the thumb styling fields
