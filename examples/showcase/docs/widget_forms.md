@@ -352,7 +352,9 @@ func registerUsername(w *gui.Window, username, saved string) {
 ### Focus a Field
 
 The IDs of the form's widgets resolve under `form:<form ID>`. `SetFocus` takes
-the effective ID, so read it with `w.ResolveID`:
+the effective ID, so read it with `w.ResolveID`. If another form uses the same
+leaf, `ResolveID` returns both IDs, so give the widget a leaf of its own, as
+here, and link it to the field with `WidgetID`:
 
 ```go
 // submitAndFocusEmail is an OnSubmit for a form that takes one address
@@ -360,9 +362,11 @@ the effective ID, so read it with `w.ResolveID`:
 func submitAndFocusEmail(_ gui.FormSubmitEvent, ctx gui.EventCtx) {
 	w := ctx.Window
 	gui.State[signupApp](w).Email = ""
-	// The field's effective ID is "form:signup:email". Read it from the
-	// last frame instead of spelling it.
-	if ids := w.ResolveID("email"); len(ids) > 0 {
+	// The Input's leaf ID is "signup-email" and no other widget uses it,
+	// so it resolves to one effective ID. Read it from the last frame
+	// instead of spelling it. A leaf that another form uses too, such
+	// as "email", would resolve to both.
+	if ids := w.ResolveID("signup-email"); len(ids) == 1 {
 		w.SetFocus(ids[0])
 	}
 }
@@ -382,7 +386,8 @@ shows again.
 An accepted submit plays the Success cue of the theme, or `FormCfg.Sound` when
 it is set. A submit that an error blocks plays the Error cue. A submit that
 waits for async validators plays its cue when the wait ends. Both cues are
-silent until the app installs a sound player and the theme has sounds.
+silent until the app installs a sound player. The theme's cues also need the
+theme to have sounds, but an explicit `FormCfg.Sound` plays without them.
 `SoundDisabled` silences both.
 
 ## Allow Submit Despite Errors or Pending

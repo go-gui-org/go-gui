@@ -365,9 +365,11 @@ func registerUsername(w *gui.Window, username, saved string) {
 func submitAndFocusEmail(_ gui.FormSubmitEvent, ctx gui.EventCtx) {
 	w := ctx.Window
 	gui.State[signupApp](w).Email = ""
-	// The field's effective ID is "form:signup:email". Read it from the
-	// last frame instead of spelling it.
-	if ids := w.ResolveID("email"); len(ids) > 0 {
+	// The Input's leaf ID is "signup-email" and no other widget uses it,
+	// so it resolves to one effective ID. Read it from the last frame
+	// instead of spelling it. A leaf that another form uses too, such
+	// as "email", would resolve to both.
+	if ids := w.ResolveID("signup-email"); len(ids) == 1 {
 		w.SetFocus(ids[0])
 	}
 }
@@ -437,20 +439,27 @@ func TestFormExampleFocusAfterSubmit(t *testing.T) {
 	w.TestRender(func(w *gui.Window) gui.View {
 		a := gui.State[signupApp](w)
 		gui.FormRegisterFieldByID(w, "signup", gui.FormFieldAdapterCfg{
-			FieldID: "email", Value: a.Email,
+			FieldID: "email", WidgetID: "signup-email", Value: a.Email,
 		})
-		return gui.Form(gui.FormCfg{
-			ID: "signup", OnSubmit: submitAndFocusEmail,
-			Content: []gui.View{
-				gui.Input(gui.InputCfg{ID: "email", Text: a.Email}),
-				gui.Input(gui.InputCfg{ID: "other"}),
-			},
-		})
+		// A form before "signup" with an "email" of its own: resolving
+		// the leaf "email" would find this field first.
+		return gui.Column(gui.ContainerCfg{Content: []gui.View{
+			gui.Form(gui.FormCfg{ID: "billing", Content: []gui.View{
+				gui.Input(gui.InputCfg{ID: "email"}),
+			}}),
+			gui.Form(gui.FormCfg{
+				ID: "signup", OnSubmit: submitAndFocusEmail,
+				Content: []gui.View{
+					gui.Input(gui.InputCfg{ID: "signup-email", Text: a.Email}),
+					gui.Input(gui.InputCfg{ID: "other"}),
+				},
+			}),
+		}})
 	})
 	exampleFocus(t, w, "other")
 	gui.FormRequestSubmit(w, "signup")
 	w.TestRender(nil)
-	if got, want := w.FocusID(), "form:signup:email"; got != want {
+	if got, want := w.FocusID(), "form:signup:signup-email"; got != want {
 		t.Errorf("focus after submit = %q, want %q", got, want)
 	}
 	if app.Email != "" {
