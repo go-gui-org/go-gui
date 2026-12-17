@@ -9,93 +9,36 @@ import (
 	gg "github.com/go-gui-org/go-gui/gui"
 )
 
-// dataGridCrudBuildPayload diffs working vs committed rows to
-// produce create/update/delete mutation lists.
-func dataGridCrudBuildPayload(state dataGridCrudState) (createRows, updateRows []GridRow, updateEdits []GridCellEdit, deleteIDs []string) {
-	committedMap := make(map[string]GridRow, len(state.CommittedRows))
-	for idx, row := range state.CommittedRows {
-		committedMap[dataGridRowID(row, idx)] = row
-	}
-	for idx, row := range state.WorkingRows {
-		rowID := dataGridRowID(row, idx)
-		if state.DraftRowIDs[rowID] {
-			createRows = append(createRows, row)
-			continue
-		}
-		if !state.DirtyRowIDs[rowID] {
-			continue
-		}
-		updateRows = append(updateRows, row)
-		before, ok := committedMap[rowID]
-		if !ok {
-			before = GridRow{ID: rowID, Cells: map[string]string{}}
-		}
-		// Collect all keys from both old and new cells.
-		keySet := make(map[string]bool, len(row.Cells)+len(before.Cells))
-		for k := range row.Cells {
-			keySet[k] = true
-		}
-		for k := range before.Cells {
-			keySet[k] = true
-		}
-		keys := sortedMapKeys(keySet)
-		for _, key := range keys {
-			nextVal := row.Cells[key]
-			prevVal := before.Cells[key]
-			if nextVal == prevVal {
-				continue
-			}
-			updateEdits = append(updateEdits, GridCellEdit{
-				RowID: rowID,
-				ColID: key,
-				Value: nextVal,
-			})
-		}
-	}
-	for rowID := range state.DeletedRowIDs {
-		deleteIDs = append(deleteIDs, rowID)
-	}
-	slices.Sort(deleteIDs)
-	return
-}
-
-// dataGridCrudReplaceCreatedRows replaces draft rows with
-// server-assigned rows. Returns (idMap, warningMsg). Matching is
-// by draft ID, not position, so a draft deleted or reordered
-// while saving cannot misalign the server rows.
-func dataGridCrudReplaceCreatedRows(rows []GridRow, createRows, created []GridRow) (map[string]string, string) {
+// dataGridCrudReplaceCreatedRows replaces draft rows with the rows the
+// source returned. It returns the new ID of each draft, and a warning
+// when a new row came back without one. Matching is by draft ID, not
+// position, so a draft deleted or reordered while saving cannot misalign
+// the rows.
+func dataGridCrudReplaceCreatedRows(rows []GridRow, newRows, created []GridRow) (map[string]string, string) {
 	replace := map[string]string{}
-	if len(createRows) == 0 || len(created) == 0 {
-		if len(createRows) > 0 && len(created) == 0 {
-			return replace, fmt.Sprintf("grid: source returned 0 created rows, expected %d", len(createRows))
-		}
-		return replace, ""
-	}
-	var warn string
-	if len(created) != len(createRows) {
-		warn = fmt.Sprintf("grid: source returned %d created rows, expected %d", len(created), len(createRows))
-	}
-	byDraft := make(map[string]GridRow, min(len(createRows), len(created)))
-	for idx := range min(len(createRows), len(created)) {
-		draftID := createRows[idx].ID
-		if draftID == "" {
+	byDraft := make(map[string]GridRow, len(newRows))
+	withID := 0
+	for idx, row := range created {
+		if row.ID == "" {
 			continue
 		}
-		byDraft[draftID] = created[idx]
+		withID++
+		if idx < len(newRows) && newRows[idx].ID != "" {
+			byDraft[newRows[idx].ID] = row
+		}
 	}
 	for idx := range rows {
-		nextRow, ok := byDraft[rows[idx].ID]
-		if !ok {
-			continue
-		}
 		draftID := rows[idx].ID
-		rows[idx] = nextRow
-		if draftID != "" && nextRow.ID != "" {
-			replace[draftID] = nextRow.ID
+		if row, ok := byDraft[draftID]; ok {
+			rows[idx] = row
+			replace[draftID] = row.ID
+			delete(byDraft, draftID)
 		}
-		delete(byDraft, draftID)
 	}
-	return replace, warn
+	if withID != len(newRows) {
+		return replace, fmt.Sprintf("grid: source returned %d created rows with an ID, expected %d", withID, len(newRows))
+	}
+	return replace, ""
 }
 
 func dataGridCrudRemapSelection(selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), replaceIDs map[string]string, e *gg.Event, w *gg.Window) {
@@ -164,7 +107,6 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 		return
 	}
 	createRows, updateRows, updateEdits, deleteIDs := dataGridCrudBuildPayload(state)
-	snapshotRows := cloneRows(state.CommittedRows)
 	// Fail fast on unbounded batches instead of fanning one save
 	// into an unbounded mutation storm that holds locks for ages.
 	// The working copy is kept: nothing was attempted, so there is
@@ -173,13 +115,8 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 	if len(createRows) > dataGridMaxMutationBatch ||
 		len(updateRows) > dataGridMaxMutationBatch ||
 		len(deleteIDs) > dataGridMaxMutationBatch {
-		msg := fmt.Sprintf("grid %s: mutation batch exceeds %d per kind", gridID, dataGridMaxMutationBatch)
-		state.SaveError = msg
-		dgCrud.Set(gridID, state)
-		w.PlaySoundCue(ctx.errCue)
-		if ctx.onCRUDError != nil {
-			ctx.onCRUDError(msg, gg.EventCtx{Layout: nil, Event: e, Window: w})
-		}
+		dataGridCrudSaveFailed(gridID, fmt.Sprintf("grid %s: mutation batch exceeds %d per kind", gridID, dataGridMaxMutationBatch),
+			ctx.onCRUDError, ctx.errCue, e, w)
 		return
 	}
 	state.Saving = true
@@ -191,25 +128,21 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 	if ctx.hasSource && !unchanged {
 		source := ctx.dataSource
 		if source == nil {
-			state.Saving = false
-			state.SaveError = fmt.Sprintf("grid %s: data source unavailable", gridID)
-			dgCrud.Set(gridID, state)
+			dataGridCrudSaveFailed(gridID, fmt.Sprintf("grid %s: data source unavailable", gridID),
+				ctx.onCRUDError, ctx.errCue, e, w)
 			return
 		}
 		// Pre-validate capabilities.
 		if len(createRows) > 0 && !ctx.caps.SupportsCreate {
-			dataGridCrudRestoreOnError(gridID, ctx.onCRUDError,
-				e, w, snapshotRows, "grid: create not supported", ctx.errCue)
+			dataGridCrudSaveFailed(gridID, "grid: create not supported", ctx.onCRUDError, ctx.errCue, e, w)
 			return
 		}
 		if len(updateEdits) > 0 && !ctx.caps.SupportsUpdate {
-			dataGridCrudRestoreOnError(gridID, ctx.onCRUDError,
-				e, w, snapshotRows, "grid: update not supported", ctx.errCue)
+			dataGridCrudSaveFailed(gridID, "grid: update not supported", ctx.onCRUDError, ctx.errCue, e, w)
 			return
 		}
 		if len(deleteIDs) > 0 && !ctx.caps.SupportsDelete {
-			dataGridCrudRestoreOnError(gridID, ctx.onCRUDError,
-				e, w, snapshotRows, "grid: delete not supported", ctx.errCue)
+			dataGridCrudSaveFailed(gridID, "grid: delete not supported", ctx.onCRUDError, ctx.errCue, e, w)
 			return
 		}
 		query := ctx.query
@@ -258,7 +191,7 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 				return
 			}
 			w.QueueCommand(func(w *gg.Window) {
-				dataGridCrudApplySaveResult(gridID, result, snapshotRows,
+				dataGridCrudApplySaveResult(gridID, result,
 					onCRUDError, onRowsChange, selection, onSelectionChange,
 					focusID, errCue, w)
 			})
@@ -270,7 +203,7 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 	e.IsHandled = true
 }
 
-func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResult, snapshotRows []GridRow, onCRUDError func(string, gg.EventCtx), onRowsChange func([]GridRow, gg.EventCtx), selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, errCue gg.SoundCue, w *gg.Window) {
+func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResult, onCRUDError func(string, gg.EventCtx), onRowsChange func([]GridRow, gg.EventCtx), selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, errCue gg.SoundCue, w *gg.Window) {
 	e := &gg.Event{}
 	// A result from a save that was cancelled (Escape) or replaced by
 	// a newer save is stale. Applying it would restore or commit rows
@@ -285,34 +218,35 @@ func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResul
 		return
 	}
 	if result.errMsg != "" {
-		dataGridCrudRestoreOnError(gridID, onCRUDError,
-			e, w, snapshotRows, result.errMsg, errCue)
+		dataGridCrudSaveFailed(gridID, result.errMsg, onCRUDError, errCue, e, w)
 		return
 	}
 	// Default zero state: absent entry means save was not in CRUD mode.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
 	replaceIDs, createWarn := dataGridCrudReplaceCreatedRows(
 		state.WorkingRows, result.newRows, result.created)
-	// A count mismatch no longer discards the good updates and
-	// deletes with a full rollback: map what the server returned,
-	// finish the save, then surface the warning.
-	if createWarn != "" && len(result.created) == 0 {
-		dataGridCrudRestoreOnError(gridID, onCRUDError,
-			e, w, snapshotRows, createWarn, errCue)
-		return
+	// The source has saved everything, so the changes are done. A new
+	// row it returned no ID for leaves the grid, or the next Save would
+	// save it twice. The reload shows it.
+	lost := map[string]bool{}
+	for _, row := range result.newRows {
+		if _, ok := replaceIDs[row.ID]; !ok && state.DraftRowIDs[row.ID] {
+			lost[row.ID] = true
+		}
+	}
+	if len(lost) > 0 {
+		state.WorkingRows = slices.DeleteFunc(state.WorkingRows, func(row GridRow) bool { return lost[row.ID] })
+		selection = dataGridSelectionRemoveIDs(selection, lost)
+		if len(replaceIDs) == 0 && onSelectionChange != nil {
+			onSelectionChange(selection, gg.EventCtx{Layout: nil, Event: e, Window: w})
+		}
 	}
 	state.WorkingVersion++
 	dgCrud.Set(gridID, state)
 	dataGridCrudRemapSelection(selection, onSelectionChange, replaceIDs, e, w)
 	dataGridCrudFinishSave(gridID, onRowsChange, true, focusID, e, w)
 	if createWarn != "" {
-		stuck := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
-		warnState := stuck.GetOr(gridID, dataGridCrudState{})
-		warnState.SaveError = createWarn
-		stuck.Set(gridID, warnState)
-		if onCRUDError != nil {
-			onCRUDError(createWarn, gg.EventCtx{Layout: nil, Event: e, Window: w})
-		}
+		dataGridCrudSaveFailed(gridID, createWarn, onCRUDError, errCue, e, w)
 	}
 }
 
@@ -343,22 +277,17 @@ func dataGridCrudFinishSave(gridID string, onRowsChange func([]GridRow, gg.Event
 	}
 }
 
-func dataGridCrudRestoreOnError(gridID string, onCRUDError func(string, gg.EventCtx), e *gg.Event, w *gg.Window, snapshotRows []GridRow, errMsg string, errCue gg.SoundCue) {
+// dataGridCrudSaveFailed ends a save that saved nothing. The unsaved
+// changes stay, so the user can correct them and save again.
+func dataGridCrudSaveFailed(gridID, errMsg string, onCRUDError func(string, gg.EventCtx), errCue gg.SoundCue, e *gg.Event, w *gg.Window) {
 	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
-	// Default zero state: absent entry means nothing to restore on error.
+	// Default zero state: absent entry means there is nothing to keep.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
-	state.CommittedRows = snapshotRows
-	state.WorkingRows = cloneRows(snapshotRows)
-	dataGridCrudClearPendingChanges(&state)
-	state.WorkingVersion++
 	state.Saving = false
 	state.ActiveAbort = nil
-	state.SourceChanged = false
 	state.SaveError = errMsg
-	state.SourceSignature = dataGridRowsSignature(state.CommittedRows, nil)
 	dgCrud.Set(gridID, state)
-	dataGridClearEditingRow(gridID, w)
-	dataGridSourceForceRefetch(gridID, w)
+	w.InvalidateLayout()
 	// Every CRUD failure funnels through here, so this is the one emit
 	// site. Before the callback, like every other cue. datagrid is
 	// outside gui/, so it goes through the exported seam rather than

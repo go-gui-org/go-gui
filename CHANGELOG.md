@@ -313,6 +313,15 @@ and this project adheres to
   and `DeleteManyFn`. Set `SupportsCreate`, `SupportsUpdate` and
   `SupportsDelete` to what it can save.
 
+- **Unsaved changes in a data grid stay when the page changes or a save fails
+  (#1578).** This is about grids with a `DataSource` and the CRUD toolbar. When
+  the user went to another page, searched or sorted with unsaved changes, the
+  page bar moved on but the old rows stayed on the screen. The new rows now show
+  up, and the grid puts the changes back when their row is on the screen again.
+  It finds it by its `ID`. Save sends the changes of all pages. After a failed
+  save, the grid threw all changes away. They now stay, so the user can correct
+  them and press Save again.
+
 - **A data grid's user can change only what the source can save (#1578).** With
   the CRUD toolbar and a source without `SupportsUpdate`, the cells still opened
   for editing, and the user learned only after Save that nothing was saved. They

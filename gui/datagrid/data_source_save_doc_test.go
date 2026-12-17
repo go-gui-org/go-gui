@@ -172,23 +172,34 @@ func TestGuideSave(t *testing.T) {
 	}
 }
 
-// A failed save drops the unsaved changes and tells the app why.
+// A failed save tells the app why and keeps all changes, so the user can
+// press Save again.
 func TestGuideSaveFails(t *testing.T) {
 	w, app, store := guideSaveWindow(t)
-	store.fail = "DELETE FROM customers WHERE id = 640"
-	for _, id := range []string{"18", "640"} {
-		guideSelect(w, app, id)
-		guideClick(t, w, "customers", "customers:crud_delete")
-	}
+	store.fail = "DELETE"
+	guideSelect(w, app, "18")
+	guideClick(t, w, "customers", "customers:crud_delete")
+	guideClick(t, w, "customers", "customers:crud_add")
+	guideEdit(t, w, "Gus")
 	guideSave(t, w)
-	guideStored(t, store, "Eva Dan Ada",
-		"DELETE FROM customers WHERE id = 18", "DELETE FROM customers WHERE id = 640")
-	guideWants(t, w, "after the failed save", "Save failed", "Eva", "Dan", "Ada")
+	if store.names() != "Eva Dan Ada" {
+		t.Errorf("a failed save stored %q", store.names())
+	}
+	guideWants(t, w, "after the failed save", "Save failed", "Gus", "Dan", "Ada")
+	if slices.Contains(guideTexts(w), "Eva") {
+		t.Error("the deleted row is back")
+	}
 	if app.Message != "the database says no" {
 		t.Errorf("message %q", app.Message)
 	}
-	if !guideDisabled(t, w, "customers:crud_save") {
-		t.Error("changes are left to save")
+
+	store.fail, store.asked = "", nil
+	guideSave(t, w)
+	guideStored(t, store, "Dan Ada Gus",
+		"INSERT INTO customers (name) VALUES (Gus)", "DELETE FROM customers WHERE id = 18")
+	guideWants(t, w, "after the second save", "Clean", "Dan", "Ada", "Gus")
+	if app.Message != "" {
+		t.Errorf("the message %q stays after a save that worked", app.Message)
 	}
 }
 
@@ -208,9 +219,16 @@ func TestGuideSaveWithoutCreated(t *testing.T) {
 	guideClick(t, w, "customers", "customers:crud_add")
 	guideEdit(t, w, "Gus")
 	guideSave(t, w)
-	guideWants(t, w, "after the save", "Save failed")
+	guideWants(t, w, "after the save", "Save failed", "Gus")
+	// The row is saved. A second Save must not save it again.
+	if !guideDisabled(t, w, "customers:crud_save") {
+		t.Error("there is something left to save")
+	}
 	if store.names() != "Eva Dan Ada Gus" {
 		t.Errorf("stored %q", store.names())
+	}
+	if app.Message == "" {
+		t.Error("no message")
 	}
 }
 
@@ -233,15 +251,90 @@ func TestGuideSaveButtons(t *testing.T) {
 	}
 }
 
-// With unsaved changes, the page bar moves on and the rows stay.
+// Unsaved changes stay while the user pages and searches, and one Save
+// sends those of all pages.
 func TestGuideUnsavedChangesAndPages(t *testing.T) {
 	src := datagrid.NewInMemoryDataSource(guideRows(7))
-	cfg := &datagrid.DataGridCfg{DataSource: src, PageLimit: 3, ShowCRUDToolbar: true,
-		Selection: datagrid.GridSelection{SelectedRowIDs: map[string]bool{"2": true}}}
-	w := guideGrid(t, cfg)
+	var sel datagrid.GridSelection
+	var query datagrid.GridQueryState
+	w := guideWindow(t, nil, func(w *gui.Window) gui.View {
+		return datagrid.New(w, datagrid.DataGridCfg{
+			ID: "g", Sizing: gui.FillFill, DataSource: src, PageLimit: 3, ShowCRUDToolbar: true,
+			Columns:   []datagrid.GridColumnCfg{{ID: "name", Title: "Name", Editable: true}},
+			Query:     query,
+			Selection: sel,
+		})
+	}, "g")
+	pick := func(id string) {
+		sel = datagrid.GridSelection{ActiveRowID: id, SelectedRowIDs: map[string]bool{id: true}}
+		w.TestRender(nil)
+	}
+	rename := func(id, text string) {
+		pick(id)
+		if err := w.TestKey("g", gui.KeyF2, 0); err != nil {
+			t.Fatal(err)
+		}
+		editor := gui.ScopeIDN("g", "efocus", 0)
+		if err := errors.Join(w.TestKey(editor, gui.KeyEnd, 0), w.TestType(editor, text)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hidden := func(when, text string) {
+		t.Helper()
+		if slices.Contains(guideTexts(w), text) {
+			t.Errorf("%s: %q shows", when, text)
+		}
+	}
+
+	rename("1", " changed")
+	pick("2")
 	guideClick(t, w, "g", "g:crud_delete")
 	guideClick(t, w, "g", "g:src_next")
-	guideWants(t, w, "second page", "Rows 4-6/7", "no-1", "no-3")
+	guideWants(t, w, "second page", "Rows 4-6/7", "no-4", "no-5", "no-6")
+	hidden("second page", "no-3")
+	rename("5", " too")
+	guideClick(t, w, "g", "g:crud_add")
+	if err := w.TestType(gui.ScopeIDN("g", "efocus", 0), "new"); err != nil {
+		t.Fatal(err)
+	}
+
+	guideClick(t, w, "g", "g:src_prev")
+	guideWants(t, w, "back", "new", "no-1 changed", "no-3", "Draft 1 Dirty 3 Delete 1")
+	hidden("back", "no-2")
+
+	query.QuickFilter = "no-5"
+	w.TestRender(nil)
+	guideLoad(t, w, "g")
+	guideWants(t, w, "search", "new", "no-5 too")
+	hidden("search", "no-1 changed")
+
+	// A search that finds nothing is a page without rows.
+	for _, search := range []string{"nothing", ""} {
+		query.QuickFilter = search
+		w.TestRender(nil)
+		guideLoad(t, w, "g")
+	}
+	guideWants(t, w, "no search", "new", "no-1 changed", "no-3")
+
+	if err := w.TestClick("g:crud_save"); err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(10 * time.Second); slices.Contains(guideTexts(w), gui.CurrentLocale().StrSaving); {
+		guideLoad(t, w, "g")
+		if time.Now().After(deadline) {
+			t.Fatal("the grid still saves after 10 s")
+		}
+	}
+	guideLoad(t, w, "g")
+	var names []string
+	for _, row := range src.Rows {
+		names = append(names, row.Cells["name"])
+	}
+	want := []string{"no-1 changed", "no-3", "no-4", "no-5 too", "no-6", "no-7", "new"}
+	if !slices.Equal(names, want) {
+		t.Errorf("saved %q, want %q", names, want)
+	}
+	guideWants(t, w, "after the save", "Clean", "Rows 1-3/7", "no-1 changed", "no-3", "no-4")
 }
 
 // Save of GridOrmDataSource receives what MutateData does.

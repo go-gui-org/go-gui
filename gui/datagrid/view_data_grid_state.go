@@ -78,9 +78,12 @@ type dataGridEditState struct {
 }
 
 type dataGridCrudState struct {
-	DirtyRowIDs     map[string]bool
-	DraftRowIDs     map[string]bool
-	DeletedRowIDs   map[string]bool
+	DirtyRowIDs   map[string]bool
+	DraftRowIDs   map[string]bool
+	DeletedRowIDs map[string]bool
+	// KeptRows are the changed rows that are not on the page shown
+	// (dataGridCrudShowPage). They are in DirtyRowIDs too.
+	KeptRows        map[string]dataGridCrudKeptRow
 	SaveError       string
 	CommittedRows   []GridRow
 	WorkingRows     []GridRow
@@ -88,8 +91,11 @@ type dataGridCrudState struct {
 	NextDraftSeq    int
 	Saving          bool
 	SourceChanged   bool
-	ActiveAbort     *gg.GridAbortController
-	RequestID       uint64
+	// PageShown: SourceSignature is that of a page of a source, also
+	// when it is 0, the signature of a page without rows.
+	PageShown   bool
+	ActiveAbort *gg.GridAbortController
+	RequestID   uint64
 	// CloneVersion guards ClonedRows: the published copy of
 	// WorkingRows, reused across frames while neither the app
 	// input nor the working copy changed, so CRUD grids do not

@@ -121,7 +121,7 @@ func TestGridSoundDisabledSuppresses(t *testing.T) {
 
 // Phase 4 (issue #469): a CRUD save failure sounds. It has no control
 // of its own, so the cue is resolved with the grid's other two and
-// emitted at dataGridCrudRestoreOnError, the one point every failure
+// emitted at dataGridCrudSaveFailed, the one point every failure
 // path funnels through.
 
 // gridErrCue resolves the grid's error cue the way a generate does.
@@ -135,10 +135,9 @@ func TestSoundGridCRUDErrorEmitsOnce(t *testing.T) {
 	spy.cues = nil
 
 	var gotMsg string
-	snapshot := []GridRow{{ID: "r1", Cells: map[string]string{"c1": "a"}}}
-	dataGridCrudRestoreOnError("g1",
+	dataGridCrudSaveFailed("g1", "save failed",
 		func(msg string, _ gg.EventCtx) { gotMsg = msg },
-		&gg.Event{}, w, snapshot, "save failed", gridErrCue(soundGridCfg()))
+		gridErrCue(soundGridCfg()), &gg.Event{}, w)
 
 	if len(spy.cues) != 1 || spy.cues[0] != gg.SoundError {
 		t.Errorf("cues = %v, want [SoundError]", spy.cues)

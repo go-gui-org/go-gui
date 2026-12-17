@@ -548,6 +548,11 @@ func (s customerSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridM
 The user can add, change and delete rows right in the grid. The grid collects
 these changes. Nothing reaches your database until the user presses Save.
 
+The user can go to other pages, search and sort in between. The grid remembers
+the changes by the `ID` of the row and shows them again when the row is back on
+the screen. New rows stay at the top until they are saved. Save sends the
+changes of all pages, and Cancel drops them all.
+
 ### The grid
 
 `ShowCRUDToolbar` shows the buttons above the rows, and `Editable` lets the user
@@ -681,8 +686,9 @@ rows.
 ### What you return
 
 Return the new rows in `Created`, in the same order and with the IDs from your
-database. Until then, the grid only has the temporary ones. If you return fewer,
-the grid shows `Save failed`, although the rows are in the database.
+database. Until then, the grid only has the temporary ones. If a row is missing
+there, the grid shows `Save failed` and drops it from the changes, so that the
+next Save does not store it twice.
 
 For changed and deleted rows, it is enough to return no error.
 
@@ -693,11 +699,9 @@ list, which may be on another page.
 ### When saving fails
 
 Return an error. The grid shows `Save failed` and calls `OnCRUDError` with your
-text. It then loads the rows from your source again, so **the user's unsaved
-changes are gone**.
-
-The user should save before going to another page. With unsaved changes, the
-page bar moves on, but the old rows stay on the screen.
+text. All changes stay in the grid, so the user can correct them and press Save
+again. The grid cannot tell which row was wrong, so say it in your text, for
+example `Row 2: the name is missing`.
 
 ## State of the source
 

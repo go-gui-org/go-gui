@@ -14,6 +14,7 @@ func dataGridCrudClearPendingChanges(state *dataGridCrudState) {
 	state.DirtyRowIDs = map[string]bool{}
 	state.DraftRowIDs = map[string]bool{}
 	state.DeletedRowIDs = map[string]bool{}
+	state.KeptRows = nil
 }
 
 func dataGridCrudHasUnsaved(state dataGridCrudState) bool {
@@ -92,7 +93,12 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 
 	hasUnsaved := dataGridCrudHasUnsaved(state)
 	sourceChanged := state.SourceSignature != 0 && state.SourceSignature != signature
-	if (!hasUnsaved && (sourceChanged ||
+	if cfg.DataSource != nil && hasUnsaved {
+		if !state.PageShown || state.SourceSignature != signature {
+			dataGridCrudShowPage(&state, cfg.Rows)
+			state.SourceSignature = signature
+		}
+	} else if (!hasUnsaved && (sourceChanged ||
 		len(state.WorkingRows) != len(cfg.Rows))) ||
 		(len(state.WorkingRows) == 0 && len(state.CommittedRows) == 0 && len(cfg.Rows) > 0) {
 		state.CommittedRows = cloneRows(cfg.Rows)
@@ -104,6 +110,7 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 	} else if hasUnsaved && sourceChanged {
 		state.SourceChanged = true
 	}
+	state.PageShown = cfg.DataSource != nil
 	dgCrud.Set(cfg.ID, state)
 
 	loadError := cfg.LoadError
@@ -460,6 +467,7 @@ func dataGridCrudCancel(gridID string, focusID string, e *gg.Event, w *gg.Window
 	// Default zero state: absent entry means no pending changes to cancel.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
 	wasSaving := state.Saving
+	failed := state.SaveError != ""
 	if wasSaving {
 		// Stop the running save and make its result stale: bumping
 		// RequestID makes dataGridCrudApplySaveResult drop it.
@@ -477,9 +485,10 @@ func dataGridCrudCancel(gridID string, focusID string, e *gg.Event, w *gg.Window
 	state.SourceChanged = false
 	dgCrud.Set(gridID, state)
 	dataGridClearEditingRow(gridID, w)
-	if wasSaving {
-		// Part of the save can already be on the server. Fetch again
-		// so the grid shows what the source holds.
+	if wasSaving || failed {
+		// The source can hold other rows than the page shown: the save
+		// may have gone through, or have failed because someone else
+		// changed a row. Fetch again.
 		dataGridSourceForceRefetch(gridID, w)
 	}
 	if focusID != "" {

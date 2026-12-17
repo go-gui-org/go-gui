@@ -715,45 +715,6 @@ func TestCrudBuildPayloadDirtyNotCommitted(t *testing.T) {
 	}
 }
 
-// --- dataGridCrudRestoreOnError ---
-
-func TestCrudRestoreOnError(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	dataGridSetEditingRow("g1", "r1", w)
-	snapshot := []GridRow{
-		{ID: "r1", Cells: map[string]string{"a": "orig"}},
-	}
-	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, 4)
-	dgCrud.Set("g1", dataGridCrudState{
-		CommittedRows: []GridRow{{ID: "r1", Cells: map[string]string{"a": "modified"}}},
-		WorkingRows:   []GridRow{{ID: "r1", Cells: map[string]string{"a": "modified"}}},
-		DirtyRowIDs:   map[string]bool{"r1": true},
-	})
-	var errMsg string
-	cb := func(msg string, ctx gg.EventCtx) {
-		errMsg = msg
-	}
-	e := &gg.Event{}
-	dataGridCrudRestoreOnError("g1", cb, e, w, snapshot, "save failed", gg.SoundNone)
-	if errMsg != "save failed" {
-		t.Errorf("error callback: got %q, want 'save failed'", errMsg)
-	}
-	state, _ := dgCrud.Get("g1")
-	if state.Saving {
-		t.Error("saving should be false")
-	}
-	if state.SaveError != "save failed" {
-		t.Errorf("save error: got %q", state.SaveError)
-	}
-	if state.WorkingRows[0].Cells["a"] != "orig" {
-		t.Error("working rows should be restored from snapshot")
-	}
-	if dataGridEditingRowID("g1", w) != "" {
-		t.Error("editing row should be cleared")
-	}
-}
-
 // --- External cell-edit refresh ---
 
 func TestCrudResolveMemoizesPublishedRows(t *testing.T) {
@@ -911,7 +872,7 @@ func TestApplySaveResultCountMismatchKeepsProgress(t *testing.T) {
 		},
 		created: []GridRow{{ID: "s1", Cells: map[string]string{"a": "new"}}},
 	}
-	dataGridCrudApplySaveResult("g1", result, cloneRows(snapshot),
+	dataGridCrudApplySaveResult("g1", result,
 		nil, nil, GridSelection{}, nil, "", gg.SoundNone, w)
 	state, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, 4).Get("g1")
 	byID := map[string]GridRow{}
@@ -949,7 +910,7 @@ func TestApplySaveResultWarnCallsOnCRUDError(t *testing.T) {
 		created: []GridRow{{ID: "s1", Cells: map[string]string{"a": "new"}}},
 	}
 	var errs []string
-	dataGridCrudApplySaveResult("g1", result, cloneRows(snapshot),
+	dataGridCrudApplySaveResult("g1", result,
 		func(msg string, ctx gg.EventCtx) { errs = append(errs, msg) },
 		nil, GridSelection{}, nil, "", gg.SoundNone, w)
 	if len(errs) != 1 {
@@ -1043,7 +1004,7 @@ func TestApplySaveResultDropsStaleResult(t *testing.T) {
 		{errMsg: "aborted", requestID: 1},
 		{requestID: 1},
 	} {
-		dataGridCrudApplySaveResult("g1", result, cloneRows(snapshot),
+		dataGridCrudApplySaveResult("g1", result,
 			nil, nil, GridSelection{}, nil, "", gg.SoundNone, w)
 		state, _ := dgCrud.Get("g1")
 		if !state.Saving || !state.DirtyRowIDs["r1"] ||
@@ -1072,7 +1033,7 @@ func TestCrudCancelDuringSaveAbortsAndStalesResult(t *testing.T) {
 	}
 	var rowsChanged bool
 	dataGridCrudApplySaveResult("g1", dataGridCrudMutationResult{requestID: 1, run: ctrl},
-		nil, nil, func([]GridRow, gg.EventCtx) { rowsChanged = true },
+		nil, func([]GridRow, gg.EventCtx) { rowsChanged = true },
 		GridSelection{}, nil, "", gg.SoundNone, w)
 	if rowsChanged {
 		t.Fatal("cancelled save's result still reached OnRowsChange")
