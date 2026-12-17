@@ -29,6 +29,9 @@ const (
 
 // NumericStepCfg configures stepping interactions.
 type NumericStepCfg struct {
+	// Step is the amount one step adds or takes away, in the units
+	// the field shows (percent points in NumericPercent). Zero,
+	// negative, NaN or ±Inf takes 1.
 	Step float64
 	// ShiftMultiplier scales a step when Shift is held. Zero takes the
 	// default (10x).
@@ -50,7 +53,10 @@ type NumericStepCfg struct {
 	// FocusDisabled house style.
 	// exportaudit:keep — caller-facing config (issue #372)
 	KeyboardDisabled bool
-	ShowButtons      bool
+	// ShowButtons draws up and down step buttons at the field's
+	// trailing edge. The size fields of NumericInputCfg then size
+	// the frame that holds the field and the buttons.
+	ShowButtons bool
 }
 
 // NumericCurrencyModeCfg defines currency symbol placement.

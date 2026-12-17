@@ -280,6 +280,17 @@ and this project adheres to
 
 ### Changed
 
+- **The `NumericInputCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: the field is controlled by `Text`, not
+  `Value`; `OnValueCommit` runs on Enter, focus loss and every step, with the
+  value clamped to `Min`/`Max` and rounded to `Decimals`; a step starts from
+  `Value`, a commit falls back to it; `Decimals` 0 refuses the decimal
+  separator; in `NumericPercent` the value is a fraction (0.25 shows as `25%`);
+  `StepCfg.Step` is in shown units and zero is 1. The guide gains Percent Mode
+  and Commit and Stepping sections and the missing rows (`Label`, `ReadOnly`,
+  `FocusDisabled`, `SoundDisabled`, `CurrencyCfg`, `PercentCfg`), and its
+  `Invisible` row no longer says the field keeps its place. No behaviour change.
+
 - **The `ButtonCfg` doc comments and guide are complete (#1534).** The comments
   now say what the names don't: `OnHover` runs only on an enabled button with
   `OnClick` (or `Loading`) and has no leave side, `BlurRadius` is a backdrop
