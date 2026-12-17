@@ -3,7 +3,6 @@ package datagrid_test
 import (
 	"errors"
 	"strconv"
-	"strings"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/datagrid"
@@ -172,7 +171,7 @@ type customerSource struct {
 }
 
 // marker makes the cursor for the page that starts with this customer.
-func marker(c customer) string { return "id:" + strconv.Itoa(c.ID) }
+func marker(c customer) string { return strconv.Itoa(c.ID) }
 
 func (s customerSource) Capabilities() datagrid.GridDataCapabilities {
 	return datagrid.GridDataCapabilities{SupportsCursorPagination: true}
@@ -186,7 +185,7 @@ func (s customerSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDa
 	// Where does the page start? An empty cursor is the first page.
 	start := 0
 	if page.Cursor != "" {
-		id, err := strconv.Atoi(strings.TrimPrefix(page.Cursor, "id:"))
+		id, err := strconv.Atoi(page.Cursor)
 		if err != nil {
 			return datagrid.GridDataResult{}, err
 		}
@@ -232,45 +231,120 @@ func (s customerSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridM
 
 // doc:snippet-end source-by-cursor
 
-// doc:snippet-begin source-orm
+// doc:snippet-begin source-orm-position
 //
-// Quoted in widget_data_source.md under "GridOrmDataSource".
+// Quoted in widget_data_source.md under "SQL pages by position".
 
 // peopleDB runs the app's SQL.
 type peopleDB interface {
-	// People runs the query with these parts, and counts the rows that
-	// match parts.WhereSQL.
-	People(parts datagrid.GridOrmSQLBuilder) (rows []datagrid.GridRow, total int, err error)
+	// Rows runs a query that selects id and full_name.
+	Rows(query string, args ...any) ([]datagrid.GridRow, error)
+	// Count runs a query that counts rows.
+	Count(query string, args ...any) (int, error)
 }
 
-func newPeopleSource(db peopleDB) (*datagrid.GridOrmDataSource, error) {
-	var src *datagrid.GridOrmDataSource
-	src, err := datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
+// peopleByPosition finds a page with LIMIT and OFFSET.
+type peopleByPosition struct {
+	db  peopleDB
+	src *datagrid.GridOrmDataSource
+}
+
+func newPeopleByPosition(db peopleDB) (*datagrid.GridOrmDataSource, error) {
+	p := &peopleByPosition{db: db}
+	var err error
+	p.src, err = datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
 		Columns: []datagrid.GridOrmColumnSpec{
-			{ID: "name", DBField: "full_name", Sortable: true, Filterable: true, QuickFilter: true, CaseInsensitive: true},
-			{ID: "score", DBField: "score", Sortable: true},
+			{ID: "name", DBField: "full_name", Sortable: true, QuickFilter: true, CaseInsensitive: true},
 		},
-		SupportsOffset: true,
-		RowCountKnown:  true,
-		FetchFn: func(spec datagrid.GridOrmQuerySpec, _ *gui.GridAbortSignal) (datagrid.GridOrmPage, error) {
-			parts, errParts := src.BuildSQL(spec)
-			if errParts != nil {
-				return datagrid.GridOrmPage{}, errParts
-			}
-			rows, total, errQuery := db.People(parts)
-			if errQuery != nil {
-				return datagrid.GridOrmPage{}, errQuery
-			}
-			return datagrid.GridOrmPage{
-				Rows:     rows,
-				RowCount: total,
-				// Pages by cursor need this: without it there is no
-				// next page.
-				HasMore: spec.Offset+len(rows) < total,
-			}, nil
-		},
+		RowCountKnown:   true,
+		FetchByPosition: p.fetch, // I find a page by its position.
 	})
-	return src, err
+	return p.src, err
 }
 
-// doc:snippet-end source-orm
+func (p *peopleByPosition) fetch(spec datagrid.GridOrmPositionSpec, _ *gui.GridAbortSignal) (datagrid.GridOrmPositionPage, error) {
+	parts, err := p.src.BuildSQL(spec.Query) // What does the user search and sort?
+	if err != nil {
+		return datagrid.GridOrmPositionPage{}, err
+	}
+	where, order := "", "id"
+	if parts.WhereSQL != "" {
+		where = " WHERE " + parts.WhereSQL
+	}
+	if parts.OrderSQL != "" {
+		order = parts.OrderSQL + ", id" // id keeps equal names in a fixed order
+	}
+
+	rows, err := p.db.Rows("SELECT id, full_name FROM people"+where+" ORDER BY "+order+" LIMIT ? OFFSET ?",
+		append(parts.Params, spec.Limit, spec.Offset)...)
+	if err != nil {
+		return datagrid.GridOrmPositionPage{}, err
+	}
+	total, err := p.db.Count("SELECT count(*) FROM people"+where, parts.Params...)
+	return datagrid.GridOrmPositionPage{Rows: rows, RowCount: total}, err
+}
+
+// doc:snippet-end source-orm-position
+
+// doc:snippet-begin source-orm-cursor
+//
+// Quoted in widget_data_source.md under "SQL pages by cursor".
+
+// peopleByCursor finds a page by the ID of its first row.
+type peopleByCursor struct {
+	db  peopleDB // as above
+	src *datagrid.GridOrmDataSource
+}
+
+func newPeopleByCursor(db peopleDB) (*datagrid.GridOrmDataSource, error) {
+	p := &peopleByCursor{db: db}
+	var err error
+	p.src, err = datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
+		Columns: []datagrid.GridOrmColumnSpec{
+			// Not Sortable: the marker is an ID, so the order is by ID.
+			{ID: "name", DBField: "full_name", QuickFilter: true, CaseInsensitive: true},
+		},
+		FetchByCursor: p.fetch, // I find a page by my marker.
+	})
+	return p.src, err
+}
+
+func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbortSignal) (datagrid.GridOrmCursorPage, error) {
+	parts, err := p.src.BuildSQL(spec.Query) // What does the user search?
+	if err != nil {
+		return datagrid.GridOrmCursorPage{}, err
+	}
+	where := " WHERE "
+	if parts.WhereSQL != "" {
+		where += parts.WhereSQL + " AND "
+	}
+	firstID := spec.Cursor // our marker, for example "640"
+	if firstID == "" {
+		firstID = "0" // the first page
+	}
+
+	// The page, and one row more: that is where the next page starts.
+	rows, err := p.db.Rows("SELECT id, full_name FROM people"+where+"id >= ? ORDER BY id LIMIT ?",
+		append(parts.Params, firstID, spec.Limit+1)...)
+	if err != nil {
+		return datagrid.GridOrmCursorPage{}, err
+	}
+	// Walk back one page: the last row is where the page before starts.
+	before, err := p.db.Rows("SELECT id, full_name FROM people"+where+"id < ? ORDER BY id DESC LIMIT ?",
+		append(parts.Params, firstID, spec.Limit)...)
+	if err != nil {
+		return datagrid.GridOrmCursorPage{}, err
+	}
+
+	page := datagrid.GridOrmCursorPage{Rows: rows, RowCount: -1} // We do not count them.
+	if len(rows) > spec.Limit {
+		page.NextCursor = rows[spec.Limit].ID
+		page.Rows = rows[:spec.Limit]
+	}
+	if len(before) > 0 {
+		page.PrevCursor = before[len(before)-1].ID
+	}
+	return page, nil
+}
+
+// doc:snippet-end source-orm-cursor

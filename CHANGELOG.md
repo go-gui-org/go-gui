@@ -280,6 +280,28 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: `GridOrmDataSource` has one function per way to page (#1578).**
+  The app now says how its query finds a page: by position with
+  `FetchByPosition`, by cursor with `FetchByCursor`, or both. Before, `FetchFn`
+  received an offset and a cursor together, and the source took a cursor of
+  digits for an offset. With a row ID such as `640` as the cursor, the query
+  skipped 640 rows and the page was empty. Now each function receives only what
+  belongs to its way, and cursors go back to the app as it made them. To
+  migrate:
+  - Queries with `LIMIT` and `OFFSET`: move `FetchFn` to `FetchByPosition`. It
+    receives a `GridOrmPositionSpec` and returns a `GridOrmPositionPage`.
+  - Queries with a cursor: move `FetchFn` to `FetchByCursor`. It receives a
+    `GridOrmCursorSpec` and returns a `GridOrmCursorPage`. Set `NextCursor` and
+    `PrevCursor` yourself: the source no longer makes any.
+  - `SupportsOffset` is gone; setting `FetchByPosition` says it.
+  - `BuildSQL` takes `spec.Query` and returns only the search, filters and
+    sorting. Write `LIMIT ? OFFSET ?` yourself and append the values to
+    `Params`, which is now `[]any`.
+
+- **BREAKING: `InMemoryDataSource` reads only its own cursors (#1578).** To open
+  a grid at position 50 with the grid's `Cursor`, write `i:50`. `50` worked too,
+  and any other text showed the first page. Both are now an error.
+
 - **Data grid pages by cursor show the page number (#1578).** The page bar shows
   `Page 2/3`, or `Page 2` when the total is not known. It tried to read a row
   position from the source's cursor before. A cursor that was a row ID, such as
@@ -287,8 +309,8 @@ and this project adheres to
   as row 3 of 7. The grid now counts the pages itself and leaves the cursor
   alone. When it is not sure of the page, for example after rows were deleted,
   it shows only the total (`Rows: 7`) until the user is back on the first page.
-  `InMemoryDataSource` and `GridOrmDataSource` show the page number too when
-  they page by cursor. Pages by position keep `Rows 4-6/7`.
+  `InMemoryDataSource` shows the page number too when it pages by cursor. Pages
+  by position keep `Rows 4-6/7`.
 
 - **The slider thumb stays inside the control (#1593).** At `Min` and `Max`, the
   center of the thumb was on the end of the track. Half of the thumb and of its

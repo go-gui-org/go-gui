@@ -131,8 +131,16 @@ func TestDataGridSourceRowsWithStableIDsCursor(t *testing.T) {
 	}
 	state := dataGridSourceState{CurrentCursor: "i:40"}
 	got := dataGridSourceRowsWithStableIDs(rows, GridPaginationCursor, state)
-	if got[0].ID != "__src_c_40" || got[1].ID != "__src_c_41" {
-		t.Fatalf("got IDs [%q,%q], want [__src_c_40,__src_c_41]", got[0].ID, got[1].ID)
+	if got[0].ID == "" || got[1].ID == "" || got[0].ID == got[1].ID {
+		t.Fatalf("got IDs [%q,%q], want two different ones", got[0].ID, got[1].ID)
+	}
+	// Digits are no position: 40 and 41 may be two IDs far apart (#1578).
+	state.CurrentCursor = "40"
+	page40 := dataGridSourceRowsWithStableIDs(rows, GridPaginationCursor, state)
+	state.CurrentCursor = "41"
+	page41 := dataGridSourceRowsWithStableIDs(rows, GridPaginationCursor, state)
+	if page40[1].ID == page41[0].ID {
+		t.Fatalf("rows of two pages share the ID %q", page41[0].ID)
 	}
 }
 

@@ -487,28 +487,31 @@ func TestGridQuerySignatureSortOrderDependent(t *testing.T) {
 	}
 }
 
-func TestCursorRoundTrip(t *testing.T) {
+// The in-memory source reads its own cursors and no others: digits may
+// be a row ID of the app (#1578).
+func TestInMemoryCursorsOfItsOwn(t *testing.T) {
 	t.Parallel()
-	cursor := dataGridSourceCursorFromIndex(42)
-	idx := dataGridSourceCursorToIndex(cursor)
-	if idx != 42 {
-		t.Fatalf("got %d, want 42", idx)
-	}
-}
-
-func TestCursorEmptyString(t *testing.T) {
-	t.Parallel()
-	idx := dataGridSourceCursorToIndex("")
-	if idx != 0 {
-		t.Fatalf("got %d, want 0", idx)
-	}
-}
-
-func TestCursorInvalid(t *testing.T) {
-	t.Parallel()
-	idx := dataGridSourceCursorToIndex("abc")
-	if idx != 0 {
-		t.Fatalf("got %d, want 0", idx)
+	for _, tc := range []struct {
+		cursor string
+		want   int
+		ok     bool
+	}{
+		{dataGridSourceCursorFromIndex(42), 42, true},
+		{"", 0, true},
+		{"640", 0, false},
+		{"id:640", 0, false},
+		{"i:", 0, false},
+		{"i:x", 0, false},
+	} {
+		got, ok := dataGridSourceCursorToIndexOpt(tc.cursor)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("cursor %q = %d, %v, want %d, %v", tc.cursor, got, ok, tc.want, tc.ok)
+		}
+		_, err := NewInMemoryDataSource(makeTestRows(50)).FetchData(
+			GridDataRequest{Page: GridCursorPageReq{Cursor: tc.cursor, Limit: 3}})
+		if (err == nil) != tc.ok {
+			t.Errorf("fetch from cursor %q: error %v", tc.cursor, err)
+		}
 	}
 }
 

@@ -79,70 +79,178 @@ The values in brackets are those of `NewInMemoryDataSource`. In a
 `&InMemoryDataSource{...}` of your own, all switches are off: without
 `SupportsCursor` or `SupportsOffset`, the bar shows the wrong row numbers.
 
+By cursor, it makes markers such as `i:50`, which means position 50. To open the
+grid there, set the grid's `Cursor` to `i:50`. Any other marker is an error.
+
 ## GridOrmDataSource
 
-`GridOrmDataSource` stands between the grid and your SQL. It drops sorts and
-filters on columns that do not allow them, and `BuildSQL` turns the rest into
-SQL parts with `?` in place of the values. You run the query.
+`GridOrmDataSource` stands between the grid and your SQL database. `BuildSQL`
+turns the user's search, filters and sorting into SQL. You write the rest of the
+query and run it.
+
+First decide how your query finds a page. You tell the source by the function
+you set:
+
+| You set           | You receive          | You return                                 |
+| ----------------- | -------------------- | ------------------------------------------ |
+| `FetchByPosition` | `Offset` and `Limit` | The rows                                   |
+| `FetchByCursor`   | `Cursor` and `Limit` | The rows, and the next and previous cursor |
+
+The grid asks only in a way you have a function for. If you set both, the grid's
+`PaginationKind` picks one. If you set none, `NewGridOrmDataSource` returns an
+error.
+
+By position is simpler, and the page bar can jump to a row. By cursor stays fast
+in very large tables, also on the last page.
+
+### SQL pages by position
+
+`Offset` is how many rows to skip. On the second page of three rows each, the
+query ends with `LIMIT 3 OFFSET 3`.
 
 ```go
 // peopleDB runs the app's SQL.
 type peopleDB interface {
-	// People runs the query with these parts, and counts the rows that
-	// match parts.WhereSQL.
-	People(parts datagrid.GridOrmSQLBuilder) (rows []datagrid.GridRow, total int, err error)
+	// Rows runs a query that selects id and full_name.
+	Rows(query string, args ...any) ([]datagrid.GridRow, error)
+	// Count runs a query that counts rows.
+	Count(query string, args ...any) (int, error)
 }
 
-func newPeopleSource(db peopleDB) (*datagrid.GridOrmDataSource, error) {
-	var src *datagrid.GridOrmDataSource
-	src, err := datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
+// peopleByPosition finds a page with LIMIT and OFFSET.
+type peopleByPosition struct {
+	db  peopleDB
+	src *datagrid.GridOrmDataSource
+}
+
+func newPeopleByPosition(db peopleDB) (*datagrid.GridOrmDataSource, error) {
+	p := &peopleByPosition{db: db}
+	var err error
+	p.src, err = datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
 		Columns: []datagrid.GridOrmColumnSpec{
-			{ID: "name", DBField: "full_name", Sortable: true, Filterable: true, QuickFilter: true, CaseInsensitive: true},
-			{ID: "score", DBField: "score", Sortable: true},
+			{ID: "name", DBField: "full_name", Sortable: true, QuickFilter: true, CaseInsensitive: true},
 		},
-		SupportsOffset: true,
-		RowCountKnown:  true,
-		FetchFn: func(spec datagrid.GridOrmQuerySpec, _ *gui.GridAbortSignal) (datagrid.GridOrmPage, error) {
-			parts, errParts := src.BuildSQL(spec)
-			if errParts != nil {
-				return datagrid.GridOrmPage{}, errParts
-			}
-			rows, total, errQuery := db.People(parts)
-			if errQuery != nil {
-				return datagrid.GridOrmPage{}, errQuery
-			}
-			return datagrid.GridOrmPage{
-				Rows:     rows,
-				RowCount: total,
-				// Pages by cursor need this: without it there is no
-				// next page.
-				HasMore: spec.Offset+len(rows) < total,
-			}, nil
-		},
+		RowCountKnown:   true,
+		FetchByPosition: p.fetch, // I find a page by its position.
 	})
-	return src, err
+	return p.src, err
+}
+
+func (p *peopleByPosition) fetch(spec datagrid.GridOrmPositionSpec, _ *gui.GridAbortSignal) (datagrid.GridOrmPositionPage, error) {
+	parts, err := p.src.BuildSQL(spec.Query) // What does the user search and sort?
+	if err != nil {
+		return datagrid.GridOrmPositionPage{}, err
+	}
+	where, order := "", "id"
+	if parts.WhereSQL != "" {
+		where = " WHERE " + parts.WhereSQL
+	}
+	if parts.OrderSQL != "" {
+		order = parts.OrderSQL + ", id" // id keeps equal names in a fixed order
+	}
+
+	rows, err := p.db.Rows("SELECT id, full_name FROM people"+where+" ORDER BY "+order+" LIMIT ? OFFSET ?",
+		append(parts.Params, spec.Limit, spec.Offset)...)
+	if err != nil {
+		return datagrid.GridOrmPositionPage{}, err
+	}
+	total, err := p.db.Count("SELECT count(*) FROM people"+where, parts.Params...)
+	return datagrid.GridOrmPositionPage{Rows: rows, RowCount: total}, err
 }
 ```
 
-`parts.WhereSQL` and `parts.OrderSQL` come without the words `where` and
-`order by`, and are empty when there is nothing to filter or sort. `LimitSQL` is
-`limit ?`, and `OffsetSQL` is `offset ?`. `parts.Params` holds the values in the
-order of their `?`, all as strings; the last two are the limit and the offset.
+### SQL pages by cursor
 
-A search or filter text of more than 500 characters is an error, so the grid
-shows `Error`.
+The cursor is a marker that only you make and only you read. The grid keeps it
+and gives it back unchanged. Here it is the ID of the first row on the page. If
+that is Dan with the ID 640, the query contains `id >= 640`.
 
-| Field          | Type                | Description                                                              |
-| -------------- | ------------------- | ------------------------------------------------------------------------ |
-| Columns        | []GridOrmColumnSpec | The columns and their database fields                                    |
-| FetchFn        | GridOrmFetchFn      | Loads a page (required)                                                  |
-| CreateFn       | GridOrmCreateFn     | Saves new rows                                                           |
-| UpdateFn       | GridOrmUpdateFn     | Saves changed rows                                                       |
-| DeleteFn       | GridOrmDeleteFn     | Deletes one row                                                          |
-| DeleteManyFn   | GridOrmDeleteManyFn | Deletes several rows at once; used instead of `DeleteFn` if both are set |
-| DefaultLimit   | int                 | Rows per page for a request without a limit (0: 100)                     |
-| SupportsOffset | bool                | Pages by position too. By cursor always works                            |
-| RowCountKnown  | bool                | `FetchFn` tells the number of all rows                                   |
+```go
+// peopleByCursor finds a page by the ID of its first row.
+type peopleByCursor struct {
+	db  peopleDB // as above
+	src *datagrid.GridOrmDataSource
+}
+
+func newPeopleByCursor(db peopleDB) (*datagrid.GridOrmDataSource, error) {
+	p := &peopleByCursor{db: db}
+	var err error
+	p.src, err = datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
+		Columns: []datagrid.GridOrmColumnSpec{
+			// Not Sortable: the marker is an ID, so the order is by ID.
+			{ID: "name", DBField: "full_name", QuickFilter: true, CaseInsensitive: true},
+		},
+		FetchByCursor: p.fetch, // I find a page by my marker.
+	})
+	return p.src, err
+}
+
+func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbortSignal) (datagrid.GridOrmCursorPage, error) {
+	parts, err := p.src.BuildSQL(spec.Query) // What does the user search?
+	if err != nil {
+		return datagrid.GridOrmCursorPage{}, err
+	}
+	where := " WHERE "
+	if parts.WhereSQL != "" {
+		where += parts.WhereSQL + " AND "
+	}
+	firstID := spec.Cursor // our marker, for example "640"
+	if firstID == "" {
+		firstID = "0" // the first page
+	}
+
+	// The page, and one row more: that is where the next page starts.
+	rows, err := p.db.Rows("SELECT id, full_name FROM people"+where+"id >= ? ORDER BY id LIMIT ?",
+		append(parts.Params, firstID, spec.Limit+1)...)
+	if err != nil {
+		return datagrid.GridOrmCursorPage{}, err
+	}
+	// Walk back one page: the last row is where the page before starts.
+	before, err := p.db.Rows("SELECT id, full_name FROM people"+where+"id < ? ORDER BY id DESC LIMIT ?",
+		append(parts.Params, firstID, spec.Limit)...)
+	if err != nil {
+		return datagrid.GridOrmCursorPage{}, err
+	}
+
+	page := datagrid.GridOrmCursorPage{Rows: rows, RowCount: -1} // We do not count them.
+	if len(rows) > spec.Limit {
+		page.NextCursor = rows[spec.Limit].ID
+		page.Rows = rows[:spec.Limit]
+	}
+	if len(before) > 0 {
+		page.PrevCursor = before[len(before)-1].ID
+	}
+	return page, nil
+}
+```
+
+To let the user sort by name, put the name into the marker too. The section
+"Pages by cursor" below shows the query for that.
+
+### What BuildSQL returns
+
+- `WhereSQL` is the search and the filters, `OrderSQL` the sorting. They come
+  without the words `WHERE` and `ORDER BY`, and are empty when there is nothing
+  to search or sort.
+- `Params` holds the values for the `?` in `WhereSQL`. Put your own values
+  behind them, as the examples do.
+
+Sorts and filters on columns that do not allow them are left out. A search or
+filter text of more than 500 characters is an error, so the grid shows `Error`.
+
+### Fields
+
+| Field           | Type                     | Description                                                              |
+| --------------- | ------------------------ | ------------------------------------------------------------------------ |
+| Columns         | []GridOrmColumnSpec      | The columns and their database fields                                    |
+| FetchByPosition | GridOrmFetchByPositionFn | Loads a page by position                                                 |
+| FetchByCursor   | GridOrmFetchByCursorFn   | Loads a page by cursor                                                   |
+| CreateFn        | GridOrmCreateFn          | Saves new rows                                                           |
+| UpdateFn        | GridOrmUpdateFn          | Saves changed rows                                                       |
+| DeleteFn        | GridOrmDeleteFn          | Deletes one row                                                          |
+| DeleteManyFn    | GridOrmDeleteManyFn      | Deletes several rows at once; used instead of `DeleteFn` if both are set |
+| DefaultLimit    | int                      | Rows per page for a request without a limit (0: 100)                     |
+| RowCountKnown   | bool                     | Your function tells the number of all rows                               |
 
 A change the source has no function for cannot be saved.
 
@@ -157,10 +265,6 @@ A change the source has no function for cannot be saved.
 | QuickFilter     | bool     | The search field looks in this column                                              |
 | CaseInsensitive | bool     | Compare with `lower(field)`                                                        |
 | AllowedOps      | []string | Some of `contains`, `equals`, `starts_with`, `ends_with`. Empty allows all of them |
-
-Paging by cursor works without cursors of your own: set `HasMore`, and the
-source makes a cursor from the position. Set `NextCursor` and `PrevCursor` in
-`GridOrmPage` to use your own.
 
 ## Provide your own data source
 
@@ -205,9 +309,9 @@ Support at least one of the two ways to page. `SupportsNumberedPages` and
 - By position, `GridOffsetPageReq`: a zero-based range, with `EndIndex`
   excluded. `StartIndex: 50` and `EndIndex: 100` means "get the rows 50 to 99".
   The page bar counts from 1, so it shows them as `Rows 51-100`.
-- By cursor, `GridCursorPageReq`: a marker and a number of rows.
-  `Cursor: "id:640"` and `Limit: 50` means "get 50 rows, starting at this
-  marker". For the first page, the cursor is empty.
+- By cursor, `GridCursorPageReq`: a marker and a number of rows. `Cursor: "640"`
+  and `Limit: 50` means "get 50 rows, starting at this marker". For the first
+  page, the cursor is empty.
 
 **`Query`** contains the user's search, filter and sorting criteria. Your data
 source must return only the rows that match, in the requested order.
@@ -328,9 +432,7 @@ A search adds a condition. Sorting changes the `ORDER BY`, and the marker has to
 match it. When the user changes the search or the sorting, the grid starts again
 at the first page, with an empty cursor.
 
-Write `id:` in front of an ID, as in `id:640`. `GridOrmDataSource` takes a
-marker made only of digits, such as `640`, for a place in the list. The same
-goes for `i:640`, because `InMemoryDataSource` writes its places that way.
+The marker can be any text. The grid does not read it, it only sends it back.
 
 The grid does not know where in the list it is, but it counts the pages: the
 page bar shows `Page 2/84`. Return full pages, except for the last one, or the
@@ -356,7 +458,7 @@ type customerSource struct {
 }
 
 // marker makes the cursor for the page that starts with this customer.
-func marker(c customer) string { return "id:" + strconv.Itoa(c.ID) }
+func marker(c customer) string { return strconv.Itoa(c.ID) }
 
 func (s customerSource) Capabilities() datagrid.GridDataCapabilities {
 	return datagrid.GridDataCapabilities{SupportsCursorPagination: true}
@@ -370,7 +472,7 @@ func (s customerSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDa
 	// Where does the page start? An empty cursor is the first page.
 	start := 0
 	if page.Cursor != "" {
-		id, err := strconv.Atoi(strings.TrimPrefix(page.Cursor, "id:"))
+		id, err := strconv.Atoi(page.Cursor)
 		if err != nil {
 			return datagrid.GridDataResult{}, err
 		}

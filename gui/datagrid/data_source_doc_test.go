@@ -164,20 +164,6 @@ func TestGuideRowsPagingOnePage(t *testing.T) {
 	}
 }
 
-// guideServer answers the ORM example from rows in memory.
-type guideServer struct {
-	rows  []datagrid.GridRow
-	parts datagrid.GridOrmSQLBuilder
-}
-
-func (s *guideServer) People(parts datagrid.GridOrmSQLBuilder) ([]datagrid.GridRow, int, error) {
-	s.parts = parts
-	n := len(parts.Params)
-	limit, errLimit := strconv.Atoi(parts.Params[n-2])
-	offset, errOffset := strconv.Atoi(parts.Params[n-1])
-	return s.rows[offset:min(offset+limit, len(s.rows))], len(s.rows), errors.Join(errLimit, errOffset)
-}
-
 // guideGrid is a grid "g" whose Cfg the test can change between frames.
 func guideGrid(t *testing.T, cfg *datagrid.DataGridCfg) *gui.Window {
 	t.Helper()
@@ -256,50 +242,6 @@ func TestGuideSourceByCursor(t *testing.T) {
 	w.TestRender(nil)
 	guideLoad(t, w, "g")
 	guideWants(t, w, "search", "Ben", "Dan", "Finn")
-}
-
-func TestGuideOrmSource(t *testing.T) {
-	for _, kind := range []datagrid.GridPaginationKind{
-		datagrid.GridPaginationOffset, datagrid.GridPaginationCursor,
-	} {
-		server := &guideServer{rows: guideRows(120)}
-		src, err := newPeopleSource(server)
-		if err != nil {
-			t.Fatal(err)
-		}
-		w := guideGrid(t, &datagrid.DataGridCfg{
-			DataSource: src, PaginationKind: kind, PageLimit: 50,
-			Query: datagrid.GridQueryState{
-				QuickFilter: "Ann",
-				Sorts:       []datagrid.GridSort{{ColID: "name", Dir: datagrid.GridSortDesc}},
-				// score is not Filterable, so this filter is left out.
-				Filters: []datagrid.GridFilter{{ColID: "score", Op: "equals", Value: "5"}},
-			}})
-		first, second := "Rows 1-50/120", "Rows 51-100/120"
-		if kind == datagrid.GridPaginationCursor {
-			first, second = "Page 1/3", "Page 2/3"
-		}
-		guideWants(t, w, "first page", first, "no-1")
-		guideClick(t, w, "g", "g:src_next")
-		guideWants(t, w, "second page", second, "no-51")
-		want := datagrid.GridOrmSQLBuilder{
-			WhereSQL: `(lower(full_name) like ? escape '\')`,
-			OrderSQL: "full_name desc",
-			LimitSQL: "limit ?", OffsetSQL: "offset ?",
-		}
-		got := server.parts
-		params := strings.Join(got.Params, "|")
-		got.Params = nil
-		if got.WhereSQL != want.WhereSQL || got.OrderSQL != want.OrderSQL ||
-			got.LimitSQL != want.LimitSQL || got.OffsetSQL != want.OffsetSQL {
-			t.Errorf("SQL parts = %+v, want %+v", got, want)
-		}
-		if params != "%ann%|50|50" {
-			t.Errorf("params = %s, want %%ann%%|50|50", params)
-		}
-		guideClick(t, w, "g", "g:src_prev")
-		guideWants(t, w, "back", first)
-	}
 }
 
 // guideFake is a source whose answers a test sets.

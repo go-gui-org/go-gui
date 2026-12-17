@@ -194,9 +194,7 @@ func dataGridSourceSyntheticRowID(kind GridPaginationKind, state dataGridSourceS
 		// IDs, so it must not contain the ID separator.
 		return "__src_o_" + strconv.Itoa(absIdx) // ergonomics-audit:id-part
 	default:
-		if start, ok := dataGridSourceCursorToIndexOpt(state.CurrentCursor); ok {
-			return "__src_c_" + strconv.Itoa(max(0, start)+localIdx) // ergonomics-audit:id-part
-		}
+		// The cursor belongs to the source: hash it, do not read it.
 		h := gg.Fnv64Str(gg.Fnv64Offset, state.CurrentCursor)
 		return "__src_cx_" + zeroPadHex16(h) + "_" + strconv.Itoa(localIdx) // ergonomics-audit:id-part
 	}

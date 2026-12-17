@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -35,27 +34,51 @@ type GridOrmColumnSpec struct {
 	CaseInsensitive bool
 }
 
-// GridOrmQuerySpec is the validated query sent to ORM callbacks.
-type GridOrmQuerySpec struct {
-	QuickFilter string
-	Cursor      string
-	Sorts       []GridSort
-	Filters     []GridFilter
-	Limit       int
-	Offset      int
+// GridOrmPositionSpec asks for a page by position: skip Offset rows and
+// return the next Limit rows.
+type GridOrmPositionSpec struct {
+	// Query is the user's search, filters and sorting. Columns that do
+	// not allow them are already left out.
+	Query  GridQueryState
+	Offset int
+	Limit  int
 }
 
-// GridOrmPage is the result from an ORM fetch callback.
-type GridOrmPage struct {
-	NextCursor string
-	PrevCursor string
+// GridOrmPositionPage is a page found by position.
+type GridOrmPositionPage struct {
+	Rows     []GridRow
+	RowCount int // all rows that match the query, -1 if not known
+	// HasMore tells that there is a next page. The grid needs it only
+	// when RowCount is not known.
+	HasMore bool
+}
+
+// GridOrmCursorSpec asks for a page by cursor: return Limit rows,
+// beginning where Cursor says.
+type GridOrmCursorSpec struct {
+	// Query is the user's search, filters and sorting. Columns that do
+	// not allow them are already left out.
+	Query GridQueryState
+	// Cursor is a NextCursor or PrevCursor that FetchByCursor returned,
+	// or DataGridCfg.Cursor, unchanged. Empty asks for the first page.
+	Cursor string
+	Limit  int
+}
+
+// GridOrmCursorPage is a page found by cursor. Only the app makes
+// cursors, and only the app reads them, so they can be any text.
+type GridOrmCursorPage struct {
+	NextCursor string // where the next page begins, empty on the last page
+	PrevCursor string // where the previous page begins, empty on the first page
 	Rows       []GridRow
-	RowCount   int // -1 when unknown
-	HasMore    bool
+	RowCount   int // all rows that match the query, -1 if not known
 }
 
-// GridOrmFetchFn is a callback that fetches a page of ORM data.
-type GridOrmFetchFn func(spec GridOrmQuerySpec, signal *gg.GridAbortSignal) (GridOrmPage, error)
+// GridOrmFetchByPositionFn loads a page by position.
+type GridOrmFetchByPositionFn func(spec GridOrmPositionSpec, signal *gg.GridAbortSignal) (GridOrmPositionPage, error)
+
+// GridOrmFetchByCursorFn loads a page by cursor.
+type GridOrmFetchByCursorFn func(spec GridOrmCursorSpec, signal *gg.GridAbortSignal) (GridOrmCursorPage, error)
 
 // GridOrmCreateFn is a callback that creates rows.
 type GridOrmCreateFn func(rows []GridRow, signal *gg.GridAbortSignal) ([]GridRow, error)
@@ -71,25 +94,30 @@ type GridOrmDeleteManyFn func(rowIDs []string, signal *gg.GridAbortSignal) ([]st
 
 // GridOrmDataSource wraps user-provided ORM callbacks with
 // column validation, query normalization, and abort handling.
+//
+// The app says how it finds a page by the function it sets:
+// FetchByPosition, FetchByCursor or both. The grid asks only in a way
+// the app has a function for, and each function gets only what belongs to
+// its way (#1578).
 type GridOrmDataSource struct {
-	columnMap      map[string]GridOrmColumnSpec
-	FetchFn        GridOrmFetchFn
-	CreateFn       GridOrmCreateFn
-	UpdateFn       GridOrmUpdateFn
-	DeleteFn       GridOrmDeleteFn
-	DeleteManyFn   GridOrmDeleteManyFn
-	Columns        []GridOrmColumnSpec
-	DefaultLimit   int
-	SupportsOffset bool
-	RowCountKnown  bool
+	columnMap       map[string]GridOrmColumnSpec
+	FetchByPosition GridOrmFetchByPositionFn
+	FetchByCursor   GridOrmFetchByCursorFn
+	CreateFn        GridOrmCreateFn
+	UpdateFn        GridOrmUpdateFn
+	DeleteFn        GridOrmDeleteFn
+	DeleteManyFn    GridOrmDeleteManyFn
+	Columns         []GridOrmColumnSpec
+	DefaultLimit    int
+	RowCountKnown   bool
 }
 
 // NewGridOrmDataSource validates columns and builds the
 // cached column map.
 // exportaudit:keep — documented API (showcase docs/widget_data_source.md, wiki Widgets-Data)
 func NewGridOrmDataSource(src GridOrmDataSource) (*GridOrmDataSource, error) {
-	if src.FetchFn == nil {
-		return nil, errors.New("grid orm: fetch_fn is required")
+	if src.FetchByPosition == nil && src.FetchByCursor == nil {
+		return nil, errors.New("grid orm: set FetchByPosition, FetchByCursor or both")
 	}
 	colMap, err := gridOrmValidateColumnMap(src.Columns)
 	if err != nil {
@@ -116,9 +144,9 @@ func (s *GridOrmDataSource) resolvedColumnMap() (map[string]GridOrmColumnSpec, e
 // exportaudit:keep — exported DataSource interface method
 func (s *GridOrmDataSource) Capabilities() GridDataCapabilities {
 	return GridDataCapabilities{
-		SupportsCursorPagination: true,
-		SupportsOffsetPagination: s.SupportsOffset,
-		SupportsNumberedPages:    s.SupportsOffset,
+		SupportsCursorPagination: s.FetchByCursor != nil,
+		SupportsOffsetPagination: s.FetchByPosition != nil,
+		SupportsNumberedPages:    s.FetchByPosition != nil,
 		RowCountKnown:            s.RowCountKnown,
 		SupportsCreate:           s.CreateFn != nil,
 		SupportsUpdate:           s.UpdateFn != nil,
@@ -143,41 +171,76 @@ func (s *GridOrmDataSource) FetchData(
 	if err != nil {
 		return GridDataResult{}, err
 	}
-	limit, offset, cursor := gridOrmResolvePage(
-		req.Page, s.DefaultLimit)
-	page, err := s.FetchFn(GridOrmQuerySpec{
-		QuickFilter: query.QuickFilter,
-		Sorts:       query.Sorts,
-		Filters:     query.Filters,
-		Limit:       limit,
-		Offset:      offset,
-		Cursor:      cursor,
-	}, req.Signal)
+	switch page := req.Page.(type) {
+	case GridOffsetPageReq:
+		return s.fetchByPosition(query, page, req.Signal)
+	case GridCursorPageReq:
+		return s.fetchByCursor(query, page, req.Signal)
+	}
+	// No page in the request: the first one.
+	if s.FetchByPosition != nil {
+		return s.fetchByPosition(query, GridOffsetPageReq{}, req.Signal)
+	}
+	return s.fetchByCursor(query, GridCursorPageReq{}, req.Signal)
+}
+
+func (s *GridOrmDataSource) fetchByPosition(
+	query GridQueryState, page GridOffsetPageReq, signal *gg.GridAbortSignal,
+) (GridDataResult, error) {
+	if s.FetchByPosition == nil {
+		return GridDataResult{}, errors.New("grid orm: asked for a page by position, but FetchByPosition is not set")
+	}
+	res, err := s.FetchByPosition(GridOrmPositionSpec{
+		Query:  query,
+		Offset: max(0, page.StartIndex),
+		Limit:  s.pageLimit(page.EndIndex - page.StartIndex),
+	}, signal)
 	if err != nil {
 		return GridDataResult{}, err
 	}
-	if err := gridAbortCheck(req.Signal); err != nil {
+	if err := gridAbortCheck(signal); err != nil {
 		return GridDataResult{}, err
 	}
-	nextCursor := page.NextCursor
-	prevCursor := page.PrevCursor
-	if _, ok := req.Page.(GridCursorPageReq); ok {
-		if nextCursor == "" && page.HasMore {
-			nextCursor = dataGridSourceCursorFromIndex(
-				offset + len(page.Rows))
-		}
-		if prevCursor == "" {
-			prevCursor = dataGridSourcePrevCursor(offset, limit)
-		}
+	return GridDataResult{
+		Rows:          res.Rows,
+		RowCount:      res.RowCount,
+		HasMore:       res.HasMore,
+		ReceivedCount: len(res.Rows),
+	}, nil
+}
+
+func (s *GridOrmDataSource) fetchByCursor(
+	query GridQueryState, page GridCursorPageReq, signal *gg.GridAbortSignal,
+) (GridDataResult, error) {
+	if s.FetchByCursor == nil {
+		return GridDataResult{}, errors.New("grid orm: asked for a page by cursor, but FetchByCursor is not set")
+	}
+	res, err := s.FetchByCursor(GridOrmCursorSpec{
+		Query:  query,
+		Cursor: page.Cursor,
+		Limit:  s.pageLimit(page.Limit),
+	}, signal)
+	if err != nil {
+		return GridDataResult{}, err
+	}
+	if err := gridAbortCheck(signal); err != nil {
+		return GridDataResult{}, err
 	}
 	return GridDataResult{
-		Rows:          page.Rows,
-		NextCursor:    nextCursor,
-		PrevCursor:    prevCursor,
-		RowCount:      page.RowCount,
-		HasMore:       page.HasMore,
-		ReceivedCount: len(page.Rows),
+		Rows:          res.Rows,
+		NextCursor:    res.NextCursor,
+		PrevCursor:    res.PrevCursor,
+		RowCount:      res.RowCount,
+		HasMore:       res.NextCursor != "",
+		ReceivedCount: len(res.Rows),
 	}, nil
+}
+
+// pageLimit is the number of rows to ask the app for: what the request
+// says, else DefaultLimit, else 100.
+func (s *GridOrmDataSource) pageLimit(requested int) int {
+	return max(1, min(dataGridSourceMaxPageLimit,
+		nonZero(requested, nonZero(s.DefaultLimit, 100))))
 }
 
 // MutateData applies create/update/delete mutations via the ORM.
@@ -368,28 +431,6 @@ func gridOrmValidateQueryWithMap(
 	}, nil
 }
 
-func gridOrmResolvePage(
-	page GridPageRequest, configuredLimit int,
-) (limit, offset int, cursor string) {
-	defLimit := max(1, min(dataGridSourceMaxPageLimit,
-		nonZero(configuredLimit, 100)))
-	switch p := page.(type) {
-	case GridCursorPageReq:
-		limit = max(1, min(dataGridSourceMaxPageLimit,
-			nonZero(p.Limit, defLimit)))
-		offset = max(0,
-			dataGridSourceCursorToIndex(p.Cursor))
-		cursor = p.Cursor
-	case GridOffsetPageReq:
-		offset = max(0, p.StartIndex)
-		limit = max(1, min(dataGridSourceMaxPageLimit,
-			nonZero(p.EndIndex-p.StartIndex, defLimit)))
-	default:
-		limit = defLimit
-	}
-	return
-}
-
 func gridOrmValidateColumnMap(
 	columns []GridOrmColumnSpec,
 ) (map[string]GridOrmColumnSpec, error) {
@@ -480,43 +521,36 @@ func gridOrmValidateMutationColumns(
 	return nil
 }
 
-// GridOrmSQLBuilder holds SQL fragments built from a query spec.
+// GridOrmSQLBuilder holds the SQL parts of a query: the search and the
+// filters in WhereSQL, the sorting in OrderSQL. Either is empty when the
+// user asked for nothing. They come without the words WHERE and ORDER BY.
 type GridOrmSQLBuilder struct {
-	WhereSQL  string
-	OrderSQL  string
-	LimitSQL  string
-	OffsetSQL string
-	Params    []string
+	WhereSQL string
+	OrderSQL string
+	// Params are the values for the ? in WhereSQL, in their order.
+	Params []any
 }
 
-// BuildSQL validates the query spec against the source's
-// columns and builds SQL fragments.
-func (s *GridOrmDataSource) BuildSQL(
-	spec GridOrmQuerySpec,
-) (GridOrmSQLBuilder, error) {
+// BuildSQL validates the query against the source's columns and builds
+// its SQL parts. Finding the page is up to the app: LIMIT and OFFSET by
+// position, a condition on the cursor's row by cursor.
+func (s *GridOrmDataSource) BuildSQL(query GridQueryState) (GridOrmSQLBuilder, error) {
 	colMap, err := s.resolvedColumnMap()
 	if err != nil {
 		return GridOrmSQLBuilder{}, err
 	}
-	return gridOrmBuildSQL(spec, colMap)
+	return gridOrmBuildSQL(query, colMap)
 }
 
-// gridOrmBuildSQL builds SQL fragments from a query spec and
-// pre-validated column map. No SQL keywords (WHERE, ORDER BY)
-// are included.
 func gridOrmBuildSQL(
-	spec GridOrmQuerySpec,
+	raw GridQueryState,
 	colMap map[string]GridOrmColumnSpec,
 ) (GridOrmSQLBuilder, error) {
-	query, err := gridOrmValidateQueryWithMap(GridQueryState{
-		QuickFilter: spec.QuickFilter,
-		Sorts:       spec.Sorts,
-		Filters:     spec.Filters,
-	}, colMap)
+	query, err := gridOrmValidateQueryWithMap(raw, colMap)
 	if err != nil {
 		return GridOrmSQLBuilder{}, err
 	}
-	var params []string
+	var params []any
 	var whereParts []string
 	qf := gridOrmBuildQuickFilter(
 		query.QuickFilter, colMap, &params)
@@ -533,18 +567,12 @@ func gridOrmBuildSQL(
 			col.CaseInsensitive, &params)
 		whereParts = append(whereParts, clause)
 	}
-	order := gridOrmBuildOrder(query.Sorts, colMap)
-	limit := max(1, min(dataGridSourceMaxPageLimit, nonZero(spec.Limit, 100)))
-	offset := max(0, spec.Offset)
-	params = append(params,
-		strconv.Itoa(limit),
-		strconv.Itoa(offset))
 	return GridOrmSQLBuilder{
-		WhereSQL:  strings.Join(whereParts, " and "),
-		OrderSQL:  order,
-		LimitSQL:  "limit ?",
-		OffsetSQL: "offset ?",
-		Params:    params,
+		WhereSQL: strings.Join(whereParts, " and "),
+		OrderSQL: gridOrmBuildOrder(query.Sorts, colMap),
+		// Clipped: the app appends its own values, and two queries that
+		// append to the same parts must not share an array.
+		Params: slices.Clip(params),
 	}, nil
 }
 
@@ -563,7 +591,7 @@ func gridOrmEscapeLike(s string) string {
 func gridOrmBuildQuickFilter(
 	needle string,
 	columns map[string]GridOrmColumnSpec,
-	params *[]string,
+	params *[]any,
 ) string {
 	trimmed := strings.TrimSpace(needle)
 	if trimmed == "" {
@@ -604,7 +632,7 @@ func gridOrmBuildQuickFilter(
 
 func gridOrmBuildFilterClause(
 	dbField, op, value string,
-	caseInsensitive bool, params *[]string,
+	caseInsensitive bool, params *[]any,
 ) string {
 	targetField := dbField
 	if caseInsensitive {

@@ -3,6 +3,7 @@ package datagrid
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -167,8 +168,12 @@ func dataGridSourceInMemoryFetch(
 	var start, end int
 	switch p := req.Page.(type) {
 	case GridCursorPageReq:
-		s := max(0, min(len(filtered),
-			dataGridSourceCursorToIndex(p.Cursor)))
+		first, ok := dataGridSourceCursorToIndexOpt(p.Cursor)
+		if !ok {
+			return GridDataResult{}, fmt.Errorf(
+				"in-memory source: cursor %q is not one of its own, such as \"i:50\" for position 50", p.Cursor)
+		}
+		s := min(len(filtered), first)
 		limit = max(1, min(dataGridSourceMaxPageLimit,
 			nonZero(p.Limit, limit)))
 		start, end = s, min(len(filtered), s+limit)
@@ -293,14 +298,9 @@ func dataGridSourcePrevCursor(start, pageSize int) string {
 		max(0, start-pageSize))
 }
 
-func dataGridSourceCursorToIndex(cursor string) int {
-	idx, ok := dataGridSourceCursorToIndexOpt(cursor)
-	if !ok {
-		return 0
-	}
-	return idx
-}
-
+// dataGridSourceCursorToIndexOpt reads a cursor that go-gui made:
+// "i:" and a row position, or empty for the first page. Any other cursor
+// belongs to the app, digits too: "640" may be a row ID (#1578).
 func dataGridSourceCursorToIndexOpt(cursor string) (int, bool) {
 	trimmed := strings.TrimSpace(cursor)
 	if trimmed == "" {
@@ -314,11 +314,7 @@ func dataGridSourceCursorToIndexOpt(cursor string) (int, bool) {
 		n, _ := strconv.Atoi(val)
 		return max(0, n), true
 	}
-	if !dataGridSourceIsDecimal(trimmed) {
-		return 0, false
-	}
-	n, _ := strconv.Atoi(trimmed)
-	return max(0, n), true
+	return 0, false
 }
 
 func dataGridSourceIsDecimal(input string) bool {
