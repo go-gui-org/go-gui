@@ -109,15 +109,15 @@ func guideSelect(w *gui.Window, app *customersApp, id string) {
 
 // guideSave presses Save and waits until the grid has saved, or failed
 // to, and has loaded the page again. Both run in a goroutine.
-func guideSave(t *testing.T, w *gui.Window) {
+func guideSave(t *testing.T, w *gui.Window, gridID string) {
 	t.Helper()
-	if err := w.TestClick("customers:crud_save"); err != nil {
+	if err := w.TestClick(gui.ScopeID(gridID, "crud_save")); err != nil {
 		t.Fatal(err)
 	}
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
-		guideLoad(t, w, "customers")
+		guideLoad(t, w, gridID)
 		if !slices.Contains(guideTexts(w), gui.CurrentLocale().StrSaving) {
-			guideLoad(t, w, "customers")
+			guideLoad(t, w, gridID)
 			return
 		}
 		if time.Now().After(deadline) {
@@ -154,7 +154,7 @@ func TestGuideSave(t *testing.T) {
 	guideEdit(t, w, "Gus")
 
 	guideStored(t, store, "Eva Dan Ada")
-	guideSave(t, w)
+	guideSave(t, w, "customers")
 	guideStored(t, store, "Daniel Ada Gus",
 		"INSERT INTO customers (name) VALUES (Gus)",
 		"UPDATE customers SET name = Daniel WHERE id = 640",
@@ -181,7 +181,7 @@ func TestGuideSaveFails(t *testing.T) {
 	guideClick(t, w, "customers", "customers:crud_delete")
 	guideClick(t, w, "customers", "customers:crud_add")
 	guideEdit(t, w, "Gus")
-	guideSave(t, w)
+	guideSave(t, w, "customers")
 	if store.names() != "Eva Dan Ada" {
 		t.Errorf("a failed save stored %q", store.names())
 	}
@@ -194,7 +194,7 @@ func TestGuideSaveFails(t *testing.T) {
 	}
 
 	store.fail, store.asked = "", nil
-	guideSave(t, w)
+	guideSave(t, w, "customers")
 	guideStored(t, store, "Dan Ada Gus",
 		"INSERT INTO customers (name) VALUES (Gus)", "DELETE FROM customers WHERE id = 18")
 	guideWants(t, w, "after the second save", "Clean", "Dan", "Ada", "Gus")
@@ -218,7 +218,7 @@ func TestGuideSaveWithoutCreated(t *testing.T) {
 	w.TestRender(nil)
 	guideClick(t, w, "customers", "customers:crud_add")
 	guideEdit(t, w, "Gus")
-	guideSave(t, w)
+	guideSave(t, w, "customers")
 	guideWants(t, w, "after the save", "Save failed", "Gus")
 	// The row is saved. A second Save must not save it again.
 	if !guideDisabled(t, w, "customers:crud_save") {
@@ -316,16 +316,7 @@ func TestGuideUnsavedChangesAndPages(t *testing.T) {
 	}
 	guideWants(t, w, "no search", "new", "no-1 changed", "no-3")
 
-	if err := w.TestClick("g:crud_save"); err != nil {
-		t.Fatal(err)
-	}
-	for deadline := time.Now().Add(10 * time.Second); slices.Contains(guideTexts(w), gui.CurrentLocale().StrSaving); {
-		guideLoad(t, w, "g")
-		if time.Now().After(deadline) {
-			t.Fatal("the grid still saves after 10 s")
-		}
-	}
-	guideLoad(t, w, "g")
+	guideSave(t, w, "g")
 	var names []string
 	for _, row := range src.Rows {
 		names = append(names, row.Cells["name"])
@@ -370,7 +361,7 @@ func TestGuideSaveOrm(t *testing.T) {
 	guideEdit(t, w, "iel")
 	guideClick(t, w, "customers", "customers:crud_add")
 	guideEdit(t, w, "Gus")
-	guideSave(t, w)
+	guideSave(t, w, "customers")
 	guideStored(t, store, "Daniel Gus",
 		"INSERT INTO customers (name) VALUES (Gus)",
 		"UPDATE customers SET name = Daniel WHERE id = 640",
