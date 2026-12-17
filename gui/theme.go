@@ -372,8 +372,13 @@ type Theme struct {
 // an index.
 type ThemeCfg struct {
 	// --- Type: base style and font families ---
+	// TextStyleDef is the base text style: face and color. The text
+	// roles derive from it (de-emphasized colors from its color,
+	// by the theme's polarity). Zero takes the built-in style.
 	TextStyleDef TextStyle
 
+	// Name is the theme's display name. Names are not unique, so
+	// never key behaviour on it.
 	Name string
 
 	// MonoFontFamily is the font family for code/mono text.
@@ -501,11 +506,20 @@ type ThemeCfg struct {
 	SizeSeparator float32
 
 	// --- Color scheme: surfaces, borders, text roles ---
-	ColorBackground  Color
-	ColorPanel       Color
-	ColorInterior    Color
-	ColorHover       Color
-	ColorFocus       Color
+	// Surface and state colors. ThemeMaker resolves the unset ones:
+	// ColorBorderFocus takes ColorSelect, ColorSeparator takes
+	// ColorBorder (transparent when neither is set). Read resolved
+	// values on Theme, not here: ThemeCfg holds only what the theme
+	// stated (issue #1432).
+	ColorBackground Color
+	ColorPanel      Color
+	// ColorInterior is the inset surface fill: field wells and
+	// other interior panels, one step in from ColorPanel.
+	ColorInterior Color
+	ColorHover    Color
+	ColorFocus    Color
+	// ColorActive is the pressed or active surface fill, the far
+	// end of the Interior → Hover → Focus progression.
 	ColorActive      Color
 	ColorBorder      Color
 	ColorBorderFocus Color
@@ -528,7 +542,14 @@ type ThemeCfg struct {
 	// exportaudit:keep — theme override seam (see above).
 	ColorTextPlaceholder Color
 
-	ColorSelect  Color
+	// ColorSelect is the selection fill: selected rows, highlighted
+	// list items, the accent ramp's root. Unset resolves through
+	// ColorAccent, and an unstated accent resolves back to it.
+	ColorSelect Color
+	// ColorSuccess, ColorWarning and ColorError are the status
+	// colors, tuned as fills. For status text use the derived
+	// TextStyleSuccess, TextStyleWarning and TextStyleError roles,
+	// moved to readable contrast.
 	ColorSuccess Color
 	ColorWarning Color
 	ColorError   Color
