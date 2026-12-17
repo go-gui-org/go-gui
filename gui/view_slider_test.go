@@ -642,6 +642,23 @@ func TestSliderThumbStylingExplicitZerosAndRoles(t *testing.T) {
 		t.Errorf("role thumb radius = %v, want the theme's RadiusSmall (%v)",
 			thumb2.Shape.Radius, want)
 	}
+
+	// An oversized radius is clamped to half the thumb, not handed to
+	// the backends: Metal forwards it where soft and web clamp, so an
+	// over-round thumb would vanish on one backend and not the others
+	// (#1594 review).
+	v3 := Slider(SliderCfg{
+		ID:          "rs-over",
+		ThumbSize:   20,
+		RadiusThumb: RadiusPx(100),
+		OnChange:    func(_ float32, ctx EventCtx) {},
+	})
+	layout3 := generateViewLayout(v3, &Window{})
+	_, thumb3 := sliderThumbOf(t, layout3)
+	if thumb3.Shape.Radius != 10 {
+		t.Errorf("oversized thumb radius = %v, want half the thumb (10)",
+			thumb3.Shape.Radius)
+	}
 }
 
 // Unset thumb fields fall back to the slider's own values, so a caller

@@ -576,6 +576,9 @@ func demoSlider(w *gui.Window) gui.View {
 				Sizing: gui.FillFit,
 				OnChange: func(v float32, ctx gui.EventCtx) {
 					appState(ctx.Window).RangeValue = v
+					// The write acted on the event, so it is
+					// consumed (#1594 review).
+					ctx.Consume()
 				},
 			}),
 			// The same value through a custom thumb: both sliders
@@ -607,6 +610,9 @@ func sliderThumbStylingDemo(t gui.Theme, app *ShowcaseApp) gui.View {
 		RadiusThumb:     gui.RadiusSmall,
 		OnChange: func(v float32, ctx gui.EventCtx) {
 			appState(ctx.Window).RangeValue = v
+			// The write acted on the event, so it is consumed
+			// (#1594 review).
+			ctx.Consume()
 		},
 	})
 }

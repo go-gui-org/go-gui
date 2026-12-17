@@ -60,9 +60,10 @@ type SliderCfg struct {
 	// exportaudit:keep — caller-facing config (issue #1577)
 	SizeBorderThumb Border
 	// RadiusThumb rounds the thumb's corners. Unset takes half the
-	// thumb size, which renders the circle the thumb has always
-	// drawn: the renderers clamp a radius to half the shorter side
-	// (gui/group_box_title.go).
+	// thumb size, which renders the circle the thumb has always drawn;
+	// a larger value is clamped to half the thumb size, so the thumb
+	// stays a circle rather than vanishing on backends that do not
+	// clamp an oversized radius themselves (#1594 review).
 	// exportaudit:keep — caller-facing config (issue #1577)
 	RadiusThumb Radius
 	// Colors sets the per-state colors. Color above sets only the resting
@@ -156,9 +157,13 @@ func Slider(cfg SliderCfg) View {
 	// value already resolved above, so a theme that never heard of the
 	// thumb keeps drawing it as it always did — and a custom ThumbSize
 	// still rounds to that size, which a fixed theme slot would not.
+	// The radius is clamped to half the thumb here, not left to the
+	// renderers: the Metal path forwards an oversized radius where the
+	// soft and web paths clamp it, so an over-round thumb would draw
+	// differently per backend (#1594 review).
 	colorThumbBorder := colorOr(cfg.ColorThumbBorder, cfg.Colors.Border)
 	sizeBorderThumb := cfg.SizeBorderThumb.Or(sizeBorder)
-	radiusThumb := cfg.RadiusThumb.Or(cfg.ThumbSize / 2)
+	radiusThumb := f32Min(cfg.RadiusThumb.Or(cfg.ThumbSize/2), cfg.ThumbSize/2)
 	if cfg.Max == 0 && cfg.Min == 0 {
 		cfg.Max = 100
 	}
@@ -461,7 +466,14 @@ func sliderAmendLayoutSlide(
 		// the wrapper ring it replaced did. applyFocusRingShadow is
 		// inert under a theme with no ring and never displaces a
 		// shadow a shape already owns.
-		if focused {
+		//
+		// The thumb's arranged flag, not the captured cfg.Disabled:
+		// a disabled ancestor stamps the shape after generation, and
+		// layoutDisables runs before this hook, so a slider disabled
+		// only by inheritance draws no ring on the frame it loses
+		// focus in (#1594 review). The old wrapper hook read the
+		// same flag (focusRingAmendRing).
+		if focused && !thumb.Shape.Disabled {
 			applyFocusRingShadow(thumb.Shape, w, ring)
 		}
 		ps := StateMapRead[string, bool](w, nsSliderPress)
@@ -471,7 +483,7 @@ func sliderAmendLayoutSlide(
 				return
 			}
 		}
-		if focused {
+		if focused && !thumb.Shape.Disabled {
 			thumb.Shape.Color = colorFocus
 		}
 	}

@@ -370,6 +370,38 @@ func TestSliderFocusRingBoundsAreTheThumb(t *testing.T) {
 			t.Error("ringless theme allocated effects on the thumb")
 		}
 	}
+
+	// A slider disabled only by inheritance draws no ring on the frame
+	// it loses focus in: layoutDisables stamps the thumb before the
+	// amend runs, and the focus repair that follows does not remove an
+	// already-attached shadow (#1594 review).
+	w = NewWindow(WindowCfg{State: new(int), Width: 400, Height: 300})
+	t.Cleanup(w.WindowCleanup)
+	w.viewGenerator = func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing:   FillFill,
+			Disabled: true,
+			Content: []View{Slider(SliderCfg{
+				ID:     "sld",
+				Value:  40,
+				Width:  200,
+				Sizing: FixedFit,
+			})},
+		})
+	}
+	w.SetTheme(ThemeDark)
+	w.SetFocus("sld")
+	w.markLayoutRefresh(refreshTest)
+	w.FrameFn()
+	if got := countShadows(w.renderers); got != 0 {
+		t.Errorf("disabled ancestor: emitted %d shadows, want 0", got)
+	}
+	if wrapper, ok := w.layout.findByID("sld"); ok {
+		thumb := &wrapper.Children[0].Children[1]
+		if thumb.Shape.fx != nil {
+			t.Error("a thumb disabled by inheritance carries a ring")
+		}
+	}
 }
 
 // focusRingBorderAmend returns nil when there is nothing to paint, so
