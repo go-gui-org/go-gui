@@ -280,6 +280,14 @@ and this project adheres to
 
 ### Changed
 
+- **The `ContainerCfg` layout fields are documented (#1534).** The effect
+  pointers (`Shadow`, `Gradient`, `BorderGradient`, `Shader`, `ColorFilter`) and
+  the flags whose zero is not the whole story now carry comments: `Wrap` wins
+  over `Overflow` (#380), `Clip` clips to the rounded bounds where
+  `ClipContents` clips inside the border, `OverDraw` paints past its own bounds
+  under its parent's clip, `Hero` marks a layout-transition element, and
+  `Focusable` still needs an ID. No behaviour change.
+
 - **The `ThemeCfg` color fields are documented (#1534).** The surface and state
   colors gained comments where the name stops: `ColorInterior` is the inset
   fill, `ColorActive` the pressed fill at the end of the interior-to-active

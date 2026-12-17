@@ -18,11 +18,23 @@ import "time"
 // overhangs the side away from its corner. A patch behind the label
 // hides the border line; see TitleBG.
 type ContainerCfg struct {
-	ColorFilter    *ColorFilter
-	Shadow         *BoxShadow
-	Gradient       *GradientDef
+	// ColorFilter post-processes what the container and its subtree
+	// render (tint, grayscale, blur and the like). Nil is no filter.
+	ColorFilter *ColorFilter
+	// Shadow draws a drop shadow behind the container's rounded
+	// rect. Nil is no shadow. The value is shared, never mutated
+	// per frame: theme elevation shadows (ShadowPopover and
+	// ShadowDialog) are built once and handed round.
+	Shadow *BoxShadow
+	// Gradient fills the container with a gradient in place of
+	// Color. Nil fills with Color.
+	Gradient *GradientDef
+	// BorderGradient paints the border with a gradient in place of
+	// ColorBorder. Nil borders with ColorBorder.
 	BorderGradient *GradientDef
-	Shader         *Shader
+	// Shader paints the fill with a custom GPU shader in place of
+	// Color. Nil paints with Color (or Gradient).
+	Shader *Shader
 
 	a11Y *accessInfo
 
@@ -232,8 +244,13 @@ type ContainerCfg struct {
 	// Content holds the child views displayed inside this container.
 	Content []View
 
+	// FloatZIndex is the stacking order among Float siblings:
+	// higher draws later (on top). Equal values keep declaration
+	// order.
 	FloatZIndex int
 
+	// Padding is the inset between the container's border and its
+	// children. Unset takes the theme container padding.
 	Padding Padding
 
 	// Layout
@@ -273,9 +290,14 @@ type ContainerCfg struct {
 	// Height and never takes effect (issue #635). Zero means unset.
 	MaxHeight float32
 
+	// BlurRadius blurs what is behind the container's fill, in
+	// pixels (a backdrop blur). 0 is none.
 	BlurRadius float32
 
 	// Behavior
+	// Focusable opts the container into focus. Focus also needs a
+	// non-empty ID; without one the container is inert to focus and
+	// tab order. Unlike input controls, containers are opt-in.
 	Focusable bool
 
 	// Scrollable opts the container into the scroll system. Scroll
@@ -293,6 +315,9 @@ type ContainerCfg struct {
 	FloatOffsetY float32
 
 	// Position
+	// X and Y are the container's starting position. A free layout
+	// (Canvas) honours them; normal flow overwrites them during
+	// arrange, and a Float reads its place from its anchor instead.
 	X float32
 	Y float32
 
@@ -327,24 +352,50 @@ type ContainerCfg struct {
 	// that fills the axis has nowhere to move, so alignment does
 	// nothing to it. To align the lines within a text box, set
 	// TextStyle.Align.
-	HAlign   HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
-	VAlign   VerticalAlign   // ergonomics-audit:opt-plain — zero (VAlignTop) is the natural default; no distinct unset behavior
-	TextDir  TextDirection
-	Wrap     bool
+	HAlign HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
+	VAlign VerticalAlign   // ergonomics-audit:opt-plain — zero (VAlignTop) is the natural default; no distinct unset behavior
+	// TextDir sets the text direction for this subtree. Auto (zero)
+	// takes the nearest ancestor's TextDir, else the locale's, as
+	// the CSS dir attribute does.
+	TextDir TextDirection
+	// Wrap breaks Row children onto a new line when the row runs
+	// out of width. A debugging note fires when Wrap and Overflow
+	// are both set: Wrap wins and Overflow is ignored (#380).
+	Wrap bool
+	// Overflow hides children that do not fit in a left-to-right
+	// container behind its last child, shown as the trigger (the
+	// tab-strip pattern). It is skipped on a Scrollable container,
+	// and ignored when Wrap is also set. The container takes a
+	// generated ID when ID is empty, to key the hidden count.
 	Overflow bool
 	tab      *tabOverflowState
 
+	// ScrollMode limits a Scrollable container to one axis. The
+	// zero value scrolls both axes.
 	ScrollMode ScrollMode
-	Clip       bool
+	// Clip clips the subtree to this container's rounded bounds
+	// (its Radius, or its circle). Unlike ClipContents, the clip
+	// follows the outer rounded rect; nested clipping containers
+	// resolve to the tighter radius.
+	Clip bool
 	// ClipContents clips children to the container bounds. Default
 	// false; containers clip via ScrollMode/Overflow when scrollable.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ClipContents bool
-	FocusSkip    bool
-	Disabled     bool
-	Invisible    bool
-	OverDraw     bool
-	Hero         bool
+	// FocusSkip keeps the container out of tab order. Programmatic
+	// focus (SetFocus) still reaches it.
+	FocusSkip bool
+	Disabled  bool
+	Invisible bool
+	// OverDraw lets the shape paint past its own bounds, clipped by
+	// its parent's clip instead of its own. Built-in scrollbars and
+	// dropdowns ride over content edges this way. An OverDraw child
+	// takes no space in its parent's spacing.
+	OverDraw bool
+	// Hero marks the element for a layout transition: matched by ID
+	// between the old and new trees, it animates from its old rect
+	// to its new one.
+	Hero bool
 
 	// AnimSnap holds layout-transition channels still for this
 	// container and everything under it — AnimSnapSize to slide
