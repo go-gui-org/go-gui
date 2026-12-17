@@ -11,10 +11,22 @@ gui.InputDate(gui.InputDateCfg{
     Sizing:      gui.FillFit,
     Placeholder: "Select date...",
     OnSelect: func(dates []time.Time, ctx gui.EventCtx) {
-        gui.State[App](ctx.Window).Date = dates[0]
+        if len(dates) > 0 {
+            gui.State[App](ctx.Window).Date = dates[0]
+        }
     },
 })
 ```
+
+## Value
+
+The field is controlled. `Dates` holds the selection and wins over the single
+`Date`, which applies only while `Dates` is empty. `OnSelect` reports every pick
+and typed commit — store its slice and pass it back. Changing `Date` or `Dates`
+from the app replaces the field text, and clearing them clears the field too.
+With `SelectMultiple` and several dates selected, the field shows a localized
+count ("3 dates selected") instead of date text, and the calendar icon is the
+way in.
 
 ## Keyboard
 
@@ -80,23 +92,28 @@ gui.InputDate(gui.InputDateCfg{
 
 ## Key Properties
 
-| Property           | Type                 | Description                                        |
-| ------------------ | -------------------- | -------------------------------------------------- |
-| Date               | time.Time            | Current date value                                 |
-| Placeholder        | string               | Hint text shown when empty                         |
-| DateFormat         | string               | Date format for this field                         |
-| SelectMultiple     | bool                 | Allow multiple date selection                      |
-| FirstDayOfWeek     | Opt[time.Weekday]    | First column of the calendar (unset: the locale's) |
-| ShowAdjacentMonths | bool                 | Show prev/next month days                          |
-| HideTodayIndicator | bool                 | Hide today border highlight                        |
-| WeekdaysLen        | DatePickerWeekdayLen | Weekday header label length                        |
-| Disabled           | bool                 | Disable interaction                                |
-| Invisible          | bool                 | Hide without removing from layout                  |
-| Sizing             | Sizing               | Combined axis sizing mode                          |
-| Width              | float32              | Fixed width                                        |
-| Height             | float32              | Fixed height                                       |
-| MinWidth           | float32              | Minimum width                                      |
-| MaxWidth           | float32              | Maximum width                                      |
+| Property           | Type                 | Description                                                                  |
+| ------------------ | -------------------- | ---------------------------------------------------------------------------- |
+| Label              | string               | Field label above the field; fills A11YLabel when unset                      |
+| Date               | time.Time            | Selected date (single; used while Dates is empty)                            |
+| Dates              | []time.Time          | Selected dates; wins over Date                                               |
+| Placeholder        | string               | Hint text shown when empty                                                   |
+| DateFormat         | string               | Date format for this field                                                   |
+| SelectMultiple     | bool                 | Allow multiple date selection                                                |
+| FirstDayOfWeek     | Opt[time.Weekday]    | First column of the calendar (unset: the locale's)                           |
+| ShowAdjacentMonths | bool                 | Show prev/next month days                                                    |
+| HideTodayIndicator | bool                 | Hide today border highlight                                                  |
+| WeekdaysLen        | DatePickerWeekdayLen | Weekday header label length                                                  |
+| ReadOnly           | bool                 | Focusable and selectable, but typing is blocked and the calendar never opens |
+| FocusDisabled      | bool                 | Opt out of the default-on focus                                              |
+| NoMinWidthFloor    | bool                 | Drop the theme's field minimum width (for narrow boxes such as grid editors) |
+| Disabled           | bool                 | Disable interaction                                                          |
+| Invisible          | bool                 | Hide without removing from layout                                            |
+| Sizing             | Sizing               | Combined axis sizing mode                                                    |
+| Width              | float32              | Fixed width                                                                  |
+| Height             | float32              | Fixed height                                                                 |
+| MinWidth           | float32              | Minimum width                                                                |
+| MaxWidth           | float32              | Maximum width                                                                |
 
 ## Filtering
 
@@ -116,19 +133,20 @@ that names a disabled day is refused.
 
 ## Appearance
 
-| Property         | Type                                                   | Description                                                                                     |
-| ---------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Padding          | Padding                                                | Inner padding                                                                                   |
-| SizeBorder       | Border                                                 | Border width                                                                                    |
-| CellSpacing      | Spacing                                                | Gap between calendar day cells                                                                  |
-| Radius           | Radius                                                 | Corner radius                                                                                   |
-| RadiusBorder     | Radius                                                 | Outer border radius                                                                             |
-| Color            | Color                                                  | Background color (resting only; hover, press and focus come from `Colors.Base`, else the theme) |
-| Colors           | ColorSet                                               | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus                                |
-| ColorSelect      | Color                                                  | Selected date highlight                                                                         |
-| TextStyle        | TextStyle                                              | Text styling                                                                                    |
-| PlaceholderStyle | TextStyle                                              | Placeholder text styling                                                                        |
-| DayStyle         | func(time.Time, DatePickerDayState) DatePickerDayStyle | Per-day calendar colors, as on DatePicker                                                       |
+| Property          | Type                                                   | Description                                                                                     |
+| ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Padding           | Padding                                                | Inner padding                                                                                   |
+| SizeBorder        | Border                                                 | Border width                                                                                    |
+| CellSpacing       | Spacing                                                | Gap between calendar day cells                                                                  |
+| Radius            | Radius                                                 | Corner radius                                                                                   |
+| RadiusBorder      | Radius                                                 | Outer border radius                                                                             |
+| Color             | Color                                                  | Background color (resting only; hover, press and focus come from `Colors.Base`, else the theme) |
+| Colors            | ColorSet                                               | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus                                |
+| ColorSelect       | Color                                                  | Selected date highlight                                                                         |
+| ColorTextOnSelect | Color                                                  | Text color over the selected day's fill (unset: the theme's)                                    |
+| TextStyle         | TextStyle                                              | Text styling                                                                                    |
+| PlaceholderStyle  | TextStyle                                              | Placeholder text styling                                                                        |
+| DayStyle          | func(time.Time, DatePickerDayState) DatePickerDayStyle | Per-day calendar colors, as on DatePicker                                                       |
 
 ## Events
 

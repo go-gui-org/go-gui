@@ -280,6 +280,15 @@ and this project adheres to
 
 ### Changed
 
+- **The `InputDateCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: `Dates` wins over `Date` and the field is
+  controlled (`OnSelect` reports, the app passes back, a clear clears), the
+  `Allowed*` lists restrict only when non-empty and must all match, and
+  `SelectMultiple` shows a count instead of date text. The guide gains the
+  missing rows (`Label`, `Dates`, `ReadOnly`, `FocusDisabled`,
+  `NoMinWidthFloor`, `ColorTextOnSelect`) and guards its example against an
+  empty selection. No behaviour change.
+
 - **The `ContainerCfg` layout fields are documented (#1534).** The effect
   pointers (`Shadow`, `Gradient`, `BorderGradient`, `Shader`, `ColorFilter`) and
   the flags whose zero is not the whole story now carry comments: `Wrap` wins
