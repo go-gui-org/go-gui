@@ -93,7 +93,7 @@ func TestSwitchLatencyKeepsSource(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
 	w, app := testWindow(t, true)
 	_, err := app.Source.MutateData(datagrid.GridMutationRequest{
-		Kind: datagrid.GridMutationDelete, RowIDs: []string{"1", "2", "3"}})
+		DeletedIDs: []string{"1", "2", "3"}})
 	if err != nil {
 		t.Fatal(err)
 	}

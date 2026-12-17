@@ -136,7 +136,7 @@ func TestSoundGridCRUDErrorEmitsOnce(t *testing.T) {
 
 	var gotMsg string
 	snapshot := []GridRow{{ID: "r1", Cells: map[string]string{"c1": "a"}}}
-	dataGridCrudRestoreOnError("g1", "save",
+	dataGridCrudRestoreOnError("g1",
 		func(msg string, _ gg.EventCtx) { gotMsg = msg },
 		&gg.Event{}, w, snapshot, "save failed", gridErrCue(soundGridCfg()))
 

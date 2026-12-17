@@ -419,32 +419,27 @@ func (s customerTable) Capabilities() datagrid.GridDataCapabilities {
 }
 
 func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
-	result := datagrid.GridMutationResult{RowCount: -1} // We do not count them.
+	var result datagrid.GridMutationResult
 	err := s.InTx(func(tx customerTx) error {
-		switch req.Kind { // What did the user do?
-		case datagrid.GridMutationCreate:
-			for _, row := range req.Rows {
-				id, err := tx.Insert("INSERT INTO customers (name) VALUES (?)", row.Cells["name"])
-				if err != nil {
-					return err
-				}
-				row.ID = strconv.Itoa(id) // replaces the grid's temporary ID
-				result.Created = append(result.Created, row)
+		for _, row := range req.NewRows {
+			id, err := tx.Insert("INSERT INTO customers (name) VALUES (?)", row.Cells["name"])
+			if err != nil {
+				return err
 			}
-		case datagrid.GridMutationUpdate:
-			for _, edit := range req.Edits {
-				if edit.ColID != "name" {
-					return fmt.Errorf("customers: cannot change %q", edit.ColID)
-				}
-				if err := tx.Exec("UPDATE customers SET name = ? WHERE id = ?", edit.Value, edit.RowID); err != nil {
-					return err
-				}
+			row.ID = strconv.Itoa(id) // replaces the grid's temporary ID
+			result.Created = append(result.Created, row)
+		}
+		for _, edit := range req.Edits {
+			if edit.ColID != "name" {
+				return fmt.Errorf("customers: cannot change %q", edit.ColID)
 			}
-		case datagrid.GridMutationDelete:
-			for _, id := range req.RowIDs {
-				if err := tx.Exec("DELETE FROM customers WHERE id = ?", id); err != nil {
-					return err
-				}
+			if err := tx.Exec("UPDATE customers SET name = ? WHERE id = ?", edit.Value, edit.RowID); err != nil {
+				return err
+			}
+		}
+		for _, id := range req.DeletedIDs {
+			if err := tx.Exec("DELETE FROM customers WHERE id = ?", id); err != nil {
+				return err
 			}
 		}
 		return nil

@@ -21,16 +21,6 @@ const (
 	GridPaginationOffset
 )
 
-// GridMutationKind identifies a create, update, or delete.
-type GridMutationKind uint8
-
-// GridMutationKind constants.
-const (
-	GridMutationCreate GridMutationKind = iota
-	GridMutationUpdate
-	GridMutationDelete
-)
-
 // GridSort describes a single sort criterion.
 type GridSort struct {
 	ColID string

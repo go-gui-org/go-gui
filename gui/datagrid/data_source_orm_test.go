@@ -222,91 +222,6 @@ func TestGridOrmValidDBField(t *testing.T) {
 	}
 }
 
-func TestGridOrmMutateMissingFn(t *testing.T) {
-	src := testOrmSource(t)
-	_, err := src.MutateData(GridMutationRequest{
-		Kind: GridMutationCreate,
-		Rows: []GridRow{{ID: "x"}},
-	})
-	if err == nil {
-		t.Fatal("expected error for nil CreateFn")
-	}
-}
-
-func TestGridOrmMutateUnknownColumn(t *testing.T) {
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
-			return GridOrmCursorPage{}, nil
-		},
-		CreateFn: func(rows []GridRow, _ *gg.GridAbortSignal) ([]GridRow, error) {
-			return rows, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = src.MutateData(GridMutationRequest{
-		Kind: GridMutationCreate,
-		Rows: []GridRow{
-			{ID: "x", Cells: map[string]string{"bogus": "v"}},
-		},
-	})
-	if err == nil {
-		t.Fatal("expected error for unknown column")
-	}
-}
-
-func TestGridOrmDeleteMany(t *testing.T) {
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
-			return GridOrmCursorPage{}, nil
-		},
-		DeleteManyFn: func(ids []string, _ *gg.GridAbortSignal) ([]string, error) {
-			return ids, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := src.MutateData(GridMutationRequest{
-		Kind:   GridMutationDelete,
-		RowIDs: []string{"a", "b"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.DeletedIDs) != 2 {
-		t.Fatalf("deleted = %d, want 2", len(res.DeletedIDs))
-	}
-}
-
-func TestGridOrmDeleteSingle(t *testing.T) {
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
-			return GridOrmCursorPage{}, nil
-		},
-		DeleteFn: func(id string, _ *gg.GridAbortSignal) (string, error) {
-			return id, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := src.MutateData(GridMutationRequest{
-		Kind:   GridMutationDelete,
-		RowIDs: []string{"a"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.DeletedIDs) != 1 {
-		t.Fatalf("deleted = %d, want 1", len(res.DeletedIDs))
-	}
-}
-
 func TestGridOrmFilterDedup(t *testing.T) {
 	q, err := gridOrmValidateQuery(GridQueryState{
 		Filters: []GridFilter{
@@ -351,33 +266,6 @@ func TestGridOrmBuildSQLQuickFilterDeterministicOrder(t *testing.T) {
 	}
 	if len(out.Params) < 2 || out.Params[0] != "%x%" || out.Params[1] != "%x%" {
 		t.Fatalf("unexpected quick-filter param ordering: %#v", out.Params)
-	}
-}
-
-func TestGridOrmDeleteManyDeterministicIDs(t *testing.T) {
-	var gotIDs []string
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
-			return GridOrmCursorPage{}, nil
-		},
-		DeleteManyFn: func(ids []string, _ *gg.GridAbortSignal) ([]string, error) {
-			gotIDs = append([]string(nil), ids...)
-			return ids, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = src.MutateData(GridMutationRequest{
-		Kind:   GridMutationDelete,
-		RowIDs: []string{"c", "a", "b", "a"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(gotIDs) != 3 || gotIDs[0] != "a" || gotIDs[1] != "b" || gotIDs[2] != "c" {
-		t.Fatalf("delete IDs = %#v, want [a b c]", gotIDs)
 	}
 }
 

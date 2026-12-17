@@ -408,7 +408,7 @@ var gridSourceGuideSnippets = [][4]string{
 	{"source-by-position", "req.Page.(datagrid.GridOffsetPageReq)", "### Pages by position", "docs/widget_data_source.md"},
 	{"source-by-cursor", "req.Page.(datagrid.GridCursorPageReq)", "### A complete example", "docs/widget_data_source.md"},
 	{"source-editable-grid", "ShowCRUDToolbar: true,", "### The grid", "docs/widget_data_source.md"},
-	{"source-save", "datagrid.GridMutationCreate:", "### MutateData", "docs/widget_data_source.md"},
+	{"source-save", "range req.NewRows", "### MutateData", "docs/widget_data_source.md"},
 	{"source-orm-position", "FetchByPosition: p.fetch,", "### SQL pages by position", "docs/widget_data_source.md"},
 	{"source-orm-cursor", "FetchByCursor: p.fetch,", "### SQL pages by cursor", "docs/widget_data_source.md"},
 }

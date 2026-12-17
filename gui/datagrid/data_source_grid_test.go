@@ -436,7 +436,7 @@ func TestSourceApplyLocalMutation(t *testing.T) {
 	defer w.Close()
 	rows := []GridRow{{ID: "a"}, {ID: "b"}}
 	// Creates state when none exists.
-	dataGridSourceApplyLocalMutation("g1", rows, 2, w)
+	dataGridSourceApplyLocalMutation("g1", rows, w)
 	state, _ := gg.StateMap[string, dataGridSourceState](w, nsDgSource, 4).Get("g1")
 	if len(state.Rows) != 2 {
 		t.Errorf("rows: got %d, want 2", len(state.Rows))
@@ -446,7 +446,7 @@ func TestSourceApplyLocalMutation(t *testing.T) {
 func TestSourceApplyLocalMutationNilRows(t *testing.T) {
 	w := gg.NewWindow(gg.WindowCfg{})
 	defer w.Close()
-	dataGridSourceApplyLocalMutation("g1", nil, -1, w)
+	dataGridSourceApplyLocalMutation("g1", nil, w)
 }
 
 // --- GetSourceStats ---

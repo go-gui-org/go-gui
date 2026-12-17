@@ -80,18 +80,6 @@ type GridOrmFetchByPositionFn func(spec GridOrmPositionSpec, signal *gg.GridAbor
 // GridOrmFetchByCursorFn loads a page by cursor.
 type GridOrmFetchByCursorFn func(spec GridOrmCursorSpec, signal *gg.GridAbortSignal) (GridOrmCursorPage, error)
 
-// GridOrmCreateFn is a callback that creates rows.
-type GridOrmCreateFn func(rows []GridRow, signal *gg.GridAbortSignal) ([]GridRow, error)
-
-// GridOrmUpdateFn is a callback that updates rows.
-type GridOrmUpdateFn func(rows []GridRow, edits []GridCellEdit, signal *gg.GridAbortSignal) ([]GridRow, error)
-
-// GridOrmDeleteFn is a callback that deletes a single row.
-type GridOrmDeleteFn func(rowID string, signal *gg.GridAbortSignal) (string, error)
-
-// GridOrmDeleteManyFn is a callback that deletes multiple rows.
-type GridOrmDeleteManyFn func(rowIDs []string, signal *gg.GridAbortSignal) ([]string, error)
-
 // GridOrmDataSource wraps user-provided ORM callbacks with
 // column validation, query normalization, and abort handling.
 //
@@ -103,13 +91,16 @@ type GridOrmDataSource struct {
 	columnMap       map[string]GridOrmColumnSpec
 	FetchByPosition GridOrmFetchByPositionFn
 	FetchByCursor   GridOrmFetchByCursorFn
-	CreateFn        GridOrmCreateFn
-	UpdateFn        GridOrmUpdateFn
-	DeleteFn        GridOrmDeleteFn
-	DeleteManyFn    GridOrmDeleteManyFn
-	Columns         []GridOrmColumnSpec
-	DefaultLimit    int
-	RowCountKnown   bool
+	// Save saves what the user changed. It is the MutateData of this
+	// source, called after the columns are checked. Say with
+	// SupportsCreate, SupportsUpdate and SupportsDelete what it can save.
+	Save           func(GridMutationRequest) (GridMutationResult, error)
+	Columns        []GridOrmColumnSpec
+	DefaultLimit   int
+	RowCountKnown  bool
+	SupportsCreate bool // Save handles NewRows
+	SupportsUpdate bool // Save handles Edits
+	SupportsDelete bool // Save handles DeletedIDs
 }
 
 // NewGridOrmDataSource validates columns and builds the
@@ -118,6 +109,13 @@ type GridOrmDataSource struct {
 func NewGridOrmDataSource(src GridOrmDataSource) (*GridOrmDataSource, error) {
 	if src.FetchByPosition == nil && src.FetchByCursor == nil {
 		return nil, errors.New("grid orm: set FetchByPosition, FetchByCursor or both")
+	}
+	canSave := src.SupportsCreate || src.SupportsUpdate || src.SupportsDelete
+	if canSave && src.Save == nil {
+		return nil, errors.New("grid orm: SupportsCreate, SupportsUpdate and SupportsDelete need Save")
+	}
+	if !canSave && src.Save != nil {
+		return nil, errors.New("grid orm: Save needs SupportsCreate, SupportsUpdate or SupportsDelete")
 	}
 	colMap, err := gridOrmValidateColumnMap(src.Columns)
 	if err != nil {
@@ -148,10 +146,10 @@ func (s *GridOrmDataSource) Capabilities() GridDataCapabilities {
 		SupportsOffsetPagination: s.FetchByPosition != nil,
 		SupportsNumberedPages:    s.FetchByPosition != nil,
 		RowCountKnown:            s.RowCountKnown,
-		SupportsCreate:           s.CreateFn != nil,
-		SupportsUpdate:           s.UpdateFn != nil,
-		SupportsDelete:           s.DeleteFn != nil || s.DeleteManyFn != nil,
-		SupportsBatchDelete:      s.DeleteManyFn != nil,
+		SupportsCreate:           s.Save != nil && s.SupportsCreate,
+		SupportsUpdate:           s.Save != nil && s.SupportsUpdate,
+		SupportsDelete:           s.Save != nil && s.SupportsDelete,
+		SupportsBatchDelete:      s.Save != nil && s.SupportsDelete,
 	}
 }
 
@@ -243,7 +241,8 @@ func (s *GridOrmDataSource) pageLimit(requested int) int {
 		nonZero(requested, nonZero(s.DefaultLimit, 100))))
 }
 
-// MutateData applies create/update/delete mutations via the ORM.
+// MutateData checks that Save can save what the user changed, and calls
+// it.
 // exportaudit:keep — exported DataSource interface method
 func (s *GridOrmDataSource) MutateData(
 	req GridMutationRequest,
@@ -251,97 +250,25 @@ func (s *GridOrmDataSource) MutateData(
 	if err := gridAbortCheck(req.Signal); err != nil {
 		return GridMutationResult{}, err
 	}
+	caps := s.Capabilities()
+	switch {
+	case len(req.NewRows) > 0 && !caps.SupportsCreate:
+		return GridMutationResult{}, errors.New("grid orm: create not supported")
+	case len(req.Edits) > 0 && !caps.SupportsUpdate:
+		return GridMutationResult{}, errors.New("grid orm: update not supported")
+	case len(req.DeletedIDs) > 0 && !caps.SupportsDelete:
+		return GridMutationResult{}, errors.New("grid orm: delete not supported")
+	case s.Save == nil:
+		return GridMutationResult{}, nil // nothing to save
+	}
 	colMap, err := s.resolvedColumnMap()
 	if err != nil {
 		return GridMutationResult{}, err
 	}
-	switch req.Kind {
-	case GridMutationCreate:
-		if s.CreateFn == nil {
-			return GridMutationResult{},
-				errors.New("grid orm: create not supported")
-		}
-		if err := gridOrmValidateMutationColumns(
-			req.Rows, nil, colMap); err != nil {
-			return GridMutationResult{}, err
-		}
-		rowsCopy := make([]GridRow, len(req.Rows))
-		copy(rowsCopy, req.Rows)
-		created, err := s.CreateFn(rowsCopy, req.Signal)
-		if err != nil {
-			return GridMutationResult{}, err
-		}
-		if err := gridAbortCheck(req.Signal); err != nil {
-			return GridMutationResult{}, err
-		}
-		return GridMutationResult{Created: created}, nil
-
-	case GridMutationUpdate:
-		if s.UpdateFn == nil {
-			return GridMutationResult{},
-				errors.New("grid orm: update not supported")
-		}
-		if err := gridOrmValidateMutationColumns(
-			req.Rows, req.Edits, colMap); err != nil {
-			return GridMutationResult{}, err
-		}
-		rowsCopy := make([]GridRow, len(req.Rows))
-		copy(rowsCopy, req.Rows)
-		editsCopy := make([]GridCellEdit, len(req.Edits))
-		copy(editsCopy, req.Edits)
-		updated, err := s.UpdateFn(
-			rowsCopy, editsCopy, req.Signal)
-		if err != nil {
-			return GridMutationResult{}, err
-		}
-		if err := gridAbortCheck(req.Signal); err != nil {
-			return GridMutationResult{}, err
-		}
-		return GridMutationResult{Updated: updated}, nil
-
-	case GridMutationDelete:
-		idSet := gridDeduplicateRowIDs(req.Rows, req.RowIDs)
-		ids := make([]string, 0, len(idSet))
-		for k := range idSet {
-			ids = append(ids, k)
-		}
-		slices.Sort(ids)
-		if len(ids) == 0 {
-			return GridMutationResult{}, nil
-		}
-		var deletedIDs []string
-		if s.DeleteManyFn != nil {
-			deletedIDs, err = s.DeleteManyFn(ids, req.Signal)
-			if err != nil {
-				return GridMutationResult{}, err
-			}
-		} else if s.DeleteFn != nil {
-			out := make([]string, 0, len(ids))
-			var deleted string
-			for _, rowID := range ids {
-				deleted, err = s.DeleteFn(rowID, req.Signal)
-				if err != nil {
-					return GridMutationResult{}, err
-				}
-				if err := gridAbortCheck(req.Signal); err != nil {
-					return GridMutationResult{}, err
-				}
-				if deleted != "" {
-					out = append(out, deleted)
-				}
-			}
-			deletedIDs = out
-		} else {
-			return GridMutationResult{},
-				errors.New("grid orm: delete not supported")
-		}
-		if err := gridAbortCheck(req.Signal); err != nil {
-			return GridMutationResult{}, err
-		}
-		return GridMutationResult{DeletedIDs: deletedIDs}, nil
+	if err := gridOrmValidateMutationColumns(req.NewRows, req.Edits, colMap); err != nil {
+		return GridMutationResult{}, err
 	}
-	return GridMutationResult{},
-		errors.New("grid orm: unknown mutation kind")
+	return s.Save(req)
 }
 
 // gridOrmValidateQuery validates a query against columns.

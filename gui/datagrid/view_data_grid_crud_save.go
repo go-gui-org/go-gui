@@ -1,6 +1,7 @@
 package datagrid
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -130,12 +131,10 @@ func dataGridCrudRemapSelection(selection GridSelection, onSelectionChange func(
 // dataGridCrudMutationResult holds the outcome of async
 // mutation execution.
 type dataGridCrudMutationResult struct {
-	errPhase   string    // "create"/"update"/"delete" on error
-	errMsg     string    // error message (empty on success)
-	createRows []GridRow // input create rows (for replace mapping)
-	created    []GridRow // server-returned created rows
-	rowCount   int       // -1 when unknown
-	requestID  uint64    // dataGridCrudState.RequestID the save ran under
+	errMsg    string    // error message (empty on success)
+	newRows   []GridRow // the new rows sent (for replace mapping)
+	created   []GridRow // the same rows as the source returned them
+	requestID uint64    // dataGridCrudState.RequestID the save ran under
 	// run is the save's controller. It is unique to the save, while
 	// requestID starts over when the grid's state is evicted and created
 	// again (#1597).
@@ -187,7 +186,9 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 	state.SaveError = ""
 	dgCrud.Set(gridID, state)
 
-	if ctx.hasSource {
+	// A cell changed and changed back leaves nothing to send.
+	unchanged := len(createRows) == 0 && len(updateEdits) == 0 && len(deleteIDs) == 0
+	if ctx.hasSource && !unchanged {
 		source := ctx.dataSource
 		if source == nil {
 			state.Saving = false
@@ -197,17 +198,17 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 		}
 		// Pre-validate capabilities.
 		if len(createRows) > 0 && !ctx.caps.SupportsCreate {
-			dataGridCrudRestoreOnError(gridID, "create", ctx.onCRUDError,
+			dataGridCrudRestoreOnError(gridID, ctx.onCRUDError,
 				e, w, snapshotRows, "grid: create not supported", ctx.errCue)
 			return
 		}
 		if len(updateEdits) > 0 && !ctx.caps.SupportsUpdate {
-			dataGridCrudRestoreOnError(gridID, "update", ctx.onCRUDError,
+			dataGridCrudRestoreOnError(gridID, ctx.onCRUDError,
 				e, w, snapshotRows, "grid: update not supported", ctx.errCue)
 			return
 		}
 		if len(deleteIDs) > 0 && !ctx.caps.SupportsDelete {
-			dataGridCrudRestoreOnError(gridID, "delete", ctx.onCRUDError,
+			dataGridCrudRestoreOnError(gridID, ctx.onCRUDError,
 				e, w, snapshotRows, "grid: delete not supported", ctx.errCue)
 			return
 		}
@@ -232,20 +233,27 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 		// Deep-copy the payload: WorkingRows cell maps stay live
 		// under further keystrokes while the save runs, so the
 		// goroutine must not share them.
-		saveCreates := cloneRows(createRows)
-		saveUpdates := cloneRows(updateRows)
-		saveEdits := append([]GridCellEdit(nil), updateEdits...)
-		saveDeletes := append([]string(nil), deleteIDs...)
+		req := GridMutationRequest{
+			GridID:     gridID,
+			Query:      query,
+			NewRows:    cloneRows(createRows),
+			Edits:      slices.Clone(updateEdits),
+			EditedRows: cloneRows(updateRows),
+			DeletedIDs: slices.Clone(deleteIDs),
+			Signal:     ctrl.Signal,
+			RequestID:  nextRequestID,
+		}
 		// Close any open cell editor. Edits are refused while Saving
 		// (see dataGridCrudApplyCellEdit), so an editor left open would
 		// take keystrokes that go nowhere.
 		dataGridClearEditingRow(gridID, w)
 		go func() {
-			result := dataGridCrudExecMutations(source, gridID, query,
-				saveCreates, saveUpdates, saveEdits, saveDeletes,
-				ctrl.Signal, nextRequestID)
-			result.requestID = nextRequestID
-			result.run = ctrl
+			result := dataGridCrudMutationResult{newRows: createRows, requestID: nextRequestID, run: ctrl}
+			if res, err := source.MutateData(req); err != nil {
+				result.errMsg = cmp.Or(err.Error(), "grid: save failed")
+			} else {
+				result.created = res.Created
+			}
 			if wCtx.Err() != nil {
 				return
 			}
@@ -256,77 +264,10 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 			})
 		}()
 	} else {
-		// Local-rows mode: no I/O, apply immediately.
-		dataGridCrudFinishSave(gridID, nil, -1, ctx.onRowsChange,
-			false, ctx.focusID, e, w)
+		// Local-rows mode, or nothing to send: no I/O, apply immediately.
+		dataGridCrudFinishSave(gridID, ctx.onRowsChange, ctx.hasSource, ctx.focusID, e, w)
 	}
 	e.IsHandled = true
-}
-
-func dataGridCrudExecMutations(source DataGridDataSource, gridID string, query GridQueryState, createRows, updateRows []GridRow, updateEdits []GridCellEdit, deleteIDs []string, signal *gg.GridAbortSignal, requestID uint64) dataGridCrudMutationResult {
-	rowCount := -1
-	var created []GridRow
-	if len(createRows) > 0 {
-		res, err := source.MutateData(GridMutationRequest{
-			GridID:    gridID,
-			Kind:      GridMutationCreate,
-			Query:     query,
-			Rows:      createRows,
-			Signal:    signal,
-			RequestID: requestID,
-		})
-		if err != nil {
-			return dataGridCrudMutationResult{errPhase: "create", errMsg: err.Error()}
-		}
-		created = append([]GridRow(nil), res.Created...)
-		if res.RowCount >= 0 {
-			rowCount = res.RowCount
-		}
-	}
-	if len(updateEdits) > 0 {
-		res, err := source.MutateData(GridMutationRequest{
-			GridID:    gridID,
-			Kind:      GridMutationUpdate,
-			Query:     query,
-			Rows:      updateRows,
-			Edits:     updateEdits,
-			Signal:    signal,
-			RequestID: requestID,
-		})
-		if err != nil {
-			return dataGridCrudMutationResult{
-				createRows: createRows, created: created,
-				errPhase: "update", errMsg: err.Error(),
-			}
-		}
-		if res.RowCount >= 0 {
-			rowCount = res.RowCount
-		}
-	}
-	if len(deleteIDs) > 0 {
-		res, err := source.MutateData(GridMutationRequest{
-			GridID:    gridID,
-			Kind:      GridMutationDelete,
-			Query:     query,
-			RowIDs:    deleteIDs,
-			Signal:    signal,
-			RequestID: requestID,
-		})
-		if err != nil {
-			return dataGridCrudMutationResult{
-				createRows: createRows, created: created,
-				errPhase: "delete", errMsg: err.Error(),
-			}
-		}
-		if res.RowCount >= 0 {
-			rowCount = res.RowCount
-		}
-	}
-	return dataGridCrudMutationResult{
-		createRows: createRows,
-		created:    created,
-		rowCount:   rowCount,
-	}
 }
 
 func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResult, snapshotRows []GridRow, onCRUDError func(string, gg.EventCtx), onRowsChange func([]GridRow, gg.EventCtx), selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, errCue gg.SoundCue, w *gg.Window) {
@@ -344,36 +285,26 @@ func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResul
 		return
 	}
 	if result.errMsg != "" {
-		// The creates already committed server-side before the
-		// update/delete failed. Restoring the snapshot would drop
-		// them, so a retry would duplicate them: commit the
-		// creates, keep the failed phase dirty for retry.
-		if (result.errPhase == "update" || result.errPhase == "delete") && len(result.created) > 0 {
-			dataGridCrudCommitCreatesKeepDirty(gridID, result, snapshotRows,
-				onCRUDError, selection, onSelectionChange, focusID, errCue, e, w)
-			return
-		}
-		dataGridCrudRestoreOnError(gridID, result.errPhase, onCRUDError,
+		dataGridCrudRestoreOnError(gridID, onCRUDError,
 			e, w, snapshotRows, result.errMsg, errCue)
 		return
 	}
 	// Default zero state: absent entry means save was not in CRUD mode.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
 	replaceIDs, createWarn := dataGridCrudReplaceCreatedRows(
-		state.WorkingRows, result.createRows, result.created)
+		state.WorkingRows, result.newRows, result.created)
 	// A count mismatch no longer discards the good updates and
 	// deletes with a full rollback: map what the server returned,
 	// finish the save, then surface the warning.
 	if createWarn != "" && len(result.created) == 0 {
-		dataGridCrudRestoreOnError(gridID, "create", onCRUDError,
+		dataGridCrudRestoreOnError(gridID, onCRUDError,
 			e, w, snapshotRows, createWarn, errCue)
 		return
 	}
 	state.WorkingVersion++
 	dgCrud.Set(gridID, state)
 	dataGridCrudRemapSelection(selection, onSelectionChange, replaceIDs, e, w)
-	dataGridCrudFinishSave(gridID, replaceIDs, result.rowCount,
-		onRowsChange, true, focusID, e, w)
+	dataGridCrudFinishSave(gridID, onRowsChange, true, focusID, e, w)
 	if createWarn != "" {
 		stuck := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
 		warnState := stuck.GetOr(gridID, dataGridCrudState{})
@@ -385,53 +316,7 @@ func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResul
 	}
 }
 
-// dataGridCrudCommitCreatesKeepDirty commits server-created rows
-// after a later phase failed, keeping the failed updates/deletes
-// dirty so a retry sends only those.
-func dataGridCrudCommitCreatesKeepDirty(gridID string, result dataGridCrudMutationResult, snapshotRows []GridRow, onCRUDError func(string, gg.EventCtx), selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, errCue gg.SoundCue, e *gg.Event, w *gg.Window) {
-	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
-	// Default zero state: absent entry means nothing to preserve.
-	state := dgCrud.GetOr(gridID, dataGridCrudState{})
-	replaceIDs, _ := dataGridCrudReplaceCreatedRows(
-		state.WorkingRows, result.createRows, result.created)
-	for draftID := range replaceIDs {
-		delete(state.DraftRowIDs, draftID)
-		delete(state.DirtyRowIDs, draftID)
-	}
-	committed := cloneRows(snapshotRows)
-	seen := make(map[string]bool, len(committed)+len(result.created))
-	for idx, row := range committed {
-		seen[dataGridRowID(row, idx)] = true
-	}
-	for _, created := range result.created {
-		rowID := created.ID
-		if rowID == "" || seen[rowID] {
-			continue
-		}
-		seen[rowID] = true
-		committed = append(committed, created)
-	}
-	state.CommittedRows = committed
-	state.WorkingVersion++
-	state.Saving = false
-	state.ActiveAbort = nil
-	state.SourceChanged = false
-	state.SaveError = result.errPhase + ": " + result.errMsg
-	state.SourceSignature = dataGridRowsSignature(state.CommittedRows, nil)
-	dgCrud.Set(gridID, state)
-	dataGridClearEditingRow(gridID, w)
-	dataGridSourceForceRefetch(gridID, w)
-	w.PlaySoundCue(errCue)
-	dataGridCrudRemapSelection(selection, onSelectionChange, replaceIDs, e, w)
-	if focusID != "" {
-		w.SetFocus(focusID)
-	}
-	if onCRUDError != nil {
-		onCRUDError(result.errMsg, gg.EventCtx{Layout: nil, Event: e, Window: w})
-	}
-}
-
-func dataGridCrudFinishSave(gridID string, _ map[string]string, rowCount int, onRowsChange func([]GridRow, gg.EventCtx), hasSource bool, focusID string, e *gg.Event, w *gg.Window) {
+func dataGridCrudFinishSave(gridID string, onRowsChange func([]GridRow, gg.EventCtx), hasSource bool, focusID string, e *gg.Event, w *gg.Window) {
 	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
 	// Default zero state: absent entry means no CRUD state to finalize.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
@@ -450,11 +335,7 @@ func dataGridCrudFinishSave(gridID string, _ map[string]string, rowCount int, on
 		onRowsChange(rowsCopy, gg.EventCtx{Layout: nil, Event: e, Window: w})
 	}
 	if hasSource {
-		rc := -1
-		if rowCount >= 0 {
-			rc = rowCount
-		}
-		dataGridSourceApplyLocalMutation(gridID, rowsCopy, rc, w)
+		dataGridSourceApplyLocalMutation(gridID, rowsCopy, w)
 		dataGridSourceForceRefetch(gridID, w)
 	}
 	if focusID != "" {
@@ -462,7 +343,7 @@ func dataGridCrudFinishSave(gridID string, _ map[string]string, rowCount int, on
 	}
 }
 
-func dataGridCrudRestoreOnError(gridID, phase string, onCRUDError func(string, gg.EventCtx), e *gg.Event, w *gg.Window, snapshotRows []GridRow, errMsg string, errCue gg.SoundCue) {
+func dataGridCrudRestoreOnError(gridID string, onCRUDError func(string, gg.EventCtx), e *gg.Event, w *gg.Window, snapshotRows []GridRow, errMsg string, errCue gg.SoundCue) {
 	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
 	// Default zero state: absent entry means nothing to restore on error.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
@@ -473,11 +354,7 @@ func dataGridCrudRestoreOnError(gridID, phase string, onCRUDError func(string, g
 	state.Saving = false
 	state.ActiveAbort = nil
 	state.SourceChanged = false
-	if phase != "" {
-		state.SaveError = phase + ": " + errMsg
-	} else {
-		state.SaveError = errMsg
-	}
+	state.SaveError = errMsg
 	state.SourceSignature = dataGridRowsSignature(state.CommittedRows, nil)
 	dgCrud.Set(gridID, state)
 	dataGridClearEditingRow(gridID, w)

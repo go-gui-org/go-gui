@@ -21,6 +21,7 @@ import (
 type guideStore struct {
 	rows  []customer
 	asked []string // each change, as SQL with its values
+	saves int      // transactions
 	fail  string   // a change that starts with this fails
 }
 
@@ -29,6 +30,7 @@ func (g *guideStore) query(query string, args ...any) ([]customer, error) {
 }
 
 func (g *guideStore) inTx(save func(customerTx) error) error {
+	g.saves++
 	before := slices.Clone(g.rows)
 	err := save(g)
 	if err != nil {
@@ -134,8 +136,8 @@ func guideStored(t *testing.T, g *guideStore, names string, asked ...string) {
 	}
 }
 
-// One Save sends new rows, changed cells and deleted rows, in this
-// order, and nothing reaches the source before it.
+// One Save sends new rows, changed cells and deleted rows together, and
+// nothing reaches the source before it.
 func TestGuideSave(t *testing.T) {
 	w, app, store := guideSaveWindow(t)
 
@@ -161,6 +163,9 @@ func TestGuideSave(t *testing.T) {
 	if app.Message != "" {
 		t.Errorf("message %q", app.Message)
 	}
+	if store.saves != 1 {
+		t.Errorf("one Save took %d transactions", store.saves)
+	}
 	// The new row has the ID of the database now.
 	if !app.Selection.SelectedRowIDs["1008"] {
 		t.Errorf("selected %v, want the new row 1008", app.Selection.SelectedRowIDs)
@@ -184,33 +189,6 @@ func TestGuideSaveFails(t *testing.T) {
 	}
 	if !guideDisabled(t, w, "customers:crud_save") {
 		t.Error("changes are left to save")
-	}
-}
-
-// When only a later call fails, the new row is saved once and the other
-// changes stay for the next Save.
-func TestGuideSaveFailsAfterCreate(t *testing.T) {
-	w, app, store := guideSaveWindow(t)
-	store.fail = "DELETE"
-	guideSelect(w, app, "640")
-	guideClick(t, w, "customers", "customers:crud_delete")
-	guideClick(t, w, "customers", "customers:crud_add")
-	guideEdit(t, w, "Gus")
-	guideSave(t, w)
-	guideWants(t, w, "after the failed save", "Save failed", "Gus")
-	if app.Message == "" {
-		t.Error("no message after the failed save")
-	}
-	if store.names() != "Eva Dan Ada Gus" {
-		t.Errorf("stored %q", store.names())
-	}
-
-	store.fail, store.asked = "", nil
-	guideSave(t, w)
-	guideStored(t, store, "Eva Ada Gus", "DELETE FROM customers WHERE id = 640")
-	guideWants(t, w, "after the second save", "Eva", "Ada", "Gus")
-	if app.Message != "" {
-		t.Errorf("the message %q stays after a save that worked", app.Message)
 	}
 }
 
@@ -266,30 +244,24 @@ func TestGuideUnsavedChangesAndPages(t *testing.T) {
 	guideWants(t, w, "second page", "Rows 4-6/7", "no-1", "no-3")
 }
 
-// The functions of GridOrmDataSource receive what MutateData does.
+// Save of GridOrmDataSource receives what MutateData does.
 func TestGuideSaveOrm(t *testing.T) {
-	var got []string
+	store := &guideStore{rows: []customer{{18, "Eva"}, {640, "Dan"}}}
+	table := customerTable{InTx: store.inTx}
 	src, err := datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
 		Columns: []datagrid.GridOrmColumnSpec{{ID: "name", DBField: "name"}},
 		FetchByPosition: func(datagrid.GridOrmPositionSpec, *gui.GridAbortSignal) (datagrid.GridOrmPositionPage, error) {
-			return datagrid.GridOrmPositionPage{Rows: []datagrid.GridRow{
-				{ID: "18", Cells: map[string]string{"name": "Eva"}},
-				{ID: "640", Cells: map[string]string{"name": "Dan"}},
-			}, RowCount: 2}, nil
+			page := datagrid.GridOrmPositionPage{RowCount: len(store.rows)}
+			for _, c := range store.rows {
+				page.Rows = append(page.Rows, datagrid.GridRow{
+					ID: strconv.Itoa(c.ID), Cells: map[string]string{"name": c.Name}})
+			}
+			return page, nil
 		},
-		CreateFn: func(rows []datagrid.GridRow, _ *gui.GridAbortSignal) ([]datagrid.GridRow, error) {
-			got = append(got, "create "+rows[0].Cells["name"])
-			rows[0].ID = "1008"
-			return rows, nil
-		},
-		UpdateFn: func(rows []datagrid.GridRow, edits []datagrid.GridCellEdit, _ *gui.GridAbortSignal) ([]datagrid.GridRow, error) {
-			got = append(got, fmt.Sprintf("update %s %s=%s of %d", edits[0].RowID, edits[0].ColID, edits[0].Value, len(rows)))
-			return nil, nil
-		},
-		DeleteFn: func(id string, _ *gui.GridAbortSignal) (string, error) {
-			got = append(got, "delete "+id)
-			return id, nil
-		},
+		Save:           table.MutateData,
+		SupportsCreate: true,
+		SupportsUpdate: true,
+		SupportsDelete: true,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -306,31 +278,12 @@ func TestGuideSaveOrm(t *testing.T) {
 	guideClick(t, w, "customers", "customers:crud_add")
 	guideEdit(t, w, "Gus")
 	guideSave(t, w)
-	want := []string{"create Gus", "update 640 name=Daniel of 1", "delete 18"}
-	if !slices.Equal(got, want) || app.Message != "" {
-		t.Errorf("got %q, message %q, want %q", got, app.Message, want)
-	}
-}
-
-// GridOrmDataSource refuses a row with a column it does not know.
-func TestGuideSaveOrmUnknownColumn(t *testing.T) {
-	src, err := datagrid.NewGridOrmDataSource(datagrid.GridOrmDataSource{
-		Columns: []datagrid.GridOrmColumnSpec{{ID: "name", DBField: "name"}},
-		FetchByPosition: func(datagrid.GridOrmPositionSpec, *gui.GridAbortSignal) (datagrid.GridOrmPositionPage, error) {
-			return datagrid.GridOrmPositionPage{}, nil
-		},
-		CreateFn: func(rows []datagrid.GridRow, _ *gui.GridAbortSignal) ([]datagrid.GridRow, error) {
-			return rows, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = src.MutateData(datagrid.GridMutationRequest{
-		Kind: datagrid.GridMutationCreate,
-		Rows: []datagrid.GridRow{{ID: "1", Cells: map[string]string{"name": "Gus", "city": "Berlin"}}},
-	})
-	if err == nil || !strings.Contains(err.Error(), "city") {
-		t.Errorf("error %v, want one that names the column", err)
+	guideStored(t, store, "Daniel Gus",
+		"INSERT INTO customers (name) VALUES (Gus)",
+		"UPDATE customers SET name = Daniel WHERE id = 640",
+		"DELETE FROM customers WHERE id = 18")
+	guideWants(t, w, "after the save", "Rows 1-2/2", "Daniel", "Gus")
+	if app.Message != "" {
+		t.Errorf("message %q", app.Message)
 	}
 }

@@ -298,6 +298,21 @@ and this project adheres to
     sorting. Write `LIMIT ? OFFSET ?` yourself and append the values to
     `Params`, which is now `[]any`.
 
+- **BREAKING: one `MutateData` call per Save (#1578).** When the user pressed
+  Save, the grid called the source up to three times: for new rows, for changed
+  cells and for deleted rows. If a later call failed, the earlier ones were
+  already in the database. The grid now sends everything in one call, so a source
+  can save it in one transaction. To migrate a source: read
+  `GridMutationRequest.NewRows`, `Edits`, `EditedRows` and `DeletedIDs` in place
+  of `Kind`, `Rows` and `RowIDs`, and save all of it or return an error.
+  `GridMutationResult` keeps only `Created`. `Updated`, `DeletedIDs` and
+  `Errors` are gone: the grid never read them, so a source that reported a
+  problem only in `Errors` looked saved. `RowCount` is gone too, as the grid
+  loads the page again after a save. In `GridOrmDataSource`, one function `Save`
+  with the signature of `MutateData` replaces `CreateFn`, `UpdateFn`, `DeleteFn`
+  and `DeleteManyFn`. Set `SupportsCreate`, `SupportsUpdate` and
+  `SupportsDelete` to what it can save.
+
 - **BREAKING: `InMemoryDataSource` reads only its own cursors (#1578).** To open
   a grid at position 50 with the grid's `Cursor`, write `i:50`. `50` worked too,
   and any other text showed the first page. Both are now an error.

@@ -263,20 +263,20 @@ filter text of more than 500 characters is an error, so the grid shows `Error`.
 
 ### Fields
 
-| Field           | Type                     | Description                                                              |
-| --------------- | ------------------------ | ------------------------------------------------------------------------ |
-| Columns         | []GridOrmColumnSpec      | The columns and their database fields                                    |
-| FetchByPosition | GridOrmFetchByPositionFn | Loads a page by position                                                 |
-| FetchByCursor   | GridOrmFetchByCursorFn   | Loads a page by cursor                                                   |
-| CreateFn        | GridOrmCreateFn          | Saves new rows                                                           |
-| UpdateFn        | GridOrmUpdateFn          | Saves changed rows                                                       |
-| DeleteFn        | GridOrmDeleteFn          | Deletes one row                                                          |
-| DeleteManyFn    | GridOrmDeleteManyFn      | Deletes several rows at once; used instead of `DeleteFn` if both are set |
-| DefaultLimit    | int                      | Rows per page for a request without a limit (0: 100)                     |
-| RowCountKnown   | bool                     | Your function tells the number of all rows                               |
+| Field           | Type                                                  | Description                                             |
+| --------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| Columns         | []GridOrmColumnSpec                                   | The columns and their database fields                   |
+| FetchByPosition | GridOrmFetchByPositionFn                              | Loads a page by position                                |
+| FetchByCursor   | GridOrmFetchByCursorFn                                | Loads a page by cursor                                  |
+| Save            | func(GridMutationRequest) (GridMutationResult, error) | Saves what the user changed, see "Saving changes" below |
+| SupportsCreate  | bool                                                  | `Save` can save new rows                                |
+| SupportsUpdate  | bool                                                  | `Save` can save changed cells                           |
+| SupportsDelete  | bool                                                  | `Save` can delete rows                                  |
+| DefaultLimit    | int                                                   | Rows per page for a request without a limit (0: 100)    |
+| RowCountKnown   | bool                                                  | Your function tells the number of all rows              |
 
-A change the source has no function for cannot be saved. "Saving changes" below
-explains what these functions receive and return.
+If you set `Save` without one of the three switches, or a switch without `Save`,
+`NewGridOrmDataSource` returns an error.
 
 `GridOrmColumnSpec`:
 
@@ -595,22 +595,20 @@ source cannot save them.
 
 ### What the source receives
 
-When the user presses Save, the grid calls the source once for each kind of
-change, in this order:
+When the user presses Save, the grid calls the source once, with everything that
+changed:
 
-| The user      | `Kind`               | You receive                                                    | In `GridOrmDataSource`       |
-| ------------- | -------------------- | -------------------------------------------------------------- | ---------------------------- |
-| added rows    | `GridMutationCreate` | `Rows`: the new rows, each with a temporary ID                 | `CreateFn`                   |
-| changed cells | `GridMutationUpdate` | `Edits`: only the changed cells. `Rows`: those rows as a whole | `UpdateFn`                   |
-| deleted rows  | `GridMutationDelete` | `RowIDs`: the IDs of the deleted rows                          | `DeleteManyFn` or `DeleteFn` |
+| The user      | You receive                                                             |
+| ------------- | ----------------------------------------------------------------------- |
+| added rows    | `NewRows`: the new rows, each with a temporary ID                       |
+| changed cells | `Edits`: only the changed cells. `EditedRows`: the same rows as a whole |
+| deleted rows  | `DeletedIDs`: the IDs of the deleted rows                               |
 
-If the user only changed a name, you get one call, with one edit:
+If the user only renamed Dan, you get one edit and nothing else:
 `RowID: "640", ColID: "name", Value: "Daniel"`.
 
-A source of your own gets these calls in `MutateData`. With `GridOrmDataSource`,
-you write one function for each kind instead. The rules below are the same.
-`DeleteFn` is called once per row, `DeleteManyFn` once for all of them. List
-every column of the grid in `Columns`, or the source refuses to save its rows.
+**Save everything, or save nothing and return an error.** With a database, do it
+in one transaction.
 
 ### MutateData
 
@@ -642,32 +640,27 @@ func (s customerTable) Capabilities() datagrid.GridDataCapabilities {
 }
 
 func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
-	result := datagrid.GridMutationResult{RowCount: -1} // We do not count them.
+	var result datagrid.GridMutationResult
 	err := s.InTx(func(tx customerTx) error {
-		switch req.Kind { // What did the user do?
-		case datagrid.GridMutationCreate:
-			for _, row := range req.Rows {
-				id, err := tx.Insert("INSERT INTO customers (name) VALUES (?)", row.Cells["name"])
-				if err != nil {
-					return err
-				}
-				row.ID = strconv.Itoa(id) // replaces the grid's temporary ID
-				result.Created = append(result.Created, row)
+		for _, row := range req.NewRows {
+			id, err := tx.Insert("INSERT INTO customers (name) VALUES (?)", row.Cells["name"])
+			if err != nil {
+				return err
 			}
-		case datagrid.GridMutationUpdate:
-			for _, edit := range req.Edits {
-				if edit.ColID != "name" {
-					return fmt.Errorf("customers: cannot change %q", edit.ColID)
-				}
-				if err := tx.Exec("UPDATE customers SET name = ? WHERE id = ?", edit.Value, edit.RowID); err != nil {
-					return err
-				}
+			row.ID = strconv.Itoa(id) // replaces the grid's temporary ID
+			result.Created = append(result.Created, row)
+		}
+		for _, edit := range req.Edits {
+			if edit.ColID != "name" {
+				return fmt.Errorf("customers: cannot change %q", edit.ColID)
 			}
-		case datagrid.GridMutationDelete:
-			for _, id := range req.RowIDs {
-				if err := tx.Exec("DELETE FROM customers WHERE id = ?", id); err != nil {
-					return err
-				}
+			if err := tx.Exec("UPDATE customers SET name = ? WHERE id = ?", edit.Value, edit.RowID); err != nil {
+				return err
+			}
+		}
+		for _, id := range req.DeletedIDs {
+			if err := tx.Exec("DELETE FROM customers WHERE id = ?", id); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -676,32 +669,28 @@ func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.Gr
 }
 ```
 
+With `GridOrmDataSource`, set `Save` to a function like this `MutateData`, and
+say with `SupportsCreate`, `SupportsUpdate` and `SupportsDelete` what it can
+save. List every column of the grid in `Columns`, or the source refuses new
+rows.
+
 ### What you return
 
-**For new rows**, return them in `Created`, in the same order and with the IDs
-from your database. Until then, the grid only has the temporary ones. If you
-return none, the grid shows `Save failed`, although the rows are in the
-database.
+Return the new rows in `Created`, in the same order and with the IDs from your
+database. Until then, the grid only has the temporary ones. If you return fewer,
+the grid shows `Save failed`, although the rows are in the database.
 
-**For changed and deleted rows**, it is enough to return no error. The result
-has the fields `Updated`, `DeletedIDs` and `Errors` too, but the grid does not
-use them today.
+For changed and deleted rows, it is enough to return no error.
 
-**`RowCount`** is the total after the change, or `-1` if you do not know it.
-
-After a save, the grid loads the page again. A new row then moves to its place
-in the sorted list, which may be on another page.
+After a save, the grid loads the page again. It then shows the new total, and
+values your database changed itself. A new row moves to its place in the sorted
+list, which may be on another page.
 
 ### When saving fails
 
 Return an error. The grid shows `Save failed` and calls `OnCRUDError` with your
 text. It then loads the rows from your source again, so **the user's unsaved
-changes are gone**. There is one exception: if the new rows were saved and only
-a later call failed, the other changes stay, and the user can press Save again.
-
-Each call should save everything or nothing. That is why the example uses a
-transaction. The grid makes up to three calls for one Save, and what an earlier
-call has saved stays saved.
+changes are gone**.
 
 The user should save before going to another page. With unsaved changes, the
 page bar moves on, but the old rows stay on the screen.

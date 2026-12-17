@@ -773,7 +773,7 @@ func TestCrudRestoreOnError(t *testing.T) {
 		errMsg = msg
 	}
 	e := &gg.Event{}
-	dataGridCrudRestoreOnError("g1", "save", cb, e, w, snapshot, "save failed", gg.SoundNone)
+	dataGridCrudRestoreOnError("g1", cb, e, w, snapshot, "save failed", gg.SoundNone)
 	if errMsg != "save failed" {
 		t.Errorf("error callback: got %q, want 'save failed'", errMsg)
 	}
@@ -781,7 +781,7 @@ func TestCrudRestoreOnError(t *testing.T) {
 	if state.Saving {
 		t.Error("saving should be false")
 	}
-	if state.SaveError != "save: save failed" {
+	if state.SaveError != "save failed" {
 		t.Errorf("save error: got %q", state.SaveError)
 	}
 	if state.WorkingRows[0].Cells["a"] != "orig" {
@@ -789,18 +789,6 @@ func TestCrudRestoreOnError(t *testing.T) {
 	}
 	if dataGridEditingRowID("g1", w) != "" {
 		t.Error("editing row should be cleared")
-	}
-}
-
-func TestCrudRestoreOnErrorNoPhase(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	snapshot := []GridRow{{ID: "r1", Cells: map[string]string{}}}
-	dataGridCrudRestoreOnError("g1", "", nil, &gg.Event{}, w, snapshot, "generic error", gg.SoundNone)
-	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, 4)
-	state, _ := dgCrud.Get("g1")
-	if state.SaveError != "generic error" {
-		t.Errorf("save error: got %q", state.SaveError)
 	}
 }
 
@@ -955,12 +943,11 @@ func TestApplySaveResultCountMismatchKeepsProgress(t *testing.T) {
 		DirtyRowIDs:   map[string]bool{"d1": true, "r1": true},
 	})
 	result := dataGridCrudMutationResult{
-		createRows: []GridRow{
+		newRows: []GridRow{
 			{ID: "d1", Cells: map[string]string{"a": "new"}},
 			{ID: "d2", Cells: map[string]string{"a": "ghost"}},
 		},
-		created:  []GridRow{{ID: "s1", Cells: map[string]string{"a": "new"}}},
-		rowCount: -1,
+		created: []GridRow{{ID: "s1", Cells: map[string]string{"a": "new"}}},
 	}
 	dataGridCrudApplySaveResult("g1", result, cloneRows(snapshot),
 		nil, nil, GridSelection{}, nil, "", gg.SoundNone, w)
@@ -993,12 +980,11 @@ func TestApplySaveResultWarnCallsOnCRUDError(t *testing.T) {
 		DirtyRowIDs:   map[string]bool{"d1": true},
 	})
 	result := dataGridCrudMutationResult{
-		createRows: []GridRow{
+		newRows: []GridRow{
 			{ID: "d1", Cells: map[string]string{"a": "new"}},
 			{ID: "d2", Cells: map[string]string{"a": "ghost"}},
 		},
-		created:  []GridRow{{ID: "s1", Cells: map[string]string{"a": "new"}}},
-		rowCount: -1,
+		created: []GridRow{{ID: "s1", Cells: map[string]string{"a": "new"}}},
 	}
 	var errs []string
 	dataGridCrudApplySaveResult("g1", result, cloneRows(snapshot),
@@ -1054,52 +1040,6 @@ func TestCommitCellEditSkipsIdentitylessEdit(t *testing.T) {
 	}
 }
 
-func TestApplySaveResultUpdateErrorPreservesCreates(t *testing.T) {
-	w := gg.NewWindow(gg.WindowCfg{})
-	defer w.Close()
-	snapshot := []GridRow{
-		{ID: "r1", Cells: map[string]string{"a": "one"}},
-		{ID: "r2", Cells: map[string]string{"a": "two"}},
-	}
-	gg.StateMap[string, dataGridCrudState](w, nsDgCrud, 4).Set("g1", dataGridCrudState{
-		WorkingRows: []GridRow{
-			{ID: "d1", Cells: map[string]string{"a": "new"}},
-			{ID: "r1", Cells: map[string]string{"a": "one"}},
-			{ID: "r2", Cells: map[string]string{"a": "TWO"}},
-		},
-		CommittedRows: cloneRows(snapshot),
-		DraftRowIDs:   map[string]bool{"d1": true},
-		DirtyRowIDs:   map[string]bool{"d1": true, "r2": true},
-	})
-	result := dataGridCrudMutationResult{
-		errPhase:   "update",
-		errMsg:     "boom",
-		createRows: []GridRow{{ID: "d1", Cells: map[string]string{"a": "new"}}},
-		created:    []GridRow{{ID: "s1", Cells: map[string]string{"a": "new"}}},
-	}
-	dataGridCrudApplySaveResult("g1", result, cloneRows(snapshot),
-		nil, nil, GridSelection{}, nil, "", gg.SoundNone, w)
-	state, _ := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, 4).Get("g1")
-	found := false
-	for _, row := range state.CommittedRows {
-		if row.ID == "s1" {
-			found = true
-		}
-	}
-	if !found {
-		t.Error("server-created s1 missing from committed rows: retry would duplicate it")
-	}
-	if !state.DirtyRowIDs["r2"] {
-		t.Error("failed update r2 should stay dirty for retry")
-	}
-	if state.DraftRowIDs["d1"] || state.DirtyRowIDs["d1"] {
-		t.Error("committed draft d1 should leave the dirty sets")
-	}
-	if state.SaveError != "update: boom" {
-		t.Errorf("save error: got %q", state.SaveError)
-	}
-}
-
 // --- edits during an async save (review fix) ---
 
 func TestCrudMutationsRefusedWhileSaving(t *testing.T) {
@@ -1138,8 +1078,8 @@ func TestApplySaveResultDropsStaleResult(t *testing.T) {
 		RequestID:     2, // save B runs; the result below is from save A
 	})
 	for _, result := range []dataGridCrudMutationResult{
-		{errPhase: "update", errMsg: "aborted", requestID: 1},
-		{rowCount: -1, requestID: 1},
+		{errMsg: "aborted", requestID: 1},
+		{requestID: 1},
 	} {
 		dataGridCrudApplySaveResult("g1", result, cloneRows(snapshot),
 			nil, nil, GridSelection{}, nil, "", gg.SoundNone, w)
@@ -1169,7 +1109,7 @@ func TestCrudCancelDuringSaveAbortsAndStalesResult(t *testing.T) {
 		t.Fatal("cancel during save did not abort the save")
 	}
 	var rowsChanged bool
-	dataGridCrudApplySaveResult("g1", dataGridCrudMutationResult{rowCount: -1, requestID: 1, run: ctrl},
+	dataGridCrudApplySaveResult("g1", dataGridCrudMutationResult{requestID: 1, run: ctrl},
 		nil, nil, func([]GridRow, gg.EventCtx) { rowsChanged = true },
 		GridSelection{}, nil, "", gg.SoundNone, w)
 	if rowsChanged {
