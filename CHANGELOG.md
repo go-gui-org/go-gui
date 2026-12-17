@@ -272,6 +272,21 @@ and this project adheres to
 
 ### Changed
 
+- **The slider thumb stays inside the control (#1593).** At `Min` and `Max`, the
+  center of the thumb was on the end of the track. Half of the thumb and of its
+  focus ring was outside the slider, and a parent that clips cut it. The center
+  now travels the track less half a thumb at each end, as the handle of a `Look`
+  does. A press maps to a value over the same span, so a press on the center of
+  the thumb gives the value that the thumb shows. The travel is one thumb size
+  shorter than before, so the same press position can give a slightly different
+  value. The filled part ends at the center of the thumb. In a right-to-left
+  layout it starts at the left end of the track, where before it started in the
+  wrong place. If the track is not longer than the thumb or the `Look` handle,
+  it has no travel and a press maps over the whole slider. A track that is
+  shorter than the thumb cannot hold it: the thumb sits at the track's start and
+  overhangs the far end. A track of equal length holds it exactly. There is no
+  API change.
+
 - **System menus and dialogs follow the locale (#1567).** On macOS, the menus
   that go-gui adds to the menu bar (the app menu with About and Quit, Edit, and
   Window) and the buttons of alerts were English in every locale. On Linux, some
@@ -595,6 +610,13 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **A slider drag reports the value it started from, and uses its own track
+  (#1593).** If a drag left the value at the press and came back to it,
+  `OnChange` did not run, so the app kept the last other value. It runs now. If
+  two sliders had the same leaf ID in different scopes, a drag on the second one
+  used the track of the first one. The drag now finds its slider by the
+  effective ID.
 
 - **A right or middle press on selectable text no longer disturbs the selection
   (#1581).** Before, on a selectable `Text` such a press collapsed the selection

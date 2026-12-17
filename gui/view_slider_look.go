@@ -85,7 +85,7 @@ func (v sliderLookView) GenerateLayout(w *Window) Layout {
 		axis:       v.axis,
 		// As on the stock slider (#1226).
 		touchDragAxis: sliderDragAxis(vertical),
-		OnClick: sliderPressHandler(cfg.ID, onChange, value,
+		OnClick: sliderPressHandler(onChange, value,
 			minVal, maxVal, vertical, roundValue, slots),
 		AmendLayout: func(ctx EventCtx) {
 			sliderAmendLayoutLook(ctx.Layout, slots, pct, vertical)
@@ -118,27 +118,30 @@ func (v sliderLookView) GenerateLayout(w *Window) Layout {
 	return layout
 }
 
+// sliderLookBar returns the layout a Look slider's span, handle center
+// and fill are measured against: the track part, or the slider itself
+// without one. One helper, so the span and the drawing cannot disagree
+// on which bar they read.
+func sliderLookBar(layout *Layout, slots sliderLookSlots) *Layout {
+	if t := slots.part(layout, slots.track); t != nil {
+		return t
+	}
+	return layout
+}
+
 // sliderLookSpan returns where the handle center travels along the main
 // axis: the track, or the whole slider without one, inset by half the
 // handle at each end.
 func sliderLookSpan(layout *Layout, slots sliderLookSlots, vertical bool) (start, length float32) {
-	bar := layout
-	if t := slots.part(layout, slots.track); t != nil {
-		bar = t
-	}
-	start, length = bar.Shape.X, bar.Shape.Width
-	if vertical {
-		start, length = bar.Shape.Y, bar.Shape.Height
-	}
+	bar := sliderLookBar(layout, slots)
+	half := float32(0)
 	if h := slots.part(layout, slots.handle); h != nil {
-		half := h.Shape.Width / 2
+		half = h.Shape.Width / 2
 		if vertical {
 			half = h.Shape.Height / 2
 		}
-		start += half
-		length -= 2 * half
 	}
-	return start, length
+	return sliderSpan(bar.Shape, half, vertical)
 }
 
 // sliderAmendLayoutLook places Fill and Handle on the arranged track. It
@@ -146,12 +149,9 @@ func sliderLookSpan(layout *Layout, slots sliderLookSlots, vertical bool) (start
 // before clips are computed, so moved parts get clips for where they
 // end up.
 func sliderAmendLayoutLook(layout *Layout, slots sliderLookSlots, pct float32, vertical bool) {
-	bar := layout
-	if t := slots.part(layout, slots.track); t != nil {
-		bar = t
-	}
+	bar := sliderLookBar(layout, slots)
 	start, length := sliderLookSpan(layout, slots, vertical)
-	center := start + f32Max(length, 0)*pct
+	center := sliderSpanCenter(start, length, pct)
 	// Cross-axis center of the track: both parts sit on it.
 	crossMid := bar.Shape.Y + bar.Shape.Height/2
 	if vertical {
