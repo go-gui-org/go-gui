@@ -105,14 +105,21 @@ func SplitterStateNormalize(state SplitterState) SplitterState {
 // SplitterPaneCfg configures one pane of a splitter.
 type SplitterPaneCfg struct {
 	Content []View
+	// MinSize and MaxSize limit this pane along the split axis, in
+	// pixels: width for SplitterHorizontal, height for SplitterVertical.
+	// The ratio, a drag and the arrow keys all stay inside the limits of
+	// both panes. MaxSize 0 is no limit. Do not set limits that cannot
+	// all hold at the current size: the splitter then picks one of them.
 	MinSize float32
 	MaxSize float32
 	// CollapsedSize is the pane's width/height when collapsed. Zero
-	// takes a small default.
+	// collapses the pane fully. The other pane's MinSize and MaxSize
+	// still apply, so a pane can stay larger than CollapsedSize.
 	// exportaudit:keep — caller-facing config (issue #372)
 	CollapsedSize float32
 	// Collapsible enables the collapse button and collapse behavior
-	// for this pane.
+	// for this pane. A pane that is not Collapsible ignores
+	// SplitterCfg.Collapsed, the collapse button and the Home/End keys.
 	// exportaudit:keep — caller-facing config (issue #372)
 	Collapsible bool
 }
@@ -128,26 +135,46 @@ type splitterPaneCore struct {
 
 // SplitterCfg configures a splitter component.
 type SplitterCfg struct {
+	// OnChange runs when the user moves the handle (once for each
+	// pointer move of a drag), presses a splitter key or clicks a
+	// collapse button. It gets the new ratio, clamped to the pane limits
+	// and to [0,1], and the new collapse state. The splitter does not
+	// store either value: keep them in app state and pass them back as
+	// Ratio and Collapsed, or the handle snaps back to the old place.
+	// A drag or an arrow key reports SplitterCollapseNone. The
+	// EventCtx has no Layout.
 	OnChange func(float32, SplitterCollapsed, EventCtx)
 	ID       string
 
 	A11YCfg
-	First      SplitterPaneCfg
-	Second     SplitterPaneCfg
-	Ratio      Opt[float32]
+	First  SplitterPaneCfg
+	Second SplitterPaneCfg
+	// Ratio is the first pane's share of the space that is not the
+	// handle, from 0 to 1. Unset is 0.5. The pane limits clamp it.
+	Ratio Opt[float32]
+	// HandleSize is the handle's thickness in pixels. Unset takes the
+	// theme (9). Values below 1 are raised to 1.
 	HandleSize Opt[float32]
-	// DragStep/DragStepLarge are the keyboard drag increments
-	// (normal and with a modifier). Unset takes the theme defaults.
+	// DragStep/DragStepLarge are the keyboard drag increments, as a
+	// fraction of the ratio: the arrow key moves by DragStep, Shift and
+	// the arrow key by DragStepLarge. Unset takes the theme (0.02 and
+	// 0.10). Other modifiers do nothing.
 	// exportaudit:keep — caller-facing config (issue #372)
 	DragStep Opt[float32]
 	// exportaudit:keep — caller-facing config (issue #372)
 	DragStepLarge Opt[float32]
-	SizeBorder    Border
-	Radius        Radius
-	// RadiusBorder rounds the handle. Unset takes the theme default.
+	// SizeBorder is the border width of the handle. Unset takes the
+	// theme's splitter value.
+	SizeBorder Border
+	// Radius rounds the corners of the handle.
+	Radius Radius
+	// RadiusBorder rounds the grip and the collapse buttons. Unset takes
+	// the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusBorder Radius
-	Focusable    bool
+	// Focusable lets the splitter take focus, with an ID, so the
+	// keyboard keys work. It is off unless set.
+	Focusable bool
 	// ColorsHandle sets the handle's per-state colors. ColorHandle
 	// below sets only the resting fill. Unlike ColorsHandle.Base, it
 	// does not back Hover, Click or Focus: those use ColorsHandle.Base
@@ -166,10 +193,20 @@ type SplitterCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorGrip Color
 	// exportaudit:keep — caller-facing config (issue #372)
-	ColorButtonIcon     Color
-	Sizing              Sizing
-	Orientation         SplitterOrientation
-	Collapsed           SplitterCollapsed
+	ColorButtonIcon Color
+	// Sizing is the size of the whole splitter. Unset is FillFill.
+	Sizing Sizing
+	// Orientation SplitterHorizontal puts the panes side by side (first
+	// on the left) with a vertical handle: Ratio splits the width.
+	// SplitterVertical stacks them (first on top): Ratio splits the
+	// height.
+	Orientation SplitterOrientation
+	// Collapsed is the collapsed pane. It takes effect only for a pane
+	// with Collapsible set; otherwise the splitter shows both panes.
+	Collapsed SplitterCollapsed
+	// ShowCollapseButtons adds a button on the handle for each
+	// Collapsible pane. A click collapses that pane, or expands it again.
+	// Without it the panes can still collapse with the keyboard.
 	ShowCollapseButtons bool
 
 	// Sound overrides the theme's toggle cues for the collapse
@@ -184,7 +221,9 @@ type SplitterCfg struct {
 	// exportaudit:keep — caller-facing config (issue #468)
 	SoundDisabled bool
 
-	Disabled  bool
+	// Disabled stops drag, keys and the collapse buttons.
+	Disabled bool
+	// Invisible drops the splitter: it takes no space and draws nothing.
 	Invisible bool
 }
 

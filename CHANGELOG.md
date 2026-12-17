@@ -280,6 +280,17 @@ and this project adheres to
 
 ### Changed
 
+- **The `SplitterCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: `Ratio` is the first pane's share of the
+  space beside the handle; `SplitterHorizontal` puts the panes side by side;
+  `OnChange` runs on each pointer move of a drag and the splitter keeps no
+  state, so the app must pass `Ratio` and `Collapsed` back; `DragStep` is a
+  ratio fraction. `SplitterPaneCfg.CollapsedSize` zero collapses a pane fully:
+  the comment said it "takes a small default", which it never did. The guide
+  lists the real color fields (`ColorsHandle`, `ColorsButton`) in place of five
+  that do not exist, and gains a Behaviour section and the `Focusable`, `Sound`
+  and `SoundDisabled` rows. Its `Invisible` row said "hide without removing from
+  layout"; the splitter takes no space. No behaviour change.
 - **The `NumericInputCfg` doc comments and guide are complete (#1534).** The
   comments say what the names don't: the field is controlled by `Text`, not
   `Value`; `OnValueCommit` runs on Enter, focus loss and every step, with the
