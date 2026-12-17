@@ -578,6 +578,37 @@ func demoSlider(w *gui.Window) gui.View {
 					appState(ctx.Window).RangeValue = v
 				},
 			}),
+			// The same value through a custom thumb: both sliders
+			// write one state slot, so either drag moves both.
+			labeledRow(t, "Custom thumb",
+				sliderThumbStylingDemo(t, app)),
 		},
 	})
 }
+
+// sliderThumbStylingDemo is the custom-thumb slider of the slider
+// demo page (#1577). Quoted in widget_slider.md under "Thumb Styling".
+//
+// doc:snippet-begin slider-thumb-styling
+// The three thumb styling fields: a border color, a border width and
+// a corner radius. An unset field keeps the theme's thumb.
+
+func sliderThumbStylingDemo(t gui.Theme, app *ShowcaseApp) gui.View {
+	return gui.Slider(gui.SliderCfg{
+		ID:               "slider-thumb-styling",
+		Value:            app.RangeValue,
+		Min:              0,
+		Max:              100,
+		Sizing:           gui.FillFit,
+		ColorThumbBorder: t.ColorAccent,
+		// The literals are the demo: explicit pixels are what these
+		// fields exist to take.
+		SizeBorderThumb: gui.BorderPx(2), // ergonomics-audit:spacing — demo of an explicit border width
+		RadiusThumb:     gui.RadiusSmall,
+		OnChange: func(v float32, ctx gui.EventCtx) {
+			appState(ctx.Window).RangeValue = v
+		},
+	})
+}
+
+// doc:snippet-end slider-thumb-styling

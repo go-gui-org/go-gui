@@ -256,7 +256,7 @@ func TestSliderAmendLayoutSlideHorizontal(t *testing.T) {
 	onChange := func(float32, EventCtx) {}
 	sliderAmendLayoutSlide(&layout, nil,
 		onChange, 50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, nil)
 
 	leftBar := &layout.Children[0].Children[0]
 	// 50% of 200 width = 100; height = size - 2*border = 16.
@@ -276,7 +276,7 @@ func TestSliderAmendLayoutSlideVertical(t *testing.T) {
 	layout := sliderTestLayout()
 	sliderAmendLayoutSlide(&layout, nil, nil,
 		25, 0, 100, 1, 20, 2, true,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, nil)
 
 	leftBar := &layout.Children[0].Children[0]
 	// 25% of 20 height = 5; width = size - 2*border = 16.
@@ -293,7 +293,7 @@ func TestSliderAmendLayoutSlideClamps(t *testing.T) {
 	// Value above max must not overflow the track.
 	sliderAmendLayoutSlide(&layout, nil, nil,
 		250, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, nil)
 	leftBar := &layout.Children[0].Children[0]
 	if leftBar.Shape.Width != 200 {
 		t.Errorf("left bar width = %v, want 200 (clamped)", leftBar.Shape.Width)
@@ -303,7 +303,7 @@ func TestSliderAmendLayoutSlideClamps(t *testing.T) {
 	layout2 := sliderTestLayout()
 	sliderAmendLayoutSlide(&layout2, nil, nil,
 		-50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, nil)
 	leftBar2 := &layout2.Children[0].Children[0]
 	if leftBar2.Shape.Width != 0 {
 		t.Errorf("left bar width = %v, want 0 (clamped)", leftBar2.Shape.Width)
@@ -315,7 +315,7 @@ func TestSliderAmendLayoutSlideFocused(t *testing.T) {
 	layout := sliderTestLayout()
 	sliderAmendLayoutSlide(&layout, w, nil,
 		50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, nil)
 
 	// Not focused yet: thumb keeps its original color.
 	thumb := &layout.Children[0].Children[1]
@@ -326,7 +326,7 @@ func TestSliderAmendLayoutSlideFocused(t *testing.T) {
 	w.SetFocus("rs")
 	sliderAmendLayoutSlide(&layout, w, nil,
 		50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, nil)
 	if thumb.Shape.Color != RGB(255, 0, 0) {
 		t.Error("thumb should be focus-colored while focused")
 	}
@@ -341,7 +341,7 @@ func TestSliderAmendLayoutSlidePressed(t *testing.T) {
 
 	sliderAmendLayoutSlide(&layout, w, nil,
 		50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, nil)
 	thumb := &layout.Children[0].Children[1]
 	if thumb.Shape.Color != RGB(0, 0, 255) {
 		t.Error("thumb should be press-colored while pressed")
@@ -352,13 +352,42 @@ func TestSliderAmendLayoutSlideDisabled(t *testing.T) {
 	w := &Window{}
 	w.SetFocus("rs")
 	layout := sliderTestLayout()
+	// A non-nil ring proves the disabled guard skips it: no effects
+	// record may appear on the thumb.
+	ring := &BoxShadow{Color: RGB(0, 122, 255), BlurRadius: 3}
 	sliderAmendLayoutSlide(&layout, w, nil,
 		50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), true, "rs", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), true, "rs", false, ring)
 
 	thumb := &layout.Children[0].Children[1]
 	if thumb.Shape.Color == RGB(255, 0, 0) {
 		t.Error("disabled slider must not paint the focus color")
+	}
+	if thumb.Shape.fx != nil {
+		t.Error("disabled slider must not draw the focus ring")
+	}
+}
+
+// A held drag keeps the ring: it is applied before the pressed branch,
+// matching the wrapper ring it replaced (#1577).
+func TestSliderAmendLayoutSlidePressedKeepsRing(t *testing.T) {
+	w := makeWindowWithScratch()
+	w.SetFocus("rs")
+	layout := sliderTestLayout()
+	ps := StateMap[string, bool](w, nsSliderPress, capModerate)
+	ps.Set(layout.Shape.idKey(), true)
+	ring := &BoxShadow{Color: RGB(0, 122, 255), BlurRadius: 3}
+
+	sliderAmendLayoutSlide(&layout, w, nil,
+		50, 0, 100, 1, 20, 2, false,
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "rs", false, ring)
+
+	thumb := &layout.Children[0].Children[1]
+	if thumb.Shape.Color != RGB(0, 0, 255) {
+		t.Error("thumb should be press-colored while pressed")
+	}
+	if thumb.Shape.fx == nil || thumb.Shape.fx.Shadow != ring {
+		t.Error("a focused drag keeps the ring on the thumb")
 	}
 }
 
@@ -366,13 +395,13 @@ func TestSliderAmendLayoutSlideDegenerate(t *testing.T) {
 	// Empty and short layouts are no-ops, not panics.
 	sliderAmendLayoutSlide(&Layout{Shape: &Shape{}}, nil, nil,
 		50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "", false, nil)
 	sliderAmendLayoutSlide(&Layout{
 		Shape:    &Shape{},
 		Children: []Layout{{Shape: &Shape{}}},
 	}, nil, nil,
 		50, 0, 100, 1, 20, 2, false,
-		RGB(255, 0, 0), RGB(0, 0, 255), false, "", false)
+		RGB(255, 0, 0), RGB(0, 0, 255), false, "", false, nil)
 }
 
 func TestSliderAmendLayoutThumbHorizontal(t *testing.T) {
@@ -526,5 +555,122 @@ func TestSliderWheelZeroDeltaNotHandled(t *testing.T) {
 		if e.IsHandled {
 			t.Errorf("dy=%v: marked handled", dy)
 		}
+	}
+}
+
+// sliderThumbOf walks a generated slider to its thumb shape:
+// wrapper -> track -> [leftBar, thumb].
+func sliderThumbOf(t *testing.T, layout Layout) (*Layout, *Layout) {
+	t.Helper()
+	if len(layout.Children) != 1 {
+		t.Fatalf("children: got %d, want 1 (the track)", len(layout.Children))
+	}
+	track := &layout.Children[0]
+	if len(track.Children) != 2 {
+		t.Fatalf("track children: got %d, want 2 (fill, thumb)",
+			len(track.Children))
+	}
+	return track, &track.Children[1]
+}
+
+// The thumb styling fields land on the thumb shape alone (#1577): the
+// track keeps its own border, width and radius.
+func TestSliderThumbStylingFields(t *testing.T) {
+	t.Parallel()
+	v := Slider(SliderCfg{
+		ID:               "rs-style",
+		ThumbSize:        20,
+		ColorThumbBorder: RGB(9, 8, 7),
+		SizeBorderThumb:  BorderPx(3),
+		RadiusThumb:      RadiusPx(4),
+		OnChange:         func(_ float32, ctx EventCtx) {},
+	})
+	layout := generateViewLayout(v, &Window{})
+	track, thumb := sliderThumbOf(t, layout)
+	if thumb.Shape.ColorBorder != RGB(9, 8, 7) {
+		t.Errorf("thumb border color = %v, want RGB(9,8,7)",
+			thumb.Shape.ColorBorder)
+	}
+	if thumb.Shape.SizeBorder != 3 {
+		t.Errorf("thumb border width = %v, want 3", thumb.Shape.SizeBorder)
+	}
+	if thumb.Shape.Radius != 4 {
+		t.Errorf("thumb radius = %v, want 4", thumb.Shape.Radius)
+	}
+	if track.Shape.SizeBorder == 3 {
+		t.Error("track border width followed the thumb override")
+	}
+	if track.Shape.Radius == 4 {
+		t.Error("track radius followed the thumb override")
+	}
+	if track.Shape.ColorBorder == RGB(9, 8, 7) {
+		t.Error("track border color followed the thumb override")
+	}
+}
+
+// The self-flagging zero values are honoured, not read as unset: NoBorder
+// drops the thumb's edge without touching the track's, NoRadius squares
+// it, and a role radius resolves against the active theme (#1577).
+func TestSliderThumbStylingExplicitZerosAndRoles(t *testing.T) {
+	t.Parallel()
+	v := Slider(SliderCfg{
+		ID:              "rs-zero",
+		SizeBorderThumb: NoBorder,
+		RadiusThumb:     NoRadius,
+		OnChange:        func(_ float32, ctx EventCtx) {},
+	})
+	layout := generateViewLayout(v, &Window{})
+	track, thumb := sliderThumbOf(t, layout)
+	if thumb.Shape.SizeBorder != 0 {
+		t.Errorf("NoBorder thumb width = %v, want 0", thumb.Shape.SizeBorder)
+	}
+	if track.Shape.SizeBorder == 0 {
+		t.Error("track border followed the thumb's NoBorder")
+	}
+	if thumb.Shape.Radius != 0 {
+		t.Errorf("NoRadius thumb radius = %v, want 0", thumb.Shape.Radius)
+	}
+
+	v2 := Slider(SliderCfg{
+		ID:          "rs-role",
+		RadiusThumb: RadiusSmall,
+		OnChange:    func(_ float32, ctx EventCtx) {},
+	})
+	layout2 := generateViewLayout(v2, &Window{})
+	_, thumb2 := sliderThumbOf(t, layout2)
+	if want := guiTheme.RadiusSmall; thumb2.Shape.Radius != want {
+		t.Errorf("role thumb radius = %v, want the theme's RadiusSmall (%v)",
+			thumb2.Shape.Radius, want)
+	}
+}
+
+// Unset thumb fields fall back to the slider's own values, so a caller
+// that never heard of them keeps the thumb exactly as it drew before
+// (#1577): the track's border color and width, and a radius of half
+// the thumb — the circle the rounded rect renders at that radius.
+func TestSliderThumbStylingDefaults(t *testing.T) {
+	t.Parallel()
+	v := Slider(SliderCfg{
+		ID:        "rs-def",
+		ThumbSize: 20,
+		OnChange:  func(_ float32, ctx EventCtx) {},
+	})
+	layout := generateViewLayout(v, &Window{})
+	track, thumb := sliderThumbOf(t, layout)
+	if !thumb.Shape.ColorBorder.Eq(track.Shape.ColorBorder) {
+		t.Errorf("default thumb border = %v, want the track's %v",
+			thumb.Shape.ColorBorder, track.Shape.ColorBorder)
+	}
+	if thumb.Shape.SizeBorder != track.Shape.SizeBorder {
+		t.Errorf("default thumb border width = %v, want the track's %v",
+			thumb.Shape.SizeBorder, track.Shape.SizeBorder)
+	}
+	if thumb.Shape.Radius != 10 {
+		t.Errorf("default thumb radius = %v, want half the thumb (10)",
+			thumb.Shape.Radius)
+	}
+	if thumb.Shape.shapeType != shapeRectangle {
+		t.Errorf("thumb shapeType = %d, want shapeRectangle (%d)",
+			thumb.Shape.shapeType, shapeRectangle)
 	}
 }

@@ -264,6 +264,114 @@ func TestWiredFocusablesEmitRingWhenFocused(t *testing.T) {
 	}
 }
 
+// The slider's ring lands on the thumb, not around the whole control
+// (#1577). The one shadow a focused slider emits must carry the thumb's
+// arranged bounds — a ring left on the wrapper would glow around the
+// track instead of the handle the arrows are about to move — and the
+// thumb must hold the theme's own ring shadow, with the wrapper staying
+// effects-free. Both orientations travel the same amend; a theme with no
+// ring (GNOME, Windows) must leave the thumb with no effects at all.
+func TestSliderFocusRingBoundsAreTheThumb(t *testing.T) {
+	sliderFrame := func(theme Theme, focus, vertical bool) *Window {
+		cfg := SliderCfg{ID: "sld", Value: 40, Sizing: FixedFit}
+		if vertical {
+			cfg.Vertical = true
+			cfg.Height = 200
+		} else {
+			cfg.Width = 200
+		}
+		w := NewWindow(WindowCfg{State: new(int), Width: 400, Height: 300})
+		t.Cleanup(w.WindowCleanup)
+		w.viewGenerator = func(*Window) View {
+			return Column(ContainerCfg{
+				Sizing:  FillFill,
+				Content: []View{Slider(cfg)},
+			})
+		}
+		w.SetTheme(theme)
+		if focus {
+			w.SetFocus("sld")
+		}
+		w.markLayoutRefresh(refreshTest)
+		w.FrameFn()
+		return w
+	}
+
+	for _, vertical := range []bool{false, true} {
+		name := "horizontal"
+		if vertical {
+			name = "vertical"
+		}
+		t.Run(name, func(t *testing.T) {
+			w := sliderFrame(ThemeDark, true, vertical)
+			// The slider wrapper, by its identity; then wrapper ->
+			// track -> [leftBar, thumb].
+			wrapper, ok := w.layout.findByID("sld")
+			if !ok {
+				t.Fatal("no shape for the slider's ID in the arranged tree")
+			}
+			if len(wrapper.Children) != 1 {
+				t.Fatalf("wrapper children: got %d, want 1 (the track)",
+					len(wrapper.Children))
+			}
+			track := &wrapper.Children[0]
+			if len(track.Children) != 2 {
+				t.Fatalf("track children: got %d, want 2 (fill, thumb)",
+					len(track.Children))
+			}
+			thumb := &track.Children[1]
+
+			if got := countShadows(w.renderers); got != 1 {
+				t.Fatalf("focused: emitted %d shadows, want 1 (the ring)",
+					got)
+			}
+			var shadow *RenderCmd
+			for i := range w.renderers {
+				if w.renderers[i].Kind == RenderShadow {
+					shadow = &w.renderers[i]
+				}
+			}
+			if shadow.X != thumb.Shape.X || shadow.Y != thumb.Shape.Y ||
+				shadow.W != thumb.Shape.Width ||
+				shadow.H != thumb.Shape.Height {
+				t.Errorf("ring bounds = (%v,%v %vx%v), want the thumb's "+
+					"(%v,%v %vx%v)",
+					shadow.X, shadow.Y, shadow.W, shadow.H,
+					thumb.Shape.X, thumb.Shape.Y,
+					thumb.Shape.Width, thumb.Shape.Height)
+			}
+			if thumb.Shape.fx == nil ||
+				thumb.Shape.fx.Shadow != ThemeDark.focusRing {
+				t.Error("thumb does not carry the theme's ring shadow")
+			}
+			if wrapper.Shape.fx != nil {
+				t.Error("wrapper carries an effects record; the ring must " +
+					"sit on the thumb, not around the whole control")
+			}
+		})
+	}
+
+	if got := countShadows(sliderFrame(ThemeDark, false, false).renderers); got != 0 {
+		t.Errorf("unfocused: emitted %d shadows, want 0", got)
+	}
+
+	// A theme that never decided a focus ring leaves the slider inert: no
+	// shadow emitted, and no effects record allocated on the thumb.
+	ringless := baseDarkCfg()
+	ringless.Name = "slider-ringless"
+	ringless.FocusRing = nil
+	w := sliderFrame(ThemeMaker(ringless), true, false)
+	if got := countShadows(w.renderers); got != 0 {
+		t.Errorf("ringless theme: emitted %d shadows, want 0", got)
+	}
+	if wrapper, ok := w.layout.findByID("sld"); ok {
+		thumb := &wrapper.Children[0].Children[1]
+		if thumb.Shape.fx != nil {
+			t.Error("ringless theme allocated effects on the thumb")
+		}
+	}
+}
+
 // focusRingBorderAmend returns nil when there is nothing to paint, so
 // a caller that cannot hold focus pays no closure — the Listbox passes
 // an empty key for an ID-less list, the colour picker relies on the

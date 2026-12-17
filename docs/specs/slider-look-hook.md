@@ -58,7 +58,9 @@ type SliderParts struct {
   value where the handle is drawn.
 - A nil part is left out. With no track the root is the track. With no handle
   there is no inset.
-- `Color*`, `SizeBorder`, `Radius`, `ThumbSize` and the focus ring are not used.
+- `Color*`, `SizeBorder`, `Radius`, `ThumbSize`, the thumb styling fields
+  (`ColorThumbBorder`, `SizeBorderThumb`, `RadiusThumb`, #1577) and the focus
+  ring are not used.
 
 The fill's children are laid out for the size the fill had before its length was
 set, and keep that place. A fill laid out as wide as the track, with `Clip`,

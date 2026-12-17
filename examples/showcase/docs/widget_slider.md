@@ -46,16 +46,49 @@ gui.Slider(gui.SliderCfg{
 
 ## Appearance
 
-| Property     | Type     | Description                                    |
-| ------------ | -------- | ---------------------------------------------- |
-| Padding      | Padding  | Inner padding                                  |
-| Radius       | Radius   | Track corner radius                            |
-| RadiusBorder | Radius   | Border corner radius                           |
-| SizeBorder   | Border   | Border width                                   |
-| Color        | Color    | Resting fill only; wins over Colors.Base       |
-| Colors       | ColorSet | Base and Border: track; Hover and Focus: thumb |
-| ColorLeft    | Color    | Filled portion color                           |
-| ColorThumb   | Color    | Thumb color                                    |
+| Property         | Type     | Description                                                                               |
+| ---------------- | -------- | ----------------------------------------------------------------------------------------- |
+| Padding          | Padding  | Inner padding                                                                             |
+| Radius           | Radius   | Track corner radius                                                                       |
+| RadiusBorder     | Radius   | Border corner radius                                                                      |
+| SizeBorder       | Border   | Border width                                                                              |
+| Color            | Color    | Resting fill only; wins over Colors.Base                                                  |
+| Colors           | ColorSet | Base: track fill; Border: track and thumb borders; Hover: track border; Focus: thumb fill |
+| ColorLeft        | Color    | Filled portion color                                                                      |
+| ColorThumb       | Color    | Thumb color                                                                               |
+| ColorThumbBorder | Color    | Thumb border color; default the track's                                                   |
+| SizeBorderThumb  | Border   | Thumb border width; default the track's                                                   |
+| RadiusThumb      | Radius   | Thumb corner radius; default half the thumb size, which draws a circle                    |
+
+## Thumb Styling
+
+The thumb has its own border color, border width and corner radius. The border
+color and width fall back to the slider's own; the radius falls back to half the
+thumb size, so an unset field keeps the theme's thumb: a full circle carrying
+the track's border.
+
+```go
+func sliderThumbStylingDemo(t gui.Theme, app *ShowcaseApp) gui.View {
+	return gui.Slider(gui.SliderCfg{
+		ID:               "slider-thumb-styling",
+		Value:            app.RangeValue,
+		Min:              0,
+		Max:              100,
+		Sizing:           gui.FillFit,
+		ColorThumbBorder: t.ColorAccent,
+		// The literals are the demo: explicit pixels are what these
+		// fields exist to take.
+		SizeBorderThumb: gui.BorderPx(2), // ergonomics-audit:spacing — demo of an explicit border width
+		RadiusThumb:     gui.RadiusSmall,
+		OnChange: func(v float32, ctx gui.EventCtx) {
+			appState(ctx.Window).RangeValue = v
+		},
+	})
+}
+```
+
+Keyboard focus draws the theme's focus ring around the thumb, not around the
+whole control, so the glow follows the handle the arrow keys move.
 
 ## Events
 

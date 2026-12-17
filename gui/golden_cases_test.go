@@ -1479,6 +1479,16 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// Focused: the ring lands on the thumb, not around the
+			// control (#1577). The recording pins the shadow's bounds
+			// to the thumb's position along the track.
+			name:    "slider_focus",
+			focusID: "sl",
+			build: func(_ *Window) View {
+				return Slider(SliderCfg{ID: "sl", Value: 40})
+			},
+		},
+		{
 			name: "expand_panel",
 			build: func(_ *Window) View {
 				return ExpandPanel(ExpandPanelCfg{
