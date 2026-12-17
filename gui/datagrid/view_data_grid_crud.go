@@ -32,16 +32,6 @@ func dataGridCrudHasUnsavedFor(gridID string, w *gg.Window) bool {
 	return dataGridCrudHasUnsaved(state)
 }
 
-func dataGridCrudRowDeleteEnabled(cfg *DataGridCfg, hasSource bool, caps GridDataCapabilities) bool {
-	if !dataGridCrudEnabled(cfg) || !boolDefault(cfg.AllowDelete, true) {
-		return false
-	}
-	if !hasSource {
-		return true
-	}
-	return caps.SupportsDelete
-}
-
 // dataGridRowsSignature computes an FNV-1a hash of all row
 // IDs and cell values. colIDs is a pre-sorted column list;
 // when empty, keys are extracted from the first row.
@@ -147,8 +137,8 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 // the new row is not on the page shown.
 func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID, addFocusID string) gg.View {
 	hasUnsaved := dataGridCrudHasUnsaved(state)
-	canCreate := boolDefault(cfg.AllowCreate, true) && (!hasSource || caps.SupportsCreate)
-	canDelete := boolDefault(cfg.AllowDelete, true) && (!hasSource || caps.SupportsDelete)
+	canCreate := !cfg.blocked.add
+	canDelete := !cfg.blocked.delete && dataGridSelectionDeletable(cfg.Selection)
 	selectedCount := len(cfg.Selection.SelectedRowIDs)
 	gridID := cfg.ID
 	columns := cfg.Columns
@@ -203,7 +193,7 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 						scrollID, pageSize, pageIndex, onPageChange, ctx.Event, ctx.Window)
 				}),
 			dataGridBarButton(gg.ScopeID(gridID, "crud_delete"), loc.StrDelete, cfg.TextStyleFilter,
-				!canDelete || selectedCount == 0 || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
+				!canDelete || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
 					dataGridCrudDeleteSelected(gridID, selection, onSelectionChange,
 						focusID, ctx.Event, ctx.Window)
 				}),
@@ -336,7 +326,7 @@ func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionC
 	deleteIDs := make(map[string]bool, len(rowIDs))
 	for _, rowID := range rowIDs {
 		id := strings.TrimSpace(rowID)
-		if id != "" {
+		if id != "" && !dataGridSourceMadeRowID(id) {
 			deleteIDs[id] = true
 		}
 	}

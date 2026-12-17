@@ -38,44 +38,6 @@ func TestCrudHasUnsavedDeleted(t *testing.T) {
 	}
 }
 
-// --- dataGridCrudRowDeleteEnabled ---
-
-func TestCrudRowDeleteEnabledCrudDisabled(t *testing.T) {
-	cfg := &DataGridCfg{ShowCRUDToolbar: false}
-	if dataGridCrudRowDeleteEnabled(cfg, true, GridDataCapabilities{SupportsDelete: true}) {
-		t.Fatal("should be false when CRUD toolbar disabled")
-	}
-}
-
-func TestCrudRowDeleteEnabledAllowDeleteFalse(t *testing.T) {
-	f := false
-	cfg := &DataGridCfg{ShowCRUDToolbar: true, AllowDelete: &f}
-	if dataGridCrudRowDeleteEnabled(cfg, true, GridDataCapabilities{SupportsDelete: true}) {
-		t.Fatal("should be false when AllowDelete is false")
-	}
-}
-
-func TestCrudRowDeleteEnabledNoSource(t *testing.T) {
-	cfg := &DataGridCfg{ShowCRUDToolbar: true}
-	if !dataGridCrudRowDeleteEnabled(cfg, false, GridDataCapabilities{}) {
-		t.Fatal("should be true when no data source")
-	}
-}
-
-func TestCrudRowDeleteEnabledSourceNoSupport(t *testing.T) {
-	cfg := &DataGridCfg{ShowCRUDToolbar: true}
-	if dataGridCrudRowDeleteEnabled(cfg, true, GridDataCapabilities{SupportsDelete: false}) {
-		t.Fatal("should be false when source lacks delete support")
-	}
-}
-
-func TestCrudRowDeleteEnabledSourceWithSupport(t *testing.T) {
-	cfg := &DataGridCfg{ShowCRUDToolbar: true}
-	if !dataGridCrudRowDeleteEnabled(cfg, true, GridDataCapabilities{SupportsDelete: true}) {
-		t.Fatal("should be true when source supports delete")
-	}
-}
-
 // --- dataGridRowsSignature ---
 
 func TestRowsSignatureEmpty(t *testing.T) {

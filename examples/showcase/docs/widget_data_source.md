@@ -589,9 +589,13 @@ func customersGrid(w *gui.Window) gui.View {
 }
 ```
 
-If your source cannot save new rows or delete rows, the grid turns those buttons
-off. It does not do that for changed cells, so leave `Editable` out if your
-source cannot save them.
+What your source cannot save, the user cannot change. The grid looks at
+`Capabilities`: without `SupportsCreate` and `SupportsDelete`, the buttons and
+the Insert and Delete keys are off. Without `SupportsUpdate`, only the cells of
+new rows can be edited.
+
+Every row needs an `ID` of its own. A row without one can be seen but not
+changed or deleted, because your source could not know which row is meant.
 
 ### What the source receives
 

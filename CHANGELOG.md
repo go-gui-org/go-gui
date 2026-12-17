@@ -301,8 +301,8 @@ and this project adheres to
 - **BREAKING: one `MutateData` call per Save (#1578).** When the user pressed
   Save, the grid called the source up to three times: for new rows, for changed
   cells and for deleted rows. If a later call failed, the earlier ones were
-  already in the database. The grid now sends everything in one call, so a source
-  can save it in one transaction. To migrate a source: read
+  already in the database. The grid now sends everything in one call, so a
+  source can save it in one transaction. To migrate a source: read
   `GridMutationRequest.NewRows`, `Edits`, `EditedRows` and `DeletedIDs` in place
   of `Kind`, `Rows` and `RowIDs`, and save all of it or return an error.
   `GridMutationResult` keeps only `Created`. `Updated`, `DeletedIDs` and
@@ -312,6 +312,14 @@ and this project adheres to
   with the signature of `MutateData` replaces `CreateFn`, `UpdateFn`, `DeleteFn`
   and `DeleteManyFn`. Set `SupportsCreate`, `SupportsUpdate` and
   `SupportsDelete` to what it can save.
+
+- **A data grid's user can change only what the source can save (#1578).** With
+  the CRUD toolbar and a source without `SupportsUpdate`, the cells still opened
+  for editing, and the user learned only after Save that nothing was saved. They
+  no longer open, except in a new row. The Insert and Delete keys now obey
+  `AllowCreate`, `AllowDelete` and the source, as the buttons do. A row the
+  source gave no `ID` can no longer be edited or deleted: no source could know
+  which row was meant.
 
 - **BREAKING: `InMemoryDataSource` reads only its own cursors (#1578).** To open
   a grid at position 50 with the grid's `Cursor`, write `i:50`. `50` worked too,

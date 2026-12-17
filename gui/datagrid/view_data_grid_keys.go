@@ -82,6 +82,7 @@ type dataGridKeydownContext struct {
 	rangeSelect       bool
 	editEnabled       bool
 	crudEnabled       bool
+	blocked           dataGridBlocked
 }
 
 func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, geom dataGridRowGeom, staticTop, viewportH float32, scrollID string, pageIndices []int, frozenTopIDs map[string]bool, dataToDisplay map[int]int) func(gg.EventCtx) {
@@ -97,6 +98,7 @@ func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, geom dataG
 		onPageChange:      cfg.OnPageChange,
 		editEnabled:       dataGridEditingEnabled(cfg),
 		crudEnabled:       dataGridCrudEnabled(cfg),
+		blocked:           cfg.blocked,
 		pageSize:          cfg.PageSize,
 		pageIndex:         cfg.PageIndex,
 		viewportH:         viewportH,
@@ -174,6 +176,9 @@ func dataGridHandleCrudKeys(kc dataGridKeydownContext, e *gg.Event, w *gg.Window
 	}
 	switch e.KeyCode {
 	case gg.KeyInsert:
+		if kc.blocked.add {
+			return false
+		}
 		// The cursor goes to the new row's first editor, which keeps
 		// the row in edit mode (#1489), as with the Add button. When
 		// the new row is not shown, the focus stays on the grid.
@@ -184,8 +189,8 @@ func dataGridHandleCrudKeys(kc dataGridKeydownContext, e *gg.Event, w *gg.Window
 		e.IsHandled = true
 		return true
 	case gg.KeyDelete:
-		// Empty selection deletes nothing: leave the key alone.
-		if len(kc.selection.SelectedRowIDs) == 0 {
+		// Nothing to delete: leave the key alone.
+		if kc.blocked.delete || !dataGridSelectionDeletable(kc.selection) {
 			return false
 		}
 		dataGridCrudDeleteSelected(kc.gridID, kc.selection, kc.onSelectionChange, "", e, w)
@@ -203,6 +208,9 @@ func dataGridHandleEditStartKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Wi
 		rowIdx := dataGridActiveRowIndex(kc.rows, kc.selection)
 		if rowIdx >= 0 && rowIdx < len(kc.rows) {
 			rowID := dataGridRowID(kc.rows[rowIdx], rowIdx)
+			if kc.blocked.row(kc.gridID, rowID, w) {
+				return false
+			}
 			dataGridSetEditingRow(kc.gridID, rowID, w)
 			editorFocusID := dataGridEditorFocusTarget(
 				dataGridEditorFocusIDFromBase(kc.editorFocusBase, kc.colCount, kc.firstEditColIdx),
