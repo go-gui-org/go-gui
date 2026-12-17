@@ -206,6 +206,7 @@ func (v *rtfView) GenerateLayout(w *Window) Layout {
 			OnMouseMove: rtfMouseMove,
 			AmendLayout: rtfMarkdownAmendLayout,
 		})
+		attachRtfSelOnHover(events, v.markdownID)
 	case v.Focusable:
 		events = w.allocEventHandlers(eventHandlers{
 			OnClick:     rtfSelectOnClick,
@@ -213,6 +214,7 @@ func (v *rtfView) GenerateLayout(w *Window) Layout {
 			OnMouseMove: rtfMouseMove,
 			AmendLayout: rtfSelectAmendLayout,
 		})
+		attachRtfSelOnHover(events, v.ID)
 	default:
 		events = w.allocEventHandlers(eventHandlers{
 			OnClick:     rtfOnClick,

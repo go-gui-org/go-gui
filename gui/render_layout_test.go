@@ -662,6 +662,79 @@ func TestRenderInputSelectionFallbackEmitsRect(t *testing.T) {
 	}
 }
 
+// --- renderInputSelection: the highlight's vertical overhang ---
+
+// TestRenderInputSelectionOverhang pins the browser-style overhang: the
+// highlight grows beyond the line box, more above than below, so the
+// affordance clears the ink the way a browser's selection looks. The
+// top share is the larger one: the ink of ascender letters reaches
+// nearly to the box top, while the descender ink stops short of the
+// box bottom, so an even split reads as hugging the letters above.
+// Both arms pad by the same shares of their own height, so the
+// test-only fallback cannot disagree with the shaped path (the golden
+// input_selection case pins the fallback arm end to end).
+func TestRenderInputSelectionOverhang(t *testing.T) {
+	const text = "hello world"
+	clip := makeClip(0, 0, 800, 600)
+
+	// Shaped arm: makeCharLayout's one line box is Y 0..20 and the
+	// selection covers chars 2..6, x 20..70. The rect must pad 6% of
+	// the box height above (1.2) and 3% below (0.6), and move
+	// nowhere else.
+	w := makeWindow()
+	style := DefaultTextStyle
+	gl := makeCharLayout(text)
+	blk := newTextBlockFromLayout(text, &gl, 0, style,
+		TextModeSingleLine, w)
+	shape := &Shape{TC: &ShapeTextConfig{
+		Text: text, TextStyle: &style,
+		textSelBeg: 2, textSelEnd: 7,
+	}}
+	renderInputSelection(shape, text, 10, 20, blk, true, clip, w)
+	if len(w.renderers) != 1 {
+		t.Fatalf("got %d renderers, want the one selection rect",
+			len(w.renderers))
+	}
+	r := w.renderers[0]
+	if !f32AreClose(r.X, 30) || !f32AreClose(r.W, 50) {
+		t.Errorf("selection X/W = %v/%v, want 30/50: the overhang is "+
+			"vertical only", r.X, r.W)
+	}
+	if !f32AreClose(r.Y, 18.8) {
+		t.Errorf("selection Y = %v, want 18.8 (the 6%% top share "+
+			"above the line box)", r.Y)
+	}
+	if !f32AreClose(r.H, 21.8) {
+		t.Errorf("selection H = %v, want 21.8 (line box 20 + 6%% "+
+			"above + 3%% below)", r.H)
+	}
+
+	// Fallback arm (nil measurer): the rect is the font-height
+	// approximation, and it pads by the same shares of its height.
+	w2 := makeWindow()
+	szStyle := TextStyle{Color: RGB(0, 0, 0), Size: 14}
+	shape2 := &Shape{TC: &ShapeTextConfig{
+		Text: text, TextStyle: &szStyle,
+		textSelBeg: 1, textSelEnd: 3,
+	}}
+	renderInputSelection(shape2, text, 10, 20, nil, false, clip, w2)
+	if len(w2.renderers) != 1 {
+		t.Fatalf("fallback got %d renderers, want 1", len(w2.renderers))
+	}
+	fh := fontHeight(szStyle, w2)
+	padTop := fh * 0.06
+	padBottom := fh * 0.03
+	r2 := w2.renderers[0]
+	if !f32AreClose(r2.Y, 20-padTop) {
+		t.Errorf("fallback Y = %v, want %v (the top share above)",
+			r2.Y, 20-padTop)
+	}
+	if !f32AreClose(r2.H, fh+padTop+padBottom) {
+		t.Errorf("fallback H = %v, want %v (box %v + 6%% above + "+
+			"3%% below)", r2.H, fh+padTop+padBottom, fh)
+	}
+}
+
 // --- renderRtf: RTFFlatText selection highlight ---
 
 // makeCharLayout builds a glyph.Layout with CharRects for each byte of text

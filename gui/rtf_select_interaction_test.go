@@ -313,6 +313,20 @@ func rtfRunePoint(ly *Layout, localRune int) (float32, float32) {
 	return ly.Shape.X + float32(byteIdx)*10 + 5, ly.Shape.Y + 10
 }
 
+// findRtfShape returns the window's only RTF shape: FindLayout, not a
+// spelled effective ID, keeps a test silent about scoping, and the
+// unnamed cases have no ID to address anyway.
+func findRtfShape(t *testing.T, w *Window) *Layout {
+	t.Helper()
+	ly, ok := w.layout.FindLayout(func(l Layout) bool {
+		return l.Shape.shapeType == shapeRTF
+	})
+	if !ok {
+		t.Fatal("no RTF shape in the rendered window")
+	}
+	return ly
+}
+
 func expectRtfSel(t *testing.T, h *rtfSelectHarness, beg, end uint32) {
 	t.Helper()
 	is := h.selState()
@@ -1396,4 +1410,208 @@ func TestRtfSelectDragScrollThenRelayout(t *testing.T) {
 	w.EventFn(&Event{Type: EventMouseUp, MouseButton: MouseLeft,
 		MouseX: moved.Shape.X + 25, MouseY: moved.Shape.Y + 50})
 	w.settle()
+}
+
+// --- Issue #1588: the I-beam over selectable rich text ---
+
+// TestRtfSelectHoverSetsIBeamCursor mirrors TestTextHoverSetsIBeamCursor
+// (#1581) for a selectable RTF: the pointer over the block shows the text
+// cursor, a move within the block keeps it, and leaving restores the
+// arrow. Unlike Text, a move over a rich-text block is never idle — the
+// block carries OnMouseMove for links and tooltips, so each move costs a
+// frame before and after this change. The assertions stay on the cursor.
+func TestRtfSelectHoverSetsIBeamCursor(t *testing.T) {
+	h := newRtfSelectHarness(t, rtfHelloWorld())
+	x, y := rtfRunePoint(h.shape(t), 2)
+
+	h.move(x, y)
+	if got := h.w.MouseCursorState(); got != CursorIBeam {
+		t.Fatalf("cursor over selectable RTF = %v, want %v",
+			got, CursorIBeam)
+	}
+
+	// A move within the block keeps the I-beam.
+	h.move(x+10, y)
+	if got := h.w.MouseCursorState(); got != CursorIBeam {
+		t.Fatalf("cursor inside the block = %v, want %v",
+			got, CursorIBeam)
+	}
+
+	// Leaving the block restores the arrow.
+	h.move(x+500, y)
+	if got := h.w.MouseCursorState(); got != CursorArrow {
+		t.Fatalf("cursor after leaving = %v, want %v",
+			got, CursorArrow)
+	}
+}
+
+// TestRtfSelectHoverLinkKeepsPointingHand pins the precedence: over a
+// link the pointing hand wins and the I-beam never paints, because both
+// cursors come from the same move handler and the link arm returns
+// first.
+func TestRtfSelectHoverLinkKeepsPointingHand(t *testing.T) {
+	h := newRtfSelectHarness(t, rtfTwoRuns())
+	shape := h.shape(t)
+
+	// "go to " is 6 runes; rune 8 is inside the linked "page".
+	handX, y := rtfRunePoint(shape, 8)
+	h.move(handX, y)
+	if got := h.w.MouseCursorState(); got != CursorPointingHand {
+		t.Fatalf("cursor over link = %v, want %v",
+			got, CursorPointingHand)
+	}
+
+	plainX, _ := rtfRunePoint(shape, 2)
+	h.move(plainX, y)
+	if got := h.w.MouseCursorState(); got != CursorIBeam {
+		t.Fatalf("cursor over plain run = %v, want %v",
+			got, CursorIBeam)
+	}
+}
+
+// TestRtfSelectHoverTooltipKeepsArrow pins the other consume arm: a run
+// with a tooltip owns the pointer — rtfMouseMove arms the tooltip and
+// consumes — so no I-beam promises selection there.
+func TestRtfSelectHoverTooltipKeepsArrow(t *testing.T) {
+	h := newRtfSelectHarness(t, RichText{Runs: []RichTextRun{
+		{Text: "hint here", Tooltip: "a tip", Style: TextStyle{Size: 14}},
+	}})
+	x, y := rtfRunePoint(h.shape(t), 2)
+	h.move(x, y)
+	if got := h.w.MouseCursorState(); got != CursorArrow {
+		t.Fatalf("cursor over tooltip run = %v, want %v",
+			got, CursorArrow)
+	}
+}
+
+// TestRtfSelectHoverNoIBeamWhenNotSelectable mirrors
+// TestTextHoverNoIBeamWhenNotSelectable: plain, disabled and unnamed
+// selectable RTFs never show the text cursor. The plain case rides the
+// default event set, so this also pins the wiring: only the two
+// selectable sets carry the I-beam handler.
+func TestRtfSelectHoverNoIBeamWhenNotSelectable(t *testing.T) {
+	cases := []struct {
+		name string
+		cfg  RTFCfg
+	}{
+		{"plain", RTFCfg{ID: "rtf", RichText: rtfHelloWorld()}},
+		{"disabled", RTFCfg{
+			ID: "rtf", Focusable: true, Disabled: true,
+			RichText: rtfHelloWorld(),
+		}},
+		// Focusable with no ID: rtfSelectOnClick is a no-op on it,
+		// so the I-beam must not promise selection either.
+		{"no id", RTFCfg{Focusable: true, RichText: rtfHelloWorld()}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+			t.Cleanup(w.WindowCleanup)
+			w.textMeasurer = rtfSelTestMeasurer{}
+			w.TestRender(func(win *Window) View {
+				return RTF(tc.cfg)
+			})
+			// The unnamed case has no ID to find, so query the
+			// tree instead of addressing it.
+			ly := findRtfShape(t, w)
+			x := ly.Shape.X + 25
+			y := ly.Shape.Y + 10
+			w.EventFn(&Event{Type: EventMouseMove,
+				MouseButton: MouseInvalid, MouseX: x, MouseY: y})
+			w.settle()
+			if got := w.MouseCursorState(); got == CursorIBeam {
+				t.Fatalf("cursor over %s RTF = CursorIBeam, want none",
+					tc.name)
+			}
+		})
+	}
+}
+
+// TestRtfSelectHoverSurvivesDragScrollAncestor pins the property the
+// arrange-time hook exists for (the review finding on #1588): the block
+// claims the hover walk, so an overflowing drag-to-scroll ancestor's
+// grab hand cannot paint over the I-beam — the scrollable nesting the
+// drag-select machinery explicitly supports.
+func TestRtfSelectHoverSurvivesDragScrollAncestor(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+	t.Cleanup(w.WindowCleanup)
+	w.textMeasurer = rtfSelTestMeasurer{}
+	w.TestRender(func(win *Window) View {
+		return Column(ContainerCfg{
+			ID:     "page",
+			Sizing: FillFill,
+			Content: []View{
+				// A 150px strip whose content runs 620px deep:
+				// the strip overflows, so its hook wants Grab.
+				Column(ContainerCfg{
+					ID: "view", Scrollable: true, DragScroll: true,
+					ScrollMode: ScrollVerticalOnly,
+					Sizing:     FillFixed, Height: 150,
+					Content: []View{
+						RTF(RTFCfg{
+							ID:        "rtf",
+							Focusable: true,
+							RichText:  rtfHelloWorld(),
+						}),
+						Rectangle(RectangleCfg{
+							Sizing: FillFixed, Height: 600,
+						}),
+					},
+				}),
+			},
+		})
+	})
+	// The window's only RTF shape: FindLayout, not a spelled effective
+	// ID, keeps the test silent about scoping.
+	rtf := findRtfShape(t, w)
+	x, y := rtfRunePoint(rtf, 2)
+	w.EventFn(&Event{Type: EventMouseMove, MouseButton: MouseInvalid,
+		MouseX: x, MouseY: y})
+	w.settle()
+	if got := w.MouseCursorState(); got != CursorIBeam {
+		t.Fatalf("cursor over selectable RTF in DragScroll = %v, want %v",
+			got, CursorIBeam)
+	}
+
+	// Over the strip's own content the ancestor's affordance still
+	// applies: the claim is the block's, not the strip's.
+	w.EventFn(&Event{Type: EventMouseMove, MouseButton: MouseInvalid,
+		MouseX: x, MouseY: 100})
+	w.settle()
+	if got := w.MouseCursorState(); got != CursorGrab {
+		t.Fatalf("cursor over the strip's plain content = %v, want %v",
+			got, CursorGrab)
+	}
+}
+
+// TestRtfSelectHoverUnnamedKeepsParentHover mirrors
+// TestTextUnnamedKeepsParentHover: an unnamed focusable RTF attaches no
+// hover hook, so the walk falls through to the parent and a parent
+// hover cursor keeps applying over the block's area.
+func TestRtfSelectHoverUnnamedKeepsParentHover(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+	t.Cleanup(w.WindowCleanup)
+	w.textMeasurer = rtfSelTestMeasurer{}
+	w.TestRender(func(win *Window) View {
+		return Row(ContainerCfg{
+			ID:      "panel",
+			Padding: NoPadding,
+			Hover:   HoverStyle{Cursor: CursorPointingHand},
+			Content: []View{
+				// Deliberate: the degenerate Focusable-with-no-ID
+				// config is the test's subject, so the requiredid
+				// finding is waived here.
+				RTF(RTFCfg{Focusable: true, RichText: rtfHelloWorld()}), //requiredid:ignore
+			},
+		})
+	})
+	rtf := findRtfShape(t, w)
+	x, y := rtfRunePoint(rtf, 2)
+	w.EventFn(&Event{Type: EventMouseMove, MouseButton: MouseInvalid,
+		MouseX: x, MouseY: y})
+	w.settle()
+	if got := w.MouseCursorState(); got != CursorPointingHand {
+		t.Fatalf("cursor over unnamed RTF = %v, want the parent's pointing hand",
+			got)
+	}
 }

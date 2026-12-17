@@ -2,6 +2,8 @@ package gui
 
 import (
 	"github.com/go-gui-org/go-glyph"
+
+	"github.com/go-gui-org/go-gui/gui/markdown"
 )
 
 // --- RTF standalone text selection ---
@@ -23,6 +25,91 @@ func rtfSelectAmendLayout(ctx EventCtx) {
 func rtfMarkdownAmendLayout(ctx EventCtx) {
 	rtfAmendTooltip(ctx)
 	markdownBlockAmendSel(ctx.Layout, ctx.Window)
+}
+
+// attachRtfSelOnHover wires the I-beam hover hook onto a selectable
+// block's event set. The hook claims the arrange-time hover walk for the
+// block, the rule Text's hook follows (#1581), so an ancestor's own hover
+// cursor — a drag-to-scroll container's grab hand — cannot paint over
+// the rich-text affordance. The id arm mirrors the click handlers': a
+// block whose selection key is empty (an unnamed focusable RTF, a
+// focusable document with no ID) attaches no hook, so the walk falls
+// through to the ancestor and its hover cursor keeps applying over the
+// block's area (issue #1588).
+func attachRtfSelOnHover(events *eventHandlers, selID string) {
+	if selID != "" {
+		events.OnHover = rtfSelOnHover
+	}
+}
+
+// rtfSelOnHover is the arrange-time hover hook of a selectable
+// rich-text block: a standalone RTF (Focusable) or a block of a focusable
+// Markdown document (issue #1588). It runs from layoutHoverDepth, which
+// has already claimed the pointer for the block — the claim is the point:
+// the walk stops at this shape, so an ancestor hook (wrapDragScrollHover's
+// grab hand, a panel's HoverStyle cursor) never fires over selectable
+// rich text, and the affordance survives the scrollable nesting the
+// drag-select machinery supports.
+//
+// The link hand and the tooltip's plain arrow are decided at event time
+// by rtfMouseMove; this hook declines over those runs so the decision
+// survives the arrange pass. TestRtfSelectHoverLinkKeepsPointingHand pins
+// the agreement.
+func rtfSelOnHover(ctx EventCtx) {
+	// layoutHoverDepth always passes the scratch hover event. The guard
+	// keeps a direct call honest, the way the Disabled arm below does.
+	e := ctx.Event
+	if e == nil {
+		return
+	}
+	s := ctx.Layout.Shape
+	// The hover walk already skips a disabled shape (layoutHoverDepth);
+	// the arm keeps a direct call honest. hasRtfLayout proves TC and
+	// TC.rtf, so the markdownID read below is nil-safe.
+	if s.Disabled || !s.hasRtfLayout() {
+		return
+	}
+	// The ID arm mirrors the click handlers, which are no-ops on a block
+	// whose selection key is empty: the I-beam must not promise what they
+	// refuse (textOnHover states the rule for Text). A standalone RTF
+	// selects through its own shape, so it needs the name
+	// rtfSelectOnClick requires. A Markdown block carries no Focusable
+	// and may carry no ID of its own: selection runs through the
+	// document, so the key is the markdownID markdownBlockOnClick
+	// refuses when empty.
+	if s.Focusable {
+		if s.ID == "" {
+			return
+		}
+	} else if s.TC.rtf.markdownID == "" {
+		return
+	}
+	// The scratch event carries window coordinates; the run rects are
+	// shape-local. The shift is the one dispatch applies (callRelative),
+	// with the scroll offset already baked into the arranged X/Y a child
+	// of a scroll container carries.
+	mx := e.MouseX - s.X
+	my := e.MouseY - s.Y
+	layout := s.TC.rtf.rTFLayout
+	cache := ctx.Window.viewState.diagramCache
+	for _, run := range layout.Items {
+		if run.IsObject {
+			continue
+		}
+		if !rtfHitTest(run, mx, my) {
+			continue
+		}
+		// The decline arms mirror rtfMouseMove's consume arms: a run
+		// with a tooltip, or a link the platform would open, owns the
+		// pointer at event time. Write no cursor, so the hand or arrow
+		// that arm already set survives the arrange pass.
+		found := rtfFindRunAtIndex(ctx.Layout, run.StartIndex, cache)
+		if found.Tooltip != "" ||
+			(found.Link != "" && markdown.IsSafeURL(found.Link)) {
+			return
+		}
+	}
+	ctx.Window.setMouseCursor(CursorIBeam)
 }
 
 // rtfSelectOnClick handles clicks for an RTF widget with selection enabled.

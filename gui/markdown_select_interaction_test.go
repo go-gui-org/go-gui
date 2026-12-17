@@ -1277,3 +1277,121 @@ func (h *mdSelectHarness) findBlockShape(t *testing.T, startRune uint32) *Layout
 	}
 	return found
 }
+
+// --- Issue #1588: the I-beam over selectable rich text ---
+
+// TestMarkdownSelectHoverSetsIBeamCursor: a focusable document shows the
+// text cursor over its selectable blocks, and moving off every block
+// restores the arrow.
+func TestMarkdownSelectHoverSetsIBeamCursor(t *testing.T) {
+	h := newMdSelectHarness(t)
+
+	// A selectable block: the paragraph.
+	b := h.blockByText(t, "First paragraph text")
+	x, y := runePoint(b, 15)
+	h.move(x, y)
+	if got := h.w.MouseCursorState(); got != CursorIBeam {
+		t.Fatalf("cursor over selectable block = %v, want %v",
+			got, CursorIBeam)
+	}
+
+	// Off every block, still inside the window: the arrow. The block
+	// shapes fill the window width (wrap mode sizes them FillFit), so
+	// leaving means moving below the document, not sideways.
+	h.move(x, y+500)
+	if got := h.w.MouseCursorState(); got != CursorArrow {
+		t.Fatalf("cursor off the blocks = %v, want %v",
+			got, CursorArrow)
+	}
+}
+
+// TestMarkdownSelectHoverLinkKeepsPointingHand: a link inside a
+// selectable document wins the pointing hand; the plain run beside it
+// takes the I-beam.
+func TestMarkdownSelectHoverLinkKeepsPointingHand(t *testing.T) {
+	h := newMdSelectHarness(t)
+	h.source = "see [the docs](https://safe.example.com) now"
+	h.w.TestRender(nil)
+
+	b := h.blockByText(t, "see the docs now")
+	// "see " is 4 runes; rune 6 is inside the linked "the docs".
+	linkX, y := runePoint(b, 6)
+	h.move(linkX, y)
+	if got := h.w.MouseCursorState(); got != CursorPointingHand {
+		t.Fatalf("cursor over link = %v, want %v",
+			got, CursorPointingHand)
+	}
+
+	plainX, _ := runePoint(b, 1)
+	h.move(plainX, y)
+	if got := h.w.MouseCursorState(); got != CursorIBeam {
+		t.Fatalf("cursor over plain run = %v, want %v",
+			got, CursorIBeam)
+	}
+}
+
+// TestMarkdownSelectHoverNoIBeamWhenNotSelectable: the affordance
+// follows selection. A non-focusable document never stamps Sel, so its
+// blocks ride the default event set; and inside a focusable document a
+// fenced code block is not a selectable kind (mdKindSelectable), so it
+// keeps the arrow too.
+func TestMarkdownSelectHoverNoIBeamWhenNotSelectable(t *testing.T) {
+	t.Run("plain document", func(t *testing.T) {
+		w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+		t.Cleanup(w.WindowCleanup)
+		w.textMeasurer = mdSelectTestMeasurer{}
+		w.TestRender(func(win *Window) View {
+			return win.Markdown(MarkdownCfg{
+				ID:     "md",
+				Source: mdSelSource,
+				Style:  DefaultMarkdownStyle(),
+			})
+		})
+		ly, ok := w.layout.FindLayout(func(l Layout) bool {
+			return l.Shape.TC != nil && l.Shape.TC.rtf != nil &&
+				l.Shape.TC.rtf.rTFFlatText == "First paragraph text"
+		})
+		if !ok {
+			t.Fatal("no paragraph shape in the rendered document")
+		}
+		x := ly.Shape.X + 150
+		y := ly.Shape.Y + 10
+		w.EventFn(&Event{Type: EventMouseMove,
+			MouseButton: MouseInvalid, MouseX: x, MouseY: y})
+		w.settle()
+		if got := w.MouseCursorState(); got == CursorIBeam {
+			t.Fatal("cursor over plain document = CursorIBeam, want none")
+		}
+	})
+
+	t.Run("code block in selectable document", func(t *testing.T) {
+		w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+		t.Cleanup(w.WindowCleanup)
+		w.textMeasurer = mdSelectTestMeasurer{}
+		w.TestRender(func(win *Window) View {
+			return win.Markdown(MarkdownCfg{
+				ID:        "md",
+				Source:    "```\ncode line\n```",
+				Style:     DefaultMarkdownStyle(),
+				Focusable: true,
+			})
+		})
+		// The code block is the only RTF shape, and renderMdCode
+		// stamps no mdBlockCtx on it, so its markdownID is empty.
+		ly, ok := w.layout.FindLayout(func(l Layout) bool {
+			return l.Shape.TC != nil && l.Shape.TC.rtf != nil &&
+				l.Shape.TC.rtf.markdownID == ""
+		})
+		if !ok {
+			t.Fatal("no code-block shape in the rendered document")
+		}
+		x := ly.Shape.X + 25
+		y := ly.Shape.Y + 10
+		w.EventFn(&Event{Type: EventMouseMove,
+			MouseButton: MouseInvalid, MouseX: x, MouseY: y})
+		w.settle()
+		if got := w.MouseCursorState(); got == CursorIBeam {
+			t.Fatal("cursor over code block = CursorIBeam, want none")
+		}
+	})
+}
