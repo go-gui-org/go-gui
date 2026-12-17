@@ -89,7 +89,7 @@ func dataGridPagerContent(pctx dataGridPagerContext) []gg.View {
 	isFirst := pctx.pageIndex <= 0
 	isLast := pctx.pageIndex >= pctx.pageCount-1
 	loc := gg.CurrentLocale()
-	pageText := loc.StrPage + " " + loc.FormatInt(pctx.pageIndex+1) + "/" + loc.FormatInt(pctx.pageCount)
+	pageText := dataGridPageText(loc, pctx.pageIndex+1, pctx.pageCount)
 	rowsText := dataGridPagerRowsText(pctx.pageStart, pctx.pageEnd, pctx.totalRows)
 	jumpCtx := dataGridJumpContextFromPager(pctx)
 	jumpEnabled := dataGridJumpEnabledLocal(len(cfg.Rows), cfg.OnSelectionChange, cfg.OnPageChange, cfg.PageSize, pctx.totalRows)
@@ -163,6 +163,16 @@ func dataGridPagerNextButton(cfg *DataGridCfg, onPageChange func(int, gg.EventCt
 
 func dataGridPagerSpacer() gg.View {
 	return gg.Row(gg.ContainerCfg{Sizing: gg.FillFill, Padding: gg.NoPadding, SizeBorder: gg.NoBorder})
+}
+
+// dataGridPageText is a pager's page number: "Page 2/5", or "Page 2"
+// when the number of pages is not known (0).
+func dataGridPageText(loc gg.Locale, page, pageCount int) string {
+	text := loc.StrPage + " " + loc.FormatInt(page)
+	if pageCount > 0 {
+		text += "/" + loc.FormatInt(pageCount)
+	}
+	return text
 }
 
 func dataGridPagerRowsStatus(cfg *DataGridCfg, rowsText string) gg.View {

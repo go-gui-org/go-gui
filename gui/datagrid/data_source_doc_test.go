@@ -232,14 +232,14 @@ func TestGuideSourceByCursor(t *testing.T) {
 		{1007, "Ada"}, {7731, "Finn"}, {9113, "Cleo"}}
 	cfg := &datagrid.DataGridCfg{DataSource: customerSource{Query: guideCustomers(all)}, PageLimit: 3}
 	w := guideGrid(t, cfg)
-	guideWants(t, w, "first page", "Rows 1-3/?", "Eva", "Ben", "Gus")
+	guideWants(t, w, "first page", "Page 1", "Eva", "Ben", "Gus")
 	if !guideDisabled(t, w, "g:src_prev") {
 		t.Error("first page: the back button is enabled")
 	}
 	guideClick(t, w, "g", "g:src_next")
-	guideWants(t, w, "second page", "Rows 3/?", "Dan", "Ada", "Finn")
+	guideWants(t, w, "second page", "Page 2", "Dan", "Ada", "Finn")
 	guideClick(t, w, "g", "g:src_next")
-	guideWants(t, w, "last page", "Rows 1/?", "Cleo")
+	guideWants(t, w, "last page", "Page 3", "Cleo")
 	if !guideDisabled(t, w, "g:src_next") {
 		t.Error("last page: the forward button is enabled")
 	}
@@ -256,24 +256,6 @@ func TestGuideSourceByCursor(t *testing.T) {
 	w.TestRender(nil)
 	guideLoad(t, w, "g")
 	guideWants(t, w, "search", "Ben", "Dan", "Finn")
-}
-
-// The grid takes a cursor of digits only, or of "i:" and digits, for a
-// row position, so the guide tells to write "id:" in front of an ID.
-func TestGuideCursorOfDigits(t *testing.T) {
-	for next, want := range map[string]string{
-		"640":    "Rows 641-643/?",
-		"i:640":  "Rows 641-643/?",
-		"id:640": "Rows 3/?",
-	} {
-		src := &guideFake{caps: datagrid.GridDataCapabilities{SupportsCursorPagination: true},
-			fetch: func(datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
-				return datagrid.GridDataResult{Rows: guideRows(3), RowCount: -1, NextCursor: next}, nil
-			}}
-		w := guideGrid(t, &datagrid.DataGridCfg{DataSource: src, PageLimit: 3})
-		guideClick(t, w, "g", "g:src_next")
-		guideWants(t, w, "cursor "+next, want)
-	}
 }
 
 func TestGuideOrmSource(t *testing.T) {
@@ -293,9 +275,13 @@ func TestGuideOrmSource(t *testing.T) {
 				// score is not Filterable, so this filter is left out.
 				Filters: []datagrid.GridFilter{{ColID: "score", Op: "equals", Value: "5"}},
 			}})
-		guideWants(t, w, "first page", "Rows 1-50/120", "no-1")
+		first, second := "Rows 1-50/120", "Rows 51-100/120"
+		if kind == datagrid.GridPaginationCursor {
+			first, second = "Page 1/3", "Page 2/3"
+		}
+		guideWants(t, w, "first page", first, "no-1")
 		guideClick(t, w, "g", "g:src_next")
-		guideWants(t, w, "second page", "Rows 51-100/120", "no-51")
+		guideWants(t, w, "second page", second, "no-51")
 		want := datagrid.GridOrmSQLBuilder{
 			WhereSQL: `(lower(full_name) like ? escape '\')`,
 			OrderSQL: "full_name desc",
@@ -312,7 +298,7 @@ func TestGuideOrmSource(t *testing.T) {
 			t.Errorf("params = %s, want %%ann%%|50|50", params)
 		}
 		guideClick(t, w, "g", "g:src_prev")
-		guideWants(t, w, "back", "Rows 1-50/120")
+		guideWants(t, w, "back", first)
 	}
 }
 
@@ -370,9 +356,9 @@ func TestGuideSourceMistakes(t *testing.T) {
 		{"no RowCount", datagrid.GridDataCapabilities{SupportsOffsetPagination: true},
 			datagrid.GridDataResult{Rows: rows, HasMore: true}, "Rows 1-0/0", "g:src_next"},
 		{"no NextCursor", datagrid.GridDataCapabilities{SupportsCursorPagination: true},
-			datagrid.GridDataResult{Rows: rows, RowCount: 120, HasMore: true}, "Rows 1-50/120", "g:src_next"},
+			datagrid.GridDataResult{Rows: rows, RowCount: 120, HasMore: true}, "Rows: 120", "g:src_next"},
 		{"no PrevCursor", datagrid.GridDataCapabilities{SupportsCursorPagination: true},
-			datagrid.GridDataResult{Rows: rows, RowCount: 120, NextCursor: "b"}, "Rows 1-50/120", "g:src_prev"},
+			datagrid.GridDataResult{Rows: rows, RowCount: 120, NextCursor: "b"}, "Page 1/3", "g:src_prev"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := &guideFake{caps: tc.caps, fetch: func(datagrid.GridDataRequest) (datagrid.GridDataResult, error) {

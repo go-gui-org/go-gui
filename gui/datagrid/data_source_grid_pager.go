@@ -10,11 +10,55 @@ func dataGridSourceRowsText(kind GridPaginationKind, state dataGridSourceState) 
 	if kind == GridPaginationOffset {
 		return dataGridSourceFormatRows(state.OffsetStart, state.ReceivedCount, state.RowCount)
 	}
-	if start, ok := dataGridSourceCursorToIndexOpt(state.CurrentCursor); ok {
-		return dataGridSourceFormatRows(start, state.ReceivedCount, state.RowCount)
-	}
 	loc := gg.CurrentLocale()
-	return loc.StrRows + " " + loc.FormatInt(state.ReceivedCount) + "/" + dataGridTotalText(loc, state.RowCount)
+	switch {
+	case state.shownPage > 0:
+		return dataGridPageText(loc, state.shownPage, state.pageCount)
+	case state.RowCount != nil:
+		return loc.StrRows + ": " + loc.FormatInt(*state.RowCount)
+	default:
+		return ""
+	}
+}
+
+// dataGridSourceFirstPage is the page number of the cursor a grid starts
+// with. Without one that is page 1. With one from the app it is not
+// known.
+func dataGridSourceFirstPage(cursor string) int {
+	if cursor == "" {
+		return 1
+	}
+	return 0
+}
+
+// dataGridSourceCountPage sets the page number of the page that just
+// arrived. When the count does not fit what the source says, for example
+// because rows were deleted meanwhile, the number is not known until the
+// user is back on the first page (#1578).
+func dataGridSourceCountPage(state *dataGridSourceState) {
+	hasNext := state.nextCursor != ""
+	page := state.requestPage
+	if state.prevCursor != "" {
+		state.givesPrev = true
+		if page == 1 && state.CurrentCursor != "" {
+			page = 0 // not the first page: there is one before it
+		}
+	} else if state.CurrentCursor == "" || state.givesPrev {
+		// No page before this one. A source that never returns a
+		// PrevCursor says nothing with an empty one.
+		page = 1
+	}
+	state.pageCount = 0
+	if state.RowCount != nil {
+		limit := max(1, state.requestLimit)
+		state.pageCount = max(0, *state.RowCount-1)/limit + 1
+		short := state.ReceivedCount < limit
+		if page > state.pageCount || hasNext != (page < state.pageCount) || hasNext && short {
+			page = 0
+		}
+	}
+	state.requestPage = page
+	state.shownPage = page
 }
 
 func dataGridSourceFormatRows(start, count int, total *int) string {
@@ -75,7 +119,10 @@ func dataGridSourcePrevPage(gridID string, kind GridPaginationKind, pageLimit in
 		if state.prevCursor == "" {
 			return
 		}
+		// The cursors are those of the page shown, so count from it:
+		// after a page that failed, CurrentCursor is one further.
 		state.CurrentCursor = state.prevCursor
+		state.requestPage = max(0, state.shownPage-1)
 	} else {
 		if pageLimit <= 0 {
 			return
@@ -102,6 +149,10 @@ func dataGridSourceNextPage(gridID string, kind GridPaginationKind, pageLimit in
 			return
 		}
 		state.CurrentCursor = state.nextCursor
+		state.requestPage = 0
+		if state.shownPage > 0 {
+			state.requestPage = state.shownPage + 1
+		}
 	} else {
 		state.OffsetStart += max(1, pageLimit)
 		if state.RowCount != nil && pageLimit > 0 {
@@ -210,8 +261,9 @@ func dataGridSourcePagerRow(cfg *DataGridCfg, focusID string, state dataGridSour
 	if retry := dataGridSourcePagerRetry(cfg, focusID, state); retry != nil {
 		content = append(content, retry)
 	}
-	content = append(content, dataGridPagerRowsStatus(cfg,
-		dataGridSourceRowsText(kind, state)))
+	if text := dataGridSourceRowsText(kind, state); text != "" {
+		content = append(content, dataGridPagerRowsStatus(cfg, text))
+	}
 	if jump := dataGridSourcePagerJump(cfg, focusID, state, caps, kind, pageLimit, jumpText); jump != nil {
 		content = append(content, jump...)
 	}

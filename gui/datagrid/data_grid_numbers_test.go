@@ -32,7 +32,9 @@ func TestDataGridCountsFollowLocale(t *testing.T) {
 		{"source pager, no rows", dataGridSourceFormatRows(0, 0, &total), "Zeilen 0/12.345"},
 		{"source pager, unknown total", dataGridSourceFormatRows(1000, 50, nil), "Zeilen 1.001-1.050/?"},
 		{"cursor pager", dataGridSourceRowsText(GridPaginationCursor,
-			dataGridSourceState{CurrentCursor: "x", ReceivedCount: 1500, RowCount: &total}), "Zeilen 1.500/12.345"},
+			dataGridSourceState{shownPage: 1000, pageCount: 1235, RowCount: &total}), "Seite 1.000/1.235"},
+		{"cursor pager, page not known", dataGridSourceRowsText(GridPaginationCursor,
+			dataGridSourceState{RowCount: &total}), "Zeilen: 12.345"},
 		{"matches", dataGridQuickFilterMatchesText(&DataGridCfg{Rows: rows}), "Treffer 1.500"},
 		{"matches, known total", dataGridQuickFilterMatchesText(
 			&DataGridCfg{Rows: rows, RowCount: &total}), "Treffer 1.500/12.345"},

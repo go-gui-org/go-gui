@@ -71,12 +71,12 @@ func hasJump(w *gui.Window) bool {
 func TestSwitchPagingKind(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
 	w, _ := testWindow(t, false)
-	wantText(t, w, "start", "Rows 1-220/1,000")
+	wantText(t, w, "start", "Page 1/5")
 	if hasJump(w) {
 		t.Error("pages by cursor show a Jump field")
 	}
 	click(t, w, "source-grid:src_next")
-	wantText(t, w, "by cursor, next page", "Rows 221-440/1,000")
+	wantText(t, w, "by cursor, next page", "Page 2/5")
 
 	click(t, w, "dgds_use_offset")
 	wantText(t, w, "switched to offset", "Rows 1-220/1,000")
@@ -102,5 +102,5 @@ func TestSwitchLatencyKeepsSource(t *testing.T) {
 		t.Fatal("the source still answers slowly")
 	}
 	click(t, w, "source-grid:src_next")
-	wantText(t, w, "after the switch", "Rows 221-440/997")
+	wantText(t, w, "after the switch", "Page 2/5")
 }

@@ -233,33 +233,6 @@ func TestDataGridSourceRowsTextOffset(t *testing.T) {
 	}
 }
 
-func TestDataGridSourceRowsTextCursorWithIndex(t *testing.T) {
-	rc := 100
-	state := dataGridSourceState{
-		CurrentCursor: "i:10",
-		ReceivedCount: 20,
-		RowCount:      &rc,
-	}
-	got := dataGridSourceRowsText(GridPaginationCursor, state)
-	want := gg.CurrentLocale().StrRows + " 11-30/100"
-	if got != want {
-		t.Fatalf("got %q, want %q", got, want)
-	}
-}
-
-func TestDataGridSourceRowsTextCursorNoIndex(t *testing.T) {
-	// Opaque cursor that doesn't parse as index.
-	state := dataGridSourceState{
-		CurrentCursor: "abc-opaque",
-		ReceivedCount: 15,
-	}
-	got := dataGridSourceRowsText(GridPaginationCursor, state)
-	want := gg.CurrentLocale().StrRows + " 15/?"
-	if got != want {
-		t.Fatalf("got %q, want %q", got, want)
-	}
-}
-
 func TestDataGridSourceFormatRows(t *testing.T) {
 	rc := 500
 	// Normal range.

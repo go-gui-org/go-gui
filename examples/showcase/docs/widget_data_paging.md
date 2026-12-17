@@ -61,11 +61,13 @@ A grid with a `DataSource` always shows the page bar. From the start of the bar:
 | ◀ ▶              | Load the page before and the page after. Off at the ends and while a page loads. |
 | Loading... Error | Show while a page loads, and when it could not be loaded.                        |
 | Retry            | Shows after an error. Loads the page again.                                      |
-| Rows 51-100/120  | The rows of this page and how many there are. The total is `?` if not known.     |
+| Rows 51-100/120  | By position: the rows of this page and how many there are, `?` if not known.     |
+| Page 2/3         | By cursor: the page and how many there are. Only `Page 2` if not known.          |
 | Jump             | Goes to a row: loads its page, scrolls to the row and selects it.                |
 
 While a page loads, and after an error, the grid keeps showing the rows of the
-page before. The row numbers in the bar already belong to the new page.
+page before. `Rows 51-100/120` already belongs to the new page, `Page 2/3` still
+to the rows shown.
 
 Jump shows only for pages by position. It works while you type and needs two
 things: the grid has an `OnSelectionChange`, and the source tells the total.
@@ -83,10 +85,16 @@ A source says which of the two it can do. If it cannot do the one you pick, the
 grid takes the other one. If you pick none, the grid pages by position when the
 source can.
 
-With cursors, the bar shows `Rows 51-100/120` only if the cursor is a position,
-as it is for `InMemoryDataSource`. With the cursors of another server, the grid
-does not know where the page is. It shows how many rows the page has:
-`Rows 50/120`.
+With cursors, the grid does not know the positions of the rows, so it counts the
+pages. Sometimes it cannot be sure of the page:
+
+- the app opened the grid in the middle, with a `Cursor`
+- the page size changed after the first page
+- rows were added or deleted while the user paged
+- the source returned fewer rows than a full page, and it was not the last one
+
+Then the bar shows only the total, such as `Rows: 120`, or nothing if the total
+is not known. Back on the first page, it counts again.
 
 ### What the app can do
 

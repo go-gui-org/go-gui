@@ -102,7 +102,7 @@ func TestDataPagingPageSource(t *testing.T) {
 	w.TestRender(nil)
 	dataPageLoad(t, w, app.Paging.gridID())
 	pagingClick(t, w, app, "paging-source-no-total", "src_next")
-	pagingWants(t, w, "by cursor", "Rows 51-100/?")
+	pagingWants(t, w, "by cursor", "Page 2")
 }
 
 func TestDataPagingPageLocal(t *testing.T) {

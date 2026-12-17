@@ -280,6 +280,16 @@ and this project adheres to
 
 ### Changed
 
+- **Data grid pages by cursor show the page number (#1578).** The page bar shows
+  `Page 2/3`, or `Page 2` when the total is not known. It tried to read a row
+  position from the source's cursor before. A cursor that was a row ID, such as
+  `640`, gave `Rows 641-7/7`, and any other cursor gave `Rows 3/7`, which reads
+  as row 3 of 7. The grid now counts the pages itself and leaves the cursor
+  alone. When it is not sure of the page, for example after rows were deleted,
+  it shows only the total (`Rows: 7`) until the user is back on the first page.
+  `InMemoryDataSource` and `GridOrmDataSource` show the page number too when
+  they page by cursor. Pages by position keep `Rows 4-6/7`.
+
 - **The slider thumb stays inside the control (#1593).** At `Min` and `Max`, the
   center of the thumb was on the end of the track. Half of the thumb and of its
   focus ring was outside the slider, and a parent that clips cut it. The center

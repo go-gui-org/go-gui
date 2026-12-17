@@ -131,4 +131,12 @@ type dataGridSourceState struct {
 	// OffsetStart. The app's PageIndex moves the offset only when it
 	// changes, so the source pager's own Next/Prev/jump persist.
 	ConfigPageIdx int
+	// Page numbers of a grid that pages by cursor. The grid counts the
+	// steps and does not read the cursors: those belong to the source.
+	// 0 is a page the grid is not sure of (#1578).
+	requestPage  int  // page of CurrentCursor
+	requestLimit int  // rows per page in the last request
+	shownPage    int  // page of Rows; stays as it is while a page loads
+	pageCount    int  // pages in all, 0 if the total is not known
+	givesPrev    bool // the source has returned a PrevCursor before
 }

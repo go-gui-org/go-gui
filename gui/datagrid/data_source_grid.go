@@ -170,6 +170,7 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 			// frame too: the query reset that always runs on a new
 			// state sets OffsetStart to 0.
 			ConfigPageIdx: -1,
+			requestPage:   dataGridSourceFirstPage(cfg.Cursor),
 		}
 	}
 	if !state.CapsCached {
@@ -181,10 +182,12 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 		state.PaginationKind = kind
 		dataGridSourceResetPagination(&state, cfg.Cursor)
 		state.Rows = nil
+		state.shownPage = 0
 	}
 	if cfg.Cursor != state.ConfigCursor {
 		state.ConfigCursor = cfg.Cursor
 		state.CurrentCursor = cfg.Cursor
+		state.requestPage = dataGridSourceFirstPage(cfg.Cursor)
 		state.RequestKey = ""
 	}
 	querySig := dataGridSourceQuerySig(&cfg)
@@ -261,6 +264,7 @@ func dataGridSourceApplyQueryReset(state *dataGridSourceState, cfg *DataGridCfg,
 
 func dataGridSourceResetPagination(state *dataGridSourceState, cursor string) {
 	state.CurrentCursor = cursor
+	state.requestPage = dataGridSourceFirstPage(cursor)
 	state.nextCursor = ""
 	state.prevCursor = ""
 	state.OffsetStart = 0

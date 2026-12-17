@@ -52,6 +52,12 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 	var page GridPageRequest
 	switch kind {
 	case GridPaginationCursor:
+		// A new page size keeps the first row, which then need not be
+		// the first row of a page. On the first page it still is.
+		if state.requestPage > 1 && limit != state.requestLimit {
+			state.requestPage = 0
+		}
+		state.requestLimit = limit
 		page = GridCursorPageReq{
 			Cursor: state.CurrentCursor,
 			Limit:  limit,
@@ -146,6 +152,9 @@ func dataGridSourceApplySuccess(gridID string, requestID uint64, run *gg.GridAbo
 		state.RowCount = &rc
 	} else if !caps.RowCountKnown {
 		state.RowCount = nil
+	}
+	if state.PaginationKind == GridPaginationCursor {
+		dataGridSourceCountPage(&state)
 	}
 	state.ActiveAbort = nil
 	dgSrc.Set(gridID, state)

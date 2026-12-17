@@ -225,11 +225,11 @@ example.
 `Rows` are the rows of this page.
 
 `RowCount` is the total number of rows: all rows in the database, or, with a
-search or filter, all rows that match it. It is the number after the slash in
-the page bar, such as `Rows 51-100/4,200`. If you do not know it, return `-1`,
-and the bar shows `?`. Do not leave it out: Go's default value is 0, and then
-the grid thinks that there are no more rows. By position, the user could not go
-past the first page.
+search or filter, all rows that match it. The page bar needs it for
+`Rows 51-100/4,200` by position and `Page 2/84` by cursor. If you do not know
+it, return `-1`, and the bar shows `Rows 51-100/?` or `Page 2`. Do not leave it
+out: Go's default value is 0, and then the grid thinks that there are no more
+rows. By position, the user could not go past the first page.
 
 `NextCursor` and `PrevCursor` are only for pages by cursor, explained below.
 
@@ -328,13 +328,13 @@ A search adds a condition. Sorting changes the `ORDER BY`, and the marker has to
 match it. When the user changes the search or the sorting, the grid starts again
 at the first page, with an empty cursor.
 
-Write `id:` in front of an ID, as in `id:640`. The grid takes a marker made only
-of digits, such as `640`, for a place in the list, and the page bar shows wrong
-numbers. The same goes for `i:640`, because `InMemoryDataSource` writes its
-places that way.
+Write `id:` in front of an ID, as in `id:640`. `GridOrmDataSource` takes a
+marker made only of digits, such as `640`, for a place in the list. The same
+goes for `i:640`, because `InMemoryDataSource` writes its places that way.
 
-The grid does not know where in the list it is. The page bar shows only how many
-rows the page has, such as `Rows 50/4,200`, and there is no Jump field.
+The grid does not know where in the list it is, but it counts the pages: the
+page bar shows `Page 2/84`. Return full pages, except for the last one, or the
+count does not fit and the bar shows only the total. There is no Jump field.
 
 If your server already gives you cursors, as many web services do, pass them on
 as they are.
