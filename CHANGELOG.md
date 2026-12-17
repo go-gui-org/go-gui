@@ -280,6 +280,15 @@ and this project adheres to
 
 ### Changed
 
+- **The `MenubarCfg` and `MenuItemCfg` doc comments and guide are complete
+  (#1534).** The comments say what the names don't: `Action` on the item runs
+  before `Action` on the bar and both run for an item that opens a submenu; item
+  IDs must be unique across the tree or `Menubar` panics; `Radius` is not read
+  (use `RadiusBorder` and `RadiusSubmenu`); an item has no `Disabled` field and
+  a `CommandID` item is disabled by `CanExecute`. The guide described a
+  `gui.Menu` factory that does not exist; that section now points to
+  `ContextMenu`. It gains a Behaviour section and the `Action`,
+  `ColorTextOnSelect`, `Sound` and `SoundDisabled` rows. No behaviour change.
 - **The `SplitterCfg` doc comments and guide are complete (#1534).** The
   comments say what the names don't: `Ratio` is the first pane's share of the
   space beside the handle; `SplitterHorizontal` puts the panes side by side;

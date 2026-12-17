@@ -5,16 +5,29 @@ import "slices"
 // MenubarCfg configures a horizontal menubar or standalone
 // menu.
 type MenubarCfg struct {
+	// TextStyle styles the item labels. Zero takes the theme default.
 	TextStyle TextStyle
 	// TextStyleSubtitle styles subtitle items. Zero takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleSubtitle TextStyle
-	Action            func(string, EventCtx)
-	ID                string
-	Items             []MenuItemCfg
-	FloatZIndex       int
-	Padding           Padding
+	// Action runs with the ID of the item the user chose, after the
+	// item's own Action. It runs for a click, Enter and Space. An item
+	// with a submenu calls it too, when it opens the submenu; only a leaf
+	// item closes the menu afterwards, and not when an action moved
+	// focus. The EventCtx has no Layout.
+	Action func(string, EventCtx)
+	ID     string
+	// Items are the top-level items. Item IDs must be unique across the
+	// whole tree, submenus included, or Menubar panics. Separators and
+	// subtitles are exempt. The bar is focusable: Left/Right move between
+	// items, Down opens a submenu, Enter and Space choose, Escape closes.
+	Items []MenuItemCfg
+	// FloatZIndex orders a Float bar against other floats. It does not
+	// apply to the submenu panes.
+	FloatZIndex int
+	// Padding insets the bar. Unset takes the theme default.
+	Padding Padding
 	// PaddingMenuItem insets each item. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -27,14 +40,18 @@ type MenubarCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	PaddingSubtitle Padding
-	SizeBorder      Border
+	// SizeBorder is the border width of the bar and the submenu panes.
+	// Unset takes the theme default.
+	SizeBorder Border
 	// WidthSubmenuMin/Max bound submenu panes. Unset takes the
 	// theme defaults.
 	// exportaudit:keep — caller-facing config (issue #372)
 	WidthSubmenuMin Opt[float32]
 	// exportaudit:keep — caller-facing config (issue #372)
 	WidthSubmenuMax Opt[float32]
-	Radius          Radius
+	// Radius is not read. Use RadiusBorder for the bar and
+	// RadiusSubmenu for the panes.
+	Radius Radius
 	// RadiusBorder rounds the bar frame. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -47,28 +64,41 @@ type MenubarCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusMenuItem Radius
-	Spacing        Spacing
+	// Spacing is the gap between the top-level items.
+	Spacing Spacing
 	// SpacingSubmenu gaps submenu items. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SpacingSubmenu Spacing
-	FloatOffsetX   float32
-	FloatOffsetY   float32
-	Color          Color
-	ColorSelect    Color
+	// FloatOffsetX and FloatOffsetY move a Float bar from its anchor.
+	FloatOffsetX float32
+	FloatOffsetY float32
+	// Color sets the bar's resting fill. See Colors.
+	Color Color
+	// ColorSelect is the fill of the selected (hovered or keyboard)
+	// item. Unset takes the theme's.
+	ColorSelect Color
 	// ColorTextOnSelect is the text color drawn over the selected
 	// item's fill. Unset takes the theme's.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorTextOnSelect Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
-	Colors      ColorSet
-	Sizing      Sizing
+	Colors ColorSet
+	// Sizing is the bar's size. Unset is FillFit: full width, one row
+	// high.
+	Sizing Sizing
+	// FloatAnchor and FloatTieOff place a Float bar: the point of the
+	// parent it attaches to, and the point of the bar that sits there.
 	FloatAnchor FloatAttach
 	FloatTieOff FloatAttach
-	Disabled    bool
-	Invisible   bool
-	Float       bool
+	// Disabled stops the bar from taking input.
+	Disabled bool
+	// Invisible drops the bar: it takes no space and draws nothing.
+	Invisible bool
+	// Float lifts the bar out of the layout flow, to draw above its
+	// siblings. Submenu panes always float, whatever this says.
+	Float bool
 	// FloatAutoFlip mirrors the float to the opposite side when it
 	// would cross the window edge.
 	// exportaudit:keep — caller-facing config (issue #372)
