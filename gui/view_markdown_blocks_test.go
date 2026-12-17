@@ -382,8 +382,7 @@ func TestMdRenderImageRemoteBlockedByDefault(t *testing.T) {
 	if mdLayoutHasImage(layout) {
 		t.Error("blocked remote image produced an image shape")
 	}
-	dl := StateMapRead[string, int64](w, nsActiveDownloads)
-	if dl != nil && dl.Contains(src) {
+	if _, ok := w.viewState.activeDownloads[src]; ok {
 		t.Fatal("blocked remote image scheduled a download")
 	}
 }
@@ -406,8 +405,7 @@ func TestMdRenderImageRemoteAllowed(t *testing.T) {
 		AllowRemoteImages: true,
 	}), w)
 
-	dl := StateMapRead[string, int64](w, nsActiveDownloads)
-	if dl == nil || !dl.Contains(src) {
+	if _, ok := w.viewState.activeDownloads[src]; !ok {
 		t.Fatal("allowed remote image did not schedule a download")
 	}
 }
@@ -501,8 +499,7 @@ func TestMdRenderImageUpperSchemeDownloads(t *testing.T) {
 		AllowRemoteImages: true,
 	}), w)
 
-	dl := StateMapRead[string, int64](w, nsActiveDownloads)
-	if dl == nil || !dl.Contains("https"+rest) {
+	if _, ok := w.viewState.activeDownloads["https"+rest]; !ok {
 		t.Fatal("upper-case scheme src was not sent to the downloader")
 	}
 }

@@ -220,6 +220,16 @@ type viewState struct {
 	markdownCache *BoundedMap[markdownCacheKey, markdownCacheEntry]
 	diagramCache  *boundedDiagramCache
 
+	// activeDownloads holds the image URLs with a live download goroutine
+	// (image_download.go); nil until the first download. An entry must live
+	// exactly as long as its goroutine, or the next view pass starts the
+	// same download again (#1599). So this is not a StateMap: a StateMap
+	// evicts entries at its cap, and SetView clears the registry. It needs
+	// no cap, because every exit path of the goroutine removes its entry.
+	// Main thread only: the goroutine removes its entry through
+	// QueueCommand.
+	activeDownloads map[string]struct{}
+
 	// mouseLockOwner is the bit (mouseButtonBit) of the button whose
 	// press took the lock, or 0 when no button was held. Only that
 	// button's release reaches the lock, and only while it is held
@@ -413,7 +423,8 @@ func (w *Window) clearViewState() {
 // Registry maps, hot-map caches, focus and the hover/press targets
 // reset. Content caches (markdown, diagram, RTF layout) are kept:
 // keyed by content hash and Theme.id, they stay valid across view
-// changes.
+// changes. activeDownloads is kept too: the download goroutines run on
+// across a view change, and each one removes its own entry.
 func (w *Window) clearViewStateLocked() {
 	w.viewState.registry.Clear()
 	w.clearHotMaps()

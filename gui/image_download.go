@@ -221,9 +221,7 @@ func resolveImageSrcWithFetcher(
 	// In-flight downloads skip the filesystem probe: the file is
 	// not there yet, so findCachedImage would burn up to 3 Stats
 	// per frame per tile until the download lands.
-	downloads := StateMap[string, int64](
-		w, nsActiveDownloads, capScroll)
-	if downloads.Contains(src) {
+	if _, ok := w.viewState.activeDownloads[src]; ok {
 		return ""
 	}
 
@@ -238,20 +236,28 @@ func resolveImageSrcWithFetcher(
 		resolved.Set(src, p)
 		return p
 	}
-	downloads.Set(src, time.Now().Unix())
+	// The entry is set before the goroutine waits for a download slot, so
+	// it covers waiting downloads as well as running ones.
+	if w.viewState.activeDownloads == nil {
+		w.viewState.activeDownloads = make(map[string]struct{})
+	}
+	w.viewState.activeDownloads[src] = struct{}{}
+	// The semaphore is read here, not in the goroutine, so a download uses
+	// the one that was current when it started, whenever it gets to run.
 	go downloadImage(
-		w.Ctx(), src, basePath,
+		w.Ctx(), getDownloadSem(w), src, basePath,
 		w.Config.MaxImageBytes, w, fetcher)
 	return ""
 }
 
 // downloadImage fetches a remote image to a local cache path.
-// wCtx cancellation stops the download. maxBytes caps the body
+// wCtx cancellation stops the download. sem limits the concurrent
+// downloads (getDownloadSem). maxBytes caps the body
 // size (0 selects defaultMaxDownloadBytes). override, when non-nil,
 // preempts WindowCfg.ImageFetcher for this download only; nil
 // selects the window default, then defaultImageFetcher.
 func downloadImage(
-	wCtx context.Context, url, basePath string,
+	wCtx context.Context, sem chan struct{}, url, basePath string,
 	maxBytes int64, w *Window, override ImageFetcher,
 ) {
 	maxSize := maxBytes
@@ -259,7 +265,6 @@ func downloadImage(
 		maxSize = defaultMaxDownloadBytes
 	}
 
-	sem := getDownloadSem(w)
 	select {
 	case sem <- struct{}{}:
 	case <-wCtx.Done():
@@ -364,9 +369,7 @@ func downloadImage(
 	}
 
 	w.QueueCommand(func(w *Window) {
-		dl := StateMap[string, int64](
-			w, nsActiveDownloads, capScroll)
-		dl.Delete(url)
+		delete(w.viewState.activeDownloads, url)
 		resolved := StateMap[string, string](
 			w, nsImageResolved, capImageCache)
 		resolved.Set(url, path)
@@ -374,11 +377,12 @@ func downloadImage(
 	})
 }
 
+// removeDownload ends the in-flight state of url after a failed download, so
+// the next view pass can try again. A URL has at most one download per
+// window, so the entry always belongs to the caller.
 func removeDownload(url string, w *Window) {
 	w.QueueCommand(func(w *Window) {
-		dl := StateMap[string, int64](
-			w, nsActiveDownloads, capScroll)
-		dl.Delete(url)
+		delete(w.viewState.activeDownloads, url)
 	})
 }
 

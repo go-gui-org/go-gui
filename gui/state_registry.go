@@ -243,7 +243,6 @@ const (
 	nsInputDate           = "gui.input_date"
 	nsInputDateText       = "gui.input_date.text"
 	nsNumericText         = "gui.numeric_input.text"
-	nsActiveDownloads     = "gui.active_downloads"
 	nsImageResolved       = "gui.image.resolved"
 	nsImageWarned         = "gui.image.warned"
 	nsSvgCache            = "gui.svg_cache"

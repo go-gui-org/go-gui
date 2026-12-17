@@ -98,6 +98,39 @@ func TestDiagramCacheEviction(t *testing.T) {
 	}
 }
 
+// TestDiagramCacheEvictionKeepsLoading covers the diagram side of #1599. A
+// loading entry is the only record of its running fetch, so eviction must
+// take the oldest finished entry instead. Without the record, the next view
+// pass starts the fetch again and the loading count is too low.
+func TestDiagramCacheEvictionKeepsLoading(t *testing.T) {
+	cache := newBoundedDiagramCache(3)
+	cache.Set(0, diagramCacheEntry{State: diagramLoading, RequestID: 7})
+	for i := int64(1); i <= 5; i++ {
+		cache.Set(i, diagramCacheEntry{State: diagramReady})
+	}
+
+	if got, ok := cache.Get(0); !ok || got.RequestID != 7 {
+		t.Fatalf("loading entry evicted: got %+v, present %v", got, ok)
+	}
+	if got := cache.LoadingCount(); got != 1 {
+		t.Errorf("LoadingCount() = %d, want 1", got)
+	}
+	if got := cache.Len(); got != 3 {
+		t.Errorf("Len() = %d, want 3", got)
+	}
+	// The finished entries still leave oldest first.
+	if _, ok := cache.Get(3); ok {
+		t.Error("entry 3 is still cached, want it evicted")
+	}
+
+	// When its fetch ends, the entry can be evicted like any other.
+	cache.Set(0, diagramCacheEntry{State: diagramReady})
+	cache.Set(6, diagramCacheEntry{State: diagramReady})
+	if _, ok := cache.Get(0); ok {
+		t.Error("finished entry 0 is still cached, want it evicted")
+	}
+}
+
 func TestDefaultMermaidFetcher_SourceTooLarge(t *testing.T) {
 	longSource := strings.Repeat("x", markdown.MaxMermaidSourceLen+1)
 	_, err := defaultMermaidFetcher(

@@ -611,6 +611,16 @@ and this project adheres to
 
 ### Fixed
 
+- **A remote image is no longer downloaded again while its first download still
+  runs (#1599).** Two things made a window forget a running download. A view
+  with more than 200 images that were not cached yet dropped the record of some
+  of them, and each new frame then started those downloads again. `SetView`
+  dropped all records, so a return to a page whose image still loaded started a
+  second download. A window now keeps the record until the download ends, and
+  has at most one running download for each URL. The diagram cache of `Markdown`
+  had the same defect: 50 newer diagrams could push out one that still loaded,
+  and its fetch then started again. It now drops only finished diagrams.
+
 - **A late async result no longer lands on state created after its own was
   dropped (#1597).** A window keeps the state of 50 forms and 50 data grids, and
   a form drops a field that a frame does not register. When the same form, field

@@ -12,6 +12,7 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -107,7 +108,7 @@ func (c *boundedDiagramCache) Get(
 	return e, ok
 }
 
-// Set adds a diagram entry. Evicts oldest if at capacity.
+// Set adds a diagram entry. Evicts the oldest finished entry if at capacity.
 // Cleans up old temp files on overwrite or eviction.
 func (c *boundedDiagramCache) Set(
 	key int64, value diagramCacheEntry,
@@ -125,21 +126,8 @@ func (c *boundedDiagramCache) Set(
 			removeDiagramPNG(existing.pNGPath)
 		}
 	} else {
-		if len(c.data) >= c.maxSize && len(c.order) > 0 {
-			oldest := c.order[0]
-			if oe, ok := c.data[oldest]; ok {
-				if oe.State == diagramLoading {
-					c.loadingCount--
-				}
-				if oe.pNGPath != "" {
-					removeDiagramPNG(oe.pNGPath)
-				}
-			}
-			delete(c.data, oldest)
-			c.order = c.order[1:]
-			if len(c.order) < cap(c.order)/2 {
-				c.order = append([]int64(nil), c.order...)
-			}
+		if len(c.data) >= c.maxSize {
+			c.evictOldestFinished()
 		}
 		c.order = append(c.order, key)
 	}
@@ -147,6 +135,26 @@ func (c *boundedDiagramCache) Set(
 		c.loadingCount++
 	}
 	c.data[key] = value
+}
+
+// evictOldestFinished drops the oldest entry that is not loading. A loading
+// entry is the only record of its running fetch: without it the next view pass
+// starts the same fetch again, and loadingCount no longer limits the fetches
+// (#1599). If every entry is loading, nothing is dropped and the cache grows
+// past maxSize, by at most maxConcurrentDiagramFetches entries.
+func (c *boundedDiagramCache) evictOldestFinished() {
+	for i, key := range c.order {
+		e := c.data[key]
+		if e.State == diagramLoading {
+			continue
+		}
+		if e.pNGPath != "" {
+			removeDiagramPNG(e.pNGPath)
+		}
+		delete(c.data, key)
+		c.order = slices.Delete(c.order, i, i+1)
+		return
+	}
 }
 
 // LoadingCount returns entries in loading state.
