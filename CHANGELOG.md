@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **`OnHover` docs say when it runs and in which coordinates (#1534).** The
+  `ContainerCfg`, `DrawCanvasCfg` and guide text said `OnHover` runs once when
+  the pointer enters and gets shape-local coordinates. It runs in each layout
+  pass while the pointer is over the shape, so a move inside the shape runs it
+  again, and its `MouseX`/`MouseY` are window coordinates. `OnClick` stays
+  shape-local. No behaviour change.
+
 - **The `InputDateCfg` doc comments and guide are complete (#1534).** The
   comments say what the names don't: `Dates` wins over `Date` and the field is
   controlled (`OnSelect` reports, the app passes back, a clear clears), the

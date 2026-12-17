@@ -112,10 +112,10 @@ completion. A placeholder rectangle is shown during the download.
 
 ## Events
 
-| Callback | Signature      | Fired when         |
-| -------- | -------------- | ------------------ |
-| OnClick  | func(EventCtx) | Image clicked      |
-| OnHover  | func(EventCtx) | Mouse enters image |
+| Callback | Signature      | Fired when                                           |
+| -------- | -------------- | ---------------------------------------------------- |
+| OnClick  | func(EventCtx) | Image clicked                                        |
+| OnHover  | func(EventCtx) | Each layout pass while the pointer is over the image |
 
 ## Accessibility
 

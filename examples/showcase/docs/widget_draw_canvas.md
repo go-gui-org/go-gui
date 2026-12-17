@@ -202,7 +202,7 @@ gui.DrawCanvas(gui.DrawCanvasCfg{
 | ------------- | -------------- | ------------------------------------------------------------- |
 | OnClick       | func(EventCtx) | Left press on canvas                                          |
 | OnAnyClick    | func(EventCtx) | Press of any mouse button; replaces OnClick when both are set |
-| OnHover       | func(EventCtx) | Mouse enters canvas                                           |
+| OnHover       | func(EventCtx) | Each layout pass while the pointer is over the canvas         |
 | OnMouseMove   | func(EventCtx) | Pointer moves over canvas                                     |
 | OnMouseUp     | func(EventCtx) | Mouse button released over canvas                             |
 | OnMouseLeave  | func(EventCtx) | Pointer leaves canvas (needs a non-empty ID)                  |

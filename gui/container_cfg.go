@@ -184,8 +184,11 @@ type ContainerCfg struct {
 	// indicators. Coordinates are absolute.
 	AmendLayout func(EventCtx)
 
-	// OnHover runs when the pointer enters the container. A move
-	// inside it does not re-fire it.
+	// OnHover runs in each layout pass while the pointer is over
+	// the container, not once on enter. A pointer move inside it
+	// causes a new pass, so it runs again (window_idle_move.go).
+	// Never on a Disabled container. MouseX/MouseY on its event are
+	// window coordinates, not shape-local.
 	OnHover func(EventCtx)
 	// Hover is a hover fill and cursor that gui paints itself. Prefer
 	// it to an OnHover that only sets those: a pointer move inside the
