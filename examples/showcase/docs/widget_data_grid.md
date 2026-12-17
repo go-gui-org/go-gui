@@ -173,7 +173,7 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | ShowFilterRow          | bool                | Show per-column filters                                                                |
 | ShowColumnChooser      | bool                | Show the Columns button and its popup                                                  |
 | ColumnChooserMaxHeight | float32             | Tallest the Columns popup grows before it scrolls (0: 320)                             |
-| ShowCRUDToolbar        | bool                | Show the create/delete buttons in the toolbar                                          |
+| ShowCRUDToolbar        | bool                | Show the Add, Delete, Save and Cancel buttons                                          |
 | FreezeHeader           | *bool               | Header and filter row stay on top (default true), scroll sideways with the rows        |
 | MultiSort              | *bool               | Allow multi-column sort                                                                |
 | MultiSelect            | *bool               | Allow multi-row selection                                                              |
@@ -294,6 +294,11 @@ column is edited from the left.
 
 Escape takes back only the cell it is pressed in. To drop every unsaved change
 of a CRUD grid, use its Cancel button.
+
+In a CRUD grid with a `DataSource`, unsaved changes stay when the user goes to
+another page, searches or sorts, and when a save fails. Cells, buttons and keys
+are off for changes the source cannot save. The Data Source page explains how
+the changes get into your database.
 
 ## Editors
 

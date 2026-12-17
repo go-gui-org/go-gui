@@ -136,6 +136,10 @@ counts again.
 
 When the user searches, filters or sorts, the grid goes back to the first page.
 
+If the user can edit the grid, unsaved changes stay when the page changes. One
+Save stores the changes of all pages. "Saving changes" on the Data Source page
+explains it.
+
 The grid does not tell your app which page it shows. `OnPageChange` is not
 called when you use a data source.
 

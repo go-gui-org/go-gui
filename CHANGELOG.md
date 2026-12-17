@@ -692,10 +692,10 @@ and this project adheres to
   that does not exist (`w.DataGridSourceStats`; it is
   `datagrid.GetSourceStats`), and its ORM example never reached a second page.
   It now covers writing your own source, for pages by position and by cursor,
-  and `BuildSQL`. In `examples/data_grid_data_source`, the offset switch changed
-  only the label, and the latency switch dropped the rows the user had saved;
-  both work now. The counters on the showcase's Data Source page no longer stay
-  at zero.
+  saving the user's changes, and `BuildSQL`. In
+  `examples/data_grid_data_source`, the offset switch changed only the label,
+  and the latency switch dropped the rows the user had saved; both work now. The
+  counters on the showcase's Data Source page no longer stay at zero.
 
 - **A remote image is no longer downloaded again while its first download still
   runs (#1599).** Two things made a window forget a running download. A view
