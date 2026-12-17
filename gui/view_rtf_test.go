@@ -426,9 +426,9 @@ func TestRtfSelOnHoverCursor(t *testing.T) {
 			want:      CursorIBeam,
 		},
 		{
-			// A link owns the pointer at event time — rtfMouseMove
-			// set the hand — so the hook declines and the hand
-			// survives the arrange pass.
+			// A link run owns the pointer: the hook sets the
+			// pointing hand itself, the same cursor the move
+			// handler armed at event time.
 			name: "link keeps the hand",
 			run: RichTextRun{
 				Text: "link", Link: "https://example.com",
@@ -441,8 +441,8 @@ func TestRtfSelOnHoverCursor(t *testing.T) {
 			want:      CursorPointingHand,
 		},
 		{
-			// A tooltip run owns the pointer the same way; the
-			// plain arrow is what the move reset left.
+			// A tooltip run owns the pointer the same way: the
+			// hook sets the plain arrow, what the move reset left.
 			name: "tooltip keeps the arrow",
 			run: RichTextRun{
 				Text: "tip", Tooltip: "a tip",
@@ -488,11 +488,11 @@ func TestRtfSelOnHoverCursor(t *testing.T) {
 			// LINK run at a nonzero shape offset, where the shift is
 			// load-bearing: translated, a window point (50, 45) over
 			// a shape at (30, 40) is the local (20, 5) hit of the
-			// run, and the hook declines, keeping the hand.
+			// run, and the hook sets the pointing hand.
 			// Untranslated the hit test misses, and a miss paints
 			// the I-beam — so a deleted shift fails here. That miss
-			// is exactly the scrolled-container case: the hand the
-			// move handler set must survive the arrange pass.
+			// is exactly the scrolled-container case: the hand must
+			// survive the arrange pass.
 			name: "pointer translated to shape-local",
 			run: RichTextRun{
 				Text: "link", Link: "https://example.com",

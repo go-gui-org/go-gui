@@ -1615,3 +1615,49 @@ func TestRtfSelectHoverUnnamedKeepsParentHover(t *testing.T) {
 			got)
 	}
 }
+
+// TestRtfSelectHoverTooltipUnderParkedPointer pins the #1591 review
+// finding: a rebuild that puts a tooltip run under a pointer that never
+// moved must still correct the cursor at arrange time. The event-time
+// handler never runs — there is no move — so a hook that only declined
+// left the previous frame's I-beam on screen.
+func TestRtfSelectHoverTooltipUnderParkedPointer(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+	t.Cleanup(w.WindowCleanup)
+	w.textMeasurer = rtfSelTestMeasurer{}
+	w.TestRender(func(win *Window) View {
+		return RTF(RTFCfg{
+			ID:        "rtf",
+			Focusable: true,
+			RichText: RichText{Runs: []RichTextRun{
+				{Text: "hello world"},
+			}},
+		})
+	})
+	rtf := findRtfShape(t, w)
+	x, y := rtfRunePoint(rtf, 2)
+	w.EventFn(&Event{Type: EventMouseMove, MouseButton: MouseInvalid,
+		MouseX: x, MouseY: y})
+	w.settle()
+	if got := w.MouseCursorState(); got != CursorIBeam {
+		t.Fatalf("cursor over plain run = %v, want %v", got, CursorIBeam)
+	}
+
+	// The rebuild swaps the run under the parked pointer for a
+	// tooltip run of identical geometry. No move fires, so the
+	// arrange pass alone must replace the I-beam with the arrow.
+	w.TestRender(func(win *Window) View {
+		return RTF(RTFCfg{
+			ID:        "rtf",
+			Focusable: true,
+			RichText: RichText{Runs: []RichTextRun{
+				{Text: "hello world", Tooltip: "a tip"},
+			}},
+		})
+	})
+	w.settle()
+	if got := w.MouseCursorState(); got != CursorArrow {
+		t.Fatalf("cursor over tooltip run under parked pointer = %v, "+
+			"want %v", got, CursorArrow)
+	}
+}

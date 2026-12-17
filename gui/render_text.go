@@ -526,16 +526,33 @@ func renderInputSelection(shape *Shape, text string, baseX, baseY float32,
 		xMin, xMax, yMin, yMax := textBlockVisibleBox(baseX, baseY, clip)
 		rects := blk.selectionRectsVisible(startByte, endByte,
 			xMin, xMax, yMin, yMax)
+		// Adjacent line boxes abut — the line advance equals the box
+		// height — so padding every rect would double-paint the seam
+		// between two selected lines, a darker band at the selection
+		// color's alpha (the #1591 review finding). Each rect's top
+		// pad therefore stops at the previous rect's padded bottom,
+		// and only where the two overlap horizontally: pieces of one
+		// line (bidi runs, chunk pieces) sit side by side and keep
+		// their full padding. The union still covers every line
+		// exactly once, and the selection's outer edges keep the
+		// full overhang.
+		prevX0, prevX1, prevBottom := f32Inf, -f32Inf, -f32Inf
 		for _, r := range rects {
 			// The overhang is vertical only, so the selection's own
 			// horizontal bounds stay exact.
 			padTop, padBot := selectionOverhang(r.Height)
+			y0 := r.Y - padTop
+			if r.X < prevX1 && prevX0 < r.X+r.Width {
+				y0 = max(y0, prevBottom)
+			}
+			y1 := r.Y + r.Height + padBot
+			prevX0, prevX1, prevBottom = r.X, r.X+r.Width, y1
 			emitRenderer(RenderCmd{
 				Kind:  RenderRect,
 				X:     baseX + r.X,
-				Y:     baseY + r.Y - padTop,
+				Y:     baseY + y0,
 				W:     r.Width,
-				H:     r.Height + padTop + padBot,
+				H:     y1 - y0,
 				Color: selColor,
 				Fill:  true,
 			}, w)

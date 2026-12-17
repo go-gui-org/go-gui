@@ -51,10 +51,12 @@ func attachRtfSelOnHover(events *eventHandlers, selID string) {
 // rich text, and the affordance survives the scrollable nesting the
 // drag-select machinery supports.
 //
-// The link hand and the tooltip's plain arrow are decided at event time
-// by rtfMouseMove; this hook declines over those runs so the decision
-// survives the arrange pass. TestRtfSelectHoverLinkKeepsPointingHand pins
-// the agreement.
+// The link hand and the tooltip's plain arrow match what rtfMouseMove
+// sets at event time, and the hook sets them again from the current
+// runs: a rebuild can put a link or a tooltip under a pointer that
+// never moved, and with no move the event-time pass never ran, so a
+// decline would leave the previous frame's cursor on screen.
+// TestRtfSelectHoverLinkKeepsPointingHand pins the agreement.
 func rtfSelOnHover(ctx EventCtx) {
 	// layoutHoverDepth always passes the scratch hover event. The guard
 	// keeps a direct call honest, the way the Disabled arm below does.
@@ -99,13 +101,21 @@ func rtfSelOnHover(ctx EventCtx) {
 		if !rtfHitTest(run, mx, my) {
 			continue
 		}
-		// The decline arms mirror rtfMouseMove's consume arms: a run
-		// with a tooltip, or a link the platform would open, owns the
-		// pointer at event time. Write no cursor, so the hand or arrow
-		// that arm already set survives the arrange pass.
+		// A run with a tooltip, or a link the platform would open,
+		// owns the pointer — the same arms rtfMouseMove consumes on.
+		// Set the cursor those arms set, rather than declining: a
+		// rebuild can put such a run under a pointer that never
+		// moved, and with no move there is no event-time decision
+		// to preserve, so a decline would leave the previous frame's
+		// cursor on screen.
+		// TestRtfSelectHoverTooltipUnderParkedPointer pins the case.
 		found := rtfFindRunAtIndex(ctx.Layout, run.StartIndex, cache)
-		if found.Tooltip != "" ||
-			(found.Link != "" && markdown.IsSafeURL(found.Link)) {
+		if found.Tooltip != "" {
+			ctx.Window.setMouseCursor(CursorArrow)
+			return
+		}
+		if found.Link != "" && markdown.IsSafeURL(found.Link) {
+			ctx.Window.setMouseCursor(CursorPointingHand)
 			return
 		}
 	}

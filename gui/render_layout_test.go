@@ -735,6 +735,75 @@ func TestRenderInputSelectionOverhang(t *testing.T) {
 	}
 }
 
+// TestRenderInputSelectionNoOverlapOnAbuttingLines pins the seam rule
+// (the #1591 review finding): with the line advance equal to the box
+// height, two selected lines abut, and padding both rects would
+// double-paint their shared boundary — a darker band at the selection
+// color's alpha. The padded rects must instead hand off exactly at the
+// seam, keeping the full overhang on the selection's outer edges only.
+func TestRenderInputSelectionNoOverlapOnAbuttingLines(t *testing.T) {
+	w := makeWindow()
+	style := DefaultTextStyle
+	// Two lines of two chars; the line boxes abut at y 20.
+	charRects := make([]glyph.CharRect, 0, 4)
+	charRectByIndex := make(map[int]int, 4)
+	for i := range 4 {
+		lineY := float32(0)
+		if i >= 2 {
+			lineY = 20
+		}
+		charRects = append(charRects, glyph.CharRect{
+			Rect: glyph.Rect{
+				X: float32(i%2) * 10, Y: lineY, Width: 10, Height: 20,
+			},
+			Index: i,
+		})
+		charRectByIndex[i] = i
+	}
+	gl := glyph.Layout{
+		Text:            "abcd",
+		CharRects:       charRects,
+		CharRectByIndex: charRectByIndex,
+		Lines: []glyph.Line{
+			{StartIndex: 0, Length: 2, Rect: glyph.Rect{Width: 20, Height: 20}},
+			{StartIndex: 2, Length: 2, Rect: glyph.Rect{Y: 20, Width: 20, Height: 20}},
+		},
+		Width:  20,
+		Height: 40,
+	}
+	blk := newTextBlockFromLayout("abcd", &gl, 0, style,
+		TextModeSingleLine, w)
+	shape := &Shape{TC: &ShapeTextConfig{
+		Text: "abcd", TextStyle: &style,
+		textSelBeg: 0, textSelEnd: 4,
+	}}
+	renderInputSelection(shape, "abcd", 0, 0, blk, true,
+		makeClip(0, 0, 800, 600), w)
+	if len(w.renderers) != 2 {
+		t.Fatalf("got %d selection rects, want one per line",
+			len(w.renderers))
+	}
+	top, bot := w.renderers[0], w.renderers[1]
+	// The first line keeps the full overhang: box 20 + 6% above
+	// (1.2) + 3% below (0.6).
+	if !f32AreClose(top.Y, -1.2) || !f32AreClose(top.H, 21.8) {
+		t.Errorf("top rect Y/H = %v/%v, want -1.2/21.8 (full pads)",
+			top.Y, top.H)
+	}
+	// The second line hands off exactly at the first line's padded
+	// bottom — the seam is painted once — and keeps its own outer
+	// bottom pad.
+	if !f32AreClose(bot.Y, top.Y+top.H) {
+		t.Errorf("bottom rect Y = %v, want %v (the top rect's "+
+			"padded bottom: no double-painted seam)",
+			bot.Y, top.Y+top.H)
+	}
+	if !f32AreClose(bot.H, 20.0) {
+		t.Errorf("bottom rect H = %v, want 20.0 (to the padded "+
+			"outer bottom 40.6)", bot.H)
+	}
+}
+
 // --- renderRtf: RTFFlatText selection highlight ---
 
 // makeCharLayout builds a glyph.Layout with CharRects for each byte of text
