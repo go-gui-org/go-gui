@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // Form and VirtualList generate their children themselves, after they
 // build their own container. The container read Invisible, but the
@@ -141,5 +144,50 @@ func TestDisabledFormDropsRequests(t *testing.T) {
 	if calls != 0 || runs != 0 {
 		t.Errorf("disabled form: %d callbacks and %d validator runs, want 0 and 0",
 			calls, runs)
+	}
+}
+
+// TestHiddenFormStateSurvivesFullCache checks that a hidden form marks its
+// state as used in each frame. The window keeps the state of capModerate
+// forms and drops an unused one first, so an unmarked hidden form would
+// lose its touched state and a waiting submit to newer forms (#1596
+// review). The app here registers the field only while the form shows.
+func TestHiddenFormStateSurvivesFullCache(t *testing.T) {
+	hidden, frame, submits := false, 0, 0
+	w := NewTestWindow(t, WindowCfg{})
+	w.TestRender(func(w *Window) View {
+		if !hidden {
+			FormRegisterFieldByID(w, "f", FormFieldAdapterCfg{
+				FieldID: "email", Value: "ann"})
+		}
+		content := []View{Form(FormCfg{
+			ID: "f", Invisible: hidden,
+			OnSubmit: func(FormSubmitEvent, EventCtx) { submits++ },
+			Content:  []View{Input(InputCfg{ID: "email", Text: "ann"})},
+		})}
+		if hidden {
+			// A new form in each frame, enough to fill the cache twice.
+			frame++
+			content = append(content, Form(FormCfg{ID: fmt.Sprintf("new%d", frame)}))
+		}
+		return Column(ContainerCfg{Content: content})
+	})
+	FormRequestSubmit(w, "f")
+	w.TestRender(nil)
+
+	hidden = true
+	w.TestRender(nil)
+	FormRequestSubmit(w, "f")
+	for range 2 * capModerate {
+		w.TestRender(nil)
+	}
+	if fs, ok := w.FormFieldState("f", "email"); !ok || !fs.Touched {
+		t.Errorf("hidden form lost its field state: ok=%v %+v", ok, fs)
+	}
+	hidden = false
+	w.TestRender(nil)
+	if submits != 2 {
+		t.Errorf("OnSubmit ran %d times, want 2: the waiting submit was lost",
+			submits)
 	}
 }

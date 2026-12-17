@@ -352,7 +352,14 @@ func Form(cfg FormCfg) View {
 	// (#1534). The placeholder has no AmendLayout: a hidden form drops
 	// no field and handles no request until it shows again.
 	if cfg.Invisible {
-		return invisibleContainerView()
+		// A copy: capturing cfg would move it to the heap on every call.
+		id := cfg.ID
+		return ViewFunc(func(w *Window) View {
+			// The read marks the state as used in this frame. Without it,
+			// a window with many forms drops this one's state first.
+			formRuntimeRead(w, id)
+			return invisibleContainerView()
+		})
 	}
 	// A form is a full-width block whose height follows its fields;
 	// the zero Sizing (FitFit) shrink-wraps it to its widest label
