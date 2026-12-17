@@ -103,6 +103,10 @@ func emailField(w *gui.Window, email string) gui.View {
 A field whose widget the form does not find is still validated on submit. It
 gets no validation when the user edits it or leaves it.
 
+Register a field in every frame in which the form shows it. If a frame does not
+register a field, the form drops it, with its touched state and its issues. A
+field that comes back later starts as new.
+
 ## When Validation Runs
 
 | Event                                | What the form does                                                                                    |
@@ -328,7 +332,9 @@ func resetSignup(e gui.FormResetEvent, ctx gui.EventCtx) {
 ### InitialValue
 
 A field's initial value is the first value registered, unless the registration
-names one. Dirty is measured against it, and reset goes back to it:
+names one. Dirty is measured against it, and reset goes back to it. The form
+reads `InitialValue` only when the field is first registered. A later change of
+it has no effect:
 
 ```go
 // registerUsername measures "dirty" against the saved name, and reset
@@ -342,6 +348,42 @@ func registerUsername(w *gui.Window, username, saved string) {
 	})
 }
 ```
+
+### Focus a Field
+
+The IDs of the form's widgets resolve under `form:<form ID>`. `SetFocus` takes
+the effective ID, so read it with `w.ResolveID`:
+
+```go
+// submitAndFocusEmail is an OnSubmit for a form that takes one address
+// after another. It clears the field and moves focus back to it.
+func submitAndFocusEmail(_ gui.FormSubmitEvent, ctx gui.EventCtx) {
+	w := ctx.Window
+	gui.State[signupApp](w).Email = ""
+	// The field's effective ID is "form:signup:email". Read it from the
+	// last frame instead of spelling it.
+	if ids := w.ResolveID("email"); len(ids) > 0 {
+		w.SetFocus(ids[0])
+	}
+}
+```
+
+### Disabled and Hidden Forms
+
+A `Disabled` form disables all its widgets and validates nothing. It ignores a
+submit or a reset, and does not keep the request for later.
+
+An `Invisible` form takes no space and builds no widgets. Its fields keep their
+state. A submit or a reset requested while the form is hidden runs when the form
+shows again.
+
+### Submit Sounds
+
+An accepted submit plays the Success cue of the theme, or `FormCfg.Sound` when
+it is set. A submit that an error blocks plays the Error cue. A submit that
+waits for async validators plays its cue when the wait ends. Both cues are
+silent until the app installs a sound player and the theme has sounds.
+`SoundDisabled` silences both.
 
 ## Allow Submit Despite Errors or Pending
 
@@ -432,15 +474,65 @@ It is deprecated and keeps working. To move:
 
 ## Key Properties
 
-| Property           | Type           | Description                                                |
-| ------------------ | -------------- | ---------------------------------------------------------- |
-| ID                 | string         | Required. Names the form for registration, submit, reset   |
-| ValidateOn         | FormValidateOn | When validators run (default `FormValidateOnBlurSubmit`)   |
-| NoSubmitOnEnter    | bool           | Enter in a field does not submit                           |
-| AllowInvalidSubmit | bool           | Submit even with errors                                    |
-| AllowPendingSubmit | bool           | Submit without waiting for async validators                |
-| OnSubmit           | func           | Called after a submit that is not blocked                  |
-| OnReset            | func           | Called after reset; copies the initial values to app state |
-| ErrorSlot          | func           | Builds the issues of one field                             |
-| SummarySlot        | func           | Builds a summary of the form                               |
-| PendingSlot        | func           | Builds the line for fields being checked                   |
+`gui.FormCfg` configures the form:
+
+| Property           | Type           | Description                                                     |
+| ------------------ | -------------- | --------------------------------------------------------------- |
+| ID                 | string         | Required. Names the form for registration, submit and reset     |
+| Content            | []View         | The form's widgets, top to bottom                               |
+| ValidateOn         | FormValidateOn | When validators run; unset is `FormValidateOnBlurSubmit`        |
+| NoSubmitOnEnter    | bool           | Enter in a field does not submit                                |
+| AllowInvalidSubmit | bool           | Submit even with errors                                         |
+| AllowPendingSubmit | bool           | Submit without waiting for async validators                     |
+| Disabled           | bool           | Disables every widget in the form; submit and reset are ignored |
+| Invisible          | bool           | Hides the form and its content; takes no space                  |
+| Sound              | SoundCue       | Cue for an accepted submit; zero takes the theme's              |
+| SoundDisabled      | bool           | No sound from submit, accepted or rejected                      |
+| Sizing             | Sizing         | Axis sizing; unset is `FillFit`                                 |
+| Width              | float32        | Fixed width                                                     |
+| Height             | float32        | Fixed height                                                    |
+| MinWidth           | float32        | Minimum width                                                   |
+| MaxWidth           | float32        | Maximum width                                                   |
+| MinHeight          | float32        | Minimum height                                                  |
+| MaxHeight          | float32        | Maximum height                                                  |
+
+`gui.FormFieldAdapterCfg` registers one field, with `FormRegisterFieldByID`:
+
+| Property           | Type                 | Description                                                   |
+| ------------------ | -------------------- | ------------------------------------------------------------- |
+| FieldID            | string               | Required. Names the field in states, snapshots and events     |
+| WidgetID           | string               | ID of the widget that edits the field; empty means FieldID    |
+| Value              | string               | Current value, from the app's state                           |
+| InitialValue       | string               | Value that dirty is measured against and reset goes back to   |
+| HasInitialValue    | bool                 | Set it to use InitialValue; otherwise the first Value is used |
+| SyncValidators     | []FormSyncValidator  | Quick checks, on the UI thread                                |
+| AsyncValidators    | []FormAsyncValidator | Slow checks, on their own goroutine                           |
+| ValidateOnOverride | FormValidateOn       | Mode of this field; unset takes the form's mode               |
+
+## Appearance
+
+A form is a Column. It draws no background and no border until it gets a color.
+
+| Property    | Type    | Description                                                |
+| ----------- | ------- | ---------------------------------------------------------- |
+| Padding     | Padding | Inner padding; unset takes the theme's container padding   |
+| Spacing     | Spacing | Gap between widgets; unset takes the theme's container gap |
+| Radius      | Radius  | Corner radius; unset takes the theme's container radius    |
+| SizeBorder  | Border  | Border width; takes space even without a ColorBorder       |
+| Color       | Color   | Background color                                           |
+| ColorBorder | Color   | Border color                                               |
+
+`Color`, `Padding`, `Spacing`, `Radius`, `Border` and `Sizing` are explained in
+Common Types, at the end of this page.
+
+## Events
+
+| Callback    | Signature                       | Fired when                                               |
+| ----------- | ------------------------------- | -------------------------------------------------------- |
+| OnSubmit    | func(FormSubmitEvent, EventCtx) | A submit is not blocked                                  |
+| OnReset     | func(FormResetEvent, EventCtx)  | The form was reset; copy the initial values to app state |
+| ErrorSlot   | func(string, []FormIssue) View  | Every frame, for each field with issues                  |
+| SummarySlot | func(FormSummaryState) View     | Every frame                                              |
+| PendingSlot | func(FormPendingState) View     | Every frame, even when no check runs                     |
+
+In `OnSubmit` and `OnReset`, `ctx.Layout` is nil.

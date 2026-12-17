@@ -357,6 +357,7 @@ var formGuideSnippets = [][3]string{
 	{"form-results", "w.FormFieldState(formID, fieldID)", "## Showing Validation Results"},
 	{"form-reset", "func resetSignup(", "## Submit and Reset"},
 	{"form-initial-value", "HasInitialValue: true,", "### InitialValue"},
+	{"form-focus", "func submitAndFocusEmail(", "### Focus a Field"},
 	{"form-allow-invalid", "AllowInvalidSubmit: true,", "## Allow Submit Despite Errors or Pending"},
 	{"form-slots", "PendingSlot: func(p gui.FormPendingState) gui.View {", "## Custom Slots"},
 }

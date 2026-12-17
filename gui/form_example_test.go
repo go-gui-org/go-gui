@@ -356,6 +356,24 @@ func registerUsername(w *gui.Window, username, saved string) {
 
 // doc:snippet-end form-initial-value
 
+// doc:snippet-begin form-focus
+//
+// Quoted in the forms guide under "Focus a Field".
+
+// submitAndFocusEmail is an OnSubmit for a form that takes one address
+// after another. It clears the field and moves focus back to it.
+func submitAndFocusEmail(_ gui.FormSubmitEvent, ctx gui.EventCtx) {
+	w := ctx.Window
+	gui.State[signupApp](w).Email = ""
+	// The field's effective ID is "form:signup:email". Read it from the
+	// last frame instead of spelling it.
+	if ids := w.ResolveID("email"); len(ids) > 0 {
+		w.SetFocus(ids[0])
+	}
+}
+
+// doc:snippet-end form-focus
+
 // --- tests ---------------------------------------------------------------
 
 func exampleFocus(t *testing.T, w *gui.Window, leaf string) string {
@@ -410,6 +428,33 @@ func TestFormExampleSignup(t *testing.T) {
 	fs, _ := w.FormFieldState("signup", "email")
 	if app.Email != "" || app.Message != "" || fs.Dirty || fs.Touched {
 		t.Fatalf("after reset: app=%+v field=%+v", *app, fs)
+	}
+}
+
+func TestFormExampleFocusAfterSubmit(t *testing.T) {
+	app := &signupApp{Email: "ann@x.org"}
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app})
+	w.TestRender(func(w *gui.Window) gui.View {
+		a := gui.State[signupApp](w)
+		gui.FormRegisterFieldByID(w, "signup", gui.FormFieldAdapterCfg{
+			FieldID: "email", Value: a.Email,
+		})
+		return gui.Form(gui.FormCfg{
+			ID: "signup", OnSubmit: submitAndFocusEmail,
+			Content: []gui.View{
+				gui.Input(gui.InputCfg{ID: "email", Text: a.Email}),
+				gui.Input(gui.InputCfg{ID: "other"}),
+			},
+		})
+	})
+	exampleFocus(t, w, "other")
+	gui.FormRequestSubmit(w, "signup")
+	w.TestRender(nil)
+	if got, want := w.FocusID(), "form:signup:email"; got != want {
+		t.Errorf("focus after submit = %q, want %q", got, want)
+	}
+	if app.Email != "" {
+		t.Errorf("Email = %q after submit, want it cleared", app.Email)
 	}
 }
 

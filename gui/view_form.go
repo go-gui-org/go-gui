@@ -71,7 +71,8 @@ type FormIssue struct {
 type FormFieldSnapshot struct {
 	FormID  string
 	FieldID string
-	Value   string
+	// Value is the value registered in the latest frame.
+	Value string
 	// Touched is true once focus left the field's widget or the form
 	// was submitted.
 	Touched bool
@@ -135,7 +136,8 @@ type FormSummaryState struct {
 type FormPendingState struct {
 	FormID string
 	// FieldIDs is sorted, so a "checking …" line does not reorder.
-	FieldIDs     []string
+	FieldIDs []string
+	// PendingCount is the length of FieldIDs.
 	PendingCount int
 }
 
@@ -147,9 +149,12 @@ type FormSubmitEvent struct {
 	// field.
 	State FormSummaryState
 	// Values maps each field ID to its value.
-	Values  map[string]string
-	FormID  string
-	Valid   bool
+	Values map[string]string
+	FormID string
+	// Valid is State.Valid: no field has an error and none is pending.
+	Valid bool
+	// Pending is State.Pending. It is true only with
+	// AllowPendingSubmit.
 	Pending bool
 }
 
@@ -191,18 +196,30 @@ type FormAsyncValidator func(
 // FormRegisterFieldByID. The form then detects edits and blur on the
 // field's widget itself.
 type FormFieldAdapterCfg struct {
+	// FieldID names the field in the form: in FormFieldState, in
+	// FormSnapshot.Values and in the submit and reset events. Required:
+	// a registration without it does nothing.
 	FieldID string
 	// WidgetID is the ID of the widget that edits this field, as
 	// written in its Cfg. Empty means the widget's ID is FieldID. The
 	// form watches focus on this widget: an edit while it has focus is
 	// a change, and focus leaving it is a blur.
 	WidgetID string
-	Value    string
+	// Value is the field's current value, from the app's state.
+	Value string
 	// InitialValue is the pristine value that "dirty" state is
-	// measured against.
+	// measured against, and that a reset goes back to. The form ignores
+	// it unless HasInitialValue is set, and then takes the first
+	// registered Value instead. It is read only when the field is first
+	// registered: a later change has no effect.
 	// exportaudit:keep — caller-facing config (issue #372)
-	InitialValue    string
-	SyncValidators  []FormSyncValidator
+	InitialValue string
+	// SyncValidators run in order on the UI thread. The field gets the
+	// issues of all of them.
+	SyncValidators []FormSyncValidator
+	// AsyncValidators run in order on one goroutine, when an edit, a
+	// blur or a submit validates the field and its value is new. An
+	// error from a sync validator does not stop them.
 	AsyncValidators []FormAsyncValidator
 	// HasInitialValue marks InitialValue as set (an empty string is
 	// a real value).
@@ -254,24 +271,35 @@ type FormCfg struct {
 	// and DebugMissingIDs reports it.
 	ID string `gui:"required"`
 
-	Content    []View
+	// Content is the form's widgets, top to bottom. Their IDs resolve
+	// under "form:<ID>": read the effective ID for SetFocus with
+	// (*Window).ResolveID.
+	Content []View
+
+	// The form is a Column. Unset, these four take the theme's container
+	// style, as on any container.
 	Padding    Padding
 	Spacing    Spacing
 	SizeBorder Border
 	Radius     Radius
 
 	Width, Height, MinWidth, MaxWidth, MinHeight, MaxHeight float32
-	Color                                                   Color
-	ColorBorder                                             Color
+	// Color is the background. Unset draws none.
+	Color Color
+	// ColorBorder is the border color. Unset draws no border, but the
+	// border still takes the space that SizeBorder gives it.
+	ColorBorder Color
 
-	// Container passthrough.
+	// Sizing is the form's axis sizing. Unset is FillFit: as wide as
+	// the parent, as high as the content.
 	Sizing Sizing
 
 	// Validation behaviour.
 	// ValidateOn controls when field validation triggers. Zero
-	// (FormValidateInherit) takes the form-level default.
+	// (FormValidateInherit) is FormValidateOnBlurSubmit. A field can
+	// choose its own mode with FormFieldAdapterCfg.ValidateOnOverride.
 	// exportaudit:keep — caller-facing config (issue #372)
-	ValidateOn FormValidateOn // 0 → BlurSubmit
+	ValidateOn FormValidateOn
 	// NoSubmitOnEnter stops Enter from submitting the form. By
 	// default, Enter in a single-line Input inside the form requests
 	// submit, unless the Input's OnEnter consumed the key.
@@ -285,8 +313,13 @@ type FormCfg struct {
 	// ahead or is rejected.
 	// exportaudit:keep — caller-facing config (issue #372)
 	AllowPendingSubmit bool
-	Disabled           bool
-	Invisible          bool
+	// Disabled disables every widget in the form. The form then detects
+	// no edit or blur, and drops submit and reset requests.
+	Disabled bool
+	// Invisible hides the form and its content, and takes no space. The
+	// fields keep their state. A submit or reset requested meanwhile
+	// runs when the form shows again.
+	Invisible bool
 
 	// Sound overrides the theme's success cue for a submit this form
 	// accepts. SoundNone (the zero value) takes Theme.Sounds.Success,
@@ -314,6 +347,13 @@ type formView struct {
 // submit/reset semantics. Each frame it detects edits and blur on its
 // registered fields' widgets, and handles submit and reset requests.
 func Form(cfg FormCfg) View {
+	// GenerateLayout appends the content after it builds the container,
+	// so Invisible on the container alone leaves the fields visible
+	// (#1534). The placeholder has no AmendLayout: a hidden form drops
+	// no field and handles no request until it shows again.
+	if cfg.Invisible {
+		return invisibleContainerView()
+	}
 	// A form is a full-width block whose height follows its fields;
 	// the zero Sizing (FitFit) shrink-wraps it to its widest label
 	// row, which no caller has meant so far.
@@ -403,7 +443,6 @@ func formColumn(cfg FormCfg, id string, amend func(EventCtx)) View {
 		ColorBorder: cfg.ColorBorder,
 		Radius:      cfg.Radius,
 		Disabled:    cfg.Disabled,
-		Invisible:   cfg.Invisible,
 		AmendLayout: amend,
 	})
 }
