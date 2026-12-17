@@ -222,7 +222,12 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 				}),
 			dataGridBarButton(gg.ScopeID(gridID, "crud_cancel"), loc.StrCancel, cfg.TextStyleFilter,
 				(!hasUnsaved && state.SaveError == "") || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
+					// The new rows go, so they cannot stay selected.
+					next := dataGridSelectionRemoveIDs(selection, state.DraftRowIDs)
 					dataGridCrudCancel(gridID, focusID, ctx.Event, ctx.Window)
+					if onSelectionChange != nil && len(next.SelectedRowIDs) != len(selection.SelectedRowIDs) {
+						onSelectionChange(next, ctx)
+					}
 				}),
 			gg.Text(gg.TextCfg{
 				Text:      loc.StrSelected + " " + loc.FormatInt(selectedCount),
@@ -248,6 +253,9 @@ func dataGridCrudDefaultCells(columns []GridColumnCfg) map[string]string {
 	return cells
 }
 
+// dataGridDraftRowPrefix starts the temporary ID of a new row.
+const dataGridDraftRowPrefix = "__draft_"
+
 // dataGridCrudAddRow adds a draft row at the top and focuses
 // editorFocusID, the row's first editor. The draft is shown only on
 // the first page: when the grid shows another one and cannot go there
@@ -268,7 +276,7 @@ func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChang
 	// so the grid ID is flattened first — an effective ID carries
 	// ":" separators that a key part must not contain.
 	safeGridID := strings.ReplaceAll(gridID, ":", "_")
-	draftID := fmt.Sprintf("__draft_%s_%d", safeGridID, state.NextDraftSeq) // ergonomics-audit:id-part
+	draftID := fmt.Sprintf(dataGridDraftRowPrefix+"%s_%d", safeGridID, state.NextDraftSeq) // ergonomics-audit:id-part
 	row := GridRow{
 		ID:    draftID,
 		Cells: dataGridCrudDefaultCells(columns),
@@ -326,15 +334,17 @@ func dataGridCrudDeleteSelected(gridID string, selection GridSelection, onSelect
 	dataGridCrudDeleteRows(gridID, selection, onSelectionChange, ids, focusID, e, w)
 }
 
+// dataGridCrudDeleteRows marks rows as deleted. In a grid with a source
+// they can be on any page: the user can select rows on one page and
+// press Delete on another (#1578).
 func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), rowIDs []string, focusID string, e *gg.Event, w *gg.Window) {
 	if len(rowIDs) == 0 {
 		return
 	}
 	deleteIDs := make(map[string]bool, len(rowIDs))
 	for _, rowID := range rowIDs {
-		id := strings.TrimSpace(rowID)
-		if id != "" && !dataGridSourceMadeRowID(id) {
-			deleteIDs[id] = true
+		if strings.TrimSpace(rowID) != "" && !dataGridSourceMadeRowID(rowID) {
+			deleteIDs[rowID] = true
 		}
 	}
 	if len(deleteIDs) == 0 {
@@ -348,6 +358,9 @@ func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionC
 	if state.Saving {
 		return
 	}
+	if state.DeletedRowIDs == nil {
+		state.DeletedRowIDs = map[string]bool{}
+	}
 	kept := make([]GridRow, 0, len(state.WorkingRows))
 	for idx, row := range state.WorkingRows {
 		rowID := dataGridRowID(row, idx)
@@ -355,9 +368,6 @@ func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionC
 			if state.DraftRowIDs[rowID] {
 				delete(state.DraftRowIDs, rowID)
 			} else {
-				if state.DeletedRowIDs == nil {
-					state.DeletedRowIDs = map[string]bool{}
-				}
 				state.DeletedRowIDs[rowID] = true
 			}
 			delete(state.DirtyRowIDs, rowID)
@@ -366,6 +376,19 @@ func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionC
 		kept = append(kept, row)
 	}
 	state.WorkingRows = kept
+	if state.PageShown {
+		for rowID := range deleteIDs {
+			// New rows are on every page. A temporary ID that is not
+			// there belongs to a row the user dropped, and the source
+			// never had it.
+			if strings.HasPrefix(rowID, dataGridDraftRowPrefix) {
+				continue
+			}
+			state.DeletedRowIDs[rowID] = true
+			delete(state.DirtyRowIDs, rowID)
+			delete(state.KeptRows, rowID)
+		}
+	}
 	state.WorkingVersion++
 	state.SaveError = ""
 	dgCrud.Set(gridID, state)

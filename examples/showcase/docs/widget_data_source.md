@@ -553,6 +553,9 @@ the changes by the `ID` of the row and shows them again when the row is back on
 the screen. New rows stay at the top until they are saved. Save sends the
 changes of all pages, and Cancel drops them all.
 
+Delete takes all selected rows, also those on other pages. The toolbar shows how
+many are selected.
+
 ### The grid
 
 `ShowCRUDToolbar` shows the buttons above the rows, and `Editable` lets the user

@@ -688,6 +688,14 @@ and this project adheres to
   With 7 rows and 3 per page, it went from row 7 to rows 6-7 instead of rows
   4-6. It now always goes back one full page.
 
+- **Deleting selected rows on several pages (#1578).** In a data grid with a
+  `DataSource`, the user could select a row on one page and another on the next,
+  and the toolbar said `Selected 2`. Delete took only the row on the page shown.
+  The other one stayed and lost its selection. Delete now takes all selected
+  rows, as in a grid with plain `Rows`. After Cancel, the new rows it dropped no
+  longer count as selected. An ID with spaces around it now means exactly that
+  row: with `" 1"` selected, Delete took row `1`.
+
 - **The data source guide and examples (#1578).** The guide named a function
   that does not exist (`w.DataGridSourceStats`; it is
   `datagrid.GetSourceStats`), and its ORM example never reached a second page.

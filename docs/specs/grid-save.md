@@ -36,6 +36,11 @@ grid puts the changes back on the rows it finds there. The other changed rows
 wait in `KeptRows`. Deleted rows stay away on every page, and new rows stay on
 top. Save sends the changes of all pages.
 
+**Delete takes every selected row, on any page.** The toolbar says `Selected 2`,
+and a grid with plain `Rows` deletes both as well. Nothing is final until Save,
+and Cancel brings the rows back. New rows that the user dropped are skipped: the
+source never had them.
+
 **A failed save changes nothing in the grid.** The user corrects the changes and
 presses Save again, or drops them with Cancel. One exception: if the source
 saved new rows but left them out of `Created`, the grid drops those from the
@@ -51,6 +56,10 @@ changes. They are in the database, and the next Save would store them twice.
   problems. Marking the refused rows is a feature of its own.
 - **Lock the page bar while there are unsaved changes.** The user could not look
   something up on another page.
+- **Delete only the selected rows on the page shown.** The user would have to go
+  to each page and press Delete again.
+- **Clear the selection when the page changes.** Nobody could select rows on
+  several pages any more.
 - **Ask before the page changes.** A question on each page change, also for
   searching and sorting, to protect changes the grid can simply keep.
 - **Four functions in `GridOrmDataSource`, one for each kind of change.** They
