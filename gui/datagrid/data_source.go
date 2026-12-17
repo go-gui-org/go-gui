@@ -169,9 +169,9 @@ func dataGridSourceInMemoryFetch(
 	case GridCursorPageReq:
 		s := max(0, min(len(filtered),
 			dataGridSourceCursorToIndex(p.Cursor)))
-		chunk := max(1, min(dataGridSourceMaxPageLimit,
+		limit = max(1, min(dataGridSourceMaxPageLimit,
 			nonZero(p.Limit, limit)))
-		start, end = s, min(len(filtered), s+chunk)
+		start, end = s, min(len(filtered), s+limit)
 	case GridOffsetPageReq:
 		start, end = dataGridSourceOffsetBounds(
 			p.StartIndex, p.EndIndex, len(filtered), limit)
@@ -193,7 +193,8 @@ func dataGridSourceInMemoryFetch(
 		nextCursor = dataGridSourceCursorFromIndex(end)
 	}
 	if isCursor {
-		prevCursor = dataGridSourcePrevCursor(start, end-start)
+		// A page back is limit rows, also from a short last page.
+		prevCursor = dataGridSourcePrevCursor(start, limit)
 	}
 	return GridDataResult{
 		Rows:          page,

@@ -619,6 +619,11 @@ and this project adheres to
 
 ### Fixed
 
+- **`InMemoryDataSource`: going back from a short last page (#1578).** With
+  pages by cursor, ◀ on a last page that was not full showed the wrong rows.
+  With 7 rows and 3 per page, it went from row 7 to rows 6-7 instead of rows
+  4-6. It now always goes back one full page.
+
 - **The data source guide and examples (#1578).** The guide named a function
   that does not exist (`w.DataGridSourceStats`; it is
   `datagrid.GetSourceStats`), and its ORM example never reached a second page.

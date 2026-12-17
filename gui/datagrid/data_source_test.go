@@ -2,6 +2,7 @@ package datagrid
 
 import (
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -78,6 +79,42 @@ func TestInMemoryFetchPaginationCursor(t *testing.T) {
 	}
 	if res2.Rows[0].ID != "c" {
 		t.Fatalf("page2[0].ID = %q, want c", res2.Rows[0].ID)
+	}
+}
+
+// Going back shows the pages that going forward showed. From a short
+// last page, the page before started at a wrong row: one page length
+// back is the page size, not the number of rows on the last page
+// (#1578).
+func TestInMemoryCursorBackFromShortPage(t *testing.T) {
+	src := NewInMemoryDataSource(makeTestRows(7))
+	fetch := func(cursor string) (firstID string, res GridDataResult) {
+		t.Helper()
+		res, err := src.FetchData(GridDataRequest{
+			Page: GridCursorPageReq{Cursor: cursor, Limit: 3}})
+		if err != nil || len(res.Rows) == 0 {
+			t.Fatalf("fetch %q: %d rows, error %v", cursor, len(res.Rows), err)
+		}
+		return res.Rows[0].ID, res
+	}
+	first, res := fetch("")
+	forward := []string{first}
+	for res.NextCursor != "" {
+		first, res = fetch(res.NextCursor)
+		forward = append(forward, first)
+	}
+	if len(forward) != 3 || len(res.Rows) != 1 {
+		t.Fatalf("7 rows by 3: %d pages, %d rows on the last, want 3 and 1",
+			len(forward), len(res.Rows))
+	}
+	back := []string{first}
+	for res.PrevCursor != "" {
+		first, res = fetch(res.PrevCursor)
+		back = append(back, first)
+	}
+	slices.Reverse(back)
+	if !slices.Equal(back, forward) {
+		t.Errorf("first rows going back = %v, going forward = %v", back, forward)
 	}
 }
 
