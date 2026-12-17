@@ -2,6 +2,12 @@ package gui
 
 // DrawCanvasCfg configures a draw canvas view.
 type DrawCanvasCfg struct {
+	// OnDraw draws into a DrawContext in local coordinates: (0, 0) is
+	// the top-left of the content area, inside Padding. It runs during
+	// the render pass, and only on a cache miss: a Version bump, a
+	// size or scale change, AlwaysRedraw, or an empty ID (no cache).
+	// A panic in OnDraw drops the canvas for that pass and warns once
+	// per window; only a Version bump (or AlwaysRedraw) retries.
 	OnDraw func(*DrawContext)
 	// OnClick runs on a left press only, as it does on every other widget.
 	OnClick func(EventCtx)
@@ -12,17 +18,41 @@ type DrawCanvasCfg struct {
 	//
 	// exportaudit:keep — go-term forwards right and middle presses to the
 	// terminal's child through it
-	OnAnyClick    func(EventCtx)
-	OnHover       func(EventCtx)
-	OnMouseMove   func(EventCtx)
-	OnMouseUp     func(EventCtx)
-	OnMouseLeave  func(EventCtx)
-	OnGesture     func(EventCtx)
+	OnAnyClick func(EventCtx)
+	// OnHover runs when the pointer enters the canvas. MouseX/MouseY
+	// on the event are shape-local.
+	OnHover func(EventCtx)
+	// OnMouseMove runs as the pointer moves over the canvas.
+	// MouseX/MouseY are shape-local; MouseDX/MouseDY carry the move.
+	OnMouseMove func(EventCtx)
+	// OnMouseUp runs when a mouse button is released over the canvas.
+	OnMouseUp func(EventCtx)
+	// OnMouseLeave runs when the pointer leaves the canvas. Tracking
+	// needs a non-empty ID; without one this never fires.
+	OnMouseLeave func(EventCtx)
+	// OnGesture runs for a touch gesture recognized over the canvas.
+	// Read GestureType and GesturePhase, the pan deltas GestureDX and
+	// GestureDY, PinchScale, GestureRotation, and the touch centroid
+	// CentroidX and CentroidY from ctx.Event.
+	OnGesture func(EventCtx)
+	// OnMouseScroll runs on wheel or trackpad scroll over the canvas.
+	// ScrollX and ScrollY are in text lines; ScrollPrecise marks a
+	// high-resolution delta instead of whole notches.
 	OnMouseScroll func(EventCtx)
-	OnFileDrop    func(EventCtx)
-	OnKeyDown     func(EventCtx)
-	ID            string
+	// OnFileDrop runs when files are dropped onto the canvas. The
+	// dropped path is ctx.Event.FilePath.
+	OnFileDrop func(EventCtx)
+	// OnKeyDown runs on a key press while the canvas is focused:
+	// Focusable set and a non-empty ID, as focus requires both.
+	OnKeyDown func(EventCtx)
+	ID        string
 	A11YCfg
+	// Version is the cache version of the tessellation, stamped at
+	// view generation. Bump it when anything OnDraw reads changes.
+	// The render pass reuses the cached triangles while the version,
+	// the size and the scale stay the same. VersionFn replaces it
+	// when set; AlwaysRedraw ignores it. An empty ID skips the cache,
+	// so OnDraw runs on every pass and Version has no effect.
 	Version uint64
 	// VersionFn, when set, replaces Version. The render pass calls it
 	// each time it draws the canvas, and runs OnDraw again only when the
@@ -52,10 +82,16 @@ type DrawCanvasCfg struct {
 	MinHeight float32
 	MaxHeight float32
 	Radius    float32 // ergonomics-audit:opt-plain — a canvas is a primitive: radius 0 (sharp) is a real choice, theme default not applicable
+	// Focusable opts the canvas into focus and tab order. Focus also
+	// needs a non-empty ID. A focusable canvas advertises a button
+	// role to assistive tech; a non-focusable one advertises an image.
 	Focusable bool
 	Color     Color
 	Sizing    Sizing
-	Clip      bool
+	// Clip clips the drawing to the content area: the canvas bounds
+	// minus Padding, intersected with the parent clip. Without it,
+	// drawing can paint outside the bounds.
+	Clip bool
 
 	// AlwaysRedraw re-runs OnDraw on every render pass, ignoring
 	// Version.

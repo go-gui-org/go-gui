@@ -280,6 +280,16 @@ and this project adheres to
 
 ### Changed
 
+- **The DrawCanvas guide and `DrawCanvasCfg` doc comments are complete
+  (#1534).** The guide's property and events tables listed 10 of 27 fields and
+  none of the move, up, leave, gesture or file-drop callbacks; both tables now
+  name every field. The caching section says what was unstated: `VersionFn` and
+  `AlwaysRedraw` cover render-only refreshes that a generation-time `Version`
+  bump cannot reach, an empty `ID` skips the cache, and a panic in `OnDraw`
+  drops the canvas until the version moves. The comments on `OnDraw`, `Version`,
+  `Focusable`, `Clip` and the event callbacks match. The usage example used a
+  raw `Padding` literal through `gui.Some`, which reads as unset; it uses
+  `gui.PadAll` now. No behaviour change.
 - **The data grid's Jump field goes to a row on Enter (#1608).** Before, it
   jumped while the user typed: typing `120` selected row 1, then row 12, then
   row 120, and called `OnSelectionChange` each time. A grid with a `DataSource`
@@ -385,6 +395,7 @@ and this project adheres to
   it shows only the total (`Rows: 7`) until the user is back on the first page.
   `InMemoryDataSource` shows the page number too when it pages by cursor. Pages
   by position keep `Rows 4-6/7`.
+||||||| parent of 41bff198 (docs(drawcanvas): complete DrawCanvasCfg comments and guide (#1534))
 
 - **The slider thumb stays inside the control (#1593).** At `Min` and `Max`, the
   center of the thumb was on the end of the track. Half of the thumb and of its
