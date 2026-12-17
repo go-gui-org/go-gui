@@ -54,6 +54,7 @@ func dataGridCrudShowPage(state *dataGridCrudState, rows []GridRow) {
 	}
 	state.WorkingRows = working
 	state.KeptRows = kept
+	state.PageStale = false
 	state.WorkingVersion++
 }
 

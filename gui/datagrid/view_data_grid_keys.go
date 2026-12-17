@@ -190,10 +190,10 @@ func dataGridHandleCrudKeys(kc dataGridKeydownContext, e *gg.Event, w *gg.Window
 		return true
 	case gg.KeyDelete:
 		// Nothing to delete: leave the key alone.
-		if kc.blocked.delete || !dataGridSelectionDeletable(kc.selection) {
+		if !kc.blocked.deletesSelected(kc.gridID, kc.selection) {
 			return false
 		}
-		dataGridCrudDeleteSelected(kc.gridID, kc.selection, kc.onSelectionChange, "", e, w)
+		dataGridCrudDeleteSelected(kc.gridID, kc.selection, kc.blocked, kc.onSelectionChange, "", e, w)
 		e.IsHandled = true
 		return true
 	}

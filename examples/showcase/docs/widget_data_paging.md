@@ -125,9 +125,10 @@ counts again.
 
 - **Open the grid on a certain page.** Set `PageIndex` and `PageSize`. Pages
   count from 0, so 2 is the third page. This works only by position.
-- **Go to another page.** Change `PageIndex`. The grid reacts only when the
-  value changes: if the user has moved on with ▶, setting the same value again
-  does nothing.
+- **Go to another page.** Change `PageIndex`. This needs `PageSize` too: without
+  it, the grid ignores `PageIndex`, also when `PageLimit` is set. The grid
+  reacts only when the value changes: if the user has moved on with ▶, setting
+  the same value again does nothing.
 - **Change the page size.** Change `PageLimit`. The page still starts with the
   same row.
 - **Show other data.** Change the `DataSource` and the grid's `ID` together.

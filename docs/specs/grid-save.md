@@ -29,7 +29,12 @@ which brings the new total and any value the database changed.
 **What the source cannot save cannot be changed.** `dataGridBlocked` answers
 this for the buttons, the keys and the double-click. A row without an ID gets
 one made by the grid, and that names a place on a page, not a row. So it cannot
-be edited or deleted.
+be edited or deleted. A new row is not in the source yet, so the user can drop
+it also when the source cannot delete.
+
+The grid knows its own IDs by their exact form: `__src_o_12` for a row without
+an ID, `__draft_customers_3` for a new row. An ID of the app that only begins
+like one, such as `__src_o_customer`, is a normal ID.
 
 **Changes belong to a row's ID, not to a page.** When another page arrives, the
 grid puts the changes back on the rows it finds there. The other changed rows
@@ -60,6 +65,9 @@ changes. They are in the database, and the next Save would store them twice.
   to each page and press Delete again.
 - **Clear the selection when the page changes.** Nobody could select rows on
   several pages any more.
+- **Keep a list of the IDs the grid made, in place of reading their form.** A
+  made ID names a place on a page, and the user can select rows on many pages.
+  The list would have to keep the IDs of every page ever shown.
 - **Ask before the page changes.** A question on each page change, also for
   searching and sorting, to protect changes the grid can simply keep.
 - **Four functions in `GridOrmDataSource`, one for each kind of change.** They

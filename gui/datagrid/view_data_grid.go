@@ -573,7 +573,9 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 
 	// Interaction state.
 	resolvedCfg.blocked = newDataGridBlocked(&resolvedCfg, hasSource, sourceCaps)
-	rowDeleteEnabled := crudEnabled && !resolvedCfg.blocked.delete
+	// Without the row buttons when the source cannot delete: only new
+	// rows could use them, and Delete drops those too.
+	rowDeleteEnabled := crudEnabled && !resolvedCfg.blocked.delete && !resolvedCfg.blocked.deleteSaved
 	focusID := dataGridFocusID(&resolvedCfg)
 	scrollID := dataGridScrollID(&resolvedCfg)
 	resizingColID := dataGridActiveResizeColID(resolvedCfg.ID, w)

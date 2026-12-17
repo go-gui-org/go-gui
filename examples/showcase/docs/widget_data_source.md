@@ -196,7 +196,7 @@ func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbort
 	}
 	firstID := spec.Cursor // our marker, for example "640"
 	if firstID == "" {
-		firstID = "0" // the first page
+		firstID = "0" // the first page: our IDs start at 1
 	}
 
 	// The page, and one row more: that is where the next page starts.
@@ -252,6 +252,10 @@ table, you will want to make it faster:
   arrived, the examples still finish the query. The second parameter of your
   function, here `_`, tells you about this. Check it between two queries, and
   stop when its `IsAborted()` returns true.
+- **Search characters.** The complete example further down puts the search text
+  into `LIKE` as it is. There, `%` and `_` stand for any text, so a search for
+  `_` finds every name. `BuildSQL` escapes these characters for you. Do the same
+  in SQL you write yourself.
 
 How to do this depends on your database.
 
@@ -500,7 +504,8 @@ func (s customerSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDa
 	if !ok {
 		return datagrid.GridDataResult{}, errors.New("customers: not a page by cursor")
 	}
-	// Where does the page start? An empty cursor is the first page.
+	// Where does the page start? An empty cursor is the first page:
+	// our IDs start at 1.
 	start := 0
 	if page.Cursor != "" {
 		id, err := strconv.Atoi(page.Cursor)
@@ -603,9 +608,11 @@ func customersGrid(w *gui.Window) gui.View {
 ```
 
 What your source cannot save, the user cannot change. The grid looks at
-`Capabilities`: without `SupportsCreate` and `SupportsDelete`, the buttons and
-the Insert and Delete keys are off. Without `SupportsUpdate`, only the cells of
-new rows can be edited.
+`Capabilities`:
+
+- Without `SupportsCreate`, the Add button and the Insert key are off.
+- Without `SupportsDelete`, Delete only drops new rows that are not saved yet.
+- Without `SupportsUpdate`, only the cells of new rows can be edited.
 
 Every row needs an `ID` of its own. A row without one can be seen but not
 changed or deleted, because your source could not know which row is meant.

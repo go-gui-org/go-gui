@@ -677,7 +677,7 @@ func TestCrudDeleteSelected(t *testing.T) {
 		SelectedRowIDs: map[string]bool{"r1": true, "r2": true},
 	}
 	e := &gg.Event{}
-	dataGridCrudDeleteSelected("g1", sel, nil, "", e, w)
+	dataGridCrudDeleteSelected("g1", sel, dataGridBlocked{}, nil, "", e, w)
 	state, _ := dgCrud.Get("g1")
 	if len(state.WorkingRows) != 0 {
 		t.Errorf("working rows: got %d, want 0", len(state.WorkingRows))
@@ -688,7 +688,7 @@ func TestCrudDeleteSelectedEmptySelection(t *testing.T) {
 	w := gg.NewWindow(gg.WindowCfg{})
 	defer w.Close()
 	// Should not panic.
-	dataGridCrudDeleteSelected("g1", GridSelection{}, nil, "", &gg.Event{}, w)
+	dataGridCrudDeleteSelected("g1", GridSelection{}, dataGridBlocked{}, nil, "", &gg.Event{}, w)
 }
 
 // --- dataGridCrudBuildPayload additional ---

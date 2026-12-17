@@ -326,9 +326,10 @@ and this project adheres to
   the CRUD toolbar and a source without `SupportsUpdate`, the cells still opened
   for editing, and the user learned only after Save that nothing was saved. They
   no longer open, except in a new row. The Insert and Delete keys now obey
-  `AllowCreate`, `AllowDelete` and the source, as the buttons do. A row the
-  source gave no `ID` can no longer be edited or deleted: no source could know
-  which row was meant.
+  `AllowCreate`, `AllowDelete` and the source, as the buttons do. With a source
+  that cannot delete, Delete still drops a new row that is not saved yet. A row
+  the source gave no `ID` can no longer be edited or deleted: no source could
+  know which row was meant.
 
 - **BREAKING: `InMemoryDataSource` reads only its own cursors (#1578).** To open
   a grid at position 50 with the grid's `Cursor`, write `i:50`. `50` worked too,

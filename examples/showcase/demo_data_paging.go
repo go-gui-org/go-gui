@@ -121,6 +121,7 @@ func pagingChoices(d *pagingDemo) gui.View {
 			},
 			OnSelect: func(value string, ctx gui.EventCtx) {
 				appState(ctx.Window).Paging.ByCursor = value == "cursor"
+				ctx.Consume()
 			},
 		}),
 		gui.RadioButtonGroupRow(gui.RadioButtonGroupCfg{
@@ -132,6 +133,7 @@ func pagingChoices(d *pagingDemo) gui.View {
 			OnSelect: func(value string, ctx gui.EventCtx) {
 				if limit, err := strconv.Atoi(value); err == nil {
 					appState(ctx.Window).Paging.PageLimit = limit
+					ctx.Consume()
 				}
 			},
 		}),

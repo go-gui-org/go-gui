@@ -3,6 +3,7 @@ package datagrid
 import (
 	"fmt"
 	"maps"
+	"strconv"
 	"strings"
 
 	gg "github.com/go-gui-org/go-gui/gui"
@@ -145,7 +146,8 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataCapabilities, hasSource bool, focusID, addFocusID string) gg.View {
 	hasUnsaved := dataGridCrudHasUnsaved(state)
 	canCreate := !cfg.blocked.add
-	canDelete := !cfg.blocked.delete && dataGridSelectionDeletable(cfg.Selection)
+	canDelete := cfg.blocked.deletesSelected(cfg.ID, cfg.Selection)
+	blocked := cfg.blocked
 	selectedCount := len(cfg.Selection.SelectedRowIDs)
 	gridID := cfg.ID
 	columns := cfg.Columns
@@ -201,7 +203,7 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 				}),
 			dataGridBarButton(gg.ScopeID(gridID, "crud_delete"), loc.StrDelete, cfg.TextStyleFilter,
 				!canDelete || state.Saving, cfg.sounds.click, func(ctx gg.EventCtx) {
-					dataGridCrudDeleteSelected(gridID, selection, onSelectionChange,
+					dataGridCrudDeleteSelected(gridID, selection, blocked, onSelectionChange,
 						focusID, ctx.Event, ctx.Window)
 				}),
 			dataGridBarButton(gg.ScopeID(gridID, "crud_save"), loc.StrSave, cfg.TextStyleFilter,
@@ -253,9 +255,6 @@ func dataGridCrudDefaultCells(columns []GridColumnCfg) map[string]string {
 	return cells
 }
 
-// dataGridDraftRowPrefix starts the temporary ID of a new row.
-const dataGridDraftRowPrefix = "__draft_"
-
 // dataGridCrudAddRow adds a draft row at the top and focuses
 // editorFocusID, the row's first editor. The draft is shown only on
 // the first page: when the grid shows another one and cannot go there
@@ -272,11 +271,7 @@ func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChang
 		return
 	}
 	state.NextDraftSeq++
-	// A row key, not a scope: it becomes a part of composed row IDs,
-	// so the grid ID is flattened first — an effective ID carries
-	// ":" separators that a key part must not contain.
-	safeGridID := strings.ReplaceAll(gridID, ":", "_")
-	draftID := fmt.Sprintf(dataGridDraftRowPrefix+"%s_%d", safeGridID, state.NextDraftSeq) // ergonomics-audit:id-part
+	draftID := dataGridDraftRowIDPrefix(gridID) + strconv.Itoa(state.NextDraftSeq)
 	row := GridRow{
 		ID:    draftID,
 		Cells: dataGridCrudDefaultCells(columns),
@@ -321,13 +316,13 @@ func dataGridCrudAddRow(gridID string, columns []GridColumnCfg, onSelectionChang
 	e.IsHandled = true
 }
 
-func dataGridCrudDeleteSelected(gridID string, selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, e *gg.Event, w *gg.Window) {
+func dataGridCrudDeleteSelected(gridID string, selection GridSelection, blocked dataGridBlocked, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, e *gg.Event, w *gg.Window) {
 	if len(selection.SelectedRowIDs) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(selection.SelectedRowIDs))
 	for rowID, selected := range selection.SelectedRowIDs {
-		if selected && rowID != "" {
+		if selected && rowID != "" && blocked.deletes(gridID, rowID) {
 			ids = append(ids, rowID)
 		}
 	}
@@ -341,18 +336,20 @@ func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionC
 	if len(rowIDs) == 0 {
 		return
 	}
+	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
+	// Default zero state: absent entry means nothing to delete.
+	state := dgCrud.GetOr(gridID, dataGridCrudState{})
 	deleteIDs := make(map[string]bool, len(rowIDs))
 	for _, rowID := range rowIDs {
-		if strings.TrimSpace(rowID) != "" && !dataGridSourceMadeRowID(rowID) {
+		// PageShown: only a source gets IDs made by the grid.
+		madeByGrid := state.PageShown && dataGridSourceMadeRowID(rowID)
+		if strings.TrimSpace(rowID) != "" && !madeByGrid {
 			deleteIDs[rowID] = true
 		}
 	}
 	if len(deleteIDs) == 0 {
 		return
 	}
-	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
-	// Default zero state: absent entry means nothing to delete.
-	state := dgCrud.GetOr(gridID, dataGridCrudState{})
 	// Same as dataGridCrudAddRow: a delete made during a save would
 	// be marked saved without ever reaching the source.
 	if state.Saving {
@@ -381,7 +378,7 @@ func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionC
 			// New rows are on every page. A temporary ID that is not
 			// there belongs to a row the user dropped, and the source
 			// never had it.
-			if strings.HasPrefix(rowID, dataGridDraftRowPrefix) {
+			if dataGridIsDraftRowID(gridID, rowID) {
 				continue
 			}
 			state.DeletedRowIDs[rowID] = true
@@ -490,7 +487,7 @@ func dataGridCrudCancel(gridID string, focusID string, e *gg.Event, w *gg.Window
 	// Default zero state: absent entry means no pending changes to cancel.
 	state := dgCrud.GetOr(gridID, dataGridCrudState{})
 	wasSaving := state.Saving
-	failed := state.SaveError != ""
+	failed := state.SaveError != "" || state.PageStale
 	if wasSaving {
 		// Stop the running save and make its result stale: bumping
 		// RequestID makes dataGridCrudApplySaveResult drop it.
@@ -506,6 +503,7 @@ func dataGridCrudCancel(gridID string, focusID string, e *gg.Event, w *gg.Window
 	state.SaveError = ""
 	state.Saving = false
 	state.SourceChanged = false
+	state.PageStale = false // loaded again below
 	dgCrud.Set(gridID, state)
 	dataGridClearEditingRow(gridID, w)
 	if wasSaving || failed {

@@ -2,7 +2,6 @@ package datagrid
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	gg "github.com/go-gui-org/go-gui/gui"
@@ -132,7 +131,7 @@ func TestDroppedNewRowIsNotDeleted(t *testing.T) {
 	g := newDeleteGrid(t, "1", "2", "3")
 	g.click(t, "g:crud_add")
 	dropped := g.sel.ActiveRowID
-	if !strings.HasPrefix(dropped, dataGridDraftRowPrefix) {
+	if !dataGridIsDraftRowID("g", dropped) {
 		t.Fatalf("selected %q, want the new row", dropped)
 	}
 	g.selectRows("3", dropped)

@@ -260,6 +260,7 @@ func dataGridCrudFinishSave(gridID string, onRowsChange func([]GridRow, gg.Event
 	state.Saving = false
 	state.ActiveAbort = nil
 	state.SaveError = ""
+	state.PageStale = false // loaded again below
 	state.SourceChanged = false
 	state.SourceSignature = dataGridRowsSignature(state.CommittedRows, nil)
 	dgCrud.Set(gridID, state)
@@ -286,6 +287,7 @@ func dataGridCrudSaveFailed(gridID, errMsg string, onCRUDError func(string, gg.E
 	state.Saving = false
 	state.ActiveAbort = nil
 	state.SaveError = errMsg
+	state.PageStale = true
 	dgCrud.Set(gridID, state)
 	w.InvalidateLayout()
 	// Every CRUD failure funnels through here, so this is the one emit

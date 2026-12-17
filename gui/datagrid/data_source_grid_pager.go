@@ -59,6 +59,7 @@ func dataGridSourceCountPage(state *dataGridSourceState) {
 	}
 	state.requestPage = page
 	state.shownPage = page
+	state.shownLimit = state.requestLimit
 }
 
 func dataGridSourceFormatRows(start, count int, total *int) string {
@@ -123,6 +124,9 @@ func dataGridSourcePrevPage(gridID string, kind GridPaginationKind, pageLimit in
 		// after a page that failed, CurrentCursor is one further.
 		state.CurrentCursor = state.prevCursor
 		state.requestPage = max(0, state.shownPage-1)
+		if pageLimit != state.shownLimit {
+			state.requestPage = 0 // see dataGridSourceNextPage
+		}
 	} else {
 		if pageLimit <= 0 {
 			return
@@ -150,7 +154,10 @@ func dataGridSourceNextPage(gridID string, kind GridPaginationKind, pageLimit in
 		}
 		state.CurrentCursor = state.nextCursor
 		state.requestPage = 0
-		if state.shownPage > 0 {
+		// The cursors belong to the page shown. With another page size,
+		// which can be left from a request that failed, the page they
+		// lead to need not start where a page of that size starts.
+		if state.shownPage > 0 && pageLimit == state.shownLimit {
 			state.requestPage = state.shownPage + 1
 		}
 	} else {

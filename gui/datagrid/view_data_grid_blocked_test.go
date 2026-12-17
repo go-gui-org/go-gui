@@ -26,7 +26,9 @@ func TestDataGridBlocked(t *testing.T) {
 		{"source that saves all, turned off", DataGridCfg{ShowCRUDToolbar: true, AllowDelete: new(false)},
 			true, all, dataGridBlocked{delete: true, noID: true}},
 		{"read-only source", DataGridCfg{ShowCRUDToolbar: true}, true, GridDataCapabilities{},
-			dataGridBlocked{add: true, edit: true, delete: true, noID: true}},
+			dataGridBlocked{add: true, edit: true, deleteSaved: true, noID: true}},
+		{"source that cannot delete", DataGridCfg{ShowCRUDToolbar: true}, true,
+			GridDataCapabilities{SupportsCreate: true, SupportsUpdate: true}, dataGridBlocked{deleteSaved: true, noID: true}},
 	} {
 		if got := newDataGridBlocked(&tc.cfg, tc.source, tc.caps); got != tc.want {
 			t.Errorf("%s: %+v, want %+v", tc.name, got, tc.want)

@@ -183,7 +183,8 @@ func (s customerSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDa
 	if !ok {
 		return datagrid.GridDataResult{}, errors.New("customers: not a page by cursor")
 	}
-	// Where does the page start? An empty cursor is the first page.
+	// Where does the page start? An empty cursor is the first page:
+	// our IDs start at 1.
 	start := 0
 	if page.Cursor != "" {
 		id, err := strconv.Atoi(page.Cursor)
@@ -321,7 +322,7 @@ func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbort
 	}
 	firstID := spec.Cursor // our marker, for example "640"
 	if firstID == "" {
-		firstID = "0" // the first page
+		firstID = "0" // the first page: our IDs start at 1
 	}
 
 	// The page, and one row more: that is where the next page starts.

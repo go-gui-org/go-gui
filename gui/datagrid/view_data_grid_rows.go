@@ -370,7 +370,7 @@ func dataGridRowDeleteButton(dctx dataGridCtx, rowID string) gg.View {
 	focusID := dctx.focusID
 	return gg.Button(gg.ButtonCfg{
 		ID:         gg.ScopeID(gridID, "row-delete", rowID),
-		Disabled:   dataGridSourceMadeRowID(rowID),
+		Disabled:   !cfg.blocked.deletes(gridID, rowID),
 		Width:      dataGridRowDeleteWidth,
 		Sizing:     gg.FixedFill,
 		Padding:    gg.NoPadding,

@@ -93,7 +93,11 @@ type dataGridCrudState struct {
 	SourceChanged   bool
 	// PageShown: SourceSignature is that of a page of a source, also
 	// when it is 0, the signature of a page without rows.
-	PageShown   bool
+	PageShown bool
+	// PageStale: a save failed, perhaps because someone else changed a
+	// row. Cancel then loads the page again. It stays set when a later
+	// edit clears SaveError.
+	PageStale   bool
 	ActiveAbort *gg.GridAbortController
 	RequestID   uint64
 	// CloneVersion guards ClonedRows: the published copy of
@@ -143,6 +147,7 @@ type dataGridSourceState struct {
 	requestPage  int  // page of CurrentCursor
 	requestLimit int  // rows per page in the last request
 	shownPage    int  // page of Rows; stays as it is while a page loads
+	shownLimit   int  // rows per page in the request that brought Rows
 	pageCount    int  // pages in all, 0 if the total is not known
 	givesPrev    bool // the source has returned a PrevCursor before
 }
