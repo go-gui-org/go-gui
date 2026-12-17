@@ -36,15 +36,32 @@ type ContainerCfg struct {
 
 	a11Y *accessInfo
 
-	// Event handlers
-	OnClick     func(EventCtx)
-	OnAnyClick  func(EventCtx)
-	OnChar      func(EventCtx)
-	OnKeyDown   func(EventCtx)
-	OnKeyUp     func(EventCtx)
+	// Event handlers. Mouse coordinates in these callbacks are
+	// shape-local. Nothing is consumed for you: a callback that
+	// acts on the event calls ctx.Consume().
+
+	// OnClick runs on a left press. Read ctx.Event.MouseButton only
+	// as a sanity check; non-left presses do not reach it.
+	OnClick func(EventCtx)
+	// OnAnyClick runs on a press of any mouse button and replaces
+	// OnClick when both are set. Read ctx.Event.MouseButton to tell
+	// the buttons apart.
+	OnAnyClick func(EventCtx)
+	// OnChar runs for each typed character while the container is
+	// focused (Focusable and a non-empty ID). The character is
+	// ctx.Event.CharCode.
+	OnChar func(EventCtx)
+	// OnKeyDown runs on a key press while the container is focused.
+	OnKeyDown func(EventCtx)
+	// OnKeyUp runs on a key release while the container is focused.
+	OnKeyUp func(EventCtx)
+	// OnMouseMove runs as the pointer moves over the container.
 	OnMouseMove func(EventCtx)
+	// OnMouseDown runs on a mouse button press over the container.
+	// ctx.Event.MouseButton names the button.
 	OnMouseDown func(EventCtx)
-	OnMouseUp   func(EventCtx)
+	// OnMouseUp runs on a mouse button release over the container.
+	OnMouseUp func(EventCtx)
 
 	// clickButton filters OnClick by mouse button (zero = any).
 	// Set to clickLeftOnly for left-click-only widgets; avoids the
@@ -167,12 +184,20 @@ type ContainerCfg struct {
 	// indicators. Coordinates are absolute.
 	AmendLayout func(EventCtx)
 
+	// OnHover runs when the pointer enters the container. A move
+	// inside it does not re-fire it.
 	OnHover func(EventCtx)
 	// Hover is a hover fill and cursor that gui paints itself. Prefer
 	// it to an OnHover that only sets those: a pointer move inside the
 	// shape then needs no rebuild (#977). See [HoverStyle].
-	Hover      HoverStyle
-	OnGesture  func(EventCtx)
+	Hover HoverStyle
+	// OnGesture runs for a touch gesture recognized over the
+	// container. Read GestureType and GesturePhase, the pan deltas
+	// GestureDX and GestureDY, PinchScale, GestureRotation, and
+	// the touch centroid CentroidX and CentroidY from ctx.Event.
+	OnGesture func(EventCtx)
+	// OnFileDrop runs when files are dropped onto the container.
+	// The dropped path is ctx.Event.FilePath.
 	OnFileDrop func(EventCtx)
 	// OnIMECommit fires when an IME composition commits. Requires
 	// an active input session; use with IsIMEEnabled.
@@ -308,7 +333,9 @@ type ContainerCfg struct {
 	// press-point click; a tap clicks normally. Touch uses the
 	// same path: the gesture pan fallback skips DragScroll
 	// containers so one finger never scrolls twice.
-	DragScroll   bool
+	DragScroll bool
+	// FloatOffsetX and FloatOffsetY shift a Float container from
+	// its tied position, in pixels. Under RTL the X offset mirrors.
 	FloatOffsetX float32
 	FloatOffsetY float32
 
@@ -403,13 +430,22 @@ type ContainerCfg struct {
 	AnimSnap AnimFlags
 
 	// Floating
+	// Float takes the container out of flow: siblings lay out as if
+	// it were absent, and it is positioned over the tree by its
+	// anchor (FloatAnchor/FloatTieOff below), clamped to the window.
 	Float bool
 	// FloatAutoFlip mirrors the float to the opposite side when it
 	// would cross the window edge.
 	// exportaudit:keep — caller-facing config (issue #372)
 	FloatAutoFlip bool
-	FloatAnchor   FloatAttach
-	FloatTieOff   FloatAttach
+	// FloatAnchor is the point on the anchor the float ties to: the
+	// nearest non-float ancestor's rect, or the window rect for a
+	// top-level float. Zero is FloatTopLeft.
+	FloatAnchor FloatAttach
+	// FloatTieOff is which point of the float itself sits on the
+	// anchor point. Zero is FloatTopLeft (the float's top-left goes
+	// at the anchor point).
+	FloatTieOff FloatAttach
 
 	// Accessibility
 	A11YRole AccessRole

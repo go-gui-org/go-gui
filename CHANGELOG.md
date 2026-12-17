@@ -286,7 +286,11 @@ and this project adheres to
   over `Overflow` (#380), `Clip` clips to the rounded bounds where
   `ClipContents` clips inside the border, `OverDraw` paints past its own bounds
   under its parent's clip, `Hero` marks a layout-transition element, and
-  `Focusable` still needs an ID. No behaviour change.
+  `Focusable` still needs an ID. The event callbacks and the float fields are
+  commented too: `OnClick` is press-only and left-only where `OnAnyClick` takes
+  every button, and `FloatAnchor`/`FloatTieOff` name the two points a float ties
+  between. The wiki's events table said `OnClick` fires on release; it fires on
+  press, and the table says so now. No behaviour change.
 
 - **The `ThemeCfg` color fields are documented (#1534).** The surface and state
   colors gained comments where the name stops: `ColorInterior` is the inset
