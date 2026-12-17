@@ -172,3 +172,41 @@ func TestCancelReloadsAfterFailedSaveAndEdit(t *testing.T) {
 		t.Error("the page still counts as out of date")
 	}
 }
+
+// A save fails, and the user then drops the only change, a new row.
+// Nothing is left to cancel, so the grid loads the page again itself.
+func TestDroppingLastChangeAfterFailedSaveReloads(t *testing.T) {
+	refuse := true
+	src := refusingSource{NewInMemoryDataSource([]GridRow{pageRow("1", "Ada", ""), pageRow("2", "Ben", "")}), &refuse}
+	g := &blockedGrid{w: gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})}
+	g.w.TestRender(func(w *gg.Window) gg.View {
+		return New(w, DataGridCfg{ID: "g", Sizing: gg.FillFill, ShowCRUDToolbar: true, DataSource: src,
+			Columns:   []GridColumnCfg{{ID: "name", Title: "Name", Editable: true}},
+			Selection: g.sel, OnSelectionChange: func(s GridSelection, _ gg.EventCtx) { g.sel = s }})
+	})
+	g.wait(t)
+	click := func(id string) {
+		t.Helper()
+		if err := g.w.TestClick(id); err != nil {
+			t.Fatal(err)
+		}
+		g.wait(t)
+	}
+	click("g:crud_add")
+	click("g:crud_save")
+	if g.crud().SaveError == "" {
+		t.Fatal("the save did not fail")
+	}
+	src.Rows[1].Cells["name"] = "Benno" // someone else changes Ben
+	click("g:crud_delete")              // drops the new row, which is selected
+	state := g.crud()
+	if dataGridCrudHasUnsaved(state) || state.PageStale {
+		t.Fatalf("unsaved %v, out of date %v; want neither", dataGridCrudHasUnsaved(state), state.PageStale)
+	}
+	if got := pageNames(state.WorkingRows); !slices.Equal(got, []string{"Ada/", "Benno/"}) {
+		t.Errorf("rows %q, want the page as the source has it now", got)
+	}
+	if !g.disabled(t, "g:crud_cancel") {
+		t.Error("Cancel is on with nothing to cancel")
+	}
+}

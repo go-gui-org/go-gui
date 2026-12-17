@@ -388,7 +388,16 @@ func dataGridCrudDeleteRows(gridID string, selection GridSelection, onSelectionC
 	}
 	state.WorkingVersion++
 	state.SaveError = ""
+	// The last change is gone after a save that failed: Cancel has
+	// nothing left to do, so load the page again here.
+	reload := state.PageStale && !dataGridCrudHasUnsaved(state)
+	if reload {
+		state.PageStale = false
+	}
 	dgCrud.Set(gridID, state)
+	if reload {
+		dataGridSourceForceRefetch(gridID, w)
+	}
 
 	editingRow := dataGridEditingRowID(gridID, w)
 	if editingRow != "" && deleteIDs[editingRow] {
