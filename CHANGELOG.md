@@ -19,6 +19,29 @@ and this project adheres to
   move that stays inside the text keeps it without asking for a frame. A `Label`
   stays the plain form; a caller that wants selection writes the text as `Text`.
 
+- **The text cursor over selectable `RTF` and `Markdown` (#1588).** The rich
+  text views already select — an `RTF` block takes `Focusable`, a `Markdown`
+  document selects across its text blocks when it is focusable, and both got the
+  non-left-press guard in #1587 — but the pointer showed nothing over them, so
+  the affordance `Text` got in #1581 stopped at plain text. The I-beam now shows
+  over both: everywhere on a selectable `RTF` block, and over the selectable
+  blocks of a focusable document. The block claims the hover walk the way `Text`
+  does (#1581), so an ancestor's hover cursor — a drag-to-scroll container's
+  grab hand over an overflowing strip — cannot paint over the affordance. A link
+  still wins the pointing hand and a run with a tooltip keeps the plain arrow:
+  the move handler arms those at event time, and the hover hook re-derives the
+  same decision from the current runs, so a rebuild that puts a link or a
+  tooltip under a parked pointer still shows the right cursor. Fenced code,
+  tables and the other non-selectable kinds stay plain, as do disabled and
+  unnamed views: the cursor never promises a selection the click handler would
+  refuse. The selection highlight also grows a little beyond the text it covers,
+  with more room above the letters than below — the ascender ink reaches nearly
+  to the box top, while the descent holds slack — so both edges read as far off
+  the text as a browser's selection. Selectable `Text` grows the same way. An
+  `Input` clips the highlight to its content box: a field sized to its text
+  scissors the growth back, while a taller fixed-height field shows it. The
+  caret keeps the exact text height.
+
 - **Type-ahead in `Select` (#1582).** With a select focused, typing the first
   letters of an option moves the highlight to it. The match ignores case (the
   same folding as `Combobox`, #1542) and skips subheadings. While the list is

@@ -662,6 +662,229 @@ func TestRenderInputSelectionFallbackEmitsRect(t *testing.T) {
 	}
 }
 
+// --- renderInputSelection: the highlight's vertical overhang ---
+
+// TestRenderInputSelectionOverhang pins the browser-style overhang: the
+// highlight grows beyond the line box, more above than below, so the
+// affordance clears the ink the way a browser's selection looks. The
+// top share is the larger one: the ink of ascender letters reaches
+// nearly to the box top, while the descender ink stops short of the
+// box bottom, so an even split reads as hugging the letters above.
+// Both arms pad by the same shares of their own height, so the
+// test-only fallback cannot disagree with the shaped path (the golden
+// input_selection case pins the fallback arm end to end).
+func TestRenderInputSelectionOverhang(t *testing.T) {
+	const text = "hello world"
+	clip := makeClip(0, 0, 800, 600)
+
+	// Shaped arm: makeCharLayout's one line box is Y 0..20 and the
+	// selection covers chars 2..6, x 20..70. The rect must pad 6% of
+	// the box height above (1.2) and 3% below (0.6), and move
+	// nowhere else.
+	w := makeWindow()
+	style := DefaultTextStyle
+	gl := makeCharLayout(text)
+	blk := newTextBlockFromLayout(text, &gl, 0, style,
+		TextModeSingleLine, w)
+	shape := &Shape{TC: &ShapeTextConfig{
+		Text: text, TextStyle: &style,
+		textSelBeg: 2, textSelEnd: 7,
+	}}
+	renderInputSelection(shape, text, 10, 20, blk, true, clip, w)
+	if len(w.renderers) != 1 {
+		t.Fatalf("got %d renderers, want the one selection rect",
+			len(w.renderers))
+	}
+	r := w.renderers[0]
+	if !f32AreClose(r.X, 30) || !f32AreClose(r.W, 50) {
+		t.Errorf("selection X/W = %v/%v, want 30/50: the overhang is "+
+			"vertical only", r.X, r.W)
+	}
+	if !f32AreClose(r.Y, 18.8) {
+		t.Errorf("selection Y = %v, want 18.8 (the 6%% top share "+
+			"above the line box)", r.Y)
+	}
+	if !f32AreClose(r.H, 21.8) {
+		t.Errorf("selection H = %v, want 21.8 (line box 20 + 6%% "+
+			"above + 3%% below)", r.H)
+	}
+
+	// Fallback arm (nil measurer): the rect is the font-height
+	// approximation, and it pads by the same shares of its height.
+	w2 := makeWindow()
+	szStyle := TextStyle{Color: RGB(0, 0, 0), Size: 14}
+	shape2 := &Shape{TC: &ShapeTextConfig{
+		Text: text, TextStyle: &szStyle,
+		textSelBeg: 1, textSelEnd: 3,
+	}}
+	renderInputSelection(shape2, text, 10, 20, nil, false, clip, w2)
+	if len(w2.renderers) != 1 {
+		t.Fatalf("fallback got %d renderers, want 1", len(w2.renderers))
+	}
+	fh := fontHeight(szStyle, w2)
+	padTop := fh * 0.06
+	padBottom := fh * 0.03
+	r2 := w2.renderers[0]
+	if !f32AreClose(r2.Y, 20-padTop) {
+		t.Errorf("fallback Y = %v, want %v (the top share above)",
+			r2.Y, 20-padTop)
+	}
+	if !f32AreClose(r2.H, fh+padTop+padBottom) {
+		t.Errorf("fallback H = %v, want %v (box %v + 6%% above + "+
+			"3%% below)", r2.H, fh+padTop+padBottom, fh)
+	}
+}
+
+// TestRenderInputSelectionNoOverlapOnAbuttingLines pins the seam rule
+// (the #1591 review finding): with the line advance equal to the box
+// height, two selected lines abut, and padding both rects would
+// double-paint their shared boundary — a darker band at the selection
+// color's alpha. The padded rects must instead hand off exactly at the
+// seam, keeping the full overhang on the selection's outer edges only.
+func TestRenderInputSelectionNoOverlapOnAbuttingLines(t *testing.T) {
+	w := makeWindow()
+	style := DefaultTextStyle
+	// Two lines of two chars; the line boxes abut at y 20.
+	charRects := make([]glyph.CharRect, 0, 4)
+	charRectByIndex := make(map[int]int, 4)
+	for i := range 4 {
+		lineY := float32(0)
+		if i >= 2 {
+			lineY = 20
+		}
+		charRects = append(charRects, glyph.CharRect{
+			Rect: glyph.Rect{
+				X: float32(i%2) * 10, Y: lineY, Width: 10, Height: 20,
+			},
+			Index: i,
+		})
+		charRectByIndex[i] = i
+	}
+	gl := glyph.Layout{
+		Text:            "abcd",
+		CharRects:       charRects,
+		CharRectByIndex: charRectByIndex,
+		Lines: []glyph.Line{
+			{StartIndex: 0, Length: 2, Rect: glyph.Rect{Width: 20, Height: 20}},
+			{StartIndex: 2, Length: 2, Rect: glyph.Rect{Y: 20, Width: 20, Height: 20}},
+		},
+		Width:  20,
+		Height: 40,
+	}
+	blk := newTextBlockFromLayout("abcd", &gl, 0, style,
+		TextModeSingleLine, w)
+	shape := &Shape{TC: &ShapeTextConfig{
+		Text: "abcd", TextStyle: &style,
+		textSelBeg: 0, textSelEnd: 4,
+	}}
+	renderInputSelection(shape, "abcd", 0, 0, blk, true,
+		makeClip(0, 0, 800, 600), w)
+	if len(w.renderers) != 2 {
+		t.Fatalf("got %d selection rects, want one per line",
+			len(w.renderers))
+	}
+	top, bot := w.renderers[0], w.renderers[1]
+	// The first line keeps the full overhang: box 20 + 6% above
+	// (1.2) + 3% below (0.6).
+	if !f32AreClose(top.Y, -1.2) || !f32AreClose(top.H, 21.8) {
+		t.Errorf("top rect Y/H = %v/%v, want -1.2/21.8 (full pads)",
+			top.Y, top.H)
+	}
+	// The second line hands off exactly at the first line's padded
+	// bottom — the seam is painted once — and keeps its own outer
+	// bottom pad.
+	if !f32AreClose(bot.Y, top.Y+top.H) {
+		t.Errorf("bottom rect Y = %v, want %v (the top rect's "+
+			"padded bottom: no double-painted seam)",
+			bot.Y, top.Y+top.H)
+	}
+	if !f32AreClose(bot.H, 20.0) {
+		t.Errorf("bottom rect H = %v, want 20.0 (to the padded "+
+			"outer bottom 40.6)", bot.H)
+	}
+}
+
+// TestRenderInputSelectionMidLineStartSpans pins the partition rule
+// (the #1591 review, round 2): a selection that starts halfway through
+// its first line and covers the next leaves the next line's uncovered
+// span the topmost painted thing there — it keeps its full top pad —
+// while the span under the first line's rect hands off at the seam.
+func TestRenderInputSelectionMidLineStartSpans(t *testing.T) {
+	w := makeWindow()
+	style := DefaultTextStyle
+	// Two lines of ten chars; the selection starts at byte 5, so the
+	// first line's rect covers x 50..100 and the second line's covers
+	// the full x 0..100.
+	const text = "0123456789abcdefghij"
+	charRects := make([]glyph.CharRect, 0, 20)
+	charRectByIndex := make(map[int]int, 20)
+	for i := range 20 {
+		lineY := float32(0)
+		if i >= 10 {
+			lineY = 20
+		}
+		charRects = append(charRects, glyph.CharRect{
+			Rect: glyph.Rect{
+				X: float32(i%10) * 10, Y: lineY, Width: 10, Height: 20,
+			},
+			Index: i,
+		})
+		charRectByIndex[i] = i
+	}
+	gl := glyph.Layout{
+		Text:            text,
+		CharRects:       charRects,
+		CharRectByIndex: charRectByIndex,
+		Lines: []glyph.Line{
+			{StartIndex: 0, Length: 10, Rect: glyph.Rect{Width: 100, Height: 20}},
+			{StartIndex: 10, Length: 10, Rect: glyph.Rect{Y: 20, Width: 100, Height: 20}},
+		},
+		Width:  100,
+		Height: 40,
+	}
+	blk := newTextBlockFromLayout(text, &gl, 0, style,
+		TextModeSingleLine, w)
+	shape := &Shape{TC: &ShapeTextConfig{
+		Text: text, TextStyle: &style,
+		textSelBeg: 5, textSelEnd: 20,
+	}}
+	renderInputSelection(shape, text, 0, 0, blk, true,
+		makeClip(0, 0, 800, 600), w)
+	if len(w.renderers) != 3 {
+		t.Fatalf("got %d selection rects, want the line-1 rect plus "+
+			"the line-2 rect split into its covered and uncovered "+
+			"spans", len(w.renderers))
+	}
+	// Line 1, x 50..100: full pads, box 20 + 1.2 + 0.6.
+	r1 := w.renderers[0]
+	if !f32AreClose(r1.X, 50) || !f32AreClose(r1.W, 50) ||
+		!f32AreClose(r1.Y, -1.2) || !f32AreClose(r1.H, 21.8) {
+		t.Errorf("line-1 rect X/Y/W/H = %v/%v/%v/%v, want "+
+			"50/-1.2/50/21.8", r1.X, r1.Y, r1.W, r1.H)
+	}
+	// Line 2, x 0..50: nothing painted above it, so it is the
+	// topmost thing there — the full top pad applies.
+	r2 := w.renderers[1]
+	if !f32AreClose(r2.X, 0) || !f32AreClose(r2.W, 50) ||
+		!f32AreClose(r2.Y, 18.8) || !f32AreClose(r2.H, 21.8) {
+		t.Errorf("uncovered span X/Y/W/H = %v/%v/%v/%v, want "+
+			"0/18.8/50/21.8 (full pads)", r2.X, r2.Y, r2.W, r2.H)
+	}
+	// Line 2, x 50..100: under line 1's rect, so it hands off at that
+	// rect's padded bottom — no double-painted seam.
+	r3 := w.renderers[2]
+	if !f32AreClose(r3.X, 50) || !f32AreClose(r3.W, 50) ||
+		!f32AreClose(r3.Y, r1.Y+r1.H) {
+		t.Errorf("covered span X/Y/W = %v/%v/%v, want 50/%v/50 "+
+			"(the line-1 rect's padded bottom)",
+			r3.X, r3.Y, r3.W, r1.Y+r1.H)
+	}
+	if !f32AreClose(r3.H, 20.0) {
+		t.Errorf("covered span H = %v, want 20.0 (to the padded "+
+			"outer bottom 40.6)", r3.H)
+	}
+}
+
 // --- renderRtf: RTFFlatText selection highlight ---
 
 // makeCharLayout builds a glyph.Layout with CharRects for each byte of text

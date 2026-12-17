@@ -371,6 +371,273 @@ func TestRtfMouseMoveUnsafeLinkNoPointingHand(t *testing.T) {
 	}
 }
 
+// --- Issue #1588: the I-beam over selectable rich text ---
+
+// TestRtfSelOnHoverCursor drives the selectable-block hover hook
+// directly. The walk (layoutHoverDepth) has already claimed the pointer
+// for the block by the time the hook runs, so a decline must leave the
+// cursor exactly as the event-time pass left it — the pre column — and
+// the hook's own decision is the want column. Hit geometry: one run
+// covering shape-local x 10..70, hit rect y 0..16.
+func TestRtfSelOnHoverCursor(t *testing.T) {
+	runItem := glyph.Item{
+		X: 10, Y: 12, Width: 60, Ascent: 12, Descent: 4, StartIndex: 0,
+	}
+	glyphLayout := glyph.Layout{
+		Width:  100,
+		Height: 20,
+		Items:  []glyph.Item{runItem},
+	}
+	// One object run over the same hit zone: the pointer lands on an
+	// object, not on a text run. Each layout takes its own Items slice
+	// — a bare layout copy would share the backing array and flip both
+	// items with one write.
+	objItem := runItem
+	objItem.IsObject = true
+	objectLayout := glyph.Layout{
+		Width:  100,
+		Height: 20,
+		Items:  []glyph.Item{objItem},
+	}
+	cases := []struct {
+		name       string
+		run        RichTextRun
+		ptX, ptY   float32
+		shapeX     float32
+		shapeY     float32
+		id         string
+		focusable  bool
+		disabled   bool
+		markdownID string
+		noRTF      bool
+		nilEvent   bool
+		object     bool
+		pre        MouseCursor
+		want       MouseCursor
+	}{
+		{
+			name:      "selectable rtf",
+			run:       RichTextRun{Text: "hello"},
+			ptX:       20,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			pre:       CursorArrow,
+			want:      CursorIBeam,
+		},
+		{
+			// A link run owns the pointer: the hook sets the
+			// pointing hand itself, the same cursor the move
+			// handler armed at event time.
+			name: "link keeps the hand",
+			run: RichTextRun{
+				Text: "link", Link: "https://example.com",
+			},
+			ptX:       20,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			pre:       CursorPointingHand,
+			want:      CursorPointingHand,
+		},
+		{
+			// A tooltip run owns the pointer the same way: the
+			// hook sets the plain arrow, what the move reset left.
+			name: "tooltip keeps the arrow",
+			run: RichTextRun{
+				Text: "tip", Tooltip: "a tip",
+			},
+			ptX:       20,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			pre:       CursorArrow,
+			want:      CursorArrow,
+		},
+		{
+			// An unsafe link gets no hand — rtfClickLink would
+			// refuse it — so it reads as plain text and the I-beam
+			// applies.
+			name: "unsafe link reads as text",
+			run: RichTextRun{
+				Text: "evil", Link: "javascript:alert(1)",
+			},
+			ptX:       20,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			pre:       CursorArrow,
+			want:      CursorIBeam,
+		},
+		{
+			// Off every run, still inside the block: a click there
+			// still places a caret, so the I-beam applies.
+			name:      "gap inside the block",
+			run:       RichTextRun{Text: "hello"},
+			ptX:       90,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			pre:       CursorArrow,
+			want:      CursorIBeam,
+		},
+		{
+			// The scratch hover event carries window coordinates;
+			// the run rects are shape-local, the same shift
+			// dispatch applies (callRelative). The row sits over a
+			// LINK run at a nonzero shape offset, where the shift is
+			// load-bearing: translated, a window point (50, 45) over
+			// a shape at (30, 40) is the local (20, 5) hit of the
+			// run, and the hook sets the pointing hand.
+			// Untranslated the hit test misses, and a miss paints
+			// the I-beam — so a deleted shift fails here. That miss
+			// is exactly the scrolled-container case: the hand must
+			// survive the arrange pass.
+			name: "pointer translated to shape-local",
+			run: RichTextRun{
+				Text: "link", Link: "https://example.com",
+			},
+			ptX:       50,
+			ptY:       45,
+			shapeX:    30,
+			shapeY:    40,
+			id:        "f288",
+			focusable: true,
+			pre:       CursorPointingHand,
+			want:      CursorPointingHand,
+		},
+		{
+			// rtfSelectOnClick refuses an unnamed shape, and the
+			// wiring attaches no hook there; the arm keeps direct
+			// calls honest.
+			name:      "unnamed rtf",
+			run:       RichTextRun{Text: "hello"},
+			ptX:       20,
+			ptY:       5,
+			focusable: true,
+			pre:       CursorArrow,
+			want:      CursorArrow,
+		},
+		{
+			name:      "disabled rtf",
+			run:       RichTextRun{Text: "hello"},
+			ptX:       20,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			disabled:  true,
+			pre:       CursorArrow,
+			want:      CursorArrow,
+		},
+		{
+			// A markdown block is not Focusable itself: selection
+			// runs through the document's markdownID, the key
+			// markdownBlockOnClick refuses when empty.
+			name:       "markdown block",
+			run:        RichTextRun{Text: "hello"},
+			ptX:        20,
+			ptY:        5,
+			markdownID: "md",
+			pre:        CursorArrow,
+			want:       CursorIBeam,
+		},
+		{
+			// A focusable document with an empty ID stamps empty
+			// markdownIDs (markdownBuildContent), and the click
+			// handler refuses them.
+			name: "markdown block of unnamed document",
+			run:  RichTextRun{Text: "hello"},
+			ptX:  20,
+			ptY:  5,
+			pre:  CursorArrow,
+			want: CursorArrow,
+		},
+		{
+			// No rich-text config at all: the hook refuses on the
+			// hasRtfLayout line before the markdownID read. The
+			// row is deliberately NOT focusable, so a read hoisted
+			// above the guard nil-panics here.
+			name:  "no rich-text config refuses",
+			run:   RichTextRun{Text: "hello"},
+			ptX:   20,
+			ptY:   5,
+			noRTF: true,
+			pre:   CursorArrow,
+			want:  CursorArrow,
+		},
+		{
+			// The walk always passes the scratch event; the guard
+			// keeps a direct call honest. A distinctive pre pins
+			// that a nil event writes nothing at all.
+			name:      "nil event refuses",
+			run:       RichTextRun{Text: "hello"},
+			ptX:       20,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			nilEvent:  true,
+			pre:       CursorPointingHand,
+			want:      CursorPointingHand,
+		},
+		{
+			// An inline object (math, an image) is skipped the way
+			// rtfMouseMove skips it — the pointer sits on no text
+			// run — and a click there still places a caret, so the
+			// I-beam applies. A decline here would leave the plain
+			// arrow over selectable content.
+			name:      "object run keeps the I-beam",
+			run:       RichTextRun{Text: "hello"},
+			ptX:       20,
+			ptY:       5,
+			id:        "f288",
+			focusable: true,
+			object:    true,
+			pre:       CursorArrow,
+			want:      CursorIBeam,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := &Window{}
+			rt := RichText{Runs: []RichTextRun{tc.run}}
+			var tcCfg *ShapeTextConfig
+			if tc.noRTF {
+				tcCfg = &ShapeTextConfig{}
+			} else {
+				layout := &glyphLayout
+				if tc.object {
+					layout = &objectLayout
+				}
+				tcCfg = &ShapeTextConfig{rtf: &shapeRichText{
+					rTFLayout:  layout,
+					rTFRuns:    &rt,
+					markdownID: tc.markdownID,
+				}}
+			}
+			l := &Layout{Shape: &Shape{
+				shapeType: shapeRTF,
+				ID:        tc.id,
+				X:         tc.shapeX,
+				Y:         tc.shapeY,
+				Focusable: tc.focusable,
+				Disabled:  tc.disabled,
+				TC:        tcCfg,
+			}}
+			w.setMouseCursor(tc.pre)
+			// Nil on the nilEvent row, where the guard must refuse
+			// before any read.
+			var e *Event
+			if !tc.nilEvent {
+				e = &Event{MouseX: tc.ptX, MouseY: tc.ptY}
+			}
+			rtfSelOnHover(EventCtx{l, e, w})
+			if got := w.MouseCursorState(); got != tc.want {
+				t.Fatalf("cursor = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestRtfGenerateLayoutSuppressesInlineObjectGlyphs(t *testing.T) {
 	w := &Window{windowBackend: windowBackend{
 		textMeasurer: &rtfStubTextMeasurer{

@@ -155,6 +155,23 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// A focused field with a live selection: pins the
+			// highlight's vertical overhang
+			// (selectionPadTopRatio, selectionPadBottomRatio), as
+			// the nil-measurer fallback paints it end to end. The
+			// shaped arm is pinned by
+			// TestRenderInputSelectionOverhang. build seeds the
+			// selection the way input_scrolled_x seeds its offset —
+			// a golden records appearance, not the gesture.
+			name:    "input_selection",
+			focusID: "in",
+			build: func(w *Window) View {
+				StateMap[string, inputState](w, nsInput, capMany).
+					Set("in", inputState{selectBeg: 6, selectEnd: 11})
+				return Input(InputCfg{ID: "in", Text: "typed value"})
+			},
+		},
+		{
 			// Placeholder is the only path that reaches the
 			// placeholder text role.
 			name: "input_placeholder",

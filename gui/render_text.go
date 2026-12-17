@@ -467,7 +467,10 @@ func drawnOffset(tc *ShapeTextConfig, drawn string, off int) int {
 }
 
 // renderInputSelection emits highlight rectangles for the selected
-// text range. Uses glyph layout for precise boundaries.
+// text range. Uses glyph layout for precise boundaries. Each rectangle
+// pads slightly beyond its line box, more above than below
+// (selectionPadTopRatio, selectionPadBottomRatio), so both edges read
+// as far off the letters as a browser's selection.
 func renderInputSelection(shape *Shape, text string, baseX, baseY float32,
 	blk *textBlock, hasBlk bool, clip drawClip, w *Window) {
 	tc := shape.TC
@@ -498,30 +501,21 @@ func renderInputSelection(shape *Shape, text string, baseX, baseY float32,
 		xMin, xMax, yMin, yMax := textBlockVisibleBox(baseX, baseY, clip)
 		rects := blk.selectionRectsVisible(startByte, endByte,
 			xMin, xMax, yMin, yMax)
-		for _, r := range rects {
-			emitRenderer(RenderCmd{
-				Kind:  RenderRect,
-				X:     baseX + r.X,
-				Y:     baseY + r.Y,
-				W:     r.Width,
-				H:     r.Height,
-				Color: selColor,
-				Fill:  true,
-			}, w)
-		}
+		emitSelectionRects(rects, baseX, baseY, selColor, w)
 		return
 	}
 
 	// Fallback for nil textMeasurer (tests).
 	fh := fontHeight(style, w)
+	padTop, padBot := selectionOverhang(fh)
 	x0 := textWidthFallback(text, startByte, tc, style, w, true)
 	x1 := textWidthFallback(text, endByte, tc, style, w, true)
 	emitRenderer(RenderCmd{
 		Kind:  RenderRect,
 		X:     baseX + x0,
-		Y:     baseY,
+		Y:     baseY - padTop,
 		W:     x1 - x0,
-		H:     fh,
+		H:     fh + padTop + padBot,
 		Color: selColor,
 		Fill:  true,
 	}, w)
