@@ -2,6 +2,7 @@ package datagrid_test
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -163,32 +164,10 @@ func TestGuideRowsPagingOnePage(t *testing.T) {
 	}
 }
 
-// guideServer answers the guides' example clients from rows in memory.
-// Its cursors are no positions: the grid cannot read them.
+// guideServer answers the ORM example from rows in memory.
 type guideServer struct {
 	rows  []datagrid.GridRow
 	parts datagrid.GridOrmSQLBuilder
-}
-
-func (s *guideServer) Tickets(first, count int, _ datagrid.GridQueryState) ([]datagrid.GridRow, int, error) {
-	return s.rows[min(first, len(s.rows)):min(first+count, len(s.rows))], len(s.rows), nil
-}
-
-func (s *guideServer) Messages(cursor string, count int, _ datagrid.GridQueryState) (rows []datagrid.GridRow, next, prev string, err error) {
-	start := 0
-	if cursor != "" {
-		if start, err = strconv.Atoi(strings.TrimPrefix(cursor, "msg-")); err != nil {
-			return nil, "", "", err
-		}
-	}
-	end := min(start+count, len(s.rows))
-	if end < len(s.rows) {
-		next = "msg-" + strconv.Itoa(end)
-	}
-	if start > 0 {
-		prev = "msg-" + strconv.Itoa(max(0, start-count))
-	}
-	return s.rows[start:end], next, prev, nil
 }
 
 func (s *guideServer) People(parts datagrid.GridOrmSQLBuilder) ([]datagrid.GridRow, int, error) {
@@ -213,12 +192,12 @@ func guideGrid(t *testing.T, cfg *datagrid.DataGridCfg) *gui.Window {
 }
 
 func TestGuideSourceByPosition(t *testing.T) {
-	w := guideGrid(t, &datagrid.DataGridCfg{
-		DataSource: ticketSource{&guideServer{rows: guideRows(120)}}, PageLimit: 50})
-	guideWants(t, w, "first page", "Rows 1-50/120", "no-1", "Jump")
+	w := guideGrid(t, &datagrid.DataGridCfg{DataSource: nameSource{}, PageLimit: 3})
+	guideWants(t, w, "first page", "Rows 1-3/7", "Ada", "Ben", "Cleo", "Jump")
 	guideClick(t, w, "g", "g:src_next")
+	guideWants(t, w, "second page", "Rows 4-6/7", "Dan", "Eva", "Finn")
 	guideClick(t, w, "g", "g:src_next")
-	guideWants(t, w, "last page", "Rows 101-120/120", "no-101")
+	guideWants(t, w, "last page", "Rows 7-7/7", "Gus")
 	if !guideDisabled(t, w, "g:src_next") {
 		t.Error("last page: the forward button is enabled")
 	}
@@ -228,21 +207,72 @@ func TestGuideSourceByPosition(t *testing.T) {
 	}
 }
 
+// guideCustomers answers the two queries of customerSource from a list
+// sorted by ID.
+func guideCustomers(all []customer) func(string, ...any) ([]customer, error) {
+	return func(query string, args ...any) ([]customer, error) {
+		search := strings.Trim(args[0].(string), "%")
+		start, limit := args[1].(int), args[2].(int)
+		var out []customer
+		for _, c := range all {
+			if strings.Contains(c.Name, search) && (c.ID >= start) == strings.Contains(query, "id >= ?") {
+				out = append(out, c)
+			}
+		}
+		if strings.Contains(query, "DESC") {
+			slices.Reverse(out)
+		}
+		return out[:min(limit, len(out))], nil
+	}
+}
+
 func TestGuideSourceByCursor(t *testing.T) {
-	w := guideGrid(t, &datagrid.DataGridCfg{
-		DataSource: messageSource{&guideServer{rows: guideRows(120)}}, PageLimit: 50})
-	guideWants(t, w, "first page", "Rows 1-50/?", "no-1")
+	// The people of the guide: IDs with gaps.
+	all := []customer{{18, "Eva"}, {52, "Ben"}, {305, "Gus"}, {640, "Dan"},
+		{1007, "Ada"}, {7731, "Finn"}, {9113, "Cleo"}}
+	cfg := &datagrid.DataGridCfg{DataSource: customerSource{Query: guideCustomers(all)}, PageLimit: 3}
+	w := guideGrid(t, cfg)
+	guideWants(t, w, "first page", "Rows 1-3/?", "Eva", "Ben", "Gus")
+	if !guideDisabled(t, w, "g:src_prev") {
+		t.Error("first page: the back button is enabled")
+	}
 	guideClick(t, w, "g", "g:src_next")
-	guideWants(t, w, "second page", "Rows 50/?", "no-51")
+	guideWants(t, w, "second page", "Rows 3/?", "Dan", "Ada", "Finn")
 	guideClick(t, w, "g", "g:src_next")
-	guideWants(t, w, "last page", "Rows 20/?", "no-101")
+	guideWants(t, w, "last page", "Rows 1/?", "Cleo")
 	if !guideDisabled(t, w, "g:src_next") {
 		t.Error("last page: the forward button is enabled")
 	}
 	guideClick(t, w, "g", "g:src_prev")
-	guideWants(t, w, "back", "no-51")
+	guideWants(t, w, "back", "Dan", "Ada", "Finn")
+	guideClick(t, w, "g", "g:src_prev")
+	guideWants(t, w, "back at the start", "Eva", "Ben", "Gus")
 	if _, ok := w.TestRender(nil).FindByID("g:jump"); ok {
 		t.Error("pages by cursor show a Jump field")
+	}
+	// A search starts at the first page again.
+	guideClick(t, w, "g", "g:src_next")
+	cfg.Query.QuickFilter = "n"
+	w.TestRender(nil)
+	guideLoad(t, w, "g")
+	guideWants(t, w, "search", "Ben", "Dan", "Finn")
+}
+
+// The grid takes a cursor of digits only, or of "i:" and digits, for a
+// row position, so the guide tells to write "id:" in front of an ID.
+func TestGuideCursorOfDigits(t *testing.T) {
+	for next, want := range map[string]string{
+		"640":    "Rows 641-643/?",
+		"i:640":  "Rows 641-643/?",
+		"id:640": "Rows 3/?",
+	} {
+		src := &guideFake{caps: datagrid.GridDataCapabilities{SupportsCursorPagination: true},
+			fetch: func(datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+				return datagrid.GridDataResult{Rows: guideRows(3), RowCount: -1, NextCursor: next}, nil
+			}}
+		w := guideGrid(t, &datagrid.DataGridCfg{DataSource: src, PageLimit: 3})
+		guideClick(t, w, "g", "g:src_next")
+		guideWants(t, w, "cursor "+next, want)
 	}
 }
 
@@ -306,7 +336,28 @@ func (f *guideFake) MutateData(datagrid.GridMutationRequest) (datagrid.GridMutat
 	return datagrid.GridMutationResult{}, errors.New("read only")
 }
 
-// The mistakes the guide "Write your own source" warns about.
+// A source that can page both ways pages the way the grid asks for.
+func TestGuideCapabilities(t *testing.T) {
+	for _, tc := range []struct {
+		kind datagrid.GridPaginationKind
+		want any
+	}{
+		{datagrid.GridPaginationOffset, datagrid.GridOffsetPageReq{StartIndex: 0, EndIndex: 50}},
+		{datagrid.GridPaginationCursor, datagrid.GridCursorPageReq{Cursor: "", Limit: 50}},
+	} {
+		var got any
+		src := &guideFake{caps: customerCapabilities(), fetch: func(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+			got = req.Page
+			return datagrid.GridDataResult{Rows: guideRows(50), RowCount: 50}, nil
+		}}
+		guideGrid(t, &datagrid.DataGridCfg{DataSource: src, PageLimit: 50, PaginationKind: tc.kind})
+		if got != tc.want {
+			t.Errorf("the grid asked for %#v, want %#v", got, tc.want)
+		}
+	}
+}
+
+// The mistakes the guide warns about under "FetchData: what you return".
 func TestGuideSourceMistakes(t *testing.T) {
 	rows := guideRows(50)
 	for _, tc := range []struct {

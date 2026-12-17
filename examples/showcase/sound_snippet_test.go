@@ -404,8 +404,9 @@ var gridSourceGuideSnippets = [][4]string{
 	{"rows-paging", "PageIndex: app.Page,", "## Pages of rows the app holds", "docs/widget_data_paging.md"},
 	{"source-paging", "DataSource:     app.Source,", "## Usage", "docs/widget_data_source.md"},
 	{"source-paging", "DataSource:     app.Source,", "## With DataSource", "docs/widget_data_grid.md"},
+	{"source-capabilities", "SupportsOffsetPagination: true,", "### Capabilities", "docs/widget_data_source.md"},
 	{"source-by-position", "req.Page.(datagrid.GridOffsetPageReq)", "### Pages by position", "docs/widget_data_source.md"},
-	{"source-by-cursor", "req.Page.(datagrid.GridCursorPageReq)", "### Pages by cursor", "docs/widget_data_source.md"},
+	{"source-by-cursor", "req.Page.(datagrid.GridCursorPageReq)", "### A complete example", "docs/widget_data_source.md"},
 	{"source-orm", "src.BuildSQL(spec)", "## GridOrmDataSource", "docs/widget_data_source.md"},
 }
 

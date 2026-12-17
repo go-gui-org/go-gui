@@ -2,6 +2,8 @@ package datagrid_test
 
 import (
 	"errors"
+	"strconv"
+	"strings"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/datagrid"
@@ -101,81 +103,131 @@ func carsPage(w *gui.Window) gui.View {
 
 // doc:snippet-end rows-paging
 
+// doc:snippet-begin source-capabilities
+//
+// Quoted in widget_data_source.md under "Capabilities".
+
+func customerCapabilities() datagrid.GridDataCapabilities {
+	return datagrid.GridDataCapabilities{
+		SupportsOffsetPagination: true, // I understand "rows 50 to 99".
+		SupportsCursorPagination: true, // I understand "50 rows from this marker on".
+		RowCountKnown:            true, // I can tell you the total number of rows.
+		SupportsCreate:           true, // I can save new rows.
+		SupportsUpdate:           true, // I can save changed rows.
+		SupportsDelete:           true, // I can delete rows.
+	}
+}
+
+// doc:snippet-end source-capabilities
+
 // doc:snippet-begin source-by-position
 //
 // Quoted in widget_data_source.md under "Pages by position".
 
-// ticketServer is the app's client for its server.
-type ticketServer interface {
-	// Tickets returns up to count tickets from position first on, and
-	// how many tickets match the query in all.
-	Tickets(first, count int, query datagrid.GridQueryState) (rows []datagrid.GridRow, total int, err error)
-}
+var names = []string{"Ada", "Ben", "Cleo", "Dan", "Eva", "Finn", "Gus"}
 
-type ticketSource struct{ Server ticketServer }
+type nameSource struct{}
 
-func (s ticketSource) Capabilities() datagrid.GridDataCapabilities {
+func (nameSource) Capabilities() datagrid.GridDataCapabilities {
 	return datagrid.GridDataCapabilities{
-		SupportsOffsetPagination: true,
-		RowCountKnown:            true,
+		SupportsOffsetPagination: true, // I understand "rows 3 to 5".
+		RowCountKnown:            true, // I can tell you the total number of rows.
 	}
 }
 
-func (s ticketSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
-	page, ok := req.Page.(datagrid.GridOffsetPageReq)
+func (nameSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+	page, ok := req.Page.(datagrid.GridOffsetPageReq) // From where to where?
 	if !ok {
-		return datagrid.GridDataResult{}, errors.New("tickets: not a page by position")
+		return datagrid.GridDataResult{}, errors.New("names: not a page by position")
 	}
-	rows, total, err := s.Server.Tickets(page.StartIndex, page.EndIndex-page.StartIndex, req.Query)
-	if err != nil {
-		return datagrid.GridDataResult{}, err
+	start := min(page.StartIndex, len(names))
+	end := min(page.EndIndex, len(names)) // Do not go past the last name.
+
+	var rows []datagrid.GridRow
+	for _, name := range names[start:end] {
+		rows = append(rows, datagrid.GridRow{ID: name, Cells: map[string]string{"name": name}})
 	}
-	return datagrid.GridDataResult{Rows: rows, RowCount: total}, nil
+	return datagrid.GridDataResult{Rows: rows, RowCount: len(names)}, nil
 }
 
-func (s ticketSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
-	return datagrid.GridMutationResult{}, errors.New("tickets: read only")
+func (nameSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	return datagrid.GridMutationResult{}, errors.New("names: read only")
 }
 
 // doc:snippet-end source-by-position
 
 // doc:snippet-begin source-by-cursor
 //
-// Quoted in widget_data_source.md under "Pages by cursor".
+// Quoted in widget_data_source.md under "A complete example".
 
-// messageServer is the app's client for its server.
-type messageServer interface {
-	// Messages returns up to count messages from a cursor on; "" is the
-	// first page. next and prev are the cursors of the pages around it,
-	// or "" at the end and at the start.
-	Messages(cursor string, count int, query datagrid.GridQueryState) (rows []datagrid.GridRow, next, prev string, err error)
+type customer struct {
+	ID   int
+	Name string
 }
 
-type messageSource struct{ Server messageServer }
+// customerSource shows a large table, sorted by ID.
+type customerSource struct {
+	// Query runs a query that selects id and name.
+	Query func(query string, args ...any) ([]customer, error)
+}
 
-func (s messageSource) Capabilities() datagrid.GridDataCapabilities {
+// marker makes the cursor for the page that starts with this customer.
+func marker(c customer) string { return "id:" + strconv.Itoa(c.ID) }
+
+func (s customerSource) Capabilities() datagrid.GridDataCapabilities {
 	return datagrid.GridDataCapabilities{SupportsCursorPagination: true}
 }
 
-func (s messageSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+func (s customerSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
 	page, ok := req.Page.(datagrid.GridCursorPageReq)
 	if !ok {
-		return datagrid.GridDataResult{}, errors.New("messages: not a page by cursor")
+		return datagrid.GridDataResult{}, errors.New("customers: not a page by cursor")
 	}
-	rows, next, prev, err := s.Server.Messages(page.Cursor, page.Limit, req.Query)
+	// Where does the page start? An empty cursor is the first page.
+	start := 0
+	if page.Cursor != "" {
+		id, err := strconv.Atoi(strings.TrimPrefix(page.Cursor, "id:"))
+		if err != nil {
+			return datagrid.GridDataResult{}, err
+		}
+		start = id
+	}
+	search := "%" + req.Query.QuickFilter + "%"
+
+	// The page, and one row more: that is where the next page starts.
+	found, err := s.Query(`SELECT id, name FROM customers
+		WHERE name LIKE ? AND id >= ?
+		ORDER BY id LIMIT ?`, search, start, page.Limit+1)
 	if err != nil {
 		return datagrid.GridDataResult{}, err
 	}
-	return datagrid.GridDataResult{
-		Rows:       rows,
-		NextCursor: next,
-		PrevCursor: prev,
-		RowCount:   -1, // This server does not count its messages.
-	}, nil
+	// Walk back one page: the last row is where the page before starts.
+	before, err := s.Query(`SELECT id, name FROM customers
+		WHERE name LIKE ? AND id < ?
+		ORDER BY id DESC LIMIT ?`, search, start, page.Limit)
+	if err != nil {
+		return datagrid.GridDataResult{}, err
+	}
+
+	result := datagrid.GridDataResult{RowCount: -1} // We do not count them.
+	if len(found) > page.Limit {
+		result.NextCursor = marker(found[page.Limit])
+		found = found[:page.Limit]
+	}
+	if len(before) > 0 {
+		result.PrevCursor = marker(before[len(before)-1])
+	}
+	for _, c := range found {
+		result.Rows = append(result.Rows, datagrid.GridRow{
+			ID:    strconv.Itoa(c.ID),
+			Cells: map[string]string{"name": c.Name},
+		})
+	}
+	return result, nil
 }
 
-func (s messageSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
-	return datagrid.GridMutationResult{}, errors.New("messages: read only")
+func (s customerSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	return datagrid.GridMutationResult{}, errors.New("customers: read only")
 }
 
 // doc:snippet-end source-by-cursor
