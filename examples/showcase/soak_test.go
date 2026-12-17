@@ -90,6 +90,7 @@ func TestSoak(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	keepLocale(t) // the run clicks the language button too
 	w := gui.NewTestWindow(t, showcaseWindowCfg())
 	// Demos with images extract embedded assets to temp files, as in
 	// main; remove them when the test ends.
