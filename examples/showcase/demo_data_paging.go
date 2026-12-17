@@ -93,9 +93,9 @@ func demoDataPaging(w *gui.Window) gui.View {
 			pagingSwitches(app.Paging),
 			pagingSourceGrid(w, app.Paging),
 			pagingStats(w, app.Paging),
-			gui.Text(gui.TextCfg{Text: "Pages of rows the app holds", TextStyle: theme.TextStyleTitleSmall}),
+			gui.Text(gui.TextCfg{Text: "Pages of rows in your app's memory", TextStyle: theme.TextStyleTitleSmall}),
 			gui.Text(gui.TextCfg{
-				Text: "The app has all rows and keeps the page number, so its own buttons can change it too.",
+				Text: "Your app has all rows and keeps the page number, so your own buttons can change it too.",
 				Mode: gui.TextModeWrap,
 			}),
 			pagingLocalGrid(w, app.Paging),

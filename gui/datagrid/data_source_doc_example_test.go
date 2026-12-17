@@ -2,6 +2,7 @@ package datagrid_test
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -57,7 +58,7 @@ func ordersGrid(w *gui.Window) gui.View {
 
 // doc:snippet-begin rows-paging
 //
-// Quoted in widget_data_paging.md under "Pages of rows the app holds".
+// Quoted in widget_data_paging.md under "Pages of rows in your app's memory".
 
 const carsPerPage = 20
 
@@ -348,3 +349,107 @@ func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbort
 }
 
 // doc:snippet-end source-orm-cursor
+
+// doc:snippet-begin source-editable-grid
+//
+// Quoted in widget_data_source.md under "The grid".
+
+// customersApp is the app's own state.
+type customersApp struct {
+	Source    datagrid.DataGridDataSource
+	Selection datagrid.GridSelection
+	Message   string
+}
+
+func customersGrid(w *gui.Window) gui.View {
+	app := gui.State[customersApp](w)
+	return datagrid.New(w, datagrid.DataGridCfg{
+		ID:     "customers",
+		Sizing: gui.FillFill,
+		Columns: []datagrid.GridColumnCfg{
+			{ID: "name", Title: "Name", Editable: true},
+		},
+		DataSource:      app.Source,
+		PageLimit:       50,
+		ShowCRUDToolbar: true, // Add, Delete, Save and Cancel
+		Selection:       app.Selection,
+		// The Delete button deletes the selected rows.
+		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
+			gui.State[customersApp](ctx.Window).Selection = sel
+		},
+		// The grid only says "Save failed". Tell the user why.
+		OnCRUDError: func(msg string, ctx gui.EventCtx) {
+			gui.State[customersApp](ctx.Window).Message = msg
+		},
+		// Called after a save that worked.
+		OnRowsChange: func(_ []datagrid.GridRow, ctx gui.EventCtx) {
+			gui.State[customersApp](ctx.Window).Message = ""
+		},
+	})
+}
+
+// doc:snippet-end source-editable-grid
+
+// doc:snippet-begin source-save
+//
+// Quoted in widget_data_source.md under "MutateData".
+
+// customerTx is one database transaction.
+type customerTx interface {
+	// Insert adds a row and returns the ID the database gave it.
+	Insert(query string, args ...any) (int, error)
+	// Exec runs a query that changes or deletes rows.
+	Exec(query string, args ...any) error
+}
+
+// customerTable loads its pages like customerSource, and can save.
+type customerTable struct {
+	customerSource
+	// InTx runs save in a transaction. If save returns an error, the
+	// database takes everything back.
+	InTx func(save func(tx customerTx) error) error
+}
+
+func (s customerTable) Capabilities() datagrid.GridDataCapabilities {
+	caps := s.customerSource.Capabilities()
+	caps.SupportsCreate = true // I can save new rows.
+	caps.SupportsUpdate = true // I can save changed rows.
+	caps.SupportsDelete = true // I can delete rows.
+	return caps
+}
+
+func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	result := datagrid.GridMutationResult{RowCount: -1} // We do not count them.
+	err := s.InTx(func(tx customerTx) error {
+		switch req.Kind { // What did the user do?
+		case datagrid.GridMutationCreate:
+			for _, row := range req.Rows {
+				id, err := tx.Insert("INSERT INTO customers (name) VALUES (?)", row.Cells["name"])
+				if err != nil {
+					return err
+				}
+				row.ID = strconv.Itoa(id) // replaces the grid's temporary ID
+				result.Created = append(result.Created, row)
+			}
+		case datagrid.GridMutationUpdate:
+			for _, edit := range req.Edits {
+				if edit.ColID != "name" {
+					return fmt.Errorf("customers: cannot change %q", edit.ColID)
+				}
+				if err := tx.Exec("UPDATE customers SET name = ? WHERE id = ?", edit.Value, edit.RowID); err != nil {
+					return err
+				}
+			}
+		case datagrid.GridMutationDelete:
+			for _, id := range req.RowIDs {
+				if err := tx.Exec("DELETE FROM customers WHERE id = ?", id); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	return result, err
+}
+
+// doc:snippet-end source-save

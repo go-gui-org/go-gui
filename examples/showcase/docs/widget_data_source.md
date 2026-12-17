@@ -227,6 +227,29 @@ func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbort
 To let the user sort by name, put the name into the marker too. The section
 "Pages by cursor" below shows the query for that.
 
+### What the examples leave out
+
+The SQL in this guide is complete and works, but it is kept simple. In a large
+table, you will want to make it faster:
+
+- **Indexes.** Create one on the columns the user can sort by, together with the
+  ID. Without it, the database reads and sorts the whole table for each page.
+  The search looks for text anywhere in a name, and a normal index does not help
+  with that. Many databases have a special index for it, often called a
+  full-text or trigram index.
+- **Counting.** The example by position runs `SELECT count(*)` again for each
+  page. You can keep the total in a small table of its own, and let a trigger
+  update it when rows are added or deleted. That gives you the total of all
+  rows, but not of a search. For a search, count once and remember the result
+  until the search changes. Or do not count at all and return `-1`, as the
+  example by cursor does.
+- **Cancelled requests.** When the user changes the search before a page has
+  arrived, the examples still finish the query. The second parameter of your
+  function, here `_`, tells you about this. Check it between two queries, and
+  stop when its `IsAborted()` returns true.
+
+How to do this depends on your database.
+
 ### What BuildSQL returns
 
 - `WhereSQL` is the search and the filters, `OrderSQL` the sorting. They come
@@ -252,7 +275,8 @@ filter text of more than 500 characters is an error, so the grid shows `Error`.
 | DefaultLimit    | int                      | Rows per page for a request without a limit (0: 100)                     |
 | RowCountKnown   | bool                     | Your function tells the number of all rows                               |
 
-A change the source has no function for cannot be saved.
+A change the source has no function for cannot be saved. "Saving changes" below
+explains what these functions receive and return.
 
 `GridOrmColumnSpec`:
 
@@ -277,7 +301,8 @@ interface. It has three functions:
   GUI goroutine. It must never touch the app's state. It only returns the
   requested rows, or an error.
 - `MutateData` saves the changes a user made with the CRUD toolbar. It is also
-  called in a goroutine, so the same rule applies.
+  called in a goroutine, so the same rule applies. "Saving changes" below shows
+  how to write it.
 
 ### Capabilities
 
@@ -443,7 +468,8 @@ as they are.
 
 ### A complete example
 
-It shows a table sorted by ID, and looks for the text in the search field.
+It shows a table sorted by ID, and looks for the text in the search field. The
+SQL is kept simple here too, see "What the examples leave out" above.
 
 ```go
 type customer struct {
@@ -516,6 +542,169 @@ func (s customerSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridM
 	return datagrid.GridMutationResult{}, errors.New("customers: read only")
 }
 ```
+
+## Saving changes
+
+The user can add, change and delete rows right in the grid. The grid collects
+these changes. Nothing reaches your database until the user presses Save.
+
+### The grid
+
+`ShowCRUDToolbar` shows the buttons above the rows, and `Editable` lets the user
+change a column:
+
+```go
+// customersApp is the app's own state.
+type customersApp struct {
+	Source    datagrid.DataGridDataSource
+	Selection datagrid.GridSelection
+	Message   string
+}
+
+func customersGrid(w *gui.Window) gui.View {
+	app := gui.State[customersApp](w)
+	return datagrid.New(w, datagrid.DataGridCfg{
+		ID:     "customers",
+		Sizing: gui.FillFill,
+		Columns: []datagrid.GridColumnCfg{
+			{ID: "name", Title: "Name", Editable: true},
+		},
+		DataSource:      app.Source,
+		PageLimit:       50,
+		ShowCRUDToolbar: true, // Add, Delete, Save and Cancel
+		Selection:       app.Selection,
+		// The Delete button deletes the selected rows.
+		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
+			gui.State[customersApp](ctx.Window).Selection = sel
+		},
+		// The grid only says "Save failed". Tell the user why.
+		OnCRUDError: func(msg string, ctx gui.EventCtx) {
+			gui.State[customersApp](ctx.Window).Message = msg
+		},
+		// Called after a save that worked.
+		OnRowsChange: func(_ []datagrid.GridRow, ctx gui.EventCtx) {
+			gui.State[customersApp](ctx.Window).Message = ""
+		},
+	})
+}
+```
+
+If your source cannot save new rows or delete rows, the grid turns those buttons
+off. It does not do that for changed cells, so leave `Editable` out if your
+source cannot save them.
+
+### What the source receives
+
+When the user presses Save, the grid calls the source once for each kind of
+change, in this order:
+
+| The user      | `Kind`               | You receive                                                    | In `GridOrmDataSource`       |
+| ------------- | -------------------- | -------------------------------------------------------------- | ---------------------------- |
+| added rows    | `GridMutationCreate` | `Rows`: the new rows, each with a temporary ID                 | `CreateFn`                   |
+| changed cells | `GridMutationUpdate` | `Edits`: only the changed cells. `Rows`: those rows as a whole | `UpdateFn`                   |
+| deleted rows  | `GridMutationDelete` | `RowIDs`: the IDs of the deleted rows                          | `DeleteManyFn` or `DeleteFn` |
+
+If the user only changed a name, you get one call, with one edit:
+`RowID: "640", ColID: "name", Value: "Daniel"`.
+
+A source of your own gets these calls in `MutateData`. With `GridOrmDataSource`,
+you write one function for each kind instead. The rules below are the same.
+`DeleteFn` is called once per row, `DeleteManyFn` once for all of them. List
+every column of the grid in `Columns`, or the source refuses to save its rows.
+
+### MutateData
+
+This source adds saving to the complete example above:
+
+```go
+// customerTx is one database transaction.
+type customerTx interface {
+	// Insert adds a row and returns the ID the database gave it.
+	Insert(query string, args ...any) (int, error)
+	// Exec runs a query that changes or deletes rows.
+	Exec(query string, args ...any) error
+}
+
+// customerTable loads its pages like customerSource, and can save.
+type customerTable struct {
+	customerSource
+	// InTx runs save in a transaction. If save returns an error, the
+	// database takes everything back.
+	InTx func(save func(tx customerTx) error) error
+}
+
+func (s customerTable) Capabilities() datagrid.GridDataCapabilities {
+	caps := s.customerSource.Capabilities()
+	caps.SupportsCreate = true // I can save new rows.
+	caps.SupportsUpdate = true // I can save changed rows.
+	caps.SupportsDelete = true // I can delete rows.
+	return caps
+}
+
+func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	result := datagrid.GridMutationResult{RowCount: -1} // We do not count them.
+	err := s.InTx(func(tx customerTx) error {
+		switch req.Kind { // What did the user do?
+		case datagrid.GridMutationCreate:
+			for _, row := range req.Rows {
+				id, err := tx.Insert("INSERT INTO customers (name) VALUES (?)", row.Cells["name"])
+				if err != nil {
+					return err
+				}
+				row.ID = strconv.Itoa(id) // replaces the grid's temporary ID
+				result.Created = append(result.Created, row)
+			}
+		case datagrid.GridMutationUpdate:
+			for _, edit := range req.Edits {
+				if edit.ColID != "name" {
+					return fmt.Errorf("customers: cannot change %q", edit.ColID)
+				}
+				if err := tx.Exec("UPDATE customers SET name = ? WHERE id = ?", edit.Value, edit.RowID); err != nil {
+					return err
+				}
+			}
+		case datagrid.GridMutationDelete:
+			for _, id := range req.RowIDs {
+				if err := tx.Exec("DELETE FROM customers WHERE id = ?", id); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	return result, err
+}
+```
+
+### What you return
+
+**For new rows**, return them in `Created`, in the same order and with the IDs
+from your database. Until then, the grid only has the temporary ones. If you
+return none, the grid shows `Save failed`, although the rows are in the
+database.
+
+**For changed and deleted rows**, it is enough to return no error. The result
+has the fields `Updated`, `DeletedIDs` and `Errors` too, but the grid does not
+use them today.
+
+**`RowCount`** is the total after the change, or `-1` if you do not know it.
+
+After a save, the grid loads the page again. A new row then moves to its place
+in the sorted list, which may be on another page.
+
+### When saving fails
+
+Return an error. The grid shows `Save failed` and calls `OnCRUDError` with your
+text. It then loads the rows from your source again, so **the user's unsaved
+changes are gone**. There is one exception: if the new rows were saved and only
+a later call failed, the other changes stay, and the user can press Save again.
+
+Each call should save everything or nothing. That is why the example uses a
+transaction. The grid makes up to three calls for one Save, and what an earlier
+call has saved stays saved.
+
+The user should save before going to another page. With unsaved changes, the
+page bar moves on, but the old rows stay on the screen.
 
 ## State of the source
 

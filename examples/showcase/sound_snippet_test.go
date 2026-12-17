@@ -401,12 +401,14 @@ func init() {
 // anchor, heading, guide.
 var gridSourceGuideSnippets = [][4]string{
 	{"source-paging", "DataSource:     app.Source,", "## Pages from a data source", "docs/widget_data_paging.md"},
-	{"rows-paging", "PageIndex: app.Page,", "## Pages of rows the app holds", "docs/widget_data_paging.md"},
+	{"rows-paging", "PageIndex: app.Page,", "## Pages of rows in your app's memory", "docs/widget_data_paging.md"},
 	{"source-paging", "DataSource:     app.Source,", "## Usage", "docs/widget_data_source.md"},
 	{"source-paging", "DataSource:     app.Source,", "## With DataSource", "docs/widget_data_grid.md"},
 	{"source-capabilities", "SupportsOffsetPagination: true,", "### Capabilities", "docs/widget_data_source.md"},
 	{"source-by-position", "req.Page.(datagrid.GridOffsetPageReq)", "### Pages by position", "docs/widget_data_source.md"},
 	{"source-by-cursor", "req.Page.(datagrid.GridCursorPageReq)", "### A complete example", "docs/widget_data_source.md"},
+	{"source-editable-grid", "ShowCRUDToolbar: true,", "### The grid", "docs/widget_data_source.md"},
+	{"source-save", "datagrid.GridMutationCreate:", "### MutateData", "docs/widget_data_source.md"},
 	{"source-orm-position", "FetchByPosition: p.fetch,", "### SQL pages by position", "docs/widget_data_source.md"},
 	{"source-orm-cursor", "FetchByCursor: p.fetch,", "### SQL pages by cursor", "docs/widget_data_source.md"},
 }

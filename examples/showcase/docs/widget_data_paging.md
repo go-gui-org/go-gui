@@ -1,15 +1,22 @@
-A data grid shows many rows in pages, with a page bar below the rows. There are
-two ways to do it:
+When a grid has many rows, you can split them into pages. A bar below the rows
+then lets the user move from page to page.
 
-| Where the rows are                    | Set                                                | Who keeps the page |
-| ------------------------------------- | -------------------------------------------------- | ------------------ |
-| A server or database, loaded in parts | `DataSource`, `PageLimit` and `PaginationKind`     | The grid           |
-| All in the app's memory               | `Rows`, `PageSize`, `PageIndex` and `OnPageChange` | The app            |
+You may not need pages at all. If you give the grid all its `Rows`, it shows
+them in one scrolling list, and it only builds the rows that are in view. Even a
+long list stays fast that way.
 
-A grid without `PageSize` shows all its `Rows` in one scrolling list. It builds
-only the rows in view, so a long list does not need pages to be fast.
+There are two ways to show pages. Which one you need depends on where your rows
+are:
+
+| Where are the rows?          | What you set                                       | Who remembers the page? |
+| ---------------------------- | -------------------------------------------------- | ----------------------- |
+| In a database or on a server | `DataSource`, `PageLimit` and `PaginationKind`     | The grid                |
+| All in your app's memory     | `Rows`, `PageSize`, `PageIndex` and `OnPageChange` | Your app                |
 
 ## Pages from a data source
+
+Use a data source when you do not want to load all rows at once. The grid then
+asks for one page at a time.
 
 ```go
 // ordersApp is the app's own state. It keeps the source: make it once,
@@ -45,81 +52,101 @@ func ordersGrid(w *gui.Window) gui.View {
 }
 ```
 
-The grid asks the source for a page when it needs one, in the background, and
-shows the rows when they arrive. `PageLimit` is the number of rows per page. If
-it is not set, `PageSize` counts, and without both a page has 100 rows.
+This example uses `InMemoryDataSource`, which is built in and good for trying
+things out. To load rows from your own database or server, see the Data Source
+page.
 
-To load the rows from your own server or database, write a source: see the Data
-Source page.
+`PageLimit` is the number of rows per page. If you leave it out, the grid uses
+`PageSize`, and if that is missing too, 100 rows.
+
+Pages load in the background, so the window does not freeze.
 
 ### The page bar
 
-A grid with a `DataSource` always shows the page bar. From the start of the bar:
+A grid with a `DataSource` always has a page bar. You cannot hide it. This is
+what the user sees there, from left to right:
 
-| Part             | What it does                                                                     |
-| ---------------- | -------------------------------------------------------------------------------- |
-| ◀ ▶              | Load the page before and the page after. Off at the ends and while a page loads. |
-| Loading... Error | Show while a page loads, and when it could not be loaded.                        |
-| Retry            | Shows after an error. Loads the page again.                                      |
-| Rows 51-100/120  | By position: the rows of this page and how many there are, `?` if not known.     |
-| Page 2/3         | By cursor: the page and how many there are. Only `Page 2` if not known.          |
-| Jump             | Goes to a row: loads its page, scrolls to the row and selects it.                |
+| In the bar        | What it means                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| ◀ ▶               | Go one page back or forward. Greyed out at the ends, and while a page loads.         |
+| `Loading...`      | A page is on its way.                                                                |
+| `Error`           | The page could not be loaded. `Retry` tries again.                                   |
+| `Rows 51-100/120` | Paging by position: the rows on this page, and the total. `?` if it is not known.    |
+| `Page 2/3`        | Paging by cursor: this page, and how many there are. Only `Page 2` if not known.     |
+| Jump              | Paging by position: type a row number, and the grid goes to that row and selects it. |
 
-While a page loads, and after an error, the grid keeps showing the rows of the
-page before. `Rows 51-100/120` already belongs to the new page, `Page 2/3` still
-to the rows shown.
+Until a new page has arrived, the old rows stay on the screen. They also stay if
+the page cannot be loaded. By position, the bar already shows the numbers of the
+new page. By cursor, it still shows the page that is on the screen.
 
-Jump shows only for pages by position. It works while you type and needs two
-things: the grid has an `OnSelectionChange`, and the source tells the total.
+Jump opens the page that has the row. With 25 rows per page, row 55 is on the
+page `Rows 51-75/200`. The grid scrolls to row 55 there and selects it.
+
+Jump needs two things from you: the grid must have an `OnSelectionChange`, and
+the source must tell the total number of rows. Otherwise it is greyed out.
 
 ### By position or by cursor
 
-`PaginationKind` picks how the grid asks for a page:
+`PaginationKind` sets how the grid asks for a page. Say the user has seen the
+first 50 rows and presses ▶:
 
-| `PaginationKind`       | The grid asks for                            | Good for                                                                                      |
-| ---------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `GridPaginationOffset` | Rows 50 to 99                                | Data that rarely changes while someone pages. Offers Jump.                                    |
-| `GridPaginationCursor` | The 50 rows from the mark the last page gave | Data that grows while someone pages. A cursor that names a row neither repeats nor skips one. |
+- By position (`GridPaginationOffset`), the grid says: "Skip 50 rows and give me
+  the next 50."
+- By cursor (`GridPaginationCursor`), the grid says: "Give me 50 rows, starting
+  at this marker." Your source made the marker when it returned the page before.
 
-A source says which of the two it can do. If it cannot do the one you pick, the
-grid takes the other one. If you pick none, the grid pages by position when the
-source can.
+By position is simpler, and the user can jump to a row. But if someone adds or
+deletes rows in the meantime, all rows after them move. The user may then see a
+row twice or miss one.
 
-With cursors, the grid does not know the positions of the rows, so it counts the
-pages. Sometimes it cannot be sure of the page:
+By cursor, this does not happen as long as the marker names a row, for example
+by its ID. It is the better choice for data that changes often and for very
+large tables.
 
-- the app opened the grid in the middle, with a `Cursor`
-- the page size changed after the first page
-- rows were added or deleted while the user paged
-- the source returned fewer rows than a full page, and it was not the last one
+Not every source can do both. If yours cannot do what you picked, the grid uses
+the other way. If you pick nothing, the grid pages by position if the source can
+do it.
 
-Then the bar shows only the total, such as `Rows: 120`, or nothing if the total
-is not known. Back on the first page, it counts again.
+### When the page number is missing
 
-### What the app can do
+By cursor, the grid does not know where in the list it is. It counts the pages
+as the user moves through them. Sometimes it cannot tell the page for sure:
 
-- **Open on a page.** With pages by position, set `PageIndex`. It counts from 0
-  and needs `PageSize`.
-- **Go to a page.** Change `PageIndex`. The grid follows only a change: after
-  the user pages with ▶, setting the same `PageIndex` again does nothing.
-- **Change the page size.** Change `PageLimit`. The grid keeps its first row and
-  loads the new number of rows from there.
-- **Show other data.** Give the grid another `ID` together with the other
-  source. A grid with the same `ID` does not notice a new `DataSource`: it keeps
-  its rows until the next page loads.
+- Your app opened the grid somewhere in the middle, with a `Cursor`.
+- The page size changed after the first page.
+- Someone added or deleted rows while the user was paging.
+- The source returned a page that was not full, and it was not the last one.
 
-A new search, filter or sort starts again at the first page.
+The bar then shows only the total, such as `Rows: 120`, or nothing if the total
+is not known either. As soon as the user is back on the first page, the grid
+counts again.
 
-The grid does not tell the app which page it shows: it does not call
-`OnPageChange` for a data source. The bar cannot be hidden, and the page keys
-below work only for rows the app holds.
+### What your app can do
 
-`datagrid.GetSourceStats(w, gridID)` tells what the source is doing: `Loading`,
-`RowCount`, `ReceivedCount`, `RequestCount` and `LoadError()`. `gridID` is the
-effective ID of the grid: `orders`, or `detail:orders` in a container with the
-ID `detail`.
+- **Open the grid on a certain page.** Set `PageIndex` and `PageSize`. Pages
+  count from 0, so 2 is the third page. This works only by position.
+- **Go to another page.** Change `PageIndex`. The grid reacts only when the
+  value changes: if the user has moved on with ▶, setting the same value again
+  does nothing.
+- **Change the page size.** Change `PageLimit`. The page still starts with the
+  same row.
+- **Show other data.** Change the `DataSource` and the grid's `ID` together.
+  With the same `ID`, the grid does not notice the new source and keeps the old
+  rows until it loads the next page.
 
-## Pages of rows the app holds
+When the user searches, filters or sorts, the grid goes back to the first page.
+
+The grid does not tell your app which page it shows. `OnPageChange` is not
+called when you use a data source.
+
+You can ask what the source is doing with `datagrid.GetSourceStats(w, gridID)`.
+It tells you whether a page is loading, how many rows there are and why a page
+could not be loaded. The Data Source page lists all values.
+
+## Pages of rows in your app's memory
+
+If your app has all the rows anyway, you do not need a data source. Give the
+grid the rows and a `PageSize`, and store the page number in your app:
 
 ```go
 const carsPerPage = 20
@@ -164,26 +191,35 @@ func carsPage(w *gui.Window) gui.View {
 }
 ```
 
-`PageIndex` is the page, from 0. The grid calls `OnPageChange` when the user
-asks for another page, and the app stores it. Because the app has the page
-number, its own buttons can change it too. Without `OnPageChange` the arrows and
-Jump are off.
+When the user presses ▶, the grid calls `OnPageChange` with the new page. Your
+app stores it and gives it back in `PageIndex`. Pages count from 0. Without
+`OnPageChange`, the user cannot change the page.
 
-The bar shows the page and the rows, such as `Page 1/5` and `Rows 1-20/95`. It
-shows only when there is more than one page. Jump needs `OnSelectionChange` too.
+Because your app has the page number, your own buttons can change it too, like
+the "Last page" button in the example.
 
-With the grid focused, these keys change the page:
+The bar shows both the page and the rows, such as `Page 1/5` and `Rows 1-20/95`.
+If everything fits on one page, there is no bar. Jump needs an
+`OnSelectionChange` here too.
 
-| Key                          | Page                     |
-| ---------------------------- | ------------------------ |
-| Ctrl+Page Down, Ctrl+Page Up | The next, the one before |
-| Alt+Home, Alt+End            | The first, the last      |
+The user can also change the page with the keyboard while the grid has the
+focus:
 
-On macOS it is Cmd instead of Ctrl.
+| Key            | Goes to the |
+| -------------- | ----------- |
+| Ctrl+Page Down | next page   |
+| Ctrl+Page Up   | page before |
+| Alt+Home       | first page  |
+| Alt+End        | last page   |
+
+On macOS, use Cmd instead of Ctrl. These keys do not work with a data source.
 
 ## Try it
 
-On this page, switch **Slow source** on and press ▶ to see `Loading...`. Switch
-**Next page fails to load** on and press ▶ to see `Error` and `Retry`; switch it
-off and press `Retry` to load the page. With **Total not known**, the bar shows
-`?` and Jump is off.
+Play with the first grid on this page:
+
+- Switch **Slow source** on and press ▶. The bar shows `Loading...`.
+- Switch **Next page fails to load** on and press ▶. The bar shows `Error` and
+  `Retry`. Switch it off again and press `Retry`: the page loads.
+- Switch **Total not known** on. The bar shows `?` instead of the total, and
+  Jump is greyed out.
