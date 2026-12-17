@@ -356,6 +356,26 @@ func registerUsername(w *gui.Window, username, saved string) {
 
 // doc:snippet-end form-initial-value
 
+// doc:snippet-begin form-focus
+//
+// Quoted in the forms guide under "Focus a Field".
+
+// submitAndFocusEmail is an OnSubmit for a form that takes one address
+// after another. It clears the field and moves focus back to it.
+func submitAndFocusEmail(_ gui.FormSubmitEvent, ctx gui.EventCtx) {
+	w := ctx.Window
+	gui.State[signupApp](w).Email = ""
+	// The Input's leaf ID is "signup-email" and no other widget uses it,
+	// so it resolves to one effective ID. Read it from the last frame
+	// instead of spelling it. A leaf that another form uses too, such
+	// as "email", would resolve to both.
+	if ids := w.ResolveID("signup-email"); len(ids) == 1 {
+		w.SetFocus(ids[0])
+	}
+}
+
+// doc:snippet-end form-focus
+
 // --- tests ---------------------------------------------------------------
 
 func exampleFocus(t *testing.T, w *gui.Window, leaf string) string {
@@ -410,6 +430,40 @@ func TestFormExampleSignup(t *testing.T) {
 	fs, _ := w.FormFieldState("signup", "email")
 	if app.Email != "" || app.Message != "" || fs.Dirty || fs.Touched {
 		t.Fatalf("after reset: app=%+v field=%+v", *app, fs)
+	}
+}
+
+func TestFormExampleFocusAfterSubmit(t *testing.T) {
+	app := &signupApp{Email: "ann@x.org"}
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app})
+	w.TestRender(func(w *gui.Window) gui.View {
+		a := gui.State[signupApp](w)
+		gui.FormRegisterFieldByID(w, "signup", gui.FormFieldAdapterCfg{
+			FieldID: "email", WidgetID: "signup-email", Value: a.Email,
+		})
+		// A form before "signup" with an "email" of its own: resolving
+		// the leaf "email" would find this field first.
+		return gui.Column(gui.ContainerCfg{Content: []gui.View{
+			gui.Form(gui.FormCfg{ID: "billing", Content: []gui.View{
+				gui.Input(gui.InputCfg{ID: "email"}),
+			}}),
+			gui.Form(gui.FormCfg{
+				ID: "signup", OnSubmit: submitAndFocusEmail,
+				Content: []gui.View{
+					gui.Input(gui.InputCfg{ID: "signup-email", Text: a.Email}),
+					gui.Input(gui.InputCfg{ID: "other"}),
+				},
+			}),
+		}})
+	})
+	exampleFocus(t, w, "other")
+	gui.FormRequestSubmit(w, "signup")
+	w.TestRender(nil)
+	if got, want := w.FocusID(), "form:signup:signup-email"; got != want {
+		t.Errorf("focus after submit = %q, want %q", got, want)
+	}
+	if app.Email != "" {
+		t.Errorf("Email = %q after submit, want it cleared", app.Email)
 	}
 }
 

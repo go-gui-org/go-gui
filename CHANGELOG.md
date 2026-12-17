@@ -611,6 +611,22 @@ and this project adheres to
 
 ### Fixed
 
+- **An invisible `Form` or `VirtualList` hides its content (#1534).** With
+  `Invisible` set, a `Form` still drew its fields and slots, and a `VirtualList`
+  drew all of itself except the scrollbars. Both now draw nothing and take no
+  space. The fields of a hidden form keep their state, and a submit or reset
+  requested while it is hidden runs when it shows again. A hidden `VirtualList`
+  without an ID keeps its generated ID count, so the next list does not lose its
+  scroll position.
+
+- **The Form guide and the form doc comments are complete (#1534).** The
+  showcase guide listed 10 of the 28 `FormCfg` fields and had no table for
+  `FormFieldAdapterCfg`. It lists all of both now, with the defaults of unset
+  fields. It also says what was written nowhere: a field that a frame does not
+  register loses its state, a later change of `InitialValue` has no effect, a
+  disabled form drops submit and reset requests, which sounds a submit plays,
+  and how to focus a field of the form.
+
 - **A slider drag reports the value it started from, and uses its own track
   (#1593).** If a drag left the value at the press and came back to it,
   `OnChange` did not run, so the app kept the last other value. It runs now. If

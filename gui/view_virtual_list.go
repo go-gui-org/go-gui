@@ -126,6 +126,12 @@ func VirtualList(cfg VirtualListCfg) View {
 			return VirtualList(autoCfg)
 		})
 	}
+	// After the auto-ID branch, so a hidden list keeps its count (#1549).
+	// Here, not in GenerateLayout: that builds its shape directly, and
+	// the shape does not read Invisible (#1534).
+	if cfg.Invisible {
+		return invisibleContainerView()
+	}
 	applyVirtualListDefaults(&cfg)
 	return &virtualListView{cfg: cfg}
 }
@@ -205,23 +211,17 @@ func (lv *virtualListView) GenerateLayout(w *Window) Layout {
 			// Fixed at 0: a gap between rows is height the model does
 			// not know about, and every row position would drift by
 			// one gap per row. Space rows from inside ItemView.
-			Spacing:   NoSpacing,
-			Disabled:  cfg.Disabled,
-			Invisible: cfg.Invisible,
+			Spacing:  NoSpacing,
+			Disabled: cfg.Disabled,
 		}, w))}
 
 	// Scrollbars ride along exactly as container() appends them for
 	// every other Scrollable: the list scrolled by wheel and drag but
 	// never painted a position indicator. cfg.ID is already effective
 	// here, which is what the bar resolves its scroll target from.
-	// An invisible list takes no bars: its shape stays hidden while
-	// its children still generate, and an interactive overlay on top
-	// of that would be the worse inconsistency.
 	content := virtualListChildren(cfg, m, w, first, last, lead, trail)
-	if !cfg.Invisible {
-		content = appendScrollbar(content, nil, ScrollbarHorizontal, cfg.ID)
-		content = appendScrollbar(content, nil, ScrollbarVertical, cfg.ID)
-	}
+	content = appendScrollbar(content, nil, ScrollbarHorizontal, cfg.ID)
+	content = appendScrollbar(content, nil, ScrollbarVertical, cfg.ID)
 
 	// The parent shape must exist before the children generate: their
 	// IDs resolve under its scope (see appendChildViews).

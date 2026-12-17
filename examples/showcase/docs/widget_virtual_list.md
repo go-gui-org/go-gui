@@ -119,7 +119,7 @@ then becomes wider on each frame and never settles. Let rows fill the width with
 | MaxHeight     | float32                            | Maximum height                          |
 | Sizing        | Sizing                             | Combined axis sizing mode               |
 | Disabled      | bool                               | Disable interaction                     |
-| Invisible     | bool                               | Hide without removing from layout       |
+| Invisible     | bool                               | Hides the list; takes no space          |
 | FocusDisabled | bool                               | Opt out of default-on focus             |
 
 ## Appearance
