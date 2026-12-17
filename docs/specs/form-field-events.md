@@ -80,9 +80,12 @@ fields, which it already did.
      frame of the wait, and `formComputeSummary` builds a map once any field has
      issues.
   3. Every value change, registered or reported, stops the field's running check
-     (`formStopAsync`): `requestSeq` moves on, so a queued result is dropped. A
-     submit waiting for that check starts over (`submitReq`), so it checks what
-     it will send. Reset stops the check too.
+     (`formStopAsync`): the field lets go of the run's `activeAbort` controller,
+     which names the run, so a queued result is dropped. Until #1597 a counter
+     named the run; it started over when the field was dropped and registered
+     again, and a late result then counted as the new field's. A submit waiting
+     for that check starts over (`submitReq`), so it checks what it will send.
+     Reset stops the check too.
   4. A submit requested in the pass where focus left a field (`blurPending`)
      waits one pass. A click on a submit button moves focus in the same event,
      and the field's deferred blur commit has not reached the app yet. Deciding
@@ -158,9 +161,11 @@ redraws the window. The view reads them every frame with `FormFieldErrors`,
 - `gui/view_form_async_test.go`: submit with an async validator, a submit that
   waits for a check that passes or fails, a value change that stops a running
   check and makes a waiting submit start over, result reuse for an unchanged
-  value, a submit right after a blur commit, and a waiting submit that allocates
-  nothing. `TestSoundFormSubmitWaitsForPending` in `gui/sound_nonclick_test.go`:
-  one cue, when the wait ends.
+  value, a late result dropped after the form's state is evicted or its field is
+  missing for a frame, with the new field's own result still landing, a submit
+  right after a blur commit, and a waiting submit that allocates nothing.
+  `TestSoundFormSubmitWaitsForPending` in `gui/sound_nonclick_test.go`: one cue,
+  when the wait ends.
 - `gui/view_form_submit_test.go`: `OnSubmit` and `OnReset` that call `SetFocus`
   and `SetView`, a waiting submit in a pass with a blur commit on its way, and a
   field that appears while a submit waits.

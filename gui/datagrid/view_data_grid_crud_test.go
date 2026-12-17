@@ -1169,7 +1169,7 @@ func TestCrudCancelDuringSaveAbortsAndStalesResult(t *testing.T) {
 		t.Fatal("cancel during save did not abort the save")
 	}
 	var rowsChanged bool
-	dataGridCrudApplySaveResult("g1", dataGridCrudMutationResult{rowCount: -1, requestID: 1},
+	dataGridCrudApplySaveResult("g1", dataGridCrudMutationResult{rowCount: -1, requestID: 1, run: ctrl},
 		nil, nil, func([]GridRow, gg.EventCtx) { rowsChanged = true },
 		GridSelection{}, nil, "", gg.SoundNone, w)
 	if rowsChanged {

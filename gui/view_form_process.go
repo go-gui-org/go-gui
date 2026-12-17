@@ -560,17 +560,16 @@ func formRunSync(
 }
 
 // formStopAsync stops the field's running async validators. Their
-// result, already queued or still to come, is dropped: requestSeq
-// moves on, so formApplyAsyncResult no longer matches it. The issues
-// of an earlier, finished run stay until the field is validated again,
-// as sync issues do.
+// result, already queued or still to come, is dropped: activeAbort no
+// longer holds the run's controller, so formApplyAsyncResult does not
+// match it. The issues of an earlier, finished run stay until the field
+// is validated again, as sync issues do.
 func formStopAsync(field *formFieldRuntime) {
 	if field.pending && field.activeAbort != nil {
 		field.activeAbort.Abort()
 	}
 	field.pending = false
 	field.activeAbort = nil
-	field.requestSeq++
 	field.asyncCurrent = false
 }
 
@@ -593,8 +592,6 @@ func formStartAsync(
 		field.asyncFor = field.value
 		field.asyncCurrent = true
 		field.pending = true
-		field.requestSeq++
-		requestID := field.requestSeq
 		controller := NewGridAbortController()
 		field.activeAbort = controller
 		snapshot := formSnapshotFromState(formID, state)
@@ -619,15 +616,19 @@ func formStartAsync(
 			w.QueueCommand(func(w *Window) {
 				formApplyAsyncResult(
 					w, formID, fieldID,
-					requestID, issues)
+					controller, issues)
 			})
 		}()
 	}
 }
 
+// formApplyAsyncResult stores what the async validators of run found.
+// The form and the field are looked up by name, and either can have been
+// dropped and created again since the run started. So a result counts
+// only while the field still holds the run's controller (#1597).
 func formApplyAsyncResult(
 	w *Window, formID, fieldID string,
-	requestID uint64, issues []FormIssue,
+	run *GridAbortController, issues []FormIssue,
 ) {
 	state := formRuntimeRead(w, formID)
 	if state == nil {
@@ -637,7 +638,7 @@ func formApplyAsyncResult(
 	if !ok {
 		return
 	}
-	if requestID != field.requestSeq {
+	if run != field.activeAbort {
 		return
 	}
 	field.pending = false

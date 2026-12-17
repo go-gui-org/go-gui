@@ -607,9 +607,9 @@ func TestFormPendingStateSortsFieldIDs(t *testing.T) {
 
 // --- Stale async results ---------------------------------------------
 
-// Every revalidation bumps requestSeq. A result carrying an older
-// requestID belongs to an aborted run and must be dropped, or a slow
-// stale validator would clobber the current field state.
+// Every revalidation makes its own controller. A result carrying another
+// one belongs to an aborted run and must be dropped, or a slow stale
+// validator would clobber the current field state.
 func TestFormApplyAsyncResultDropsStaleRequest(t *testing.T) {
 	w := newTestWindow()
 	formID := "stale-form"
@@ -628,9 +628,9 @@ func TestFormApplyAsyncResultDropsStaleRequest(t *testing.T) {
 
 	state := formRuntimeRead(w, formID)
 	field := state.fields["f"]
-	current := field.requestSeq
+	current := field.activeAbort
 
-	formApplyAsyncResult(w, formID, "f", current-1,
+	formApplyAsyncResult(w, formID, "f", NewGridAbortController(),
 		[]FormIssue{{Msg: "stale"}})
 
 	if len(field.asyncErrors) != 0 {
@@ -655,13 +655,13 @@ func TestFormApplyAsyncResultUnknownTargets(t *testing.T) {
 	// Unknown form and unknown field both return early rather than
 	// creating state — an async result can outlive its form.
 	w := newTestWindow()
-	formApplyAsyncResult(w, "ghost", "f", 1, []FormIssue{{Msg: "x"}})
+	formApplyAsyncResult(w, "ghost", "f", NewGridAbortController(), []FormIssue{{Msg: "x"}})
 	if formRuntimeRead(w, "ghost") != nil {
 		t.Error("async result should not create form state")
 	}
 
 	FormRegisterFieldByID(w, "real", FormFieldAdapterCfg{FieldID: "a", Value: "v"})
-	formApplyAsyncResult(w, "real", "missing", 1, []FormIssue{{Msg: "x"}})
+	formApplyAsyncResult(w, "real", "missing", NewGridAbortController(), []FormIssue{{Msg: "x"}})
 	if _, ok := w.FormFieldState("real", "missing"); ok {
 		t.Error("async result should not create a field")
 	}

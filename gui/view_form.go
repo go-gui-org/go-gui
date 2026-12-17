@@ -457,6 +457,11 @@ func formColumn(cfg FormCfg, id string, amend func(EventCtx)) View {
 // ---------- internal runtime state ----------
 
 type formFieldRuntime struct {
+	// activeAbort is the controller of the running async validators, nil
+	// when none run. It also names the run: each run makes its own, so
+	// formApplyAsyncResult takes a result only from this one. A counter
+	// here would start over with a dropped and re-created field, and an
+	// old run's number would match the new run's (#1597).
 	activeAbort  *GridAbortController
 	value        string
 	initialValue string
@@ -473,7 +478,6 @@ type formFieldRuntime struct {
 	asyncErrors []FormIssue
 	syncVals    []FormSyncValidator
 	asyncVals   []FormAsyncValidator
-	requestSeq  uint64
 	seenGen     uint64
 	touched     bool
 	dirty       bool

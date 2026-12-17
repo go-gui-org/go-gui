@@ -92,18 +92,23 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		if err != nil {
 			errMsg := err.Error()
 			w.QueueCommand(func(w *gg.Window) {
-				dataGridSourceApplyError(gridID, nextRequestID, errMsg, w)
+				dataGridSourceApplyError(gridID, nextRequestID, controller, errMsg, w)
 			})
 			return
 		}
 		w.QueueCommand(func(w *gg.Window) {
-			dataGridSourceApplySuccess(gridID, nextRequestID, result, caps, w)
+			dataGridSourceApplySuccess(gridID, nextRequestID, controller, result, caps, w)
 		})
 	}()
 }
 
-func dataGridSourceDropIfStale(requestID uint64, state *dataGridSourceState, w *gg.Window, gridID string) bool {
-	if requestID != state.RequestID {
+// dataGridSourceDropIfStale reports whether a fetch result is stale, and
+// counts it. requestID and run are the fetch's number and controller. The
+// number alone is not enough: the grid's state can have been evicted and
+// created again since the fetch started, and the count starts over with
+// it. The controller is unique to the fetch (#1597).
+func dataGridSourceDropIfStale(requestID uint64, run *gg.GridAbortController, state *dataGridSourceState, w *gg.Window, gridID string) bool {
+	if requestID != state.RequestID || run != state.ActiveAbort {
 		state.StaleDropCount++
 		dgSrc := gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate)
 		dgSrc.Set(gridID, *state)
@@ -112,13 +117,13 @@ func dataGridSourceDropIfStale(requestID uint64, state *dataGridSourceState, w *
 	return false
 }
 
-func dataGridSourceApplySuccess(gridID string, requestID uint64, result GridDataResult, caps GridDataCapabilities, w *gg.Window) {
+func dataGridSourceApplySuccess(gridID string, requestID uint64, run *gg.GridAbortController, result GridDataResult, caps GridDataCapabilities, w *gg.Window) {
 	dgSrc := gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate)
 	state, ok := dgSrc.Get(gridID)
 	if !ok {
 		return
 	}
-	if dataGridSourceDropIfStale(requestID, &state, w, gridID) {
+	if dataGridSourceDropIfStale(requestID, run, &state, w, gridID) {
 		return
 	}
 	result.Rows = dataGridSourceRowsWithStableIDs(result.Rows, state.PaginationKind, state)
@@ -188,13 +193,13 @@ func dataGridSourceSyntheticRowID(kind GridPaginationKind, state dataGridSourceS
 	}
 }
 
-func dataGridSourceApplyError(gridID string, requestID uint64, errMsg string, w *gg.Window) {
+func dataGridSourceApplyError(gridID string, requestID uint64, run *gg.GridAbortController, errMsg string, w *gg.Window) {
 	dgSrc := gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate)
 	state, ok := dgSrc.Get(gridID)
 	if !ok {
 		return
 	}
-	if dataGridSourceDropIfStale(requestID, &state, w, gridID) {
+	if dataGridSourceDropIfStale(requestID, run, &state, w, gridID) {
 		return
 	}
 	state.Loading = false

@@ -611,6 +611,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A late async result no longer lands on state created after its own was
+  dropped (#1597).** A window keeps the state of 50 forms and 50 data grids, and
+  a form drops a field that a frame does not register. When the same form, field
+  or grid came back while its old async validator, fetch or save still ran, the
+  late result counted as the result of the new run. A form then took the new
+  value as checked, and a waiting submit sent it. A data grid showed the rows of
+  the old fetch, or committed or rolled back edits whose own save still ran. The
+  late result is now dropped.
+
 - **An invisible `Form` or `VirtualList` hides its content (#1534).** With
   `Invisible` set, a `Form` still drew its fields and slots, and a `VirtualList`
   drew all of itself except the scrollbars. Both now draw nothing and take no
