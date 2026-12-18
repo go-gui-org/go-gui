@@ -275,7 +275,8 @@ The app stores the new value and sets it as `Pin` on the next frame.
 | OnColumnOrderChange    | func([]string, EventCtx)                                          | Column reorder                                       |
 | OnColumnPinChange      | func(string, GridColumnPin, EventCtx)                             | Column pin changes                                   |
 | OnHiddenColumnsChange  | func(map[string]bool, EventCtx)                                   | Column visibility changes                            |
-| OnPageChange           | func(int, EventCtx)                                               | Page change (Rows only)                              |
+| OnPageChange           | func(int, EventCtx)                                               | Page change                                          |
+| OnCursorChange         | func(string, EventCtx)                                            | Page change of a data source that pages by cursor    |
 | OnDetailExpandedChange | func(map[string]bool, EventCtx)                                   | Detail row expand/collapse                           |
 | OnCellEdit             | func(GridCellEdit, EventCtx)                                      | Inline cell edit committed                           |
 | OnRowsChange           | func([]GridRow, EventCtx)                                         | Toolbar save commits; receives the full updated rows |

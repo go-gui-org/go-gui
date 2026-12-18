@@ -142,9 +142,16 @@ type DataGridCfg struct {
 	OnHiddenColumnsChange func(map[string]bool, gg.EventCtx)
 	// OnPageChange runs when paging moves to another page (pager
 	// buttons, PageUp/PageDown keys, CRUD add/delete). It receives
-	// the new 0-based page index: pass it back as PageIndex.
+	// the new 0-based page index: pass it back as PageIndex. With
+	// Rows the page stays until you do. A data source grid that
+	// pages by position moves itself and reports the move, also after
+	// Jump, a search or another source (#1603).
 	// exportaudit:keep — caller-facing config (issue #372)
 	OnPageChange func(int, gg.EventCtx)
+	// OnCursorChange runs when a data source grid that pages by
+	// cursor moves to another page. It receives the cursor of that
+	// page, "" for the first one: pass it back as Cursor (#1603).
+	OnCursorChange func(string, gg.EventCtx)
 	// OnDetailExpandedChange runs when detail rows expand or
 	// collapse. It receives the full expanded set, by row ID.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -194,7 +201,9 @@ type DataGridCfg struct {
 	Query GridQueryState
 	ID    string `gui:"required"`
 	// Cursor is the initial cursor for cursor-based paging of a
-	// data source. Changing it resets pagination to that cursor.
+	// data source. Changing it resets pagination to that cursor. The
+	// cursor the grid reported to OnCursorChange, passed back, is no
+	// change (#1603).
 	Cursor string
 	// LoadError is the error text the grid shows in its load-error
 	// band, with a retry button. A data source replaces it with
@@ -249,7 +258,9 @@ type DataGridCfg struct {
 	// PageIndex is the current page, 0-based. Controlled like
 	// Selection: paging reports through OnPageChange, and the next
 	// frame reads what you pass back. A data source grid starts
-	// its first fetch at PageIndex.
+	// its first fetch at PageIndex, counts it in pages of PageLimit
+	// (else PageSize), and goes to a page when PageIndex changes;
+	// the page it reported, passed back, is no change (#1603).
 	// exportaudit:keep — caller-facing config (issue #372)
 	PageIndex int
 	// QuickFilterDebounce delays the quick filter query commit.

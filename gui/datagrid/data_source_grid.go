@@ -186,7 +186,7 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 	kind := dataGridSourceEffectivePaginationKind(cfg.PaginationKind, caps)
 	if state.PaginationKind != kind {
 		state.PaginationKind = kind
-		dataGridSourceResetPagination(&state, cfg.Cursor)
+		dataGridSourceResetPagination(&state)
 		state.Rows = nil
 		state.shownPage = 0
 		// What described the rows goes with them (#1606).
@@ -194,32 +194,16 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 		state.shownStart = 0
 		state.shownLimit = 0
 	}
-	if cfg.Cursor != state.ConfigCursor {
-		state.ConfigCursor = cfg.Cursor
-		state.CurrentCursor = cfg.Cursor
-		state.requestPage = dataGridSourceFirstPage(cfg.Cursor)
-		state.RequestKey = ""
-	}
 	querySig := dataGridSourceQuerySig(&cfg)
-	dataGridSourceApplyQueryReset(&state, &cfg, querySig)
-	// Apply the app's PageIndex only when it changes. Applying it
-	// every frame undid the source pager, which moves OffsetStart
-	// without touching cfg.PageIndex. The step is the fetch size, so
-	// the offset and the rows fetched stay on the same page grid.
-	if cfg.PageIndex != state.ConfigPageIdx {
-		state.ConfigPageIdx = cfg.PageIndex
-		if kind == GridPaginationOffset && cfg.PageSize > 0 {
-			desiredStart := max(0, cfg.PageIndex*dataGridPageLimit(&cfg))
-			if desiredStart != state.OffsetStart {
-				state.OffsetStart = desiredStart
-				state.RequestKey = ""
-			}
-		}
-	}
+	dataGridSourceApplyQueryReset(&state, querySig)
+	// After the reset, which starts on the first page: a new grid
+	// opens on the app's PageIndex or Cursor.
+	dataGridSourceFollowApp(&state, &cfg)
 	requestKey := dataGridSourceRequestKey(&cfg, state, kind, querySig)
 	if requestKey != state.RequestKey {
 		dataGridSourceStartRequest(cfg, caps, kind, requestKey, &state, w)
 	}
+	dataGridSourceReport(&state, &cfg, w)
 	state.RowsDirty = false
 	dgSrc.Set(cfg.ID, state)
 	return state
@@ -250,6 +234,7 @@ func dataGridSourceReplacedState(cfg *DataGridCfg, old dataGridSourceState, caps
 		CapsCached:     true,
 		ConfigCursor:   old.ConfigCursor,
 		ConfigPageIdx:  old.ConfigPageIdx,
+		cursorSeen:     true,
 		QuerySignature: dataGridSourceQuerySig(cfg),
 		PendingJumpRow: -1,
 		requestPage:    1,
@@ -320,18 +305,21 @@ func dataGridSourceApplyPendingJumpSelection(cfg *DataGridCfg, state dataGridSou
 	dgSrc.Set(cfg.ID, nextState)
 }
 
-func dataGridSourceApplyQueryReset(state *dataGridSourceState, cfg *DataGridCfg, querySig uint64) {
+func dataGridSourceApplyQueryReset(state *dataGridSourceState, querySig uint64) {
 	if querySig == state.QuerySignature {
 		return
 	}
 	state.QuerySignature = querySig
-	dataGridSourceResetPagination(state, cfg.Cursor)
+	dataGridSourceResetPagination(state)
 	state.PendingJumpRow = -1
 }
 
-func dataGridSourceResetPagination(state *dataGridSourceState, cursor string) {
-	state.CurrentCursor = cursor
-	state.requestPage = dataGridSourceFirstPage(cursor)
+// dataGridSourceResetPagination goes to the first page. By cursor that
+// is the cursor "", not the app's Cursor: the app stores the cursor the
+// grid reports, so its Cursor can be any page (#1603).
+func dataGridSourceResetPagination(state *dataGridSourceState) {
+	state.CurrentCursor = ""
+	state.requestPage = 1
 	state.nextCursor = ""
 	state.prevCursor = ""
 	state.OffsetStart = 0

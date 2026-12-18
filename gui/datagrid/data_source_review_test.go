@@ -39,12 +39,13 @@ func TestCursorPageNumberAfterFailedPageSize(t *testing.T) {
 	pageWants(t, w, "back", "Cleo", "Rows: 7")
 }
 
-// The guide: PageIndex needs PageSize, also with PageLimit.
-func TestGuidePageIndexNeedsPageSize(t *testing.T) {
+// PageIndex counts in pages of PageLimit, with or without PageSize
+// (#1603; before, it needed PageSize).
+func TestGuidePageIndexWithPageLimit(t *testing.T) {
 	for _, tc := range []struct {
 		pageSize int
 		want     string
-	}{{0, "Rows 1-3/9"}, {3, "Rows 4-6/9"}} {
+	}{{0, "Rows 4-6/9"}, {3, "Rows 4-6/9"}, {5, "Rows 4-6/9"}} {
 		cfg := &datagrid.DataGridCfg{
 			DataSource: datagrid.NewInMemoryDataSource(guideRows(9)),
 			PageLimit:  3, PageSize: tc.pageSize,

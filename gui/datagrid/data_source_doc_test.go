@@ -394,21 +394,26 @@ func TestGuideSourceSwap(t *testing.T) {
 	guideWants(t, w, "a pointer", "Cleo")
 }
 
-// What an app can and cannot do about the page of a source grid.
+// What an app can do about the page of a source grid: it is told each
+// move, stores it in PageIndex, and moves the grid by changing it
+// (#1603).
 func TestGuideSourcePageIndex(t *testing.T) {
-	calls := 0
+	var told []int
 	cfg := &datagrid.DataGridCfg{
 		DataSource: datagrid.NewInMemoryDataSource(guideRows(300)),
 		PageSize:   50, PageIndex: 2,
 		PaginationKind: datagrid.GridPaginationOffset,
-		OnPageChange:   func(int, gui.EventCtx) { calls++ },
+	}
+	cfg.OnPageChange = func(page int, _ gui.EventCtx) {
+		told = append(told, page)
+		cfg.PageIndex = page
 	}
 	w := guideGrid(t, cfg)
 	guideWants(t, w, "opens on the third page", "Rows 101-150/300")
 	guideClick(t, w, "g", "g:src_next")
 	guideWants(t, w, "forward button", "Rows 151-200/300")
-	if calls != 0 {
-		t.Errorf("OnPageChange called %d times for a source grid", calls)
+	if !slices.Equal(told, []int{3}) {
+		t.Errorf("OnPageChange got %v, want [3]", told)
 	}
 	cfg.PageIndex = 0
 	w.TestRender(nil)
@@ -425,4 +430,10 @@ func TestGuideSourcePageIndex(t *testing.T) {
 	w.TestRender(nil)
 	guideLoad(t, w, "g")
 	guideWants(t, w, "a search", "Rows 1-25/111")
+	w.TestRender(nil)
+	// 3 from ▶; none for the app's own 0; 1 from ▶; 2 for 25 rows a
+	// page from row 51; 0 from the search.
+	if want := []int{3, 1, 2, 0}; !slices.Equal(told, want) {
+		t.Errorf("OnPageChange got %v, want %v", told, want)
+	}
 }

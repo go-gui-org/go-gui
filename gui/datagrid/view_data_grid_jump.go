@@ -162,27 +162,52 @@ func dataGridScrollRowIntoViewEx(viewportH float32, rowIdx int, geom dataGridRow
 
 // --- Page shortcuts ---
 
+// dataGridPageKey is a key that changes the page.
+type dataGridPageKey uint8
+
+const (
+	dataGridPageKeyNone  dataGridPageKey = iota
+	dataGridPageKeyPrev                  // Ctrl+Page Up, Cmd on macOS
+	dataGridPageKeyNext                  // Ctrl+Page Down
+	dataGridPageKeyFirst                 // Alt+Home
+	dataGridPageKeyLast                  // Alt+End
+)
+
+func dataGridPageKeyOf(e *gg.Event) dataGridPageKey {
+	if e.Modifiers&dataGridKeyboardMods == gg.ModAlt {
+		switch e.KeyCode {
+		case gg.KeyHome:
+			return dataGridPageKeyFirst
+		case gg.KeyEnd:
+			return dataGridPageKeyLast
+		}
+		return dataGridPageKeyNone
+	}
+	if !e.Modifiers.Has(gg.ShortcutModifier()) || e.Modifiers.Has(gg.ModAlt) {
+		return dataGridPageKeyNone
+	}
+	switch e.KeyCode {
+	case gg.KeyPageUp:
+		return dataGridPageKeyPrev
+	case gg.KeyPageDown:
+		return dataGridPageKeyNext
+	}
+	return dataGridPageKeyNone
+}
+
 func dataGridNextPageIndexForKey(pageIndex, pageCount int, e *gg.Event) (int, bool) {
 	if pageCount <= 1 || pageIndex < 0 || pageIndex >= pageCount {
 		return 0, false
 	}
-	if e.Modifiers&dataGridKeyboardMods == gg.ModAlt {
-		switch e.KeyCode {
-		case gg.KeyHome:
-			return 0, true
-		case gg.KeyEnd:
-			return pageCount - 1, true
-		}
-		return 0, false
-	}
-	if !e.Modifiers.Has(gg.ShortcutModifier()) || e.Modifiers.Has(gg.ModAlt) {
-		return 0, false
-	}
-	switch e.KeyCode {
-	case gg.KeyPageUp:
+	switch dataGridPageKeyOf(e) {
+	case dataGridPageKeyPrev:
 		return max(0, pageIndex-1), true
-	case gg.KeyPageDown:
+	case dataGridPageKeyNext:
 		return min(pageCount-1, pageIndex+1), true
+	case dataGridPageKeyFirst:
+		return 0, true
+	case dataGridPageKeyLast:
+		return pageCount - 1, true
 	}
 	return 0, false
 }

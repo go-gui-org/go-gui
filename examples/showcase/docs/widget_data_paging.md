@@ -123,12 +123,17 @@ counts again.
 
 ### What your app can do
 
-- **Open the grid on a certain page.** Set `PageIndex` and `PageSize`. Pages
-  count from 0, so 2 is the third page. This works only by position.
-- **Go to another page.** Change `PageIndex`. This needs `PageSize` too: without
-  it, the grid ignores `PageIndex`, also when `PageLimit` is set. The grid
-  reacts only when the value changes: if the user has moved on with ▶, setting
-  the same value again does nothing.
+- **Open the grid on a certain page.** Set `PageIndex`. Pages count from 0, so 2
+  is the third page, and have as many rows as `PageLimit` says. By cursor, set
+  `Cursor` to a marker of your source instead.
+- **Follow the page.** The grid tells your app each page it goes to. By
+  position, `OnPageChange` gets the page. By cursor, `OnCursorChange` gets the
+  marker, `""` for the first page. Store it and give it back in `PageIndex` or
+  `Cursor`, as in the example below.
+- **Go to another page.** Change `PageIndex` or `Cursor`. The grid goes there
+  when the value changes. The value the grid told you, given back, does not move
+  it. If your app does not store what the grid tells it, its value can be one
+  the grid has moved away from, and setting it again does nothing.
 - **Change the page size.** Change `PageLimit`. The page still starts with the
   same row.
 - **Show other data.** Give the grid another `DataSource`. The grid starts over
@@ -136,18 +141,52 @@ counts again.
   source as a pointer: the grid notices a new source only if Go can compare it
   with the old one.
 
-When the user searches, filters or sorts, the grid goes back to the first page.
+When the user searches, filters or sorts, the grid goes back to the first page,
+and tells your app.
 
 If the user can edit the grid, unsaved changes stay when the page changes. One
 Save stores the changes of all pages. "Saving changes" on the Data Source page
 explains it.
 
-The grid does not tell your app which page it shows. `OnPageChange` is not
-called when you use a data source.
-
 You can ask what the source is doing with `datagrid.GetSourceStats(w, gridID)`.
 It tells you whether a page is loading, how many rows there are and why a page
 could not be loaded. The Data Source page lists all values.
+
+### Following the page
+
+Your app keeps the page in its own state:
+
+```go
+// shopApp keeps the page of its orders grid, so a button of its own
+// can show it or change it.
+type shopApp struct {
+	Orders datagrid.DataGridDataSource
+	Page   int // the page shown, from 0
+}
+
+func shopOrders(w *gui.Window) gui.View {
+	app := gui.State[shopApp](w)
+	return datagrid.New(w, datagrid.DataGridCfg{
+		ID:             "orders",
+		Sizing:         gui.FillFill,
+		Columns:        []datagrid.GridColumnCfg{{ID: "number", Title: "Order"}},
+		DataSource:     app.Orders,
+		PaginationKind: datagrid.GridPaginationOffset,
+		PageLimit:      50,
+		// The grid tells each page it goes to. Change Page, and the
+		// grid goes there.
+		PageIndex: app.Page,
+		OnPageChange: func(page int, ctx gui.EventCtx) {
+			gui.State[shopApp](ctx.Window).Page = page
+		},
+	})
+}
+```
+
+When the user presses ▶, the grid loads the next page and calls `OnPageChange`
+with its number. Your app stores it in `Page`. A button of your app that sets
+`Page` to 0 takes the grid back to the first page. By cursor, it works the same
+way with `Cursor` and `OnCursorChange`.
 
 ## Pages of rows in your app's memory
 
@@ -218,7 +257,8 @@ focus:
 | Alt+Home       | first page  |
 | Alt+End        | last page   |
 
-On macOS, use Cmd instead of Ctrl. These keys do not work with a data source.
+On macOS, use Cmd instead of Ctrl. The keys work with a data source too. By
+cursor, Alt+End does nothing: the grid has no marker for the last page.
 
 ## Try it
 
