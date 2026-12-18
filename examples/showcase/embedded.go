@@ -189,6 +189,7 @@ var relatedExampleMap = map[string][]string{
 	"command_palette":     {"examples/showcase/demo_navigation.go"},
 	"context_menu":        {"examples/showcase/demo_overlays.go", "examples/context_menu/main.go"},
 	"tooltip":             {"examples/showcase/demo_overlays.go"},
+	"popover":             {"examples/showcase/demo_overlays.go"},
 	"rectangle":           {"examples/showcase/demo_graphics.go", "examples/gradient_demo/main.go"},
 	"scrollbar":           {"examples/showcase/demo_layout.go", "examples/scroll_demo/main.go"},
 	"splitter":            {"examples/showcase/demo_layout.go"},

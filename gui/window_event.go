@@ -176,6 +176,9 @@ func (w *Window) handleKeyDownEvent(layout *Layout, e *Event) {
 	if !e.IsHandled && e.KeyCode == KeyEscape &&
 		e.Modifiers&modKeyboard == ModNone {
 		inputDateEscape(w, e)
+		if !e.IsHandled {
+			popoverEscape(w, e)
+		}
 	}
 	if !e.IsHandled && e.KeyCode == KeyTab {
 		// Match on the keyboard bits only, like scroll dispatch:
