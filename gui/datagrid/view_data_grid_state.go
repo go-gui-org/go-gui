@@ -155,4 +155,7 @@ type dataGridSourceState struct {
 	// for, which differs after a page failed to load. requestLimit
 	// and shownLimit above count there too (#1604).
 	shownStart int
+	// source is the DataSource the rows come from. Another one starts
+	// the grid over (dataGridSourceForget).
+	source DataGridDataSource
 }

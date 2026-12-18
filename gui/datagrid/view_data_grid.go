@@ -133,8 +133,12 @@ type DataGridCfg struct {
 	TextStyleHeader gg.TextStyle
 	TextStyleFilter gg.TextStyle
 	Selection       GridSelection
-	DataSource      DataGridDataSource
-	RowCount        *int
+	// DataSource gives the grid its rows a page at a time. Another
+	// source starts the grid over on its first page. Keep it as a
+	// pointer: Go cannot compare a struct that holds a function or a
+	// map, and the grid then does not notice another one (#1604).
+	DataSource DataGridDataSource
+	RowCount   *int
 	// Tri-state flags: nil takes the documented default, so a zero
 	// DataGridCfg is usable. Pointer (not Opt) is the long-standing
 	// grid spelling; changing it would break every caller.

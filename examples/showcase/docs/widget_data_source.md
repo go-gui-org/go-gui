@@ -56,9 +56,12 @@ func ordersGrid(w *gui.Window) gui.View {
 The view function runs again each time the window updates. Create the source
 outside of it, and keep it in the app's state.
 
-When you switch the data source, also change the grid's `ID`. The grid keeps its
-loaded rows under that `ID`, so with the same `ID` it goes on showing the old
-rows.
+When you give the grid another source, it starts over: it asks the new source
+what it can do and loads its first page. The rows of the old source go at once,
+and so do changes the user has not saved and the selection. The grid sees a new
+source by comparing it with the old one. Keep a source as a pointer, such as
+`&customerSource{...}`: Go cannot compare a struct that holds a function or a
+map, and the grid then does not notice the change.
 
 ## InMemoryDataSource
 
@@ -305,7 +308,7 @@ To get rows from anywhere else, implement the `datagrid.DataGridDataSource`
 interface. It has three functions:
 
 - `Capabilities` tells the grid what the data source supports. The grid asks for
-  it when it first appears, and again after each save.
+  it when it first appears, after each save, and when it gets another source.
 - `FetchData` loads one page. It is called in a goroutine, apart from the main
   GUI goroutine. It must never touch the app's state. It only returns the
   requested rows, or an error.

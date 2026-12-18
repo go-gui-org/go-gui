@@ -131,9 +131,10 @@ counts again.
   the same value again does nothing.
 - **Change the page size.** Change `PageLimit`. The page still starts with the
   same row.
-- **Show other data.** Change the `DataSource` and the grid's `ID` together.
-  With the same `ID`, the grid does not notice the new source and keeps the old
-  rows until it loads the next page.
+- **Show other data.** Give the grid another `DataSource`. The grid starts over
+  on the first page, and drops unsaved changes and the selection. Keep the
+  source as a pointer: the grid notices a new source only if Go can compare it
+  with the old one.
 
 When the user searches, filters or sorts, the grid goes back to the first page.
 
@@ -225,6 +226,8 @@ Play with the first grid on this page:
 
 - Switch **Slow source** on and press ▶. The bar shows `Loading...`.
 - Switch **Next page fails to load** on and press ▶. The bar shows `Error` and
-  `Retry`. Switch it off again and press `Retry`: the page loads.
-- Switch **Total not known** on. The bar shows `?` instead of the total, and
-  Jump is greyed out.
+  `Retry`, and the rows and numbers of the page before stay. Switch it off again
+  and press `Retry`: the page loads.
+- Switch **Total not known** on. This makes a new source, so the grid starts
+  over on the first page. The bar shows `?` instead of the total, and Jump is
+  greyed out.

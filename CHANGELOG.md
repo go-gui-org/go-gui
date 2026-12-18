@@ -280,6 +280,20 @@ and this project adheres to
 
 ### Changed
 
+- **A data grid notices another `DataSource` (#1604).** Before, a grid that got
+  a new source under the same `ID` kept the rows, the page and the total of the
+  old one, asked the new source from its next page on, and kept the old source's
+  answer to `Capabilities`. The guide said to change the grid's `ID` as well,
+  which also reset the column widths and the scroll position. Now the grid
+  starts over with the new source: it asks what the source can do, loads its
+  first page, and drops the old rows at once, so they never stay beside an error
+  of the new source. Changes the user has not saved go too, as a Save would send
+  them to the new source, and the grid clears the selection through
+  `OnSelectionChange`. A save still running ends in the old source. The grid
+  compares the new source with the old one, and Go cannot compare a struct that
+  holds a function or a map: such a source counts as unchanged, as before. Keep
+  a source as a pointer.
+
 - **BREAKING: `GridOrmDataSource` has one function per way to page (#1578).**
   The app now says how its query finds a page: by position with
   `FetchByPosition`, by cursor with `FetchByCursor`, or both. Before, `FetchFn`
