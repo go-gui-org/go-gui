@@ -474,3 +474,86 @@ func demoTooltip(w *gui.Window) gui.View {
 		},
 	})
 }
+
+// demoPopover shows a Popover opened from a Button. The trigger wires
+// toggle into its own OnClick, because a Button handles its own press.
+func demoPopover(w *gui.Window) gui.View {
+	t := gui.CurrentTheme()
+	// The demo sits in the detail pane's scope, so the popover's
+	// effective ID is the pane's joined to its leaf. Open and Dismiss
+	// take that effective ID.
+	popID := gui.ScopeID(scrollDetail, "pop-basic")
+
+	trigger := func(label string, toggle func(gui.EventCtx)) gui.View {
+		return gui.Button(gui.ButtonCfg{
+			Content: []gui.View{gui.Text(gui.TextCfg{Text: label})},
+			OnClick: func(ctx gui.EventCtx) {
+				toggle(ctx)
+				ctx.Consume()
+			},
+		})
+	}
+
+	return gui.Column(gui.ContainerCfg{
+		Sizing:  gui.FillFit,
+		Spacing: gui.SpacingMedium,
+		Padding: gui.NoPadding,
+		Content: []gui.View{
+			sectionLabel(t, "Basic Popover"),
+			gui.Popover(w, gui.PopoverCfg{
+				ID: "pop-basic",
+				Trigger: func(toggle func(gui.EventCtx)) gui.View {
+					return trigger("Open popover", toggle)
+				},
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{
+						Text:      "Any content goes here.",
+						TextStyle: t.TextStyleBody,
+					}),
+					gui.Button(gui.ButtonCfg{
+						Content: []gui.View{gui.Text(gui.TextCfg{Text: "Close"})},
+						OnClick: func(ctx gui.EventCtx) {
+							gui.PopoverDismiss(popID, ctx.Window)
+							ctx.Consume()
+						},
+					}),
+				},
+			}),
+			// Code can open the popover too, and ask whether it is open.
+			gui.Button(gui.ButtonCfg{
+				Content: []gui.View{gui.Text(gui.TextCfg{
+					Text: "Open from code",
+				})},
+				OnClick: func(ctx gui.EventCtx) {
+					if !gui.PopoverIsOpen(popID, ctx.Window) {
+						gui.PopoverShow(popID, ctx.Window)
+					}
+					ctx.Consume()
+				},
+			}),
+			line(),
+			sectionLabel(t, "Placement Right, with a field"),
+			gui.Popover(w, gui.PopoverCfg{
+				ID:         "pop-right",
+				OverlayCfg: gui.OverlayCfg{Placement: gui.PlacementRightCenter},
+				Trigger: func(toggle func(gui.EventCtx)) gui.View {
+					return trigger("Rename", toggle)
+				},
+				Content: []gui.View{
+					gui.Input(gui.InputCfg{
+						ID:          "pop-right-name",
+						Placeholder: "New name",
+						// Input is controlled: it shows Text, so keep what
+						// the user types.
+						Text: appState(w).PopoverName,
+						OnTextChanged: func(s string, ctx gui.EventCtx) {
+							appState(ctx.Window).PopoverName = s
+						},
+						Sizing: gui.FixedFit,
+						Width:  180,
+					}),
+				},
+			}),
+		},
+	})
+}

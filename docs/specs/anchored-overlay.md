@@ -1,0 +1,103 @@
+# Anchored overlay API
+
+Issue #1575 (parent #1415, items 26, 45, 46, 49, 50). Status: **step 1 in
+progress** (Popover built, docs pending).
+
+- **Extends:** `gui/view_context_menu.go`, `gui/view_command_palette.go`,
+  `gui/view_dialog.go`, `gui/window_event.go` (`dismissPopups`)
+- **Breaking:** no. All changes are additive.
+
+## Problem
+
+Five missing or uneven widgets share one need: a view that floats next to an
+anchor and closes in a predictable way.
+
+| Item | Widget                | Gap today                                        |
+| ---- | --------------------- | ------------------------------------------------ |
+| 49   | Popover               | Does not exist.                                  |
+| 46   | MenuButton            | Does not exist. Menus open only from ContextMenu |
+| 26   | Menu radio / checkbox | `MenuItemCfg` has no checked state or a11y role  |
+| 45   | Alert                 | `w.Dialog` paints no curtain. No alert type.     |
+| 50   | Drawer                | Does not exist.                                  |
+
+Three overlays already work (ContextMenu, CommandPalette, Select). Each has
+inline view code, library-owned open state and its own Show/Dismiss calls. They
+do not share one Cfg shape, so each new overlay would invent its own.
+
+## Design
+
+One embedded struct, `OverlayCfg`, holds the shared fields: placement, offset,
+dismiss flags, `OnDismiss` and `FloatZIndex`. Each overlay widget embeds it.
+Reads stay flat (`cfg.Placement`), like `A11YCfg`.
+
+Non-modal overlays (Popover, MenuButton) are inline views. Open state lives in a
+`StateMap` keyed by widget ID, as in ContextMenu. Each has
+`XShow/XDismiss/XIsOpen(id, w)`. Popover closes when focus leaves the panel (a
+focus-moving press outside, or Tab) with `DismissOutside`. It does not use
+`dismissPopups`, which clears on any press, including one inside the panel, and
+it does not close on window blur. ContextMenu-style anchoring uses
+`floatAnchorBox`.
+
+Modal overlays (Alert, Drawer) use the existing dialog slot (`w.dialogCfg`).
+They get Escape, the focus trap and focus return from the dialog code. No second
+modality engine is added.
+
+### Exported surface
+
+- `OverlayCfg`, `Placement` (12 values mapped to Anchor/TieOff pairs),
+  `DismissReason`.
+- `Popover`, `PopoverCfg` and `PopoverShow/Dismiss/IsOpen`.
+- `MenuButton`, `MenuButtonCfg` and `MenuButtonShow/Dismiss/IsOpen`.
+- `MenuItemCfg.Check` (`MenuCheckKind`: none, checkbox, radio) and
+  `MenuItemCfg.RadioGroup`. Constructors `MenuItemCheck`, `MenuItemRadio`.
+- `DialogCfg.CurtainColor` (opt-in), `DialogAlert`, `w.Alert`.
+- `DrawerCfg`, `w.Drawer`, edges `DrawerStart/End/Top/Bottom`.
+
+## Candidates considered
+
+| Design                                        | Alloc cost                             | Surface                    | Migration | Misuse failure                                       |
+| --------------------------------------------- | -------------------------------------- | -------------------------- | --------- | ---------------------------------------------------- |
+| **A. Embedded `OverlayCfg` + inline widgets** | One map entry per open overlay         | Cfg, enums, Show/Dismiss   | None      | Show needs an explicit ID. Bad placement auto-flips. |
+| B. Window overlay stack                       | Closure + slice entry per open overlay | `OpenOverlay/CloseOverlay` | None      | Typo in anchor ID floats at 0,0, one frame late.     |
+| C. Controlled-only (`Open bool`)              | None                                   | Enums only                 | None      | App forgets to clear `Open`. Overlay cannot close.   |
+
+**Picked: A.** It matches the three working overlays and reuses their dismiss,
+anchor and focus code.
+
+## Rejected Approaches
+
+- **B, window overlay stack.** It copies the dialog's routing, focus and hover
+  rules (the source of #810 and #1242) for a second, N-deep stack. Anchor lookup
+  from the last frame is one frame late and fails silently on a typo.
+- **C, controlled-only.** It is the only overlay API in the repo that cannot
+  close itself. Every caller would write the same state slot. It can be added
+  later on top of A as an optional `Open Opt[bool]`.
+- **Inline modal Drawer with its own focus trap.** Tab, hover and the
+  interaction cut would escape it unless the dialog code is copied.
+- **Move ContextMenu and Tooltip onto `OverlayCfg` in this work.** It changes
+  sibling call sites and adds no behavior. Open a follow-up issue if wanted.
+- **Curtain on every dialog by default.** It changes the look of every existing
+  dialog and every dialog golden. `CurtainColor` is opt-in. Alert and Drawer set
+  it from the theme `backdropColor`.
+
+## Phasing
+
+Two PRs. Each PR carries its own `CHANGELOG.md` entry, showcase entry,
+`examples/showcase/docs/widget_*.md` row, wiki text,
+`TestAutoIDEveryWidgetTwiceHasNoDuplicates` row, and golden cases in dark and
+light.
+
+| PR  | Steps                                                               | Status      |
+| --- | ------------------------------------------------------------------- | ----------- |
+| 1   | 1. `OverlayCfg`, `Placement`, `DismissReason`, Popover (49) + tests | built       |
+|     | 2. MenuButton (46)                                                  | not started |
+|     | 3. Menu radio / checkbox items (26)                                 | not started |
+| 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | not started |
+|     | 5. Drawer (50)                                                      | not started |
+
+Step 1 tests: Escape closes, a focus-moving outside press closes, focus loss
+closes, focus returns to the trigger.
+
+## Open questions
+
+None. Decided 2026-12-18: design A, opt-in curtain, two PRs, spec now.

@@ -53,6 +53,7 @@ var widgetDocFiles = map[string]string{
 	"command_button":     "docs/widget_command_button.md",
 	"command_palette":    "docs/widget_command_palette.md",
 	"context_menu":       "docs/widget_context_menu.md",
+	"popover":            "docs/widget_popover.md",
 	"data_grid":          "docs/widget_data_grid.md",
 	"data_source":        "docs/widget_data_source.md",
 	"data_paging":        "docs/widget_data_paging.md",

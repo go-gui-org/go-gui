@@ -1,0 +1,6 @@
+# go-gui-golden v1
+Text xy=15.00,15.00 wh=0.00,0.00 color=#e6e8ebff text="Trigger" size=14.00
+Shadow xy=73.80,8.00 wh=98.00,33.60 color=#0000008c radius=4.00 blur=12.00 offset=0.00,0.00
+Rect xy=73.80,8.00 wh=98.00,33.60 color=#333335ff radius=4.00 fill
+StrokeRect xy=73.80,8.00 wh=98.00,33.60 color=#ffffff2c radius=4.00 thickness=1.00
+Text xy=80.80,15.00 wh=0.00,0.00 color=#e6e8ebff text="Panel body" size=14.00
