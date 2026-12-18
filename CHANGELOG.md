@@ -280,6 +280,11 @@ and this project adheres to
 
 ### Changed
 
+- **The `ImageCfg` doc comments and guide are complete (#1534).** The comments
+  say that `Width` and `Height` of 0 or less are 100, that `OnHover` reports
+  window coordinates, that the image takes no focus, and what `Opacity` and
+  `Invisible` do. The guide gains the `Surface`, `Filter`, `Opacity`, `Sound`
+  and `SoundDisabled` rows. No behaviour change.
 - **The `TextCfg` doc comments and guide are complete (#1534).** The comments
   say what an unset `TextStyle`, `Sizing` and `Opacity` take, that `Focusable`
   and the animations need an `ID`, and what `Clip`, `FocusSkip`, `Disabled` and

@@ -98,24 +98,29 @@ completion. A placeholder rectangle is shown during the download.
 
 ## Key Properties
 
-| Property  | Type    | Description                       |
-| --------- | ------- | --------------------------------- |
-| Src       | string  | File path, URL, or registered Src |
-| Width     | float32 | Display width (default 100)       |
-| Height    | float32 | Display height (default 100)      |
-| MinWidth  | float32 | Minimum width                     |
-| MaxWidth  | float32 | Maximum width                     |
-| MinHeight | float32 | Minimum height                    |
-| MaxHeight | float32 | Maximum height                    |
-| BgColor   | Color   | Opaque fill behind image          |
-| Invisible | bool    | Hide without removing from layout |
+| Property      | Type          | Description                            |
+| ------------- | ------------- | -------------------------------------- |
+| Src           | string        | File path, URL, or registered Src      |
+| Width         | float32       | Display width (0 or less: 100)         |
+| Height        | float32       | Display height (0 or less: 100)        |
+| Surface       | *PixelSurface | Changing pixels, in place of Src       |
+| Filter        | ImageFilter   | Linear (default) or Nearest sampling   |
+| Opacity       | Opt[float32]  | Alpha of the image, 0 to 1 (default 1) |
+| MinWidth      | float32       | Minimum width                          |
+| MaxWidth      | float32       | Maximum width                          |
+| MinHeight     | float32       | Minimum height                         |
+| MaxHeight     | float32       | Maximum height                         |
+| BgColor       | Color         | Opaque fill behind image               |
+| Invisible     | bool          | Takes no space and draws nothing       |
+| Sound         | SoundCue      | Replaces the click cue                 |
+| SoundDisabled | bool          | Mute the click cue                     |
 
 ## Events
 
-| Callback | Signature      | Fired when                                           |
-| -------- | -------------- | ---------------------------------------------------- |
-| OnClick  | func(EventCtx) | Image clicked                                        |
-| OnHover  | func(EventCtx) | Each layout pass while the pointer is over the image |
+| Callback | Signature      | Fired when                                                                                     |
+| -------- | -------------- | ---------------------------------------------------------------------------------------------- |
+| OnClick  | func(EventCtx) | Left click on the image; it takes no focus                                                     |
+| OnHover  | func(EventCtx) | Each layout pass while the pointer is over the image; MouseX and MouseY are window coordinates |
 
 ## Accessibility
 
