@@ -54,18 +54,18 @@ gui.RichRun("underlined", gui.TextStyle{
 
 ## Key Properties
 
-| Property      | Type       | Description                                              |
-| ------------- | ---------- | -------------------------------------------------------- |
-| RichText      | RichText   | Runs of styled text                                      |
-| MinWidth      | float32    | Minimum block width                                      |
-| Mode          | TextMode   | Text wrapping mode                                       |
-| HangingIndent | float32    | Negative indent for wrapped lines                        |
-| Clip          | bool       | Clip text to bounds                                      |
-| BaseTextStyle | *TextStyle | Fallback style for runs                                  |
-| Focusable     | bool       | Turns on focus and text selection (needs a non-empty ID) |
-| Disabled      | bool       | Disable interaction                                      |
-| Invisible     | bool       | Hide without removing from layout                        |
-| FocusSkip     | bool       | Skip in tab-order navigation                             |
+| Property      | Type       | Description                                                              |
+| ------------- | ---------- | ------------------------------------------------------------------------ |
+| RichText      | RichText   | Runs of styled text                                                      |
+| MinWidth      | float32    | Minimum block width                                                      |
+| Mode          | TextMode   | Line handling; zero is single line, `TextModeWrap` wraps                 |
+| HangingIndent | float32    | Negative indent for wrapped lines                                        |
+| Clip          | bool       | Clip text to bounds                                                      |
+| BaseTextStyle | *TextStyle | Style under the runs and source of line spacing; nil takes the first run |
+| Focusable     | bool       | Turns on focus and text selection (needs a non-empty ID)                 |
+| Disabled      | bool       | Disable interaction                                                      |
+| Invisible     | bool       | Hides the view; it takes no space                                        |
+| FocusSkip     | bool       | Skip in tab-order navigation                                             |
 
 ## Accessibility
 

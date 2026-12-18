@@ -16,6 +16,8 @@ const svgAnimStaleNs = 2 * int64(time.Second)
 
 // SvgCfg configures an SVG view component.
 type SvgCfg struct {
+	// OnClick runs when the view is clicked. It gets the pointer position
+	// local to the view. Nothing is consumed for you.
 	OnClick func(EventCtx)
 
 	ID string

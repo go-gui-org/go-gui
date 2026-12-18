@@ -62,16 +62,28 @@ type ThinkingOrbCfg struct {
 // ThinkingOrbLabelCfg configures an orb beside a shimmering
 // status line. It reads as one accessibility element: its title.
 type ThinkingOrbLabelCfg struct {
-	ID        string `gui:"auto"`
-	Text      string
-	Design    ThinkingOrbDesign
-	Size      ThinkingOrbSize // ergonomics-audit:opt-plain — zero is Regular, the tuned default, not "unset"
-	Speed     float32
-	Paused    bool
+	ID string `gui:"auto"`
+	// Text is the status line. It shimmers beside the orb, and it is the
+	// accessibility label unless A11YLabel is set. Empty falls back to the
+	// name of the Design.
+	Text string
+	// Design picks the orb motion. An out-of-range value takes
+	// ThinkingOrbWorking.
+	Design ThinkingOrbDesign
+	Size   ThinkingOrbSize // ergonomics-audit:opt-plain — zero is Regular, the tuned default, not "unset"
+	// Speed scales the orb motion. Zero or invalid means 1.
+	Speed float32
+	// Paused holds the orb and the text still. A reduced-motion setting
+	// stops the shimmer in the same way.
+	Paused bool
+	// TextStyle styles the status line. Zero takes the theme text style.
 	TextStyle TextStyle
-	Color     Color
-	Padding   Padding
-	Sizing    Sizing
+	// Color tints the orb. Unset takes the theme default.
+	Color Color
+	// Padding insets the pair. Unset means none.
+	Padding Padding
+	// Sizing is FitFit when unset.
+	Sizing Sizing
 	A11YCfg
 }
 

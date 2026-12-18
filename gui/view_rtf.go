@@ -15,12 +15,18 @@ import (
 
 // RTFCfg configures a Rich Text View.
 type RTFCfg struct {
+	// BaseTextStyle is the style under the runs, and the source of line
+	// spacing. Nil takes the style of the first run.
 	BaseTextStyle *TextStyle
 
 	ID string
 	A11YCfg
-	RichText  RichText
-	MinWidth  float32
+	// RichText is the styled runs to show.
+	RichText RichText
+	// MinWidth is the narrowest the view may be, in pixels.
+	MinWidth float32
+	// Focusable lets the user select text with the pointer and the
+	// keyboard. It needs an ID.
 	Focusable bool
 	// HangingIndent is the negative indent for wrapped lines
 	// (a hanging indent pulls the first line left of the rest).
@@ -37,11 +43,15 @@ type RTFCfg struct {
 	markdownID         string
 	markdownBlockStart uint32
 	markdownSel        bool
-	Mode               TextMode
-	Invisible          bool
-	Clip               bool
-	FocusSkip          bool
-	Disabled           bool
+	// Mode picks line handling. The zero value is TextModeSingleLine.
+	// TextModeWrap and TextModeWrapKeepSpaces wrap the runs to the width.
+	Mode      TextMode
+	Invisible bool
+	// Clip cuts what falls outside the view.
+	Clip bool
+	// FocusSkip keeps a Focusable view out of the Tab order.
+	FocusSkip bool
+	Disabled  bool
 }
 
 // rtfFlatTextFromRuns concatenates the shaped run texts into a

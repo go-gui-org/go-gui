@@ -303,6 +303,11 @@ and this project adheres to
 
 ### Changed
 
+- **`RTFCfg`, `SvgCfg.OnClick` and `ThinkingOrbLabelCfg` fields are documented
+  (#1534).** Doc comments say what `BaseTextStyle`, `Mode`, `Focusable`, `Clip`
+  and `FocusSkip` do on `RTF`, and how `ThinkingOrbLabel` takes its label,
+  design, speed and pause. The RTF guide said `Invisible` keeps the view in the
+  layout; it takes no space. No behaviour change.
 - **`DockPanelCfg`, `NativeSaveDialogCfg` and `WindowCfg` fields are documented
   (#1534).** Doc comments say that the app owns the dock `Root` and the dock
   never selects or closes a tab itself, that `OnLayoutChange` also runs for a
