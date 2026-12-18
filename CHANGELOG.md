@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `RectangleCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: `Width` and `Height` also set the minimum
+  size, and `MinWidth`, `MinHeight` and `MaxHeight` are not read. The guide
+  listed those three as working properties; they now say so. The guide's
+  `Invisible` row said "hide without removing from layout"; the rectangle takes
+  no space. No behaviour change.
 - **The `ListboxCfg` doc comments and guide are complete (#1534).** The comments
   say that the list keeps no selection (`OnSelect` reports the new ID list, the
   app passes it back as `SelectedIDs`), that without `OnSelect` rows ignore
