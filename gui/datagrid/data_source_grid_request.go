@@ -40,12 +40,26 @@ func dataGridSourceQuerySig(cfg *DataGridCfg) uint64 {
 	return h
 }
 
+// dataGridSourcePagesNeitherWay is the LoadError of a grid whose source
+// says it pages neither by position nor by cursor.
+const dataGridSourcePagesNeitherWay = "datagrid: the data source pages neither by position nor by cursor: " +
+	"set SupportsOffsetPagination or SupportsCursorPagination in its Capabilities"
+
 func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind GridPaginationKind, requestKey string, state *dataGridSourceState, w *gg.Window) {
 	source := cfg.DataSource
 	if source == nil {
 		return
 	}
 	dataGridSourceCancelActive(state)
+	if kind == GridPaginationNone {
+		// The source can answer neither request (#1604).
+		state.RequestID++
+		state.Loading = false
+		state.LoadError = dataGridSourcePagesNeitherWay
+		state.RequestKey = requestKey
+		state.ActiveAbort = nil
+		return
+	}
 	limit := dataGridPageLimit(&cfg)
 	controller := gg.NewGridAbortController()
 	nextRequestID := state.RequestID + 1

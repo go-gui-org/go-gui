@@ -110,7 +110,7 @@ func TestGridOrmSaveNeedsSwitches(t *testing.T) {
 		t.Fatal(err)
 	}
 	caps := src.Capabilities()
-	if caps.SupportsCreate || !caps.SupportsUpdate || caps.SupportsDelete || caps.SupportsBatchDelete {
+	if caps.SupportsCreate || !caps.SupportsUpdate || caps.SupportsDelete {
 		t.Errorf("capabilities %+v, want only SupportsUpdate", caps)
 	}
 }

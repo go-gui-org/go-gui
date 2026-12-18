@@ -80,7 +80,7 @@ you give it to a grid.
 
 The values in brackets are those of `NewInMemoryDataSource`. In a
 `&InMemoryDataSource{...}` of your own, all switches are off: without
-`SupportsCursor` or `SupportsOffset`, the bar shows the wrong row numbers.
+`SupportsCursor` or `SupportsOffset`, the grid shows `Error`.
 
 By cursor, it makes markers such as `i:50`, which means position 50. To open the
 grid there, set the grid's `Cursor` to `i:50`. Any other marker is an error.
@@ -334,8 +334,12 @@ func customerCapabilities() datagrid.GridDataCapabilities {
 }
 ```
 
-Support at least one of the two ways to page. `SupportsNumberedPages` and
-`SupportsBatchDelete` exist too, but the grid does not use them today.
+Support at least one of the two ways to page. A source that supports neither
+gets no request: the grid shows `Error`, and `LoadError` says what is missing.
+If your source has no pages at all, see "A source that does not page" below.
+
+In the names of the grid's types, pages by position are called offset:
+`SupportsOffsetPagination`, `GridOffsetPageReq` and `GridPaginationOffset`.
 
 ### FetchData: what you receive
 
@@ -477,6 +481,20 @@ count does not fit and the bar shows only the total. There is no Jump field.
 
 If your server already gives you cursors, as many web services do, pass them on
 as they are.
+
+### A source that does not page
+
+Some sources return all their rows at once: a small table, or a web service
+without pages. There are two ways to show them:
+
+- **All rows fit in memory.** Load them once and give them to
+  `NewInMemoryDataSource`. The grid then pages, searches and sorts in memory.
+- **The source returns all rows for each request.** Set
+  `SupportsOffsetPagination`, return all rows whatever range the grid asks for,
+  and set `RowCount`. The grid shows them on one page, with ▶ greyed out. The
+  search, filters and sorting in `Query` are still yours to apply. Without
+  `RowCount`, a page with more rows than asked for counts as all rows, but one
+  with exactly as many does not: the grid offers ▶, and asks for the next page.
 
 ### A complete example
 

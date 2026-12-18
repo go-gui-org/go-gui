@@ -294,6 +294,23 @@ and this project adheres to
   holds a function or a map: such a source counts as unchanged, as before. Keep
   a source as a pointer.
 
+- **BREAKING: a data source must say how it pages (#1604).** A source whose
+  `Capabilities` set neither `SupportsOffsetPagination` nor
+  `SupportsCursorPagination` still got requests by position, while the page bar
+  counted as if it paged by cursor: `Rows: 120` instead of `Rows 1-50/120`. The
+  guide only said to set one of them. Now such a source gets no request, the
+  grid shows `Error`, and `GetSourceStats(...).LoadError()` names the two
+  fields. To migrate, set `SupportsOffsetPagination`, which is what the grid
+  asked of your source before; in an `InMemoryDataSource` of your own, set
+  `SupportsOffset`. A source without pages can return all rows for each request:
+  the guide has a new section, "A source that does not page".
+
+- **BREAKING: `SupportsNumberedPages` and `SupportsBatchDelete` are removed
+  (#1604).** The grid never read these two fields of `GridDataCapabilities`.
+  Numbered pages is what `SupportsOffsetPagination` already says, and since
+  #1578 every Save is one batch. To migrate, delete the two lines from your
+  `Capabilities`.
+
 - **BREAKING: `GridOrmDataSource` has one function per way to page (#1578).**
   The app now says how its query finds a page: by position with
   `FetchByPosition`, by cursor with `FetchByCursor`, or both. Before, `FetchFn`
@@ -699,6 +716,11 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **A data source that returns all rows at once (#1604).** With pages by
+  position and no total, a page with more rows than the grid asked for left ▶
+  on, and ▶ loaded the same rows again. Now such a page counts as all the rows,
+  and ▶ is greyed out.
 
 - **A data grid's page bar after a page fails to load (#1604).** In a grid with
   a `DataSource` that pages by position, the rows of the page before stay when
