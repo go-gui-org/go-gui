@@ -65,7 +65,7 @@ func pagingClick(t *testing.T, w *gui.Window, app *ShowcaseApp, parts ...string)
 		t.Fatalf("click %s: %v", id, err)
 	}
 	w.TestRender(nil)
-	dataPageLoad(t, w, app.Paging.gridID())
+	dataPageLoad(t, w, pagingGridID)
 }
 
 func pagingWants(t *testing.T, w *gui.Window, when string, want ...string) {
@@ -90,7 +90,7 @@ func TestDataPagingPageSource(t *testing.T) {
 
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-source", "src_next")
-	pagingWants(t, w, "a page that fails", "Error", "Retry")
+	pagingWants(t, w, "a page that fails", "Error", "Retry", "Rows 26-75/200")
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-source", "src_retry")
 	pagingWants(t, w, "after Retry", "Rows 76-125/200")
@@ -100,8 +100,8 @@ func TestDataPagingPageSource(t *testing.T) {
 
 	app.Paging.ByCursor = true
 	w.TestRender(nil)
-	dataPageLoad(t, w, app.Paging.gridID())
-	pagingClick(t, w, app, "paging-source-no-total", "src_next")
+	dataPageLoad(t, w, pagingGridID)
+	pagingClick(t, w, app, pagingGridID, "src_next")
 	pagingWants(t, w, "by cursor", "Page 2")
 }
 

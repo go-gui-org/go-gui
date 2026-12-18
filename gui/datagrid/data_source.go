@@ -38,16 +38,16 @@ type GridDataResult struct {
 	HasMore       bool
 }
 
-// GridDataCapabilities describes what a data source supports.
+// GridDataCapabilities describes what a data source supports. A source
+// sets at least one of the two ways to page: a grid shows an error for a
+// source that sets neither (#1604).
 type GridDataCapabilities struct {
 	SupportsCursorPagination bool
 	SupportsOffsetPagination bool
-	SupportsNumberedPages    bool
 	RowCountKnown            bool
 	SupportsCreate           bool
 	SupportsUpdate           bool
 	SupportsDelete           bool
-	SupportsBatchDelete      bool
 }
 
 // GridMutationRequest holds everything the user changed before pressing
@@ -118,12 +118,10 @@ func (s *InMemoryDataSource) Capabilities() GridDataCapabilities {
 	return GridDataCapabilities{
 		SupportsCursorPagination: s.SupportsCursor,
 		SupportsOffsetPagination: s.SupportsOffset,
-		SupportsNumberedPages:    s.SupportsOffset,
 		RowCountKnown:            s.RowCountKnown,
 		SupportsCreate:           true,
 		SupportsUpdate:           true,
 		SupportsDelete:           true,
-		SupportsBatchDelete:      true,
 	}
 }
 

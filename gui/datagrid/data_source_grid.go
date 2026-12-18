@@ -119,11 +119,20 @@ func dataGridResolveSourceCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataG
 	// Default zero state: absent entry means CapsCached is false,
 	// triggering fresh Capabilities() call.
 	existing := dgSrc.GetOr(cfg.ID, dataGridSourceState{})
+	old := existing
+	replaced := existing.source != nil && !dataGridSameSource(existing.source, source)
+	if replaced {
+		dataGridSourceForget(&cfg, existing, w)
+		existing = dataGridSourceState{}
+	}
 	var caps GridDataCapabilities
 	if existing.CapsCached {
 		caps = existing.CachedCaps
 	} else {
 		caps = source.Capabilities()
+	}
+	if replaced {
+		dgSrc.Set(cfg.ID, dataGridSourceReplacedState(&cfg, old, caps))
 	}
 	wasDirty := existing.RowsDirty
 	state := dataGridSourceResolveState(cfg, caps, dgSrc, w)
@@ -169,6 +178,7 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 			requestPage:   dataGridSourceFirstPage(cfg.Cursor),
 		}
 	}
+	state.source = cfg.DataSource
 	if !state.CapsCached {
 		state.CachedCaps = caps
 		state.CapsCached = true
@@ -179,6 +189,10 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 		dataGridSourceResetPagination(&state, cfg.Cursor)
 		state.Rows = nil
 		state.shownPage = 0
+		// What described the rows goes with them (#1606).
+		state.ReceivedCount = 0
+		state.shownStart = 0
+		state.shownLimit = 0
 	}
 	if cfg.Cursor != state.ConfigCursor {
 		state.ConfigCursor = cfg.Cursor
@@ -209,6 +223,61 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 	state.RowsDirty = false
 	dgSrc.Set(cfg.ID, state)
 	return state
+}
+
+// dataGridSameSource reports whether a and b are the same source. Go
+// cannot compare some values, such as a struct that holds a map or a
+// function, and panics when asked to. Such a source counts as the same,
+// so the grid goes on as before #1604.
+func dataGridSameSource(a, b DataGridDataSource) (same bool) {
+	defer func() {
+		if recover() != nil {
+			same = true
+		}
+	}()
+	return a == b
+}
+
+// dataGridSourceReplacedState is the state a grid starts with after the
+// app gave it another source: the first page of the new source. The
+// app's PageIndex and Cursor were for the old source, so they count as
+// applied, and move the grid again only when they change. A grid that
+// appears for the first time applies them (#1606).
+func dataGridSourceReplacedState(cfg *DataGridCfg, old dataGridSourceState, caps GridDataCapabilities) dataGridSourceState {
+	return dataGridSourceState{
+		PaginationKind: dataGridSourceEffectivePaginationKind(cfg.PaginationKind, caps),
+		CachedCaps:     caps,
+		CapsCached:     true,
+		ConfigCursor:   old.ConfigCursor,
+		ConfigPageIdx:  old.ConfigPageIdx,
+		QuerySignature: dataGridSourceQuerySig(cfg),
+		PendingJumpRow: -1,
+		requestPage:    1,
+	}
+}
+
+// dataGridSourceForget starts a grid over when the app gives it another
+// source: its rows, page, capabilities and unsaved changes belong to the
+// old one, and so do the selection and its range anchor (#1604). A
+// fetch of the old source stops. A save still running ends in the old
+// source; its result finds no save state and is ignored.
+func dataGridSourceForget(cfg *DataGridCfg, old dataGridSourceState, w *gg.Window) {
+	dataGridSourceCancelActive(&old)
+	gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate).Delete(cfg.ID)
+	gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Delete(cfg.ID)
+	gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate).Delete(cfg.ID)
+	// The range anchor is part of the selection (#1606).
+	gg.StateMap[string, dataGridRangeState](w, nsDgRange, capModerate).Delete(cfg.ID)
+	sel := cfg.Selection
+	if cfg.OnSelectionChange == nil || len(sel.SelectedRowIDs) == 0 && sel.ActiveRowID == "" && sel.AnchorRowID == "" {
+		return
+	}
+	// This runs during view generation, under w.mu: the app's
+	// callback runs after the frame.
+	onSelectionChange := cfg.OnSelectionChange
+	w.QueueCommand(func(w *gg.Window) {
+		onSelectionChange(GridSelection{}, gg.EventCtx{Layout: nil, Event: &gg.Event{}, Window: w})
+	})
 }
 
 func dataGridSourceApplyPendingJumpSelection(cfg *DataGridCfg, state dataGridSourceState, w *gg.Window) {

@@ -40,12 +40,26 @@ func dataGridSourceQuerySig(cfg *DataGridCfg) uint64 {
 	return h
 }
 
+// dataGridSourcePagesNeitherWay is the LoadError of a grid whose source
+// says it pages neither by position nor by cursor.
+const dataGridSourcePagesNeitherWay = "datagrid: the data source pages neither by position nor by cursor: " +
+	"set SupportsOffsetPagination or SupportsCursorPagination in its Capabilities"
+
 func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind GridPaginationKind, requestKey string, state *dataGridSourceState, w *gg.Window) {
 	source := cfg.DataSource
 	if source == nil {
 		return
 	}
 	dataGridSourceCancelActive(state)
+	if kind == GridPaginationNone {
+		// The source can answer neither request (#1604).
+		state.RequestID++
+		state.Loading = false
+		state.LoadError = dataGridSourcePagesNeitherWay
+		state.RequestKey = requestKey
+		state.ActiveAbort = nil
+		return
+	}
 	limit := dataGridPageLimit(&cfg)
 	controller := gg.NewGridAbortController()
 	nextRequestID := state.RequestID + 1
@@ -57,7 +71,6 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		if state.requestPage > 1 && limit != state.requestLimit {
 			state.requestPage = 0
 		}
-		state.requestLimit = limit
 		page = GridCursorPageReq{
 			Cursor: state.CurrentCursor,
 			Limit:  limit,
@@ -78,6 +91,7 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		RequestID: nextRequestID,
 		dates:     newDataGridDateQuery(cfg.Columns, cfg.dateFormat),
 	}
+	state.requestLimit = limit
 	state.Loading = true
 	state.LoadError = ""
 	state.RequestID = nextRequestID
@@ -131,6 +145,10 @@ func dataGridSourceApplySuccess(gridID string, requestID uint64, run *gg.GridAbo
 	}
 	if dataGridSourceDropIfStale(requestID, run, &state, w, gridID) {
 		return
+	}
+	if state.PaginationKind != GridPaginationCursor {
+		state.shownStart = state.OffsetStart
+		state.shownLimit = state.requestLimit
 	}
 	result.Rows = dataGridSourceRowsWithStableIDs(result.Rows, state.PaginationKind, state)
 	state.Loading = false
@@ -189,7 +207,7 @@ func dataGridSourceSyntheticRowID(kind GridPaginationKind, state dataGridSourceS
 	localIdx = max(localIdx, 0)
 	switch kind {
 	case GridPaginationOffset:
-		absIdx := max(0, state.OffsetStart) + localIdx
+		absIdx := max(0, state.shownStart) + localIdx
 		// A row key, not a scope: it becomes a part of the grid's row
 		// IDs, so it must not contain the ID separator.
 		return dataGridSourceOffsetRowPrefix + strconv.Itoa(absIdx) // ergonomics-audit:id-part

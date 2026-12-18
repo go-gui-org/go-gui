@@ -150,4 +150,12 @@ type dataGridSourceState struct {
 	shownLimit   int  // rows per page in the request that brought Rows
 	pageCount    int  // pages in all, 0 if the total is not known
 	givesPrev    bool // the source has returned a PrevCursor before
+	// shownStart is the position of the first row of Rows in a grid
+	// that pages by position. OffsetStart is that of the page asked
+	// for, which differs after a page failed to load. requestLimit
+	// and shownLimit above count there too (#1604).
+	shownStart int
+	// source is the DataSource the rows come from. Another one starts
+	// the grid over (dataGridSourceForget).
+	source DataGridDataSource
 }

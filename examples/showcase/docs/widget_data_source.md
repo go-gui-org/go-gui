@@ -56,9 +56,12 @@ func ordersGrid(w *gui.Window) gui.View {
 The view function runs again each time the window updates. Create the source
 outside of it, and keep it in the app's state.
 
-When you switch the data source, also change the grid's `ID`. The grid keeps its
-loaded rows under that `ID`, so with the same `ID` it goes on showing the old
-rows.
+When you give the grid another source, it starts over: it asks the new source
+what it can do and loads its first page. The rows of the old source go at once,
+and so do changes the user has not saved and the selection. The grid sees a new
+source by comparing it with the old one. Keep a source as a pointer, such as
+`&customerSource{...}`: Go cannot compare a struct that holds a function or a
+map, and the grid then does not notice the change.
 
 ## InMemoryDataSource
 
@@ -77,7 +80,7 @@ you give it to a grid.
 
 The values in brackets are those of `NewInMemoryDataSource`. In a
 `&InMemoryDataSource{...}` of your own, all switches are off: without
-`SupportsCursor` or `SupportsOffset`, the bar shows the wrong row numbers.
+`SupportsCursor` or `SupportsOffset`, the grid shows `Error`.
 
 By cursor, it makes markers such as `i:50`, which means position 50. To open the
 grid there, set the grid's `Cursor` to `i:50`. Any other marker is an error.
@@ -305,7 +308,7 @@ To get rows from anywhere else, implement the `datagrid.DataGridDataSource`
 interface. It has three functions:
 
 - `Capabilities` tells the grid what the data source supports. The grid asks for
-  it when it first appears, and again after each save.
+  it when it first appears, after each save, and when it gets another source.
 - `FetchData` loads one page. It is called in a goroutine, apart from the main
   GUI goroutine. It must never touch the app's state. It only returns the
   requested rows, or an error.
@@ -331,8 +334,12 @@ func customerCapabilities() datagrid.GridDataCapabilities {
 }
 ```
 
-Support at least one of the two ways to page. `SupportsNumberedPages` and
-`SupportsBatchDelete` exist too, but the grid does not use them today.
+Support at least one of the two ways to page. A source that supports neither
+gets no request: the grid shows `Error`, and `LoadError` says what is missing.
+If your source has no pages at all, see "A source that does not page" below.
+
+In the names of the grid's types, pages by position are called offset:
+`SupportsOffsetPagination`, `GridOffsetPageReq` and `GridPaginationOffset`.
 
 ### FetchData: what you receive
 
@@ -474,6 +481,21 @@ count does not fit and the bar shows only the total. There is no Jump field.
 
 If your server already gives you cursors, as many web services do, pass them on
 as they are.
+
+### A source that does not page
+
+Some sources return all their rows at once: a small table, or a web service
+without pages. There are two ways to show them:
+
+- **All rows fit in memory.** Load them once and give them to
+  `NewInMemoryDataSource`. The grid then pages, searches and sorts in memory.
+- **The source returns all rows for each request.** Set
+  `SupportsOffsetPagination`, return all rows whatever range the grid asks for,
+  and set `RowCount`. The grid shows them on one page, with ▶ greyed out. The
+  search, filters and sorting in `Query` are still yours to apply. Without
+  `RowCount`, the bar shows `?` as the total. A page with more rows than asked
+  for then counts as all rows, but one with exactly as many does not: the grid
+  offers ▶, and asks for the next page.
 
 ### A complete example
 

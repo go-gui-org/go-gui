@@ -144,12 +144,10 @@ func (s *GridOrmDataSource) Capabilities() GridDataCapabilities {
 	return GridDataCapabilities{
 		SupportsCursorPagination: s.FetchByCursor != nil,
 		SupportsOffsetPagination: s.FetchByPosition != nil,
-		SupportsNumberedPages:    s.FetchByPosition != nil,
 		RowCountKnown:            s.RowCountKnown,
 		SupportsCreate:           s.Save != nil && s.SupportsCreate,
 		SupportsUpdate:           s.Save != nil && s.SupportsUpdate,
 		SupportsDelete:           s.Save != nil && s.SupportsDelete,
-		SupportsBatchDelete:      s.Save != nil && s.SupportsDelete,
 	}
 }
 

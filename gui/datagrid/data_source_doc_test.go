@@ -357,18 +357,38 @@ func TestGuideSourceError(t *testing.T) {
 	guideWants(t, w, "after the second retry", "Rows 51-100/120", "no-51")
 }
 
-// A grid does not notice another source: it needs another ID.
+// A grid notices another source and starts over on its first page,
+// but not a source Go cannot compare (#1604).
 func TestGuideSourceSwap(t *testing.T) {
 	cfg := &datagrid.DataGridCfg{PageLimit: 50,
 		DataSource: datagrid.NewInMemoryDataSource(guideRows(120))}
 	w := guideGrid(t, cfg)
+	guideClick(t, w, "g", "g:src_next")
 	cfg.DataSource = datagrid.NewInMemoryDataSource(guideRows(70))
-	guideLoad(t, w, "g")
-	guideWants(t, w, "other source, same ID", "Rows 1-50/120")
-	cfg.ID = "g2"
 	w.TestRender(nil)
-	guideLoad(t, w, "g2")
-	guideWants(t, w, "other source, other ID", "Rows 1-50/70")
+	guideLoad(t, w, "g")
+	guideWants(t, w, "other source", "Rows 1-50/70")
+
+	// The guide's customerTable holds functions: Go cannot compare it.
+	table := func(names ...string) customerTable {
+		list := make([]customer, len(names))
+		for i, name := range names {
+			list[i] = customer{ID: i + 1, Name: name}
+		}
+		return customerTable{customerSource{Query: guideCustomers(list)}, nil}
+	}
+	swap := func(src datagrid.DataGridDataSource) {
+		cfg.DataSource = src
+		w.TestRender(nil)
+		guideLoad(t, w, "g")
+	}
+	swap(table("Ada", "Bob"))
+	guideWants(t, w, "a struct with functions", "Ada", "Bob")
+	swap(table("Cleo"))
+	guideWants(t, w, "another struct with functions", "Ada", "Bob")
+	next := table("Cleo")
+	swap(&next)
+	guideWants(t, w, "a pointer", "Cleo")
 }
 
 // What an app can and cannot do about the page of a source grid.

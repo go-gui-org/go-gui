@@ -8,7 +8,7 @@ import (
 
 func dataGridSourceRowsText(kind GridPaginationKind, state dataGridSourceState) string {
 	if kind == GridPaginationOffset {
-		return dataGridSourceFormatRows(state.OffsetStart, state.ReceivedCount, state.RowCount)
+		return dataGridSourceFormatRows(state.shownStart, state.ReceivedCount, state.RowCount)
 	}
 	loc := gg.CurrentLocale()
 	switch {
@@ -91,7 +91,7 @@ func dataGridSourceCanPrev(kind GridPaginationKind, state dataGridSourceState, p
 	if kind == GridPaginationCursor {
 		return state.prevCursor != ""
 	}
-	return state.OffsetStart > 0 && pageLimit > 0
+	return state.shownStart > 0 && pageLimit > 0
 }
 
 func dataGridSourceCanNext(kind GridPaginationKind, state dataGridSourceState, pageLimit int) bool {
@@ -99,12 +99,17 @@ func dataGridSourceCanNext(kind GridPaginationKind, state dataGridSourceState, p
 		return state.nextCursor != ""
 	}
 	if state.RowCount != nil {
-		return state.OffsetStart+state.ReceivedCount < *state.RowCount
+		return state.shownStart+state.ReceivedCount < *state.RowCount
 	}
 	if state.hasMore {
 		return true
 	}
-	return state.ReceivedCount >= max(1, pageLimit)
+	// A full page may have one after it. A page with more rows than
+	// asked for has them all: the source does not page (#1604).
+	if state.shownLimit > 0 {
+		pageLimit = state.shownLimit
+	}
+	return state.ReceivedCount == max(1, pageLimit)
 }
 
 func dataGridSourcePrevPage(gridID string, kind GridPaginationKind, pageLimit int, w *gg.Window) {
@@ -131,7 +136,9 @@ func dataGridSourcePrevPage(gridID string, kind GridPaginationKind, pageLimit in
 		if pageLimit <= 0 {
 			return
 		}
-		state.OffsetStart = max(0, state.OffsetStart-pageLimit)
+		// From the rows shown, as by cursor: after a page that
+		// failed, OffsetStart is that of the failed page (#1604).
+		state.OffsetStart = max(0, state.shownStart-pageLimit)
 	}
 	state.RequestKey = ""
 	state.LoadError = ""
@@ -161,7 +168,7 @@ func dataGridSourceNextPage(gridID string, kind GridPaginationKind, pageLimit in
 			state.requestPage = state.shownPage + 1
 		}
 	} else {
-		state.OffsetStart += max(1, pageLimit)
+		state.OffsetStart = state.shownStart + max(1, pageLimit)
 		if state.RowCount != nil && pageLimit > 0 {
 			// Clamp to the last page start, not the last row:
 			// RowCount-1 lands mid-page (99 with limit 10).

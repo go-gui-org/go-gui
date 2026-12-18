@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"sync/atomic"
+	"time"
 
 	"github.com/go-gui-org/go-gui/gui"
 	datagrid "github.com/go-gui-org/go-gui/gui/datagrid"
@@ -25,7 +27,7 @@ const pagingLocalSize = 5
 
 // pagingDemo is the state of the Data Grid Paging page.
 type pagingDemo struct {
-	Source         datagrid.DataGridDataSource
+	Source         *pagingSource
 	Rows           []datagrid.GridRow
 	Selection      datagrid.GridSelection
 	LocalSelection datagrid.GridSelection
@@ -43,36 +45,43 @@ func newPagingDemo() *pagingDemo {
 	return d
 }
 
-// failingSource loads no page, like a server that is down.
-type failingSource struct{ *datagrid.InMemoryDataSource }
-
-func (failingSource) FetchData(datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
-	return datagrid.GridDataResult{}, errors.New("the demo's source is switched to fail")
+// pagingSource is the source of the first grid. It reads the switches
+// Slow source and Next page fails to load on each load, so they keep
+// the source, and the grid keeps its page. A new source starts the grid
+// over on its first page (#1604).
+type pagingSource struct {
+	*datagrid.InMemoryDataSource
+	slow, fail atomic.Bool
 }
 
-// rebuildSource makes the source the switches ask for. The grid keeps
-// its page and asks the new source from its next load on.
+func (s *pagingSource) FetchData(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+	for waited := 0; s.slow.Load() && waited < pagingSlowMs && !req.Signal.IsAborted(); waited += 20 {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if s.fail.Load() {
+		return datagrid.GridDataResult{}, errors.New("the demo's source is switched to fail")
+	}
+	return s.InMemoryDataSource.FetchData(req)
+}
+
+// rebuildSource makes a new source, for the switch Total not known:
+// what a source can do, the grid asks only once per source.
 func (d *pagingDemo) rebuildSource() {
 	src := datagrid.NewInMemoryDataSource(d.Rows)
 	src.RowCountKnown = !d.HideTotal
-	if d.Slow {
-		src.LatencyMs = pagingSlowMs
-	}
-	d.Source = src
-	if d.Fail {
-		d.Source = failingSource{src}
-	}
+	d.Source = &pagingSource{InMemoryDataSource: src}
+	d.setSwitches()
 }
 
-// gridID is the ID of the grid with the source. A grid asks its source
-// once what it can do, so a source that can do something else, here tell
-// the total, needs a grid with another ID.
-func (d *pagingDemo) gridID() string {
-	if d.HideTotal {
-		return "paging-source-no-total"
-	}
-	return "paging-source"
+// setSwitches hands Slow source and Next page fails to load to the
+// source.
+func (d *pagingDemo) setSwitches() {
+	d.Source.slow.Store(d.Slow)
+	d.Source.fail.Store(d.Fail)
 }
+
+// pagingGridID is the ID of the grid with the source.
+const pagingGridID = "paging-source"
 
 func demoDataPaging(w *gui.Window) gui.View {
 	app := appState(w)
@@ -143,7 +152,7 @@ func pagingChoices(d *pagingDemo) gui.View {
 func pagingSwitches(d *pagingDemo) gui.View {
 	return pagingControlRow(
 		pagingSwitch("paging-hide-total", "Total not known", d.HideTotal,
-			func(d *pagingDemo) { d.HideTotal = !d.HideTotal }),
+			func(d *pagingDemo) { d.HideTotal = !d.HideTotal; d.rebuildSource() }),
 		pagingSwitch("paging-slow", "Slow source", d.Slow,
 			func(d *pagingDemo) { d.Slow = !d.Slow }),
 		pagingSwitch("paging-fail", "Next page fails to load", d.Fail,
@@ -159,7 +168,7 @@ func pagingSwitch(id, label string, on bool, flip func(*pagingDemo)) gui.View {
 		OnClick: func(ctx gui.EventCtx) {
 			d := appState(ctx.Window).Paging
 			flip(d)
-			d.rebuildSource()
+			d.setSwitches()
 			ctx.Consume()
 		},
 	})
@@ -185,7 +194,7 @@ func pagingSourceGrid(w *gui.Window, d *pagingDemo) gui.View {
 		kind = datagrid.GridPaginationCursor
 	}
 	return datagrid.New(w, datagrid.DataGridCfg{
-		ID:             d.gridID(),
+		ID:             pagingGridID,
 		Sizing:         gui.FillFixed,
 		Height:         pagingSourceHeight,
 		Columns:        pagingColumns(),
@@ -201,7 +210,7 @@ func pagingSourceGrid(w *gui.Window, d *pagingDemo) gui.View {
 
 // pagingStats shows what the app can read about the grid's source.
 func pagingStats(w *gui.Window, d *pagingDemo) gui.View {
-	stats := datagrid.GetSourceStats(w, gui.ScopeID(scrollDetail, d.gridID()))
+	stats := datagrid.GetSourceStats(w, gui.ScopeID(scrollDetail, pagingGridID))
 	text := fmt.Sprintf("GetSourceStats: RequestCount %d, CancelledCount %d, Loading %t",
 		stats.RequestCount, stats.CancelledCount, stats.Loading)
 	if msg := stats.LoadError(); msg != "" {

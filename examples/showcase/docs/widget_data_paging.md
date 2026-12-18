@@ -76,8 +76,8 @@ what the user sees there, from left to right:
 | Jump              | Paging by position: type a row number, and the grid goes to that row and selects it. |
 
 Until a new page has arrived, the old rows stay on the screen. They also stay if
-the page cannot be loaded. By position, the bar already shows the numbers of the
-new page. By cursor, it still shows the page that is on the screen.
+the page cannot be loaded. The bar shows the numbers of the rows on the screen,
+and ◀ and ▶ count from them. `Retry` loads the page that failed.
 
 Jump opens the page that has the row. With 25 rows per page, row 55 is on the
 page `Rows 51-75/200`. The grid scrolls to row 55 there and selects it.
@@ -131,9 +131,10 @@ counts again.
   the same value again does nothing.
 - **Change the page size.** Change `PageLimit`. The page still starts with the
   same row.
-- **Show other data.** Change the `DataSource` and the grid's `ID` together.
-  With the same `ID`, the grid does not notice the new source and keeps the old
-  rows until it loads the next page.
+- **Show other data.** Give the grid another `DataSource`. The grid starts over
+  on the first page, and drops unsaved changes and the selection. Keep the
+  source as a pointer: the grid notices a new source only if Go can compare it
+  with the old one.
 
 When the user searches, filters or sorts, the grid goes back to the first page.
 
@@ -225,6 +226,8 @@ Play with the first grid on this page:
 
 - Switch **Slow source** on and press ▶. The bar shows `Loading...`.
 - Switch **Next page fails to load** on and press ▶. The bar shows `Error` and
-  `Retry`. Switch it off again and press `Retry`: the page loads.
-- Switch **Total not known** on. The bar shows `?` instead of the total, and
-  Jump is greyed out.
+  `Retry`, and the rows and numbers of the page before stay. Switch it off again
+  and press `Retry`: the page loads.
+- Switch **Total not known** on. This makes a new source, so the grid starts
+  over on the first page. The bar shows `?` instead of the total, and Jump is
+  greyed out.
