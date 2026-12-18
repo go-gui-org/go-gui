@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **A Native Menubar guide in the showcase (#1534).** `NativeMenubarCfg` had no
+  guide. The new page, Native Menubar in the App group, says that only macOS has
+  a native menubar, how a click reaches a command or `OnAction`, which menus the
+  framework adds, and what each item field does. It also records that
+  `NativeMenuItemCfg.CommandID` is not read: a click looks up the item's `ID` in
+  the command registry. The `App.SetNativeMenubar` comment said it resolved
+  `CommandID`; it now says what it does. No behaviour change.
 - **A Mouse Lock guide in the showcase (#1534).** `MouseLock` had no guide. The
   new page, Mouse Lock in the App group, covers the callbacks, that nothing
   unlocks for you, window coordinates in a lock callback, which button owns the

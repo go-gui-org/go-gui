@@ -115,6 +115,7 @@ var docPageExempt = map[string]bool{
 	"common_types":   true,
 	"color_fields":   true,
 	"mouse_lock":     true,
+	"native_menubar": true,
 }
 
 func TestComponentDocsExist(t *testing.T) {

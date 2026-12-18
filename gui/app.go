@@ -390,9 +390,10 @@ func (a *App) Broadcast(fn func(*Window)) {
 	}
 }
 
-// SetNativeMenubar installs a native OS menubar. Resolves
-// CommandID fields from the main window's command registry
-// and routes actions through QueueCommand. Silently does nothing
+// SetNativeMenubar installs a native OS menubar. A click on an item
+// whose ID names a command in the main window's command registry runs
+// that command; NativeMenuItemCfg.CommandID is not read. The action is
+// queued with QueueCommand. Silently does nothing
 // when there is no main window or no native platform, so backends
 // without menubar support need no guard at the call site.
 //
