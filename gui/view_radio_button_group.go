@@ -2,7 +2,9 @@ package gui
 
 // RadioOption defines a radio button for a RadioButtonGroupCfg.
 type RadioOption struct {
+	// Label is the text beside the button.
 	Label string
+	// Value is what Value and OnSelect carry. Make it unique in the group.
 	Value string
 }
 
@@ -21,8 +23,13 @@ type RadioButtonGroupCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleLabel TextStyle
 
+	// OnSelect runs with the Value of the clicked option, also when that
+	// option is already selected. The group keeps no selection: set Value
+	// from it, or the old option stays marked.
 	OnSelect func(string, EventCtx)
-	Value    string
+	// Value is the Value of the selected option. The app owns it. A value
+	// that no option holds marks none.
+	Value string
 	// Title draws the group as a group box with this label in its top
 	// border, as ContainerCfg.Title does.
 	Title string
@@ -31,22 +38,33 @@ type RadioButtonGroupCfg struct {
 	// Items is a convenience field for simple string lists. Each
 	// string becomes a RadioOption with Label==Value. When set,
 	// Items takes precedence over Options.
-	Items      []string
-	Options    []RadioOption
-	ID         string `gui:"auto"`
-	Padding    Padding
-	Spacing    Spacing
+	Items []string
+	// Options are the choices as label and value pairs. Items wins when
+	// both are set.
+	Options []RadioOption
+	ID      string `gui:"auto"`
+	// Padding insets the options from the group border. Unset takes the
+	// theme default.
+	Padding Padding
+	// Spacing is the gap between options. Unset takes the theme default.
+	Spacing Spacing
+	// SizeBorder is the width of the group border, which shows with Title.
 	SizeBorder Border
-	MinWidth   float32
-	MinHeight  float32
+	// MinWidth and MinHeight set the least size of the group.
+	MinWidth  float32
+	MinHeight float32
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	ColorBorder   Color
+	// ColorBorder is the group border color.
+	ColorBorder Color
 	// TitleBG is the patch behind the Title that hides the border
 	// line, as ContainerCfg.TitleBG: unset, it takes the color drawn
 	// under the border.
-	TitleBG  Color
-	Sizing   Sizing
+	TitleBG Color
+	// Sizing is the size mode of the group.
+	Sizing Sizing
+	// Disabled stops input on every option. For one option, use
+	// ToggleGroupColumn.
 	Disabled bool
 
 	// Sound overrides the theme's selection cue for this instance.

@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `RadioButtonGroupCfg` and `RadioOption` doc comments and guide are
+  complete (#1534).** The comments say that the group keeps no selection
+  (`OnSelect` reports the clicked value, also when it is already selected, and
+  the app sets `Value`), that `Items` wins over `Options`, and what the layout
+  and border fields do. The guide's Items example gave `OnSelect` the signature
+  `func(string, *Window)`; it is `func(string, EventCtx)`. The guide gains the
+  `Disabled`, `FocusDisabled` and sound rows. No behaviour change.
 - **The `OverflowPanelCfg` and `OverflowItem` doc comments and guide are
   complete (#1534).** The comments say that items hide from the end, that a
   hidden item's dropdown row shows `Text` or else `ID`, that `Action` only runs
