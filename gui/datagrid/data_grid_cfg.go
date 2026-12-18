@@ -145,7 +145,8 @@ type DataGridCfg struct {
 	// the new 0-based page index: pass it back as PageIndex. With
 	// Rows the page stays until you do. A data source grid that
 	// pages by position moves itself and reports the move, also after
-	// Jump, a search or another source (#1603).
+	// Jump, a search or another source (#1603). One that pages by
+	// cursor calls OnCursorChange instead.
 	// exportaudit:keep — caller-facing config (issue #372)
 	OnPageChange func(int, gg.EventCtx)
 	// OnCursorChange runs when a data source grid that pages by
