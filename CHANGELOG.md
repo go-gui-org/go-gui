@@ -280,6 +280,11 @@ and this project adheres to
 
 ### Changed
 
+- **The `PulsarCfg` doc comments and guide are complete (#1534).** The comments
+  say that the two texts swap at once on the input cursor's blink clock, that
+  every pulsar in a window blinks together, and what an unset `Text1`, `Text2`,
+  `Width`, `Color` and `Size` take. The wiki said that Pulsar fades between two
+  glyphs; it does not. No behaviour change.
 - **The `BadgeCfg` doc comments and guide are complete (#1534).** The comments
   say that `Max` only caps a label made of digits, that `Color` applies to
   `BadgeDefault` only (the other variants use their theme color), and that an

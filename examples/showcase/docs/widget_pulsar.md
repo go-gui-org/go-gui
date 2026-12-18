@@ -21,12 +21,12 @@ gui.Pulsar(gui.PulsarCfg{
 
 ## Key Properties
 
-| Property | Type    | Description                       |
-| -------- | ------- | --------------------------------- |
-| ID       | string  | Unique identifier                 |
-| Text1    | string  | Text shown when cursor is on      |
-| Text2    | string  | Text shown when cursor is off     |
-| Width    | float32 | Fixed width (auto-estimated if 0) |
+| Property | Type    | Description                                               |
+| -------- | ------- | --------------------------------------------------------- |
+| ID       | string  | Names the wrapper; all pulsars blink together             |
+| Text1    | string  | Shown while the cursor clock is on (default "...")        |
+| Text2    | string  | Shown while it is off (default ".."); no fade             |
+| Width    | float32 | Least width, so the layout stays still (0: measure Text1) |
 
 ## Appearance
 
