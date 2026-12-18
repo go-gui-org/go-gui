@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `ThinkingOrbCfg` doc comments and guide are complete (#1534).** The
+  comments give the defaults (`Design` Working, `Speed` 1 for 0, negative or
+  NaN, `Sizing` FixedFixed, no `Padding`), say that `Width` and `Height` replace
+  the side length and do not scale the drawing, and that `OnClick` does not give
+  the orb focus. The guide gains the `Padding` and `OnClick` rows. No behaviour
+  change.
 - **The `DatePickerRollerCfg` doc comments and guide are complete (#1534).** The
   comments say that the roller keeps no date (`OnChange` reports it, the app
   sets `SelectedDate`), that the `OnChange` context has no Layout and a nil

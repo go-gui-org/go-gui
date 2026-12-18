@@ -24,21 +24,38 @@ const orbStillT = 0.6
 // monochrome ink that follows the theme; pick the design that
 // says what the agent is doing.
 type ThinkingOrbCfg struct {
-	ID        string `gui:"auto"`
-	Design    ThinkingOrbDesign
-	Size      ThinkingOrbSize // ergonomics-audit:opt-plain — zero is Regular, the tuned default, not "unset"
-	Speed     float32
-	Paused    bool
-	Color     Color
-	Padding   Padding
-	Sizing    Sizing
-	Width     float32
-	Height    float32
+	ID string `gui:"auto"`
+	// Design picks the motion. Zero is Working. A value past the last
+	// design is Working too. It applies live.
+	Design ThinkingOrbDesign
+	Size   ThinkingOrbSize // ergonomics-audit:opt-plain — zero is Regular, the tuned default, not "unset"
+	// Speed multiplies the tuned speed of the design and size. Zero,
+	// negative, NaN and infinite values are 1. It applies live: the orb
+	// continues from its current frame.
+	Speed float32
+	// Paused holds the orb on the frame it reached. An orb paused before
+	// its first tick shows one representative frame. It applies live.
+	Paused bool
+	// Color is the ink of the dots and lines. Unset is gray that follows
+	// the theme. Its alpha scales the ink.
+	Color Color
+	// Padding insets the drawing. Unset is none.
+	Padding Padding
+	// Sizing is the size mode. Unset is FixedFixed.
+	Sizing Sizing
+	// Width and Height replace the side length of Size (64 or 20). A
+	// value of 0 or less keeps it. The drawing does not scale: it is
+	// clipped to the box.
+	Width  float32
+	Height float32
+	// MinWidth to MaxHeight bound the box when Sizing lets it grow or
+	// shrink.
 	MinWidth  float32
 	MaxWidth  float32
 	MinHeight float32
 	MaxHeight float32
-	OnClick   func(EventCtx)
+	// OnClick runs on a click on the orb. The orb takes no focus.
+	OnClick func(EventCtx)
 	A11YCfg
 }
 
