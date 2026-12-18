@@ -9,29 +9,51 @@ type SwitchCfg struct {
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleLabel TextStyle
-	OnClick        func(EventCtx)
-	ID             string `gui:"auto"`
-	Label          string
+	// OnClick runs on a left click, and on Space when the switch has
+	// focus. The switch does not flip itself: change the state that feeds
+	// Selected here. Without OnClick the switch shows no hover and
+	// ignores input. A callback that acts on the event should call
+	// ctx.Consume().
+	OnClick func(EventCtx)
+	ID      string `gui:"auto"`
+	// Label is the text after the switch. It is also the accessible
+	// label when A11YLabel is empty.
+	Label string
 
 	A11YCfg
-	Padding    Padding
+	// Padding insets the thumb inside the track. Unset takes the theme
+	// default.
+	Padding Padding
+	// SizeBorder is the track's border width. Unset takes the theme
+	// default.
 	SizeBorder Border
-	Width      Opt[float32]
-	Height     Opt[float32]
+	// Width and Height size the track. The thumb is the height less the
+	// padding and border. The track is a pill, with a radius of half the
+	// height. Unset takes the theme default.
+	Width  Opt[float32]
+	Height Opt[float32]
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Color         Color
+	// Color is the track's resting fill, on and off. The state shows in
+	// the thumb: its place and its color. See Colors.
+	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
-	Colors      ColorSet
+	Colors ColorSet
+	// ColorSelect is the thumb color while on. Unset takes the theme
+	// default.
 	ColorSelect Color
-	// ColorUnselect paints the track in the off state. Unset takes
-	// the theme default.
+	// ColorUnselect is the thumb color while off. Unset takes the theme
+	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorUnselect Color
-	Disabled      bool
-	Invisible     bool
-	Selected      bool
+	// Disabled stops all input and dims the switch.
+	Disabled bool
+	// Invisible drops the switch: it takes no space and draws nothing.
+	Invisible bool
+	// Selected is the on state: the thumb sits at the end. The app owns
+	// it.
+	Selected bool
 
 	// Sound overrides the theme's toggle cue for this instance.
 	// SoundNone (the zero value) takes the theme's cue for that role,

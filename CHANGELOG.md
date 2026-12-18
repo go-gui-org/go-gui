@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `SwitchCfg` doc comments and guide are complete (#1534).** The
+  `ColorUnselect` comment said it paints the track while off; it is the thumb
+  color while off, like `ColorSelect` while on. The comments also say that the
+  switch does not flip itself (`OnClick` runs on a click and Space, the app
+  changes `Selected`) and that without `OnClick` it ignores input. The guide no
+  longer says the thumb is animated, and gains the `FocusDisabled`, `Sound` and
+  `SoundDisabled` rows. No behaviour change.
 - **The `RadioButtonGroupCfg` and `RadioOption` doc comments and guide are
   complete (#1534).** The comments say that the group keeps no selection
   (`OnSelect` reports the clicked value, also when it is already selected, and
