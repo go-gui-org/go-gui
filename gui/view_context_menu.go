@@ -9,23 +9,40 @@ type contextMenuState struct {
 
 // ContextMenuCfg configures a ContextMenu widget.
 type ContextMenuCfg struct {
+	// TextStyle styles the item labels. Zero takes the theme default.
 	TextStyle TextStyle
 	// TextStyleSubtitle styles subtitle items. Zero takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleSubtitle TextStyle
-	Action            func(string, EventCtx)
+	// Action runs with the ID of the item the user chose, after the
+	// item's own Action. The menu has closed by then. An item that opens
+	// a submenu also calls it, and the menu stays open. The EventCtx has
+	// no Layout.
+	Action func(string, EventCtx)
 
-	// User click handler — fires before context menu logic.
+	// OnAnyClick runs on a press of any mouse button on the wrapped
+	// content, before the menu logic. If it consumes the event
+	// (ctx.Consume), the menu does not open and stays as it is. Without
+	// it, a right press opens the menu at the pointer and any other
+	// press closes it. The MouseX and MouseY of its event are relative to
+	// the wrapper.
 	OnAnyClick func(EventCtx)
 
-	ID    string `gui:"auto"`
+	ID string `gui:"auto"`
+	// Items are the menu items. Item IDs must be unique across the whole
+	// tree, submenus included, or ContextMenu panics. See MenuItemCfg.
 	Items []MenuItemCfg
 
+	// Content is what the menu is attached to. It is drawn in a Column
+	// that has Sizing, Width, Height, HAlign, VAlign and Padding below.
 	Content []View
 
+	// FloatZIndex orders the open menu against other floats.
 	FloatZIndex int
 
+	// Padding insets Content inside the wrapper. It does not pad the
+	// menu: see PaddingMenuItem and PaddingSubmenu.
 	Padding Padding
 
 	// PaddingMenuItem insets each item. Unset takes the theme
@@ -36,8 +53,12 @@ type ContextMenuCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	PaddingSubmenu Padding
-	SizeBorder     Border
-	Radius         Radius
+	// SizeBorder is the border width of the menu and its submenus. Unset
+	// takes the theme default.
+	SizeBorder Border
+	// Radius rounds the menu and its submenus. Unset takes the theme
+	// default.
+	Radius Radius
 	// RadiusMenuItem rounds each item. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -53,11 +74,16 @@ type ContextMenuCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	WidthSubmenuMax Opt[float32]
 
+	// Width and Height fix the size of the wrapper, not of the menu.
 	Width  float32
 	Height float32
 
 	// Menu styling — optional, defaults from theme.
-	Color       Color
+
+	// Color is the menu's resting fill. See Colors.
+	Color Color
+	// ColorSelect is the fill of the selected (hovered or keyboard)
+	// item. Unset takes the theme's.
 	ColorSelect Color
 	// ColorTextOnSelect is the text color drawn over the selected
 	// item's fill. Unset takes the theme's.
@@ -68,6 +94,8 @@ type ContextMenuCfg struct {
 	Colors ColorSet
 
 	// Container passthrough (outer wrapper).
+
+	// Sizing is the size mode of the wrapper.
 	Sizing Sizing
 	HAlign HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
 	VAlign VerticalAlign   // ergonomics-audit:opt-plain — zero (VAlignTop) is the natural default; no distinct unset behavior

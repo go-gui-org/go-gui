@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `ContextMenuCfg` doc comments and guide are complete (#1534).** The
+  comments say that `OnAnyClick` runs first and a consumed event keeps the menu
+  from opening, that `Padding`, `Width` and `Height` shape the wrapper and not
+  the menu, that `Action` runs after the item's own, and that item IDs must be
+  unique. The guide gains an Opening and Closing section and the
+  `ColorTextOnSelect` row. No behaviour change.
 - **The `CheckboxCfg` doc comments and guide are complete (#1534).** The
   comments say that the checkbox does not flip itself (`OnClick` runs on a left
   click and on Space, the app changes `Selected`), that without `OnClick` it
