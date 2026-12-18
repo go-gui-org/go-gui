@@ -178,6 +178,12 @@ func menuButtonPanel(w *Window, cfg MenuButtonCfg, id, popupID string) View {
 		// Close first, so focus is back on the button before the app's
 		// Action runs and menuItemRun sees focus already moved.
 		popoverClose(ctx.Window, id, true)
+		// An item Action that cleared focus left popoverClose nothing to
+		// restore. Give it back to the button; an Action that moved focus
+		// to another control keeps it.
+		if ctx.Window.FocusID() == "" {
+			ctx.Window.SetFocus(ScopeID(id, "button"))
+		}
 		if cfg.Action != nil {
 			cfg.Action(itemID, EventCtx{nil, ctx.Event, ctx.Window})
 		}

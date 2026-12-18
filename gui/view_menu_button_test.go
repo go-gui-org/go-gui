@@ -296,3 +296,58 @@ func TestMenuButtonShowAndDismissFromCode(t *testing.T) {
 		t.Fatal("Dismiss did not close")
 	}
 }
+
+// An item Action that clears focus does not leave the widget Action with
+// no focused control.
+func TestMenuButtonPickRestoresFocusAfterItemClearsIt(t *testing.T) {
+	var focusInAction string
+	w, _ := menuButtonWindow(t, func(c *MenuButtonCfg) {
+		c.Items = []MenuItemCfg{{
+			ID: "a", Text: "Alpha",
+			Action: func(_ *MenuItemCfg, ctx EventCtx) { ctx.Window.ClearFocus() },
+		}}
+		c.Action = func(_ string, ctx EventCtx) { focusInAction = ctx.Window.FocusID() }
+	})
+	_ = w.TestClick(mbBtn)
+	if err := w.TestClick(ScopeID(mbPopup, "a")); err != nil {
+		t.Fatal(err)
+	}
+	if focusInAction != mbBtn || w.FocusID() != mbBtn {
+		t.Fatalf("focus in Action = %q, after = %q, want the button",
+			focusInAction, w.FocusID())
+	}
+}
+
+// Enter on an item bound to a command runs the command, as a click does.
+func TestMenuButtonKeyboardRunsCommandItem(t *testing.T) {
+	ran := 0
+	w, rec := menuButtonWindow(t, func(c *MenuButtonCfg) {
+		c.Items = []MenuItemCfg{{ID: "save", CommandID: "save-cmd"}}
+	})
+	if err := w.RegisterCommand(Command{
+		ID: "save-cmd", Label: "Save",
+		Execute: func(*Event, *Window) { ran++ },
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = w.TestClick(mbBtn)
+	if err := w.TestKey(mbPopup, KeyEnter, ModNone); err != nil {
+		t.Fatal(err)
+	}
+	if ran != 1 || len(rec.picked) != 1 {
+		t.Fatalf("command ran %d times, picked %v", ran, rec.picked)
+	}
+}
+
+// FloatZIndex reaches the menu panel.
+func TestMenuButtonFloatZIndexReachesPanel(t *testing.T) {
+	w, _ := menuButtonWindow(t, func(c *MenuButtonCfg) { c.FloatZIndex = 10 })
+	_ = w.TestClick(mbBtn)
+	ly, err := w.testTarget(mbPopup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ly.Shape.FloatZIndex; got != 10 {
+		t.Fatalf("panel FloatZIndex = %d, want 10", got)
+	}
+}

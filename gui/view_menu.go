@@ -42,6 +42,7 @@ func menu(w *Window, cfg MenubarCfg) View {
 		Spacing:       SpacingPx(cfg.SpacingSubmenu.Or(defaultMenubarStyle.spacingSubmenu)),
 		Padding:       cfg.PaddingSubmenu,
 		Float:         cfg.Float,
+		FloatZIndex:   cfg.FloatZIndex,
 		FloatAutoFlip: cfg.FloatAutoFlip,
 		FloatAnchor:   cfg.FloatAnchor,
 		FloatTieOff:   cfg.FloatTieOff,
@@ -116,6 +117,14 @@ func menuOnKeyDown(cfg MenubarCfg,
 		playSoundCue(resolveSoundCue(guiTheme.Sounds.Click,
 			cfg.Sound, cfg.SoundDisabled), w)
 		focusBeforeAction := w.FocusID()
+		// menuBuild gives a command item its Execute as the Action. The
+		// keyboard path reads the cfg items, so it resolves it here too.
+		if item.Action == nil && item.CommandID != "" {
+			if cmd, ok := w.CommandByID(item.CommandID); ok &&
+				cmd.Execute != nil && w.commandCanExecute(item.CommandID) {
+				cmd.Execute(e, w)
+			}
+		}
 		if item.Action != nil {
 			item.Action(&item, EventCtx{nil, e, w})
 		}
