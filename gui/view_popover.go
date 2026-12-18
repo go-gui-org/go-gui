@@ -87,6 +87,11 @@ func Popover(w *Window, cfg PopoverCfg) View {
 func PopoverShow(id string, w *Window) {
 	sm := StateMap[string, popoverState](w, nsPopover, capFew)
 	st, _ := sm.Get(id)
+	// State left by a widget that is no longer in the tree is not an
+	// open popover: show it afresh, and save the focus of now.
+	if popoverStale(st, w) {
+		st = popoverState{}
+	}
 	popupID := ScopeID(id, "popup")
 	if !st.Open {
 		fs := StateMap[string, string](w, nsPopoverFocus, capFew)
@@ -94,10 +99,6 @@ func PopoverShow(id string, w *Window) {
 	}
 	st.Open = true
 	st.popupID = popupID
-	// Restart the stale check: a popover that left the tree while open
-	// keeps its old stamp, and this show would be undone by the next
-	// build as stale.
-	st.seen = 0
 	sm.Set(id, st)
 	w.SetFocus(popupID)
 }
@@ -207,7 +208,7 @@ func popoverBuild(w *Window, cfg PopoverCfg) View {
 	// so it does not come back open with no focus and a false dismiss.
 	// View generation holds no w.mu, so restoring focus is safe. It acts
 	// only when focus is still inside the dead panel.
-	if st.Open && st.seen != 0 && st.seen+1 < w.viewPass {
+	if popoverStale(st, w) {
 		popoverClose(w, id, true)
 		st = popoverState{}
 	}
@@ -302,4 +303,11 @@ func popoverPanel(cfg PopoverCfg, popupID string) View {
 		Shadow:        defaultMenubarStyle.Shadow,
 		Content:       cfg.Content,
 	})
+}
+
+// popoverStale reports whether st is open state left by a widget that
+// was not built in the last view pass. A state never built (seen is
+// zero) is not stale: it was just shown.
+func popoverStale(st popoverState, w *Window) bool {
+	return st.Open && st.seen != 0 && st.seen+1 < w.viewPass
 }

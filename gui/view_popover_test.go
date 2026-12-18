@@ -403,3 +403,23 @@ func TestPopoverStaysOpenForOwnInputMenu(t *testing.T) {
 		t.Fatal("a menu owned by a field outside the panel must close it")
 	}
 }
+
+// A popover that left the tree and is shown again saves the focus of
+// the new show, not the one saved by the stale open.
+func TestPopoverShowAfterAbsenceSavesCurrentFocus(t *testing.T) {
+	w := newTestWindow()
+	var toggle func(EventCtx)
+	cfg := popoverTestCfg("p17", &toggle)
+	w.viewPass = 1
+	w.SetFocus("A")
+	PopoverShow("p17", w)
+	Popover(w, cfg).GenerateLayout(w) // stamps seen
+	w.viewPass += 5                   // the popover left the tree
+	w.SetFocus("B")
+	PopoverShow("p17", w) // before the popover returns
+	e := &Event{KeyCode: KeyEscape}
+	popoverEscape(w, e)
+	if w.FocusID() != "B" {
+		t.Fatalf("focus = %q, want B", w.FocusID())
+	}
+}
