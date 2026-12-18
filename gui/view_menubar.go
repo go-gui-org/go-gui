@@ -118,6 +118,10 @@ type MenubarCfg struct {
 	// onEscape replaces the default Escape, which clears focus. A popup
 	// that another widget owns closes itself and hands focus back.
 	onEscape func(*Window)
+	// escapeOff makes the menu ignore Escape: it neither clears focus nor
+	// resets the selection, and the key goes on unhandled. Set by
+	// MenuButton for EscapeDisabled.
+	escapeOff bool
 }
 
 // Menubar creates a horizontal menubar with keyboard

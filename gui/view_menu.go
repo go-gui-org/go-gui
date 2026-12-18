@@ -87,6 +87,9 @@ func menuOnKeyDown(cfg MenubarCfg,
 
 	switch e.KeyCode {
 	case KeyEscape:
+		if cfg.escapeOff {
+			return
+		}
 		if cfg.onEscape != nil {
 			cfg.onEscape(w)
 		} else {

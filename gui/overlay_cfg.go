@@ -67,6 +67,9 @@ const (
 	// DismissOutside: focus left the overlay. A press outside it, Tab
 	// past its last control, or code that moved focus all cause this.
 	DismissOutside
+	// DismissSelect: the user chose an item of a menu overlay. It follows
+	// the item's own Action and the widget's Action.
+	DismissSelect
 )
 
 // OverlayCfg is the shared shape of an overlay that opens next to an

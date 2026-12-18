@@ -16,7 +16,25 @@ func goldenPopoverCases() []goldenCase {
 			}))
 		}
 	}
+	menuButton := func(w *Window) View {
+		MenuButtonShow("mb", w)
+		return goldenWideColumn(MenuButton(w, MenuButtonCfg{
+			ID:    "mb",
+			Label: "Actions",
+			Items: []MenuItemCfg{
+				{ID: "open", Text: "Open"},
+				{ID: "save", Text: "Save"},
+				{ID: "close", Text: "Close"},
+			},
+		}))
+	}
 	return []goldenCase{
+		{
+			// A menu button with its menu open (#1575).
+			name:    "menu_button_open",
+			build:   menuButton,
+			focusID: "mb:popup",
+		},
 		{
 			// Open under its trigger, the default placement (#1575).
 			name:    "popover_open",
