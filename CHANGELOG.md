@@ -303,6 +303,13 @@ and this project adheres to
 
 ### Changed
 
+- **`ScrollbarCfg`, `ThemePickerCfg` and `ColorPickerCfg` fields are documented
+  (#1534).** Doc comments and guide rows say what each field does. They record
+  that `ScrollbarCfg.Radius` is not drawn (use `RadiusThumb`), that the
+  container sets `Orientation`, how each `Overflow` mode behaves, that
+  `ThemePicker.OnSelect` runs after the theme is set, and that `ColorPicker`
+  reads `ShowHSL` (`ShowHSV` is the deprecated alias). The Color Picker guide no
+  longer calls the picker HSV. No behaviour change.
 - **The `SegmentedControlCfg` doc comments and guide are complete (#1534).** The
   comments say that the control keeps no selection (`OnSelect` reports the
   picked value, the app sets `Value`), that a `Value` no segment holds marks

@@ -49,16 +49,17 @@ A plain `Combobox` also makes a theme switcher: set `Items` to
 
 ## Key Properties
 
-| Property     | Type                   | Description                         |
-| ------------ | ---------------------- | ----------------------------------- |
-| ID           | string                 | Unique identifier                   |
-| Sizing       | Sizing                 | Combined axis sizing mode           |
-| OnSelect     | func(string, EventCtx) | Called with theme name on selection |
-| FloatAnchor  | FloatAttach            | Dropdown anchor point on parent     |
-| FloatTieOff  | FloatAttach            | Dropdown tie-off point on dropdown  |
-| FloatOffsetX | float32                | Horizontal offset from anchor       |
-| FloatOffsetY | float32                | Vertical offset from anchor         |
-| Icon         | IconCfg                | Replaces the palette glyph          |
+| Property     | Type                   | Description                                                                    |
+| ------------ | ---------------------- | ------------------------------------------------------------------------------ |
+| ID           | string                 | Unique identifier                                                              |
+| Sizing       | Sizing                 | Combined axis sizing mode                                                      |
+| Focusable    | bool                   | Makes the picker a tab stop; opt-in, needs an ID                               |
+| OnSelect     | func(string, EventCtx) | Called with the theme name, after the window took the theme; ctx.Layout is nil |
+| FloatAnchor  | FloatAttach            | Dropdown anchor point on parent                                                |
+| FloatTieOff  | FloatAttach            | Dropdown tie-off point on dropdown                                             |
+| FloatOffsetX | float32                | Horizontal offset from anchor                                                  |
+| FloatOffsetY | float32                | Vertical offset from anchor                                                    |
+| Icon         | IconCfg                | Replaces the palette glyph                                                     |
 
 ## Accessibility
 

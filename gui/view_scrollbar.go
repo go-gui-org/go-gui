@@ -14,13 +14,16 @@ const (
 
 // ScrollbarCfg configures the style of a scrollbar.
 type ScrollbarCfg struct {
-	ID   string
+	ID string
+	// Size is the thickness of the bar. Zero takes the theme default.
 	Size float32 // ergonomics-audit:opt-plain — a zero-thickness scrollbar is meaningless; 0 means the theme default
 	// MinThumbSize is the smallest the thumb may shrink to. Zero
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	MinThumbSize float32
-	Radius       Radius // 0 is a real choice (square thumb); unset falls back to the theme
+	// Radius is not drawn: the bar paints no rounded shape of its own. Use
+	// RadiusThumb to round the thumb.
+	Radius Radius // 0 is a real choice (square thumb); unset falls back to the theme
 	// RadiusThumb rounds the thumb. Zero takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusThumb float32
@@ -33,10 +36,15 @@ type ScrollbarCfg struct {
 	scrollID string `gui:"required"`
 	// ColorThumb paints the thumb. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
-	ColorThumb      Color
+	ColorThumb Color
+	// ColorBackground fills the track. Unset takes the theme default.
 	ColorBackground Color
-	Overflow        ScrollbarOverflow
-	Orientation     ScrollbarOrientation
+	// Overflow selects when the bar shows. The zero value is ScrollbarAuto.
+	// ScrollbarHidden builds no bar when set through ContainerCfg.
+	Overflow ScrollbarOverflow
+	// Orientation is set by the container that owns the bar; a value
+	// given in ScrollbarCfgX or ScrollbarCfgY is replaced.
+	Orientation ScrollbarOrientation
 
 	// Thumb draws the thumb in place of the stock one. The scrollbar
 	// still sizes and moves the thumb, starts the drag and hides it when

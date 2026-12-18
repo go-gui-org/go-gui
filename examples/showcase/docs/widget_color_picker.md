@@ -1,6 +1,6 @@
-Interactive HSV color selection with SV area, hue slider, alpha slider, hex
-input, and RGB/HSV channel inputs. Preserves hue when saturation or value
-reaches zero.
+A saturation and lightness plane, hue and alpha sliders, a preview swatch, a hex
+input and RGBA channel inputs (HSL optional). Keeps the hue when saturation or
+lightness reaches zero.
 
 ## Usage
 
@@ -14,13 +14,13 @@ gui.ColorPicker(gui.ColorPickerCfg{
 })
 ```
 
-## With HSV Channels
+## With HSL Channels
 
 ```go
 gui.ColorPicker(gui.ColorPickerCfg{
-    ID:      "cp-hsv",
+    ID:      "cp-hsl",
     Color:   app.Color,
-    ShowHSV: true,
+    ShowHSL: true,
     OnColorChange: func(c gui.Color, ctx gui.EventCtx) {
         gui.State[App](ctx.Window).Color = c
     },
@@ -29,13 +29,17 @@ gui.ColorPicker(gui.ColorPickerCfg{
 
 ## Key Properties
 
-| Property | Type    | Description               |
-| -------- | ------- | ------------------------- |
-| Color    | Color   | Current color value       |
-| ShowHSV  | bool    | Show H/S/V channel inputs |
-| Sizing   | Sizing  | Combined axis sizing mode |
-| Width    | float32 | Fixed width               |
-| Height   | float32 | Fixed height              |
+| Property      | Type    | Description                          |
+| ------------- | ------- | ------------------------------------ |
+| Color         | Color   | Current color value; unset shows Red |
+| ShowHSL       | bool    | Show the H/S/L channel inputs        |
+| ShowHSV       | bool    | Deprecated alias of ShowHSL          |
+| Label         | string  | Label above the field                |
+| FocusDisabled | bool    | Opt out of focus                     |
+| ID            | string  | Unique identifier (auto when empty)  |
+| Sizing        | Sizing  | Combined axis sizing mode            |
+| Width         | float32 | Fixed width                          |
+| Height        | float32 | Fixed height                         |
 
 ## Appearance
 
@@ -54,9 +58,9 @@ ColorPickerStyle fields:
 
 ## Events
 
-| Callback      | Signature             | Fired when    |
-| ------------- | --------------------- | ------------- |
-| OnColorChange | func(Color, EventCtx) | Color changed |
+| Callback      | Signature             | Fired when                                     |
+| ------------- | --------------------- | ---------------------------------------------- |
+| OnColorChange | func(Color, EventCtx) | An edit changed the color; set `Color` from it |
 
 ## Accessibility
 
