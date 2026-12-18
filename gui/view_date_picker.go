@@ -61,12 +61,28 @@ type DatePickerCfg struct {
 	// wrapper and no extra shape. Set, it stacks above the field in
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
-	Label     string
+	Label string
+	// TextStyle styles the day numbers and the weekday header. Zero
+	// takes the theme default.
 	TextStyle TextStyle
-	OnSelect  func([]time.Time, EventCtx)
-	ID        string `gui:"auto"`
+	// OnSelect runs with the new list of selected days when a day is
+	// clicked, or on Enter or Space for the focused day. The picker
+	// does not store the list: keep it and pass it back as Dates. A
+	// single-select picker reports one day. With SelectMultiple a
+	// click on a selected day removes it. The slice may share its
+	// backing array with Dates, so copy it before you keep it. The
+	// EventCtx has no Layout.
+	OnSelect func([]time.Time, EventCtx)
+	ID       string `gui:"auto"`
 	A11YCfg
-	Dates           []time.Time
+	// Dates are the selected days. Only the calendar day counts. The
+	// calendar first shows the month of Dates[0], else the current
+	// month; after that the user's navigation moves it.
+	Dates []time.Time
+	// AllowedWeekdays, AllowedMonths, AllowedYears and AllowedDates each
+	// limit the days that can be picked, when not empty. A day outside a
+	// non-empty list is disabled. The lists add to each other, to the
+	// bounds and to DateDisabled.
 	AllowedWeekdays []DatePickerWeekdays
 	AllowedMonths   []DatePickerMonths
 	AllowedYears    []int
@@ -103,32 +119,46 @@ type DatePickerCfg struct {
 	// keep it cheap, do not call Window APIs from it, and do not
 	// block (#1497).
 	// exportaudit:keep — caller-facing config (issue #1497)
-	DayStyle   func(day time.Time, st DatePickerDayState) DatePickerDayStyle
-	Padding    Padding
+	DayStyle func(day time.Time, st DatePickerDayState) DatePickerDayStyle
+	// Padding insets the calendar from its border. Unset takes the theme
+	// default.
+	Padding Padding
+	// SizeBorder is the calendar's border width. Unset takes the theme
+	// default.
 	SizeBorder Border
 	// CellSpacing gaps the day cells. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	CellSpacing Spacing
-	Radius      Radius
+	// Radius rounds the day cells. Unset takes the theme default.
+	Radius Radius
 	// RadiusBorder rounds the calendar frame. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusBorder Radius
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Color         Color
+	// Color is the calendar's resting fill. See Colors.
+	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
-	Colors      ColorSet
+	Colors ColorSet
+	// ColorSelect is the fill of the selected days. Unset takes the
+	// theme's.
 	ColorSelect Color
 	// ColorTextOnSelect is the text color drawn over the selected
 	// day's fill. Unset takes the theme's.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorTextOnSelect Color
-	WeekdaysLen       DatePickerWeekdayLen
-	Disabled          bool
-	Invisible         bool
-	SelectMultiple    bool
+	// WeekdaysLen is the length of the weekday header labels. The zero
+	// value is one letter.
+	WeekdaysLen DatePickerWeekdayLen
+	// Disabled stops all input.
+	Disabled bool
+	// Invisible drops the picker: it takes no space and draws nothing.
+	Invisible bool
+	// SelectMultiple lets the user pick more than one day. A click then
+	// toggles the day instead of replacing the selection.
+	SelectMultiple bool
 	// HideTodayIndicator turns off the border drawn around today's cell,
 	// which is otherwise on. Named for the opt-out because the indicator is
 	// the default: a calendar that does not mark today is the rare choice

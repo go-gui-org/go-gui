@@ -280,6 +280,14 @@ and this project adheres to
 
 ### Changed
 
+- **The `DatePickerCfg` doc comments and guide are complete (#1534).** The
+  comments say that the picker keeps no selection (`OnSelect` reports it, the
+  app passes it back as `Dates`), that the reported slice can share memory with
+  `Dates`, that the `Allowed*` lists each limit the days when not empty, and
+  that the calendar first shows the month of `Dates[0]`. The guide's Keyboard
+  section said Left and Right change the month; they move the focused day (the
+  header arrows change the month). It gains a Selection section and fixes the
+  `Invisible` row. No behaviour change.
 - **The `TableCfg`, `TableRowCfg` and `TableCellCfg` doc comments and guide are
   complete (#1534).** The comments say what the names don't: `Selected` is
   app-owned and holds indices of `Data`, the header row included; `OnSelect`
