@@ -557,3 +557,66 @@ func demoPopover(w *gui.Window) gui.View {
 		},
 	})
 }
+
+// demoMenuButton shows a MenuButton. The app keeps what the user chose,
+// because the widget only reports the item ID.
+func demoMenuButton(w *gui.Window) gui.View {
+	t := gui.CurrentTheme()
+	st := appState(w)
+	items := []gui.MenuItemCfg{
+		{ID: "mb-new", Text: "New"},
+		{ID: "mb-open", Text: "Open"},
+		gui.MenuSeparator(),
+		gui.MenuSubmenu("mb-export", "Export", []gui.MenuItemCfg{
+			{ID: "mb-export-pdf", Text: "PDF"},
+			{ID: "mb-export-png", Text: "PNG"},
+		}),
+	}
+	pick := func(id string, ctx gui.EventCtx) {
+		appState(ctx.Window).MenuButtonPick = id
+	}
+	label := "Nothing chosen yet."
+	if st.MenuButtonPick != "" {
+		label = "Chose: " + st.MenuButtonPick
+	}
+	return gui.Column(gui.ContainerCfg{
+		Sizing:  gui.FillFit,
+		Spacing: gui.SpacingMedium,
+		Padding: gui.NoPadding,
+		Content: []gui.View{
+			sectionLabel(t, "Menu Button"),
+			gui.MenuButton(w, gui.MenuButtonCfg{
+				ID:     "mb-basic",
+				Label:  "File",
+				Items:  items,
+				Action: pick,
+			}),
+			gui.Text(gui.TextCfg{Text: label, TextStyle: t.TextStyleBody}),
+			// Code can open and close the menu too. The demo sits in the
+			// detail pane's scope, so the effective ID is the pane's joined
+			// to the leaf.
+			gui.Button(gui.ButtonCfg{
+				Content: []gui.View{gui.Text(gui.TextCfg{Text: "Toggle from code"})},
+				OnClick: func(ctx gui.EventCtx) {
+					id := gui.ScopeID(scrollDetail, "mb-basic")
+					if gui.MenuButtonIsOpen(id, ctx.Window) {
+						gui.MenuButtonDismiss(id, ctx.Window)
+					} else {
+						gui.MenuButtonShow(id, ctx.Window)
+					}
+					ctx.Consume()
+				},
+			}),
+			line(),
+			sectionLabel(t, "Placement Right, primary variant"),
+			gui.MenuButton(w, gui.MenuButtonCfg{
+				ID:         "mb-right",
+				Label:      "More",
+				Variant:    gui.ButtonPrimary,
+				OverlayCfg: gui.OverlayCfg{Placement: gui.PlacementRightStart},
+				Items:      items,
+				Action:     pick,
+			}),
+		},
+	})
+}

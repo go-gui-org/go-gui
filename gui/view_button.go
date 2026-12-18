@@ -205,6 +205,10 @@ type ButtonCfg struct {
 	// out of the tab order. For a composite whose other part already
 	// does the button's job from the keyboard (InputDate, #1470).
 	focusSkip bool
+	// onKeyDown sees each key before the button's own Space and Enter
+	// click. A hold button replaces it. Unexported: only MenuButton opens
+	// from Down.
+	onKeyDown func(EventCtx)
 }
 
 func buttonAmendLayout(ctx EventCtx) {
@@ -480,7 +484,8 @@ func Button(cfg ButtonCfg) View {
 	// The cue moves to completion (holdSound), so the press is silent.
 	hold := cfg.HoldDuration > 0 && cfg.OnClick != nil &&
 		!cfg.Loading && !cfg.Disabled
-	var onKeyDown, onKeyUp func(EventCtx)
+	onKeyDown := cfg.onKeyDown
+	var onKeyUp func(EventCtx)
 	holdSound := SoundNone
 	if hold {
 		onClick = buttonHoldPress

@@ -1,7 +1,7 @@
 # Anchored overlay API
 
-Issue #1575 (parent #1415, items 26, 45, 46, 49, 50). Status: **step 1 in
-progress** (Popover built, docs pending).
+Issue #1575 (parent #1415, items 26, 45, 46, 49, 50). Status: **step 2 in
+progress** (Popover merged, MenuButton built, docs pending).
 
 - **Extends:** `gui/view_context_menu.go`, `gui/view_command_palette.go`,
   `gui/view_dialog.go`, `gui/window_event.go` (`dismissPopups`)
@@ -90,10 +90,17 @@ light.
 | PR  | Steps                                                               | Status      |
 | --- | ------------------------------------------------------------------- | ----------- |
 | 1   | 1. `OverlayCfg`, `Placement`, `DismissReason`, Popover (49) + tests | built       |
-|     | 2. MenuButton (46)                                                  | not started |
+|     | 2. MenuButton (46)                                                  | built       |
 |     | 3. Menu radio / checkbox items (26)                                 | not started |
 | 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | not started |
 |     | 5. Drawer (50)                                                      | not started |
+
+Step 2 notes: the menu panel is the focus target (its ID is the popup ID the
+popover state watches), so `menu()` keeps its own keyboard handling. The widget
+borrows Popover's state, focus-loss close and focus save. `menu`'s `onEscape`
+hook closes it with focus restore. A pick closes first, then runs the app's
+`Action`, then `OnDismiss(DismissSelect)`. The trigger is a library-built
+Button, with Down opening through an unexported `ButtonCfg.onKeyDown`.
 
 Step 1 tests: Escape closes, a focus-moving outside press closes, focus loss
 closes, focus returns to the trigger.

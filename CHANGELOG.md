@@ -23,6 +23,15 @@ and this project adheres to
   with `DismissOutside` and leaves focus where the user sent it. `PopoverShow`,
   `PopoverDismiss` and `PopoverIsOpen` take the effective ID. Closing the window
   does not close a popover. Additive, no migration.
+- **`MenuButton` (#1575).** A button that opens a menu of `MenuItemCfg` items. A
+  click, Enter, Space or the Down key opens it with the first item selected.
+  Choosing an item closes the menu and returns focus to the button, as Escape
+  does. `MenuButtonCfg` embeds `OverlayCfg`, so `Placement`, `OffsetX/OffsetY`,
+  `EscapeDisabled`, `OutsideDisabled` and `OnDismiss` work as on `Popover`.
+  `DismissReason` gains `DismissSelect`, which `OnDismiss` gets after an item is
+  chosen. `Action` runs with the item ID. `MenuButtonShow`, `MenuButtonDismiss`
+  and `MenuButtonIsOpen` take the effective ID. Additive: a new `DismissReason`
+  value only reaches code that opts in with a `MenuButton`.
 - **`NumericCurrencyModeCfg` is documented (#1534).** The Currency Mode section
   of the Numeric Input guide now shows `CurrencyCfg` with a symbol and a side,
   and says that only an all-zero struct takes the default `$` (and `%` for

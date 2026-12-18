@@ -289,6 +289,7 @@ func TestAutoIDEveryWidgetTwiceHasNoDuplicates(t *testing.T) {
 		"CommandPalette":     func(_ *Window) View { return CommandPalette(CommandPaletteCfg{}) },
 		"ContextMenu":        func(w *Window) View { return ContextMenu(w, ContextMenuCfg{}) },
 		"Popover":            func(w *Window) View { return Popover(w, PopoverCfg{}) },
+		"MenuButton":         func(w *Window) View { return MenuButton(w, MenuButtonCfg{}) },
 		"DatePickerRoller":   func(_ *Window) View { return DatePickerRoller(DatePickerRollerCfg{}) },
 		"DatePicker":         func(_ *Window) View { return DatePicker(DatePickerCfg{}) },
 		"FlipPanel":          func(_ *Window) View { return FlipPanel(FlipPanelCfg{}) },
