@@ -13,21 +13,35 @@ const (
 
 // SkeletonCfg configures a skeleton loader view.
 type SkeletonCfg struct {
+	// ID keys the shimmer clock, by its effective ID.
 	ID string
+	// A11YCfg: the label is "Loading" in the locale when A11YLabel is
+	// empty. The skeleton reads as a busy progress bar.
 	A11YCfg
-	Radius         Radius
-	Width          float32
-	Height         float32
-	MinWidth       float32
-	MaxWidth       float32
-	MinHeight      float32
-	MaxHeight      float32
+	// Radius rounds a SkeletonRect. Unset takes the theme default.
+	Radius Radius
+	// Width and Height set a fixed size on that axis. With 0, Sizing
+	// decides.
+	Width  float32
+	Height float32
+	// MinWidth to MaxHeight bound the size.
+	MinWidth  float32
+	MaxWidth  float32
+	MinHeight float32
+	MaxHeight float32
+	// Color is the base fill and ColorHighlight the shimmer band. Unset
+	// takes the theme default.
 	Color          Color
 	ColorHighlight Color
-	Sizing         Sizing
-	Variant        SkeletonVariant
-	Disabled       bool
-	Invisible      bool
+	// Sizing is the size mode. An empty skeleton has no content to fit,
+	// so give a Width and Height or a Fill sizing.
+	Sizing Sizing
+	// Variant is SkeletonRect (the zero value) or SkeletonCircle.
+	Variant SkeletonVariant
+	// Disabled does not stop the shimmer.
+	Disabled bool
+	// Invisible takes no space and draws nothing.
+	Invisible bool
 }
 
 // Skeleton creates a skeleton shimmer placeholder view. It is built at

@@ -280,6 +280,11 @@ and this project adheres to
 
 ### Changed
 
+- **The `SkeletonCfg` doc comments and guide are complete (#1534).** The
+  comments say what an unset color, radius and size take, that an empty skeleton
+  needs a size or a Fill sizing, and that `Disabled` does not stop the shimmer.
+  The guide's `Disabled` row said it disables the shimmer, and its `Invisible`
+  row said the skeleton keeps its space; neither is so. No behaviour change.
 - **The `MarkdownCfg` doc comments and guide are complete (#1534).** The
   comments say that math and mermaid need `SetMarkdownExternalAPIsEnabled(true)`
   as well as an unset `DisableExternalAPIs`, that `Focusable` focuses on click

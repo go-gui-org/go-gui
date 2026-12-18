@@ -65,27 +65,27 @@ slab.
 
 ## Key Properties
 
-| Property  | Type            | Description                          |
-| --------- | --------------- | ------------------------------------ |
-| ID        | string          | Unique identifier (drives animation) |
-| Variant   | SkeletonVariant | Shape variant (rect or circle)       |
-| Sizing    | Sizing          | Combined axis sizing mode            |
-| Width     | float32         | Fixed width                          |
-| Height    | float32         | Fixed height                         |
-| MinWidth  | float32         | Minimum width                        |
-| MaxWidth  | float32         | Maximum width                        |
-| MinHeight | float32         | Minimum height                       |
-| MaxHeight | float32         | Maximum height                       |
-| Disabled  | bool            | Disable the shimmer animation        |
-| Invisible | bool            | Hide without removing from layout    |
+| Property  | Type            | Description                                       |
+| --------- | --------------- | ------------------------------------------------- |
+| ID        | string          | Unique identifier (drives animation)              |
+| Variant   | SkeletonVariant | Shape variant (rect or circle)                    |
+| Sizing    | Sizing          | Size mode; an empty skeleton needs a size or Fill |
+| Width     | float32         | Fixed width (0: Sizing decides)                   |
+| Height    | float32         | Fixed height (0: Sizing decides)                  |
+| MinWidth  | float32         | Minimum width                                     |
+| MaxWidth  | float32         | Maximum width                                     |
+| MinHeight | float32         | Minimum height                                    |
+| MaxHeight | float32         | Maximum height                                    |
+| Disabled  | bool            | Does not stop the shimmer                         |
+| Invisible | bool            | Takes no space and draws nothing                  |
 
 ## Appearance
 
-| Property       | Type   | Description             |
-| -------------- | ------ | ----------------------- |
-| Color          | Color  | Base skeleton color     |
-| ColorHighlight | Color  | Shimmer highlight color |
-| Radius         | Radius | Corner radius           |
+| Property       | Type   | Description                             |
+| -------------- | ------ | --------------------------------------- |
+| Color          | Color  | Base color (theme default)              |
+| ColorHighlight | Color  | Shimmer band color (theme default)      |
+| Radius         | Radius | Corner radius of a rect (theme default) |
 
 ## Variants
 
