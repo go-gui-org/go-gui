@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -48,14 +49,33 @@ func TestSourceReportsTheWayBack(t *testing.T) {
 	}
 }
 
+// askedCursors lists the cursors a source was asked for. Fetches run
+// on their own goroutines, a cancelled one too.
+type askedCursors struct {
+	mu   sync.Mutex
+	list []string
+}
+
+func (a *askedCursors) add(c string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.list = append(a.list, c)
+}
+
+func (a *askedCursors) get() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return slices.Clone(a.list)
+}
+
 // cursorSource pages 300 rows by cursors "c<n>", and lists the cursors
 // it was asked for.
-func cursorSource(asked *[]string) *guideFake {
+func cursorSource(asked *askedCursors) *guideFake {
 	return &guideFake{
 		caps: datagrid.GridDataCapabilities{SupportsCursorPagination: true, RowCountKnown: true},
 		fetch: func(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
 			p := req.Page.(datagrid.GridCursorPageReq)
-			*asked = append(*asked, p.Cursor)
+			asked.add(p.Cursor)
 			start := 0
 			if p.Cursor != "" {
 				n, err := strconv.Atoi(strings.TrimPrefix(p.Cursor, "c"))
@@ -79,22 +99,26 @@ func cursorSource(asked *[]string) *guideFake {
 // source before the grid has seen the cursor come back. The new source
 // must not get the old source's cursor.
 func TestSourceSwapDoesNotSendOldCursor(t *testing.T) {
-	var asked []string
+	var asked askedCursors
 	cfg := &datagrid.DataGridCfg{
 		DataSource:     datagrid.NewInMemoryDataSource(guideRows(300)),
 		PageLimit:      50,
 		PaginationKind: datagrid.GridPaginationCursor,
 	}
+	swapped := false
 	cfg.OnCursorChange = func(cursor string, _ gui.EventCtx) {
 		cfg.Cursor = cursor
-		cfg.DataSource = cursorSource(&asked)
+		if !swapped {
+			swapped = true
+			cfg.DataSource = cursorSource(&asked)
+		}
 	}
 	w := guideGrid(t, cfg)
 	guideClick(t, w, "g", "g:src_next")
 	renderAgain(t, w)
 	renderAgain(t, w)
-	if len(asked) == 0 || slices.ContainsFunc(asked, func(c string) bool { return c != "" }) {
-		t.Errorf("the new source was asked for cursors %q, want only the first page", asked)
+	if got := asked.get(); len(got) == 0 || slices.ContainsFunc(got, func(c string) bool { return c != "" }) {
+		t.Errorf("the new source was asked for cursors %q, want only the first page", got)
 	}
 }
 
