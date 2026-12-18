@@ -23,7 +23,6 @@ var docPageFiles = map[string]string{
 	"sound":          "docs/widget_sound.md",
 	"dx_cheat_sheet": "docs/dx_cheat_sheet.md",
 	"common_types":   "docs/common_types.md",
-	"color_fields":   "docs/widget_color_fields.md",
 	"mouse_lock":     "docs/widget_mouse_lock.md",
 	"native_menubar": "docs/widget_native_menubar.md",
 }
@@ -181,6 +180,7 @@ var relatedExampleMap = map[string][]string{
 	"transform":           {"examples/showcase/demo_transform.go", "examples/transforms/main.go"},
 	"animations":          {"examples/showcase/demo_animations.go", "examples/animations/main.go"},
 	"content_transition":  {"examples/showcase/demo_content_transition.go", "examples/content_transition/main.go"},
+	"color_fields":        {"examples/showcase/demo_input.go", "examples/color_picker/main.go"},
 	"color_picker":        {"examples/showcase/demo_input.go", "examples/color_picker/main.go"},
 	"theme_gen":           {"examples/showcase/demo_theme.go", "examples/showcase/main.go"},
 	"html":                {"examples/showcase/demo_html.go", "examples/html_preview/main.go"},

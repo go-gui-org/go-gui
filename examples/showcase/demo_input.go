@@ -462,6 +462,49 @@ func demoColorComponents(app *ShowcaseApp) gui.View {
 	})
 }
 
+// demoColorFields shows gui.ColorFields on its own. Both blocks edit the
+// one HSLA in app state, so a change in either shows in the other. The
+// fields keep no color: OnChange writes the value back, and Value reads it.
+func demoColorFields(w *gui.Window) gui.View {
+	app := appState(w)
+	set := func(v gui.HSLA, ctx gui.EventCtx) {
+		appState(ctx.Window).ColorHSLA = v
+	}
+	return gui.Column(gui.ContainerCfg{
+		Sizing:  gui.FillFit,
+		Spacing: gui.SpacingMedium,
+		Padding: gui.NoPadding,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{
+				Text:      "Hex, RGBA and HSL with a swatch",
+				TextStyle: gui.CurrentTheme().TextStyleBodyLarge,
+			}),
+			gui.ColorFields(gui.ColorFieldsCfg{
+				ID:         "color-fields-full",
+				Value:      app.ColorHSLA,
+				ShowHSL:    true,
+				ShowSwatch: true,
+				OnChange:   set,
+			}),
+			line(),
+			gui.Text(gui.TextCfg{
+				Text:      "RGBA only (HideHex)",
+				TextStyle: gui.CurrentTheme().TextStyleBodyLarge,
+			}),
+			gui.ColorFields(gui.ColorFieldsCfg{
+				ID:       "color-fields-rgba",
+				Value:    app.ColorHSLA,
+				HideHex:  true,
+				OnChange: set,
+			}),
+			gui.Text(gui.TextCfg{
+				Text:      app.ColorHSLA.String(),
+				TextStyle: gui.CurrentTheme().TextStyleBody,
+			}),
+		},
+	})
+}
+
 func demoDatePicker(w *gui.Window) gui.View {
 	app := appState(w)
 	selected := "none"

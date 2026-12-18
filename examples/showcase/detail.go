@@ -297,6 +297,7 @@ var componentDemos = map[string]func(*gui.Window) gui.View{
 	"transform":           demoTransform,
 	"gesture":             demoGesture,
 	"animations":          demoAnimations,
+	"color_fields":        demoColorFields,
 	"color_picker":        demoColorPicker,
 	"theme_gen":           demoThemeGen,
 	"html":                demoHTML,

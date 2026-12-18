@@ -45,6 +45,7 @@ var widgetDocFiles = map[string]string{
 	"box_shadows":        "docs/widget_box_shadows.md",
 	"breadcrumb":         "docs/widget_breadcrumb.md",
 	"button":             "docs/widget_button.md",
+	"color_fields":       "docs/widget_color_fields.md",
 	"color_filter":       "docs/widget_color_filter.md",
 	"color_picker":       "docs/widget_color_picker.md",
 	"column":             "docs/widget_column.md",
