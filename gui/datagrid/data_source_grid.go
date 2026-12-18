@@ -258,14 +258,16 @@ func dataGridSourceReplacedState(cfg *DataGridCfg, old dataGridSourceState, caps
 
 // dataGridSourceForget starts a grid over when the app gives it another
 // source: its rows, page, capabilities and unsaved changes belong to the
-// old one, and so does the selection (#1604). A fetch of the old source
-// stops. A save still running ends in the old source; its result finds
-// no save state and is ignored.
+// old one, and so do the selection and its range anchor (#1604). A
+// fetch of the old source stops. A save still running ends in the old
+// source; its result finds no save state and is ignored.
 func dataGridSourceForget(cfg *DataGridCfg, old dataGridSourceState, w *gg.Window) {
 	dataGridSourceCancelActive(&old)
 	gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate).Delete(cfg.ID)
 	gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Delete(cfg.ID)
 	gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate).Delete(cfg.ID)
+	// The range anchor is part of the selection (#1606).
+	gg.StateMap[string, dataGridRangeState](w, nsDgRange, capModerate).Delete(cfg.ID)
 	sel := cfg.Selection
 	if cfg.OnSelectionChange == nil || len(sel.SelectedRowIDs) == 0 && sel.ActiveRowID == "" && sel.AnchorRowID == "" {
 		return

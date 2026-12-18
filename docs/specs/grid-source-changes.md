@@ -27,8 +27,8 @@ loads its first page. The rows of the old source go at once, so they never stay
 beside an error of the new one. The changes the user has not saved go too,
 because a Save would send them to the new source, and the grid clears the
 selection through `OnSelectionChange`, because its row IDs belong to the old
-source. A save still running ends in the old source, and its result finds no
-save state.
+source. The grid's own anchor for a Shift-click goes too (#1606). A save still
+running ends in the old source, and its result finds no save state.
 
 Go cannot compare some values, such as a struct that holds a map or a function,
 and panics when asked to. `dataGridSameSource` catches that and treats such a
