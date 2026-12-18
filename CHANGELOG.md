@@ -40,7 +40,9 @@ and this project adheres to
   and says what an app can and cannot do with it. Its code blocks, and those of
   the Data Source guide, are now compiled and run by tests.
 
-||||||| parent of c7c8576 (docs(colorfields): add the ColorFields guide and complete ColorFieldsCfg comments (#1534))
+||||||| parent of c7c8576 (docs(colorfields): add the ColorFields guide and
+complete ColorFieldsCfg comments (#1534))
+
 - **Slider thumb styling, focus ring on the thumb (#1577).** `SliderCfg` grows
   `ColorThumbBorder`, `SizeBorderThumb` and `RadiusThumb`: the thumb's border
   color, border width and corner radius. The border color and width fall back to
@@ -762,8 +764,8 @@ and this project adheres to
   alone. When it is not sure of the page, for example after rows were deleted,
   it shows only the total (`Rows: 7`) until the user is back on the first page.
   `InMemoryDataSource` shows the page number too when it pages by cursor. Pages
-  by position keep `Rows 4-6/7`.
-||||||| parent of 41bff198 (docs(drawcanvas): complete DrawCanvasCfg comments and guide (#1534))
+  by position keep `Rows 4-6/7`. ||||||| parent of 41bff198 (docs(drawcanvas):
+  complete DrawCanvasCfg comments and guide (#1534))
 
 - **The slider thumb stays inside the control (#1593).** At `Min` and `Max`, the
   center of the thumb was on the end of the track. Half of the thumb and of its
