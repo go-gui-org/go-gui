@@ -47,6 +47,25 @@ w.Dialog(gui.DialogCfg{
 })
 ```
 
+## Behaviour
+
+- **One dialog.** `w.Dialog` replaces any dialog that is open. The window
+  returns focus to what had it when the dialog closes.
+- **Callbacks.** The dialog closes first, then the callback runs. A message
+  dialog's OK and a confirm dialog's Yes call `OnOkYes`. A confirm dialog's No
+  and a prompt's Cancel call `OnCancelNo`. A prompt's OK calls `OnReply` with
+  the text, and is disabled while the text is empty.
+- **Escape.** It calls `OnCancelNo` for every type, including a message dialog
+  that has no cancel button. `EscapeDisabled` turns this off: the dialog then
+  closes only with `w.DialogDismiss()`.
+- **Focus.** A confirm dialog starts on No. `DefaultButton: gui.DialogButtonYes`
+  starts on Yes. A prompt starts in the text field. For a custom dialog, set
+  `FocusID` to a focusable widget in `CustomView`.
+- **Size.** Zero `Width` sizes the dialog to its content, between `MinWidth` and
+  `MaxWidth` (theme defaults). A set `Width` fixes it and ignores both.
+- **Body.** `Body` is shown for every type but `DialogCustom`. Ctrl+C copies it
+  for all types.
+
 ## API
 
 | Method                   | Description                |
@@ -66,41 +85,43 @@ w.Dialog(gui.DialogCfg{
 
 ## Key Properties
 
-| Property       | Type               | Description                                    |
-| -------------- | ------------------ | ---------------------------------------------- |
-| Title          | string             | Dialog heading                                 |
-| Body           | string             | Message text                                   |
-| Reply          | string             | Pre-filled text (DialogPrompt)                 |
-| ID             | string             | Unique identifier                              |
-| DialogType     | DialogType         | Button configuration                           |
-| CustomView     | func(*Window) View | Custom body, rebuilt each frame (DialogCustom) |
-| FocusID        | string             | Initial focus target                           |
-| AlignButtons   | HorizontalAlign    | Button alignment                               |
-| Width          | float32            | Dialog width                                   |
-| Height         | float32            | Dialog height                                  |
-| MinWidth       | float32            | Minimum width                                  |
-| MinHeight      | float32            | Minimum height                                 |
-| MaxWidth       | float32            | Maximum width                                  |
-| MaxHeight      | float32            | Maximum height                                 |
-| EscapeDisabled | bool               | Block Escape close (progress dialogs)          |
+| Property       | Type               | Description                                                     |
+| -------------- | ------------------ | --------------------------------------------------------------- |
+| Title          | string             | Dialog heading                                                  |
+| Body           | string             | Message text                                                    |
+| Reply          | string             | Pre-filled text (DialogPrompt)                                  |
+| ID             | string             | Unique identifier                                               |
+| DialogType     | DialogType         | Button configuration                                            |
+| CustomView     | func(*Window) View | Custom body, rebuilt each frame (DialogCustom)                  |
+| FocusID        | string             | Initial focus target; the control that closes a built-in dialog |
+| DefaultButton  | DialogButton       | Confirm: which button starts focused (default No)               |
+| Sound          | SoundCue           | Replaces the click cue of every button                          |
+| SoundDisabled  | bool               | Mutes the buttons and the open cue                              |
+| AlignButtons   | HorizontalAlign    | Button alignment                                                |
+| Width          | float32            | Dialog width                                                    |
+| Height         | float32            | Dialog height; content taller is not clipped                    |
+| MinWidth       | Opt[float32]       | Minimum width (theme default); ignored with Width               |
+| MinHeight      | float32            | Minimum height                                                  |
+| MaxWidth       | Opt[float32]       | Maximum width (theme default); ignored with Width               |
+| MaxHeight      | float32            | Maximum height                                                  |
+| EscapeDisabled | bool               | Block Escape close (progress dialogs)                           |
 
 ## Appearance
 
-| Property       | Type      | Description          |
-| -------------- | --------- | -------------------- |
-| Color          | Color     | Background color     |
-| ColorBorder    | Color     | Border color         |
-| Padding        | Padding   | Inner padding        |
-| SizeBorder     | Border    | Border width         |
-| Radius         | Radius    | Corner radius        |
-| RadiusBorder   | Radius    | Border corner radius |
-| TitleTextStyle | TextStyle | Title text styling   |
-| TextStyle      | TextStyle | Body text styling    |
+| Property       | Type      | Description        |
+| -------------- | --------- | ------------------ |
+| Color          | Color     | Background color   |
+| ColorBorder    | Color     | Border color       |
+| Padding        | Padding   | Inner padding      |
+| SizeBorder     | Border    | Border width       |
+| Radius         | Radius    | Corner radius      |
+| TitleTextStyle | TextStyle | Title text styling |
+| TextStyle      | TextStyle | Body text styling  |
 
 ## Events
 
-| Callback   | Signature             | Fired when                                    |
-| ---------- | --------------------- | --------------------------------------------- |
-| OnOkYes    | func(*Window)         | OK or Yes clicked                             |
-| OnCancelNo | func(*Window)         | Cancel, No, or Escape (unless EscapeDisabled) |
-| OnReply    | func(string, *Window) | Prompt submitted                              |
+| Callback   | Signature             | Fired when                                                             |
+| ---------- | --------------------- | ---------------------------------------------------------------------- |
+| OnOkYes    | func(*Window)         | OK (message) or Yes (confirm), after the dialog closes                 |
+| OnCancelNo | func(*Window)         | Cancel, No, or Escape (unless EscapeDisabled), after the dialog closes |
+| OnReply    | func(string, *Window) | Prompt submitted                                                       |

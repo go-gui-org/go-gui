@@ -280,6 +280,14 @@ and this project adheres to
 
 ### Changed
 
+- **The `DialogCfg` doc comments and guide are complete (#1534).** The comments
+  say which button runs which callback, that the dialog closes before the
+  callback runs, that Escape calls `OnCancelNo` for every dialog type (a message
+  dialog included), that a prompt's OK is disabled while the text is empty, and
+  that Ctrl+C copies `Body` for every type. The guide drops a `RadiusBorder` row
+  (the field does not exist), types `MinWidth` and `MaxWidth` as `Opt[float32]`,
+  and gains a Behaviour section and the `DefaultButton`, `Sound` and
+  `SoundDisabled` rows. No behaviour change.
 - **The `DatePickerCfg` doc comments and guide are complete (#1534).** The
   comments say that the picker keeps no selection (`OnSelect` reports it, the
   app passes it back as `Dates`), that the reported slice can share memory with

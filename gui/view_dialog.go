@@ -33,14 +33,28 @@ type DialogCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TitleTextStyle TextStyle
-	TextStyle      TextStyle
+	// TextStyle styles the body text. Zero takes the theme default.
+	TextStyle TextStyle
 
-	OnOkYes    func(*Window)
+	// OnOkYes runs after the OK button of a DialogMessage, or the Yes
+	// button of a DialogConfirm, closes the dialog. The dialog is
+	// already dismissed when it runs.
+	OnOkYes func(*Window)
+	// OnCancelNo runs after the No button of a DialogConfirm or the
+	// Cancel button of a DialogPrompt closes the dialog. Escape runs it
+	// too, for every dialog type, unless EscapeDisabled is set, so
+	// a DialogMessage with no cancel button still calls it.
 	OnCancelNo func(*Window)
-	OnReply    func(string, *Window)
+	// OnReply runs with the text of a DialogPrompt after OK closes the
+	// dialog. OK is disabled while the text is empty.
+	OnReply func(string, *Window)
 
 	Title string
-	Body  string
+	// Body is the message. It is drawn for every type but DialogCustom.
+	// Ctrl+C (Cmd+C on macOS) copies it, for every type including
+	// DialogCustom.
+	Body string
+	// Reply is the starting text of a DialogPrompt.
 	Reply string
 	ID    string
 
@@ -49,7 +63,10 @@ type DialogCfg struct {
 	// window state (State[T](w)) stays current.
 	CustomView func(*Window) View
 
-	Padding    Padding
+	// Padding insets the content from the border. Unset takes the theme
+	// default.
+	Padding Padding
+	// SizeBorder is the border width. Unset takes the theme default.
 	SizeBorder Border
 
 	// MinWidth and MaxWidth default to the theme's DialogStyle bounds.
@@ -58,6 +75,7 @@ type DialogCfg struct {
 	MinWidth Opt[float32]
 	MaxWidth Opt[float32]
 
+	// Radius rounds the dialog's corners. Unset takes the theme default.
 	Radius Radius
 
 	// Width, when positive, fixes the dialog width. Zero sizes the
@@ -66,7 +84,8 @@ type DialogCfg struct {
 	// Height, when positive, fixes the dialog height. Content taller
 	// than Height is not clipped, so give tall custom content its own
 	// scroll container. Zero sizes the height to the content.
-	Height    float32
+	Height float32
+	// MinHeight and MaxHeight bound the height when Height is zero.
 	MinHeight float32
 	MaxHeight float32
 
@@ -87,11 +106,16 @@ type DialogCfg struct {
 	// turned-away face of a FlipPanel), focus goes to the dialog's
 	// first tab stop, or to no widget when the dialog has none
 	// (#1242).
-	FocusID      string
-	oldFocusID   string
-	Color        Color
-	ColorBorder  Color
-	DialogType   DialogType
+	FocusID    string
+	oldFocusID string
+	// Color and ColorBorder are the fill and border of the dialog. Unset
+	// takes the theme default.
+	Color       Color
+	ColorBorder Color
+	// DialogType picks the body. The zero value is DialogMessage.
+	DialogType DialogType
+	// AlignButtons places the button row. The zero value, HAlignStart,
+	// takes the theme default.
 	AlignButtons HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
 
 	// DefaultButton selects which confirm-dialog button gets initial
