@@ -307,11 +307,15 @@ complete ColorFieldsCfg comments (#1534))
 
 - **BREAKING: `OnHover` and `OnMouseLeave` coordinates are shape-local
   (#1602).** `Event.MouseX` and `MouseY` were window coordinates in these two
-  callbacks, and shape-local in every other pointer callback. They now match
-  `OnClick`. Delete any `- ctx.Layout.Shape.X` and `- ctx.Layout.Shape.Y` in a
-  hover or leave handler, or the point lands off by the shape origin. A handler
-  that read the window point must add the origin back.
-
+  callbacks, and shape-local in the other shape-dispatched pointer callbacks.
+  They now match `OnClick`. `MouseLock` callbacks still get window coordinates.
+  Delete any `- ctx.Layout.Shape.X` and `- ctx.Layout.Shape.Y` in a hover or
+  leave handler, or the point lands off by the shape origin. A handler that
+  needs the window point must not add `Shape.X/Y` back: under a transformed
+  parent that gives the wrong point. Call `Window.LocalToWindow(id, x, y)`. It
+  maps through the transforms of the last laid-out frame, and returns
+  `ok == false` when no widget has that effective ID, when `x` or `y` is not
+  finite, or when the point has no place on screen.
 - **`InputCfg` size and theme-default fields are documented (#1534).** Doc
   comments and guide rows say that `Padding`, `Radius` and `SizeBorder` take the
   theme when unset, that an unset `MinWidth` with no `Width` takes
