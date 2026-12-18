@@ -287,7 +287,9 @@ func dataGridSourceApplyPendingJumpSelection(cfg *DataGridCfg, state dataGridSou
 	if state.Loading {
 		return
 	}
-	localIdx := state.PendingJumpRow - state.OffsetStart
+	// The rows shown start at shownStart, also when a page brought
+	// all rows (#1607).
+	localIdx := state.PendingJumpRow - state.shownStart
 	if localIdx < 0 || localIdx >= len(cfg.Rows) {
 		return
 	}

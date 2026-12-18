@@ -149,6 +149,21 @@ func dataGridSourceApplySuccess(gridID string, requestID uint64, run *gg.GridAbo
 	if state.PaginationKind != GridPaginationCursor {
 		state.shownStart = state.OffsetStart
 		state.shownLimit = state.requestLimit
+		// A page with more rows than asked for has all rows, from
+		// the first one: the source does not page (#1607). So has a
+		// page with as many rows as its total: rows from a later
+		// position cannot add up to the total.
+		received := result.ReceivedCount
+		if received <= 0 {
+			received = len(result.Rows)
+		}
+		allRows := state.requestLimit > 0 && received > state.requestLimit
+		if received > 0 && received == result.RowCount {
+			allRows = true
+		}
+		if allRows {
+			state.shownStart = 0
+		}
 	}
 	result.Rows = dataGridSourceRowsWithStableIDs(result.Rows, state.PaginationKind, state)
 	state.Loading = false

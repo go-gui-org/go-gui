@@ -197,7 +197,12 @@ func dataGridSourceJumpToRow(gridID string, targetIdx, pageLimit int, w *gg.Wind
 	}
 	state.PendingJumpRow = targetIdx
 	pageStart := (targetIdx / pageLimit) * pageLimit
-	if pageStart != state.OffsetStart {
+	// A row on the screen needs no page: it is selected from the rows
+	// shown, which can be all rows of a source that does not page
+	// (#1607).
+	onScreen := !state.Loading && state.LoadError == "" &&
+		targetIdx >= state.shownStart && targetIdx < state.shownStart+state.ReceivedCount
+	if !onScreen && pageStart != state.OffsetStart {
 		// A newer jump replaces a fetch still in flight. The jump
 		// input submits on each keystroke, so refusing while Loading
 		// dropped the last digits: "1234" typed fast left the grid on
