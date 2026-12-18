@@ -423,3 +423,60 @@ func TestPopoverShowAfterAbsenceSavesCurrentFocus(t *testing.T) {
 		t.Fatalf("focus = %q, want B", w.FocusID())
 	}
 }
+
+// One pass without the popover, then a show between passes: the show
+// starts afresh, saves the current focus and survives the next build.
+func TestPopoverShowAfterOnePassAbsence(t *testing.T) {
+	w := newTestWindow()
+	var toggle func(EventCtx)
+	cfg := popoverTestCfg("p18", &toggle)
+	w.viewPass = 1
+	w.SetFocus("A")
+	PopoverShow("p18", w)
+	Popover(w, cfg).GenerateLayout(w) // pass 1 builds it: seen = 1
+	w.viewPass = 2                    // pass 2 ran without it
+	w.SetFocus("B")
+	PopoverShow("p18", w)
+	w.viewPass = 3
+	layout := Popover(w, cfg).GenerateLayout(w)
+	if !PopoverIsOpen("p18", w) || floatChild(layout) == nil {
+		t.Fatal("a show after a one-pass absence must stay open")
+	}
+	e := &Event{KeyCode: KeyEscape}
+	popoverEscape(w, e)
+	if w.FocusID() != "B" {
+		t.Fatalf("focus = %q, want B", w.FocusID())
+	}
+}
+
+// A popover that left the tree long ago does not read as open, so code
+// that asks first and shows only when closed still shows it.
+func TestPopoverIsOpenFalseForAbsentWidget(t *testing.T) {
+	w := newTestWindow()
+	var toggle func(EventCtx)
+	w.viewPass = 1
+	PopoverShow("p19", w)
+	Popover(w, popoverTestCfg("p19", &toggle)).GenerateLayout(w)
+	if !PopoverIsOpen("p19", w) {
+		t.Fatal("a built popover is open")
+	}
+	w.viewPass = 6
+	if PopoverIsOpen("p19", w) {
+		t.Fatal("a popover absent for several passes must read closed")
+	}
+}
+
+// Show and Dismiss called from a command on an idle window ask for a
+// rebuild, so the panel appears or goes without another event.
+func TestPopoverShowAndDismissRequestLayout(t *testing.T) {
+	w := newTestWindow()
+	PopoverShow("p20", w)
+	if w.refresh.Load() == 0 {
+		t.Fatal("PopoverShow must request a layout pass")
+	}
+	w.refresh.Store(0)
+	PopoverDismiss("p20", w)
+	if w.refresh.Load() == 0 {
+		t.Fatal("PopoverDismiss must request a layout pass")
+	}
+}

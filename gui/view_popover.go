@@ -8,8 +8,12 @@ type popoverState struct {
 	// popupID is the effective ID of the panel, kept so the event path
 	// builds no string. seen is the view pass of the last build, which
 	// finds an open popover whose widget left the tree.
-	popupID         string
-	seen            uint64
+	popupID string
+	seen    uint64
+	// prevFocus is the focus saved when the popover opened. It lives in
+	// the state, not in a map of its own, so it is kept exactly as long
+	// as the open record is.
+	prevFocus       string
 	escapeDisabled  bool
 	outsideDisabled bool
 	onDismiss       func(DismissReason, *Window)
@@ -88,19 +92,21 @@ func PopoverShow(id string, w *Window) {
 	sm := StateMap[string, popoverState](w, nsPopover, capFew)
 	st, _ := sm.Get(id)
 	// State left by a widget that is no longer in the tree is not an
-	// open popover: show it afresh, and save the focus of now.
-	if popoverStale(st, w) {
+	// open popover: show it afresh, and save the focus of now. Called
+	// between passes, so the last pass that ran is viewPass itself.
+	if popoverStale(st, w.viewPass) {
 		st = popoverState{}
 	}
-	popupID := ScopeID(id, "popup")
 	if !st.Open {
-		fs := StateMap[string, string](w, nsPopoverFocus, capFew)
-		fs.Set(id, w.FocusID())
+		st.prevFocus = w.FocusID()
 	}
 	st.Open = true
-	st.popupID = popupID
+	st.popupID = ScopeID(id, "popup")
 	sm.Set(id, st)
-	w.SetFocus(popupID)
+	w.SetFocus(st.popupID)
+	// The panel is built by the next pass. A call from a command on an
+	// idle window would otherwise change state and show nothing.
+	w.InvalidateLayout()
 }
 
 // PopoverDismiss closes the popover with the given effective ID. Focus
@@ -108,34 +114,32 @@ func PopoverShow(id string, w *Window) {
 // still inside the panel. OnDismiss does not run.
 func PopoverDismiss(id string, w *Window) {
 	popoverClose(w, id, true)
+	w.InvalidateLayout()
 }
 
 // PopoverIsOpen reports whether the popover with the given effective ID
 // is open.
+//
+// A popover that left the tree while open reads as open until the next
+// pass that builds it, or a show, drops the stale record. A view may
+// call this mid-pass, so it cannot tell a one-pass absence from a popover
+// not yet built this pass.
 func PopoverIsOpen(id string, w *Window) bool {
-	return StateReadOr(w, nsPopover, id, popoverState{}).Open
+	st := StateReadOr(w, nsPopover, id, popoverState{})
+	return st.Open && !popoverStale(st, w.lastViewPass())
 }
 
 // popoverClose drops the open state of id. With restore set, focus goes
 // back to the saved widget when it is still inside the panel (or on
 // nothing), so a press that moved focus elsewhere is not undone.
 func popoverClose(w *Window, id string, restore bool) {
-	var popupID string
-	if sm := StateMapRead[string, popoverState](w, nsPopover); sm != nil {
-		if st, ok := sm.Get(id); ok {
-			popupID = st.popupID
-		}
-		sm.Delete(id)
-	}
-	fs := StateMapRead[string, string](w, nsPopoverFocus)
-	if fs == nil {
+	sm := StateMapRead[string, popoverState](w, nsPopover)
+	if sm == nil {
 		return
 	}
-	prev := ""
-	if p, ok := fs.Get(id); ok {
-		prev = p
-	}
-	fs.Delete(id)
+	st, _ := sm.Get(id)
+	sm.Delete(id)
+	popupID, prev := st.popupID, st.prevFocus
 	if !restore {
 		return
 	}
@@ -208,7 +212,7 @@ func popoverBuild(w *Window, cfg PopoverCfg) View {
 	// so it does not come back open with no focus and a false dismiss.
 	// View generation holds no w.mu, so restoring focus is safe. It acts
 	// only when focus is still inside the dead panel.
-	if popoverStale(st, w) {
+	if popoverStale(st, w.lastViewPass()) {
 		popoverClose(w, id, true)
 		st = popoverState{}
 	}
@@ -271,9 +275,6 @@ func popoverAmend(w *Window, id, popupID string) {
 	// The panel is in the tree built this frame: ask for another pass
 	// so it is gone from the next one even with no OnDismiss to do it.
 	w.InvalidateLayout()
-	if fs := StateMapRead[string, string](w, nsPopoverFocus); fs != nil {
-		fs.Delete(id)
-	}
 	if fn := st.onDismiss; fn != nil {
 		w.deferCallback(func(dw *Window) { fn(DismissOutside, dw) })
 	}
@@ -306,8 +307,17 @@ func popoverPanel(cfg PopoverCfg, popupID string) View {
 }
 
 // popoverStale reports whether st is open state left by a widget that
-// was not built in the last view pass. A state never built (seen is
-// zero) is not stale: it was just shown.
-func popoverStale(st popoverState, w *Window) bool {
-	return st.Open && st.seen != 0 && st.seen+1 < w.viewPass
+// was not built in lastPass, the last view pass that ran. A state never
+// built (seen is zero) is not stale: it was just shown.
+func popoverStale(st popoverState, lastPass uint64) bool {
+	return st.Open && st.seen != 0 && st.seen < lastPass
+}
+
+// lastViewPass is the last view pass that finished. Generation bumps
+// viewPass before it builds, so inside a build that is one back.
+func (w *Window) lastViewPass() uint64 {
+	if w.viewPass == 0 {
+		return 0
+	}
+	return w.viewPass - 1
 }
