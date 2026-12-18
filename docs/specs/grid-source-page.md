@@ -1,7 +1,7 @@
 # Data grid: the page of a source grid
 
-Issue #1603. Status: **step 1 implemented**; step 2 (hiding the page bar) not
-built.
+Issue #1603. Status: **implemented** (step 1: following the page; step 2: hiding
+the page bar).
 
 ## Problem
 
@@ -58,9 +58,24 @@ search must not land there. By position it already went to the first page.
 nothing: going to the last page needs that page's cursor, which only the source
 can make.
 
-**Step 2, its own PR:** hiding the page bar, so an app with its own page buttons
-does not show two sets. With the bar hidden, a failed page shows no `Error` and
-no `Retry`, so that step also needs a way to retry. Names are decided then.
+**Step 2: `ShowPager: new(false)` hides the page bar**, so an app with its own
+page buttons does not show two sets. It hides the bar of a `Rows` grid too. The
+grid still pages, and the rows get the bar's height. An app that hides the bar
+shows the paging state itself: `GetSourceStats` already gave it `Loading`,
+`LoadError()`, `RowCount` and `HasMore()`.
+
+Two things were missing for that. **`RetrySource(w, gridID)`** asks again for a
+page that failed, as the bar's `Retry` does. Without an error it does nothing,
+so it cannot drop rows or unsaved edits. **`SourceStats.NextCursor` and
+`PrevCursor`** are the cursors the source returned for the page shown. By
+position an app's own ▶ adds 1 to `PageIndex`; by cursor it needs the next
+page's cursor, which only the grid had. The app sets `Cursor` to it, and the
+grid follows as for any new `Cursor`. It does not know that page's number then,
+which a hidden bar does not show.
+
+A fetch that fails calls nothing in the app; the app reads `LoadError()`. A
+callback for that is a question of its own (when does a retry that fails again
+count as new), left to a separate issue.
 
 ## Rejected approaches
 
@@ -79,3 +94,14 @@ no `Retry`, so that step also needs a way to retry. Names are decided then.
   cases (the guide lists them).
 - **A standalone pagination widget.** It needs this first: before, there was
   nothing to connect it to.
+- **`HidePager bool`** for step 2. Shorter, but a negative flag, and the only
+  `Hide*` among the grid's `Show*` fields.
+- **A `PagerMode` enum** (shown, hidden, …). Room for modes no one has asked
+  for.
+- **The grid's own error band with `Retry` while the bar is hidden.** No new
+  API, but an app with its own bar would then show its errors in two places.
+- **A Cfg counter to retry, such as `RetryToken int`.** It keeps to "the app
+  gives values", but as a command it is awkward, and a value that does not
+  change does nothing.
+- **A general `ReloadSource`.** A reload while there are unsaved edits needs
+  rules of its own; a retry has only a failed page to load.

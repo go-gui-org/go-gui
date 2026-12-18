@@ -54,6 +54,14 @@ and this project adheres to
   know the page, and setting `PageIndex` again after the user had moved on did
   nothing. Ctrl+Page Up/Down and Alt+Home/End now page a source grid too; by
   cursor, Alt+End does nothing, as the grid has no cursor of the last page.
+- **A data grid's page bar can be hidden, for an app with its own page buttons
+  (#1603).** `ShowPager: new(false)` hides it, with `Rows` or a `DataSource`;
+  the grid still pages, and the rows get the bar's height. The app shows the
+  state from `GetSourceStats`, and the new `RetrySource(w, gridID)` asks again
+  for a page that failed, as the bar's Retry does. By cursor, the new
+  `SourceStats.NextCursor` and `PrevCursor` give the cursors of the pages next
+  to the one shown, so the app's own ▶ sets `Cursor` to one. Before, the bar
+  always showed, so such an app had two sets of buttons.
 - **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
   show a data grid's rows in pages: from a `DataSource`, which the grid asks for
   one page at a time, and from `Rows` the app holds. Switches try out pages by

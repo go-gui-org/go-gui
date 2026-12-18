@@ -6,7 +6,12 @@ import (
 
 // SourceStats provides runtime stats for a data-source-backed grid.
 type SourceStats struct {
-	RowCount       *int
+	RowCount *int
+	// NextCursor and PrevCursor are what the source returned for the
+	// page shown: the cursors of the pages after and before it, ""
+	// for none. Set Cursor to one to go there, as ▶ and ◀ do (#1603).
+	NextCursor     string
+	PrevCursor     string
 	loadError      string
 	RequestCount   int
 	CancelledCount int
@@ -41,6 +46,24 @@ func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 		hasMore:        state.hasMore,
 		ReceivedCount:  state.ReceivedCount,
 		RowCount:       state.RowCount,
+		NextCursor:     state.nextCursor,
+		PrevCursor:     state.prevCursor,
+	}
+}
+
+// RetrySource asks again for the page that failed to load, as the
+// Retry button of the page bar does. Without a load error it does
+// nothing, so it never drops rows or edits the grid has. gridID is
+// the effective ID, as for GetSourceStats. Call it when the user
+// asks: a view that calls it whenever LoadError is set asks again
+// after each failure, without end (#1603).
+func RetrySource(w *gg.Window, gridID string) {
+	dgSrc := gg.StateMapRead[string, dataGridSourceState](w, nsDgSource)
+	if dgSrc == nil {
+		return
+	}
+	if state, ok := dgSrc.Get(gridID); ok && state.LoadError != "" {
+		dataGridSourceRetry(gridID, w)
 	}
 }
 

@@ -185,6 +185,7 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | MultiSelect            | *bool               | Allow multi-row selection                                                              |
 | RangeSelect            | *bool               | Allow shift-click range select                                                         |
 | ShowHeader             | *bool               | Show/hide header row (default true)                                                    |
+| ShowPager              | *bool               | Show/hide the page bar; paging still works (default true)                              |
 | ShowGroupCounts        | *bool               | Row count in group headers (default true)                                              |
 | HiddenColumnIDs        | map[string]bool     | Columns hidden by ID                                                                   |
 | FrozenTopRowIDs        | []string            | Row IDs pinned to top                                                                  |

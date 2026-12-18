@@ -41,6 +41,9 @@ type pagingDemo struct {
 	HideTotal bool
 	Slow      bool
 	Fail      bool
+	// OwnBar hides the grid's page bar and shows the app's own
+	// buttons in its place (#1603).
+	OwnBar bool
 }
 
 func newPagingDemo() *pagingDemo {
@@ -105,6 +108,7 @@ func demoDataPaging(w *gui.Window) gui.View {
 			pagingChoices(app.Paging),
 			pagingSwitches(app.Paging),
 			pagingSourceGrid(w, app.Paging),
+			pagingOwnBar(w, app.Paging),
 			pagingStats(w, app.Paging),
 			gui.Text(gui.TextCfg{Text: "Pages of rows in your app's memory", TextStyle: theme.TextStyleTitleSmall}),
 			gui.Text(gui.TextCfg{
@@ -161,6 +165,8 @@ func pagingSwitches(d *pagingDemo) gui.View {
 			func(d *pagingDemo) { d.Slow = !d.Slow }),
 		pagingSwitch("paging-fail", "Next page fails to load", d.Fail,
 			func(d *pagingDemo) { d.Fail = !d.Fail }),
+		pagingSwitch("paging-own-bar", "Your own page bar", d.OwnBar,
+			func(d *pagingDemo) { d.OwnBar = !d.OwnBar }),
 		// The app moves the grid by changing what the grid told it.
 		gui.Button(gui.ButtonCfg{
 			ID:    "paging-app-first",
@@ -216,6 +222,7 @@ func pagingSourceGrid(w *gui.Window, d *pagingDemo) gui.View {
 		DataSource:     d.Source,
 		PaginationKind: kind,
 		PageLimit:      d.PageLimit,
+		ShowPager:      new(!d.OwnBar),
 		PageIndex:      d.Page,
 		Cursor:         d.Cursor,
 		OnPageChange: func(page int, ctx gui.EventCtx) {
@@ -227,6 +234,63 @@ func pagingSourceGrid(w *gui.Window, d *pagingDemo) gui.View {
 		Selection: d.Selection,
 		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
 			appState(ctx.Window).Paging.Selection = sel
+		},
+	})
+}
+
+// pagingOwnBar is the app's own page bar, in place of the grid's: it
+// reads GetSourceStats and moves the grid through Page and Cursor.
+func pagingOwnBar(w *gui.Window, d *pagingDemo) gui.View {
+	if !d.OwnBar {
+		return nil
+	}
+	gridID := gui.ScopeID(scrollDetail, pagingGridID)
+	stats := datagrid.GetSourceStats(w, gridID)
+	hasPrev, hasNext := d.Page > 0, stats.HasMore()
+	if stats.RowCount != nil {
+		hasNext = (d.Page+1)*d.PageLimit < *stats.RowCount
+	}
+	if d.ByCursor {
+		hasPrev, hasNext = stats.PrevCursor != "", stats.NextCursor != ""
+	}
+	controls := []gui.View{
+		pagingOwnButton("paging-own-prev", "Previous page", stats.Loading || !hasPrev, func(d *pagingDemo) {
+			d.Page--
+			d.Cursor = stats.PrevCursor
+		}),
+		pagingOwnButton("paging-own-next", "Next page", stats.Loading || !hasNext, func(d *pagingDemo) {
+			d.Page++
+			d.Cursor = stats.NextCursor
+		}),
+	}
+	switch {
+	case stats.Loading:
+		controls = append(controls, gui.Text(gui.TextCfg{Text: "Loading the page..."}))
+	case stats.LoadError() != "":
+		controls = append(controls,
+			gui.Text(gui.TextCfg{Text: "The page did not load."}),
+			gui.Button(gui.ButtonCfg{
+				ID:    "paging-own-retry",
+				Label: "Try again",
+				OnClick: func(ctx gui.EventCtx) {
+					datagrid.RetrySource(ctx.Window, gridID)
+					ctx.Consume()
+				},
+			}))
+	}
+	return pagingControlRow(controls...)
+}
+
+// pagingOwnButton changes the page the app gives the grid. Only one of
+// Page and Cursor counts: the one of the grid's PaginationKind.
+func pagingOwnButton(id, label string, disabled bool, move func(*pagingDemo)) gui.View {
+	return gui.Button(gui.ButtonCfg{
+		ID:       id,
+		Label:    label,
+		Disabled: disabled,
+		OnClick: func(ctx gui.EventCtx) {
+			move(appState(ctx.Window).Paging)
+			ctx.Consume()
 		},
 	})
 }

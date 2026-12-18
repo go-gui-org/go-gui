@@ -761,5 +761,10 @@ values are zero.
 | StaleDropCount | int    | Late answers the grid dropped                   |
 | LoadError()    | string | Why the last page could not be loaded, or empty |
 | HasMore()      | bool   | The source's `HasMore` for the page shown       |
+| NextCursor     | string | The source's `NextCursor` for the page shown    |
+| PrevCursor     | string | The source's `PrevCursor` for the page shown    |
+
+`datagrid.RetrySource(w, gridID)` asks again for a page that failed to load.
+"Your own page bar" on the Data Grid Paging page shows both in use.
 
 A change that cannot be saved goes to the grid's `OnCRUDError`.

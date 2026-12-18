@@ -87,6 +87,40 @@ func shopOrders(w *gui.Window) gui.View {
 
 // doc:snippet-end source-follow-page
 
+// doc:snippet-begin source-own-bar
+//
+// Quoted in widget_data_paging.md under "Your own page bar".
+
+// shopButtons are the shop's own page buttons, for an orders grid
+// with ShowPager: new(false).
+func shopButtons(w *gui.Window) gui.View {
+	stats := datagrid.GetSourceStats(w, "orders")
+	buttons := []gui.View{
+		gui.Button(gui.ButtonCfg{
+			ID:       "orders-next",
+			Label:    "Next page",
+			Disabled: stats.Loading || !stats.HasMore(),
+			OnClick: func(ctx gui.EventCtx) {
+				gui.State[shopApp](ctx.Window).Page++
+				ctx.Consume()
+			},
+		}),
+	}
+	if stats.LoadError() != "" {
+		buttons = append(buttons, gui.Button(gui.ButtonCfg{
+			ID:    "orders-retry",
+			Label: "Try again",
+			OnClick: func(ctx gui.EventCtx) {
+				datagrid.RetrySource(ctx.Window, "orders")
+				ctx.Consume()
+			},
+		}))
+	}
+	return gui.Row(gui.ContainerCfg{Content: buttons})
+}
+
+// doc:snippet-end source-own-bar
+
 // doc:snippet-begin rows-paging
 //
 // Quoted in widget_data_paging.md under "Pages of rows in your app's memory".

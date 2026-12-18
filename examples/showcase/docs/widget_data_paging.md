@@ -63,8 +63,9 @@ Pages load in the background, so the window does not freeze.
 
 ### The page bar
 
-A grid with a `DataSource` always has a page bar. You cannot hide it. This is
-what the user sees there, from left to right:
+A grid with a `DataSource` has a page bar under the rows. To show buttons of
+your own instead, hide it, as "Your own page bar" below explains. This is what
+the user sees in the bar, from left to right:
 
 | In the bar        | What it means                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------ |
@@ -188,6 +189,56 @@ with its number. Your app stores it in `Page`. A button of your app that sets
 `Page` to 0 takes the grid back to the first page. By cursor, it works the same
 way with `Cursor` and `OnCursorChange`.
 
+### Your own page bar
+
+`ShowPager: new(false)` hides the grid's page bar. The grid still pages: the
+keys work, and it goes where `PageIndex` or `Cursor` says. The rows get the
+height of the bar.
+
+Your app then shows what the bar showed. `datagrid.GetSourceStats` tells it
+whether a page is loading or failed, and `datagrid.RetrySource` asks for a page
+that failed again. These buttons go under the grid of the example above:
+
+```go
+// shopButtons are the shop's own page buttons, for an orders grid
+// with ShowPager: new(false).
+func shopButtons(w *gui.Window) gui.View {
+	stats := datagrid.GetSourceStats(w, "orders")
+	buttons := []gui.View{
+		gui.Button(gui.ButtonCfg{
+			ID:       "orders-next",
+			Label:    "Next page",
+			Disabled: stats.Loading || !stats.HasMore(),
+			OnClick: func(ctx gui.EventCtx) {
+				gui.State[shopApp](ctx.Window).Page++
+				ctx.Consume()
+			},
+		}),
+	}
+	if stats.LoadError() != "" {
+		buttons = append(buttons, gui.Button(gui.ButtonCfg{
+			ID:    "orders-retry",
+			Label: "Try again",
+			OnClick: func(ctx gui.EventCtx) {
+				datagrid.RetrySource(ctx.Window, "orders")
+				ctx.Consume()
+			},
+		}))
+	}
+	return gui.Row(gui.ContainerCfg{Content: buttons})
+}
+```
+
+`HasMore()` is what the source said about the rows after this page. With a known
+total, compare the page with `RowCount` instead.
+
+By cursor, your app does not count pages. `stats.NextCursor` and
+`stats.PrevCursor` are the markers of the pages next to the one shown, `""` if
+there is none. A "Next page" button sets `Cursor` to `stats.NextCursor`.
+
+Call `RetrySource` when the user asks for it. A view that calls it whenever
+there is an error asks again after each failure, without end.
+
 ## Pages of rows in your app's memory
 
 If your app has all the rows anyway, you do not need a data source. Give the
@@ -245,7 +296,8 @@ the "Last page" button in the example.
 
 The bar shows both the page and the rows, such as `Page 1/5` and `Rows 1-20/95`.
 If everything fits on one page, there is no bar. Jump needs an
-`OnSelectionChange` here too.
+`OnSelectionChange` here too. `ShowPager: new(false)` hides the bar, as with a
+data source.
 
 The user can also change the page with the keyboard while the grid has the
 focus:
@@ -268,6 +320,9 @@ Play with the first grid on this page:
 - Switch **Next page fails to load** on and press ▶. The bar shows `Error` and
   `Retry`, and the rows and numbers of the page before stay. Switch it off again
   and press `Retry`: the page loads.
+- Switch **Your own page bar** on. The grid's bar goes away, and the buttons
+  under the grid page it, by position and by cursor. With **Next page fails to
+  load**, they show `Try again`.
 - Switch **Total not known** on. This makes a new source, so the grid starts
   over on the first page. The bar shows `?` instead of the total, and Jump is
   greyed out.
