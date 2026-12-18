@@ -280,6 +280,15 @@ and this project adheres to
 
 ### Changed
 
+- **The `TreeCfg` and `TreeNodeCfg` doc comments and guide are complete
+  (#1534).** The comments say what the names don't: `OnSelect` runs on a click
+  and on Enter or Space, not on arrow keys, and a click on a parent also toggles
+  it; the tree keeps no selected node, and every node starts closed;
+  `OnLazyLoad` fires when a `Lazy` node with no `Nodes` opens; `OnReorder` gives
+  the moved ID and the ID it goes before, among siblings only; a `Height` or
+  `MaxHeight` turns on virtualization. The guide gains a Behaviour section and
+  fixes the `Invisible` row, which said "hide without removing from layout". No
+  behaviour change.
 - **The `MenubarCfg` and `MenuItemCfg` doc comments and guide are complete
   (#1534).** The comments say what the names don't: `Action` on the item runs
   before `Action` on the bar and both run for an item that opens a submenu; item
