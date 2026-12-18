@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
+  show a data grid's rows in pages: from a `DataSource`, which the grid asks for
+  one page at a time, and from `Rows` the app holds. Switches try out pages by
+  position and by cursor, the page size, a total that is not known, a slow
+  source and a page that fails to load. The guide below it explains the page bar
+  and says what an app can and cannot do with it. Its code blocks, and those of
+  the Data Source guide, are now compiled and run by tests.
+
 - **Slider thumb styling, focus ring on the thumb (#1577).** `SliderCfg` grows
   `ColorThumbBorder`, `SizeBorderThumb` and `RadiusThumb`: the thumb's border
   color, border width and corner radius. The border color and width fall back to
@@ -271,6 +279,73 @@ and this project adheres to
   name: "data grid" is two words.
 
 ### Changed
+
+- **BREAKING: `GridOrmDataSource` has one function per way to page (#1578).**
+  The app now says how its query finds a page: by position with
+  `FetchByPosition`, by cursor with `FetchByCursor`, or both. Before, `FetchFn`
+  received an offset and a cursor together, and the source took a cursor of
+  digits for an offset. With a row ID such as `640` as the cursor, the query
+  skipped 640 rows and the page was empty. Now each function receives only what
+  belongs to its way, and cursors go back to the app as it made them. To
+  migrate:
+  - Queries with `LIMIT` and `OFFSET`: move `FetchFn` to `FetchByPosition`. It
+    receives a `GridOrmPositionSpec` and returns a `GridOrmPositionPage`.
+  - Queries with a cursor: move `FetchFn` to `FetchByCursor`. It receives a
+    `GridOrmCursorSpec` and returns a `GridOrmCursorPage`. Set `NextCursor` and
+    `PrevCursor` yourself: the source no longer makes any.
+  - `SupportsOffset` is gone; setting `FetchByPosition` says it.
+  - `BuildSQL` takes `spec.Query` and returns only the search, filters and
+    sorting. Write `LIMIT ? OFFSET ?` yourself and append the values to
+    `Params`, which is now `[]any`.
+
+- **BREAKING: one `MutateData` call per Save (#1578).** When the user pressed
+  Save, the grid called the source up to three times: for new rows, for changed
+  cells and for deleted rows. If a later call failed, the earlier ones were
+  already in the database. The grid now sends everything in one call, so a
+  source can save it in one transaction. To migrate a source: read
+  `GridMutationRequest.NewRows`, `Edits`, `EditedRows` and `DeletedIDs` in place
+  of `Kind`, `Rows` and `RowIDs`, and save all of it or return an error.
+  `GridMutationResult` keeps only `Created`. `Updated`, `DeletedIDs` and
+  `Errors` are gone: the grid never read them, so a source that reported a
+  problem only in `Errors` looked saved. `RowCount` is gone too, as the grid
+  loads the page again after a save. In `GridOrmDataSource`, one function `Save`
+  with the signature of `MutateData` replaces `CreateFn`, `UpdateFn`, `DeleteFn`
+  and `DeleteManyFn`. Set `SupportsCreate`, `SupportsUpdate` and
+  `SupportsDelete` to what it can save.
+
+- **Unsaved changes in a data grid stay when the page changes or a save fails
+  (#1578).** This is about grids with a `DataSource` and the CRUD toolbar. When
+  the user went to another page, searched or sorted with unsaved changes, the
+  page bar moved on but the old rows stayed on the screen. The new rows now show
+  up, and the grid puts the changes back when their row is on the screen again.
+  It finds it by its `ID`. Save sends the changes of all pages. After a failed
+  save, the grid threw all changes away. They now stay, so the user can correct
+  them and press Save again.
+
+- **A data grid's user can change only what the source can save (#1578).** With
+  the CRUD toolbar and a source without `SupportsUpdate`, the cells still opened
+  for editing, and the user learned only after Save that nothing was saved. They
+  no longer open, except in a new row. The Insert and Delete keys now obey
+  `AllowCreate`, `AllowDelete` and the source, as the buttons do. With a source
+  that cannot delete, Delete still drops a new row that is not saved yet. A row
+  the source gave no `ID` can no longer be edited or deleted: no source could
+  know which row was meant. IDs that begin with `__draft_` or `__src_` are the
+  grid's own, for new rows and for rows without an ID. The docs now say not to
+  use them for your rows.
+
+- **BREAKING: `InMemoryDataSource` reads only its own cursors (#1578).** To open
+  a grid at position 50 with the grid's `Cursor`, write `i:50`. `50` worked too,
+  and any other text showed the first page. Both are now an error.
+
+- **Data grid pages by cursor show the page number (#1578).** The page bar shows
+  `Page 2/3`, or `Page 2` when the total is not known. It tried to read a row
+  position from the source's cursor before. A cursor that was a row ID, such as
+  `640`, gave `Rows 641-7/7`, and any other cursor gave `Rows 3/7`, which reads
+  as row 3 of 7. The grid now counts the pages itself and leaves the cursor
+  alone. When it is not sure of the page, for example after rows were deleted,
+  it shows only the total (`Rows: 7`) until the user is back on the first page.
+  `InMemoryDataSource` shows the page number too when it pages by cursor. Pages
+  by position keep `Rows 4-6/7`.
 
 - **The slider thumb stays inside the control (#1593).** At `Min` and `Max`, the
   center of the thumb was on the end of the track. Half of the thumb and of its
@@ -610,6 +685,28 @@ and this project adheres to
   reports a loss for a search that it did not finish.
 
 ### Fixed
+
+- **`InMemoryDataSource`: going back from a short last page (#1578).** With
+  pages by cursor, ◀ on a last page that was not full showed the wrong rows.
+  With 7 rows and 3 per page, it went from row 7 to rows 6-7 instead of rows
+  4-6. It now always goes back one full page.
+
+- **Deleting selected rows on several pages (#1578).** In a data grid with a
+  `DataSource`, the user could select a row on one page and another on the next,
+  and the toolbar said `Selected 2`. Delete took only the row on the page shown.
+  The other one stayed and lost its selection. Delete now takes all selected
+  rows, as in a grid with plain `Rows`. After Cancel, the new rows it dropped no
+  longer count as selected. An ID with spaces around it now means exactly that
+  row: with `" 1"` selected, Delete took row `1`.
+
+- **The data source guide and examples (#1578).** The guide named a function
+  that does not exist (`w.DataGridSourceStats`; it is
+  `datagrid.GetSourceStats`), and its ORM example never reached a second page.
+  It now covers writing your own source, for pages by position and by cursor,
+  saving the user's changes, and `BuildSQL`. In
+  `examples/data_grid_data_source`, the offset switch changed only the label,
+  and the latency switch dropped the rows the user had saved; both work now. The
+  counters on the showcase's Data Source page no longer stay at zero.
 
 - **A remote image is no longer downloaded again while its first download still
   runs (#1599).** Two things made a window forget a running download. A view

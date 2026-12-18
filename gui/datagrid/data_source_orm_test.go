@@ -27,13 +27,8 @@ func testOrmSource(t *testing.T) *GridOrmDataSource {
 	src, err := NewGridOrmDataSource(GridOrmDataSource{
 		Columns:      testColumns(),
 		DefaultLimit: 50,
-		FetchFn: func(
-			_ GridOrmQuerySpec,
-			_ *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{
-				Rows:    []GridRow{{ID: "1"}},
-				HasMore: false,
-			}, nil
+		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
+			return GridOrmCursorPage{Rows: []GridRow{{ID: "1"}}}, nil
 		},
 	})
 	if err != nil {
@@ -47,8 +42,8 @@ func TestNewGridOrmDataSourceValidation(t *testing.T) {
 		Columns: []GridOrmColumnSpec{
 			{ID: "", DBField: "x"},
 		},
-		FetchFn: func(GridOrmQuerySpec, *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{}, nil
+		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
+			return GridOrmCursorPage{}, nil
 		},
 	})
 	if err == nil {
@@ -62,8 +57,8 @@ func TestNewGridOrmDataSourceDuplicateColumn(t *testing.T) {
 			{ID: "x", DBField: "x", Filterable: true, Sortable: true},
 			{ID: "x", DBField: "y", Filterable: true, Sortable: true},
 		},
-		FetchFn: func(GridOrmQuerySpec, *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{}, nil
+		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
+			return GridOrmCursorPage{}, nil
 		},
 	})
 	if err == nil {
@@ -76,8 +71,8 @@ func TestNewGridOrmDataSourceInvalidDBField(t *testing.T) {
 		Columns: []GridOrmColumnSpec{
 			{ID: "x", DBField: "1bad"},
 		},
-		FetchFn: func(GridOrmQuerySpec, *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{}, nil
+		FetchByCursor: func(GridOrmCursorSpec, *gg.GridAbortSignal) (GridOrmCursorPage, error) {
+			return GridOrmCursorPage{}, nil
 		},
 	})
 	if err == nil {
@@ -90,7 +85,7 @@ func TestNewGridOrmDataSourceNoFetchFn(t *testing.T) {
 		Columns: testColumns(),
 	})
 	if err == nil {
-		t.Fatal("expected error for nil FetchFn")
+		t.Fatal("expected error for a source without a fetch function")
 	}
 }
 
@@ -158,7 +153,7 @@ func TestGridOrmValidateQueryQuickFilterTooLong(t *testing.T) {
 
 func TestGridOrmBuildSQL(t *testing.T) {
 	src := testOrmSource(t)
-	b, err := src.BuildSQL(GridOrmQuerySpec{
+	b, err := src.BuildSQL(GridQueryState{
 		QuickFilter: "test",
 		Sorts: []GridSort{
 			{ColID: "name", Dir: GridSortDesc},
@@ -166,8 +161,6 @@ func TestGridOrmBuildSQL(t *testing.T) {
 		Filters: []GridFilter{
 			{ColID: "status", Op: "equals", Value: "active"},
 		},
-		Limit:  25,
-		Offset: 0,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -229,91 +222,6 @@ func TestGridOrmValidDBField(t *testing.T) {
 	}
 }
 
-func TestGridOrmMutateMissingFn(t *testing.T) {
-	src := testOrmSource(t)
-	_, err := src.MutateData(GridMutationRequest{
-		Kind: GridMutationCreate,
-		Rows: []GridRow{{ID: "x"}},
-	})
-	if err == nil {
-		t.Fatal("expected error for nil CreateFn")
-	}
-}
-
-func TestGridOrmMutateUnknownColumn(t *testing.T) {
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchFn: func(GridOrmQuerySpec, *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{}, nil
-		},
-		CreateFn: func(rows []GridRow, _ *gg.GridAbortSignal) ([]GridRow, error) {
-			return rows, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = src.MutateData(GridMutationRequest{
-		Kind: GridMutationCreate,
-		Rows: []GridRow{
-			{ID: "x", Cells: map[string]string{"bogus": "v"}},
-		},
-	})
-	if err == nil {
-		t.Fatal("expected error for unknown column")
-	}
-}
-
-func TestGridOrmDeleteMany(t *testing.T) {
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchFn: func(GridOrmQuerySpec, *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{}, nil
-		},
-		DeleteManyFn: func(ids []string, _ *gg.GridAbortSignal) ([]string, error) {
-			return ids, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := src.MutateData(GridMutationRequest{
-		Kind:   GridMutationDelete,
-		RowIDs: []string{"a", "b"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.DeletedIDs) != 2 {
-		t.Fatalf("deleted = %d, want 2", len(res.DeletedIDs))
-	}
-}
-
-func TestGridOrmDeleteSingle(t *testing.T) {
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchFn: func(GridOrmQuerySpec, *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{}, nil
-		},
-		DeleteFn: func(id string, _ *gg.GridAbortSignal) (string, error) {
-			return id, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := src.MutateData(GridMutationRequest{
-		Kind:   GridMutationDelete,
-		RowIDs: []string{"a"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.DeletedIDs) != 1 {
-		t.Fatalf("deleted = %d, want 1", len(res.DeletedIDs))
-	}
-}
-
 func TestGridOrmFilterDedup(t *testing.T) {
 	q, err := gridOrmValidateQuery(GridQueryState{
 		Filters: []GridFilter{
@@ -348,11 +256,7 @@ func TestGridOrmBuildSQLQuickFilterDeterministicOrder(t *testing.T) {
 			CaseInsensitive: false,
 		},
 	}
-	out, err := gridOrmBuildSQL(GridOrmQuerySpec{
-		QuickFilter: "x",
-		Limit:       10,
-		Offset:      0,
-	}, colMap)
+	out, err := gridOrmBuildSQL(GridQueryState{QuickFilter: "x"}, colMap)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,53 +266,6 @@ func TestGridOrmBuildSQLQuickFilterDeterministicOrder(t *testing.T) {
 	}
 	if len(out.Params) < 2 || out.Params[0] != "%x%" || out.Params[1] != "%x%" {
 		t.Fatalf("unexpected quick-filter param ordering: %#v", out.Params)
-	}
-}
-
-func TestGridOrmDeleteManyDeterministicIDs(t *testing.T) {
-	var gotIDs []string
-	src, err := NewGridOrmDataSource(GridOrmDataSource{
-		Columns: testColumns(),
-		FetchFn: func(GridOrmQuerySpec, *gg.GridAbortSignal) (GridOrmPage, error) {
-			return GridOrmPage{}, nil
-		},
-		DeleteManyFn: func(ids []string, _ *gg.GridAbortSignal) ([]string, error) {
-			gotIDs = append([]string(nil), ids...)
-			return ids, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = src.MutateData(GridMutationRequest{
-		Kind:   GridMutationDelete,
-		RowIDs: []string{"c", "a", "b", "a"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(gotIDs) != 3 || gotIDs[0] != "a" || gotIDs[1] != "b" || gotIDs[2] != "c" {
-		t.Fatalf("delete IDs = %#v, want [a b c]", gotIDs)
-	}
-}
-
-func TestGridOrmBuildSQLClampsLimitOffset(t *testing.T) {
-	src := testOrmSource(t)
-	out, err := src.BuildSQL(GridOrmQuerySpec{
-		QuickFilter: "x",
-		Limit:       -5,
-		Offset:      -10,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	n := len(out.Params)
-	if n < 2 {
-		t.Fatalf("params too short: %#v", out.Params)
-	}
-	if out.Params[n-2] != "100" || out.Params[n-1] != "0" {
-		t.Fatalf("limit/offset params = [%s %s], want [100 0]",
-			out.Params[n-2], out.Params[n-1])
 	}
 }
 

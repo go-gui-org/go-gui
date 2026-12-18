@@ -55,7 +55,7 @@ func (s *heldSource) FetchData(GridDataRequest) (GridDataResult, error) {
 
 func (s *heldSource) MutateData(GridMutationRequest) (GridMutationResult, error) {
 	s.hold()
-	return GridMutationResult{RowCount: -1}, nil
+	return GridMutationResult{}, nil
 }
 
 func awaitSignal(t *testing.T, ch <-chan struct{}, what string) {

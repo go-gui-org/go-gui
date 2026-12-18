@@ -274,6 +274,7 @@ var componentDemos = map[string]func(*gui.Window) gui.View{
 	"table":               demoTable,
 	"data_grid":           demoDataGrid,
 	"data_source":         demoDataSource,
+	"data_paging":         demoDataPaging,
 	"date_picker":         demoDatePicker,
 	"input_date":          demoInputDate,
 	"numeric_input":       demoNumericInput,

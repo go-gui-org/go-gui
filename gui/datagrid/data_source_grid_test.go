@@ -131,8 +131,16 @@ func TestDataGridSourceRowsWithStableIDsCursor(t *testing.T) {
 	}
 	state := dataGridSourceState{CurrentCursor: "i:40"}
 	got := dataGridSourceRowsWithStableIDs(rows, GridPaginationCursor, state)
-	if got[0].ID != "__src_c_40" || got[1].ID != "__src_c_41" {
-		t.Fatalf("got IDs [%q,%q], want [__src_c_40,__src_c_41]", got[0].ID, got[1].ID)
+	if got[0].ID == "" || got[1].ID == "" || got[0].ID == got[1].ID {
+		t.Fatalf("got IDs [%q,%q], want two different ones", got[0].ID, got[1].ID)
+	}
+	// Digits are no position: 40 and 41 may be two IDs far apart (#1578).
+	state.CurrentCursor = "40"
+	page40 := dataGridSourceRowsWithStableIDs(rows, GridPaginationCursor, state)
+	state.CurrentCursor = "41"
+	page41 := dataGridSourceRowsWithStableIDs(rows, GridPaginationCursor, state)
+	if page40[1].ID == page41[0].ID {
+		t.Fatalf("rows of two pages share the ID %q", page41[0].ID)
 	}
 }
 
@@ -228,33 +236,6 @@ func TestDataGridSourceRowsTextOffset(t *testing.T) {
 	}
 	got := dataGridSourceRowsText(GridPaginationOffset, state)
 	want := gg.CurrentLocale().StrRows + " 21-70/200"
-	if got != want {
-		t.Fatalf("got %q, want %q", got, want)
-	}
-}
-
-func TestDataGridSourceRowsTextCursorWithIndex(t *testing.T) {
-	rc := 100
-	state := dataGridSourceState{
-		CurrentCursor: "i:10",
-		ReceivedCount: 20,
-		RowCount:      &rc,
-	}
-	got := dataGridSourceRowsText(GridPaginationCursor, state)
-	want := gg.CurrentLocale().StrRows + " 11-30/100"
-	if got != want {
-		t.Fatalf("got %q, want %q", got, want)
-	}
-}
-
-func TestDataGridSourceRowsTextCursorNoIndex(t *testing.T) {
-	// Opaque cursor that doesn't parse as index.
-	state := dataGridSourceState{
-		CurrentCursor: "abc-opaque",
-		ReceivedCount: 15,
-	}
-	got := dataGridSourceRowsText(GridPaginationCursor, state)
-	want := gg.CurrentLocale().StrRows + " 15/?"
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
@@ -455,7 +436,7 @@ func TestSourceApplyLocalMutation(t *testing.T) {
 	defer w.Close()
 	rows := []GridRow{{ID: "a"}, {ID: "b"}}
 	// Creates state when none exists.
-	dataGridSourceApplyLocalMutation("g1", rows, 2, w)
+	dataGridSourceApplyLocalMutation("g1", rows, w)
 	state, _ := gg.StateMap[string, dataGridSourceState](w, nsDgSource, 4).Get("g1")
 	if len(state.Rows) != 2 {
 		t.Errorf("rows: got %d, want 2", len(state.Rows))
@@ -465,7 +446,7 @@ func TestSourceApplyLocalMutation(t *testing.T) {
 func TestSourceApplyLocalMutationNilRows(t *testing.T) {
 	w := gg.NewWindow(gg.WindowCfg{})
 	defer w.Close()
-	dataGridSourceApplyLocalMutation("g1", nil, -1, w)
+	dataGridSourceApplyLocalMutation("g1", nil, w)
 }
 
 // --- GetSourceStats ---

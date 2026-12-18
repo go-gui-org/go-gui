@@ -52,6 +52,12 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 	var page GridPageRequest
 	switch kind {
 	case GridPaginationCursor:
+		// A new page size keeps the first row, which then need not be
+		// the first row of a page. On the first page it still is.
+		if state.requestPage > 1 && limit != state.requestLimit {
+			state.requestPage = 0
+		}
+		state.requestLimit = limit
 		page = GridCursorPageReq{
 			Cursor: state.CurrentCursor,
 			Limit:  limit,
@@ -147,6 +153,9 @@ func dataGridSourceApplySuccess(gridID string, requestID uint64, run *gg.GridAbo
 	} else if !caps.RowCountKnown {
 		state.RowCount = nil
 	}
+	if state.PaginationKind == GridPaginationCursor {
+		dataGridSourceCountPage(&state)
+	}
 	state.ActiveAbort = nil
 	dgSrc.Set(gridID, state)
 	w.InvalidateLayout()
@@ -183,13 +192,11 @@ func dataGridSourceSyntheticRowID(kind GridPaginationKind, state dataGridSourceS
 		absIdx := max(0, state.OffsetStart) + localIdx
 		// A row key, not a scope: it becomes a part of the grid's row
 		// IDs, so it must not contain the ID separator.
-		return "__src_o_" + strconv.Itoa(absIdx) // ergonomics-audit:id-part
+		return dataGridSourceOffsetRowPrefix + strconv.Itoa(absIdx) // ergonomics-audit:id-part
 	default:
-		if start, ok := dataGridSourceCursorToIndexOpt(state.CurrentCursor); ok {
-			return "__src_c_" + strconv.Itoa(max(0, start)+localIdx) // ergonomics-audit:id-part
-		}
+		// The cursor belongs to the source: hash it, do not read it.
 		h := gg.Fnv64Str(gg.Fnv64Offset, state.CurrentCursor)
-		return "__src_cx_" + zeroPadHex16(h) + "_" + strconv.Itoa(localIdx) // ergonomics-audit:id-part
+		return dataGridSourceCursorRowPrefix + zeroPadHex16(h) + "_" + strconv.Itoa(localIdx) // ergonomics-audit:id-part
 	}
 }
 

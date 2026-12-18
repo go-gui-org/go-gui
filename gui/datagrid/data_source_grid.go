@@ -59,7 +59,9 @@ func (s SourceStats) HasMore() bool {
 	return s.hasMore
 }
 
-func dataGridSourceApplyLocalMutation(gridID string, rows []GridRow, rowCount int, w *gg.Window) {
+// dataGridSourceApplyLocalMutation shows the saved rows until the page
+// is loaded again. The total stays as it was until then.
+func dataGridSourceApplyLocalMutation(gridID string, rows []GridRow, w *gg.Window) {
 	dgSrc := gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate)
 	// Default zero state: absent entry means no prior mutation state;
 	// cancelActive no-ops, then state is fully overwritten below.
@@ -75,12 +77,6 @@ func dataGridSourceApplyLocalMutation(gridID string, rows []GridRow, rowCount in
 	state.RowsDirty = true
 	state.RowsSignature = dataGridRowsSignature(rows, nil)
 	state.ActiveAbort = nil
-	if rowCount >= 0 {
-		rc := rowCount
-		state.RowCount = &rc
-	} else {
-		state.RowCount = nil
-	}
 	dgSrc.Set(gridID, state)
 }
 
@@ -170,6 +166,7 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 			// frame too: the query reset that always runs on a new
 			// state sets OffsetStart to 0.
 			ConfigPageIdx: -1,
+			requestPage:   dataGridSourceFirstPage(cfg.Cursor),
 		}
 	}
 	if !state.CapsCached {
@@ -181,10 +178,12 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 		state.PaginationKind = kind
 		dataGridSourceResetPagination(&state, cfg.Cursor)
 		state.Rows = nil
+		state.shownPage = 0
 	}
 	if cfg.Cursor != state.ConfigCursor {
 		state.ConfigCursor = cfg.Cursor
 		state.CurrentCursor = cfg.Cursor
+		state.requestPage = dataGridSourceFirstPage(cfg.Cursor)
 		state.RequestKey = ""
 	}
 	querySig := dataGridSourceQuerySig(&cfg)
@@ -261,6 +260,7 @@ func dataGridSourceApplyQueryReset(state *dataGridSourceState, cfg *DataGridCfg,
 
 func dataGridSourceResetPagination(state *dataGridSourceState, cursor string) {
 	state.CurrentCursor = cursor
+	state.requestPage = dataGridSourceFirstPage(cursor)
 	state.nextCursor = ""
 	state.prevCursor = ""
 	state.OffsetStart = 0

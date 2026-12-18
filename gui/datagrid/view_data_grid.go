@@ -329,6 +329,9 @@ type DataGridCfg struct {
 	// CurrentTheme() call per row (issue #467).
 	sounds dataGridSounds
 
+	// blocked is what the user cannot change, computed once per frame.
+	blocked dataGridBlocked
+
 	// pins is the pinned columns, computed once per frame.
 	pins dataGridPins
 
@@ -569,7 +572,10 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		dataGridResolveSourceCrud(w, cfg)
 
 	// Interaction state.
-	rowDeleteEnabled := dataGridCrudRowDeleteEnabled(&resolvedCfg, hasSource, sourceCaps)
+	resolvedCfg.blocked = newDataGridBlocked(&resolvedCfg, hasSource, sourceCaps)
+	// Without the row buttons when the source cannot delete: only new
+	// rows could use them, and Delete drops those too.
+	rowDeleteEnabled := crudEnabled && !resolvedCfg.blocked.delete && !resolvedCfg.blocked.deleteSaved
 	focusID := dataGridFocusID(&resolvedCfg)
 	scrollID := dataGridScrollID(&resolvedCfg)
 	resizingColID := dataGridActiveResizeColID(resolvedCfg.ID, w)

@@ -121,6 +121,7 @@ type dataGridRowClickCtx struct {
 	multiSelect       bool
 	rangeSelect       bool
 	editEnabled       bool
+	blocked           dataGridBlocked
 }
 
 func newDataGridRowClickCtx(dctx dataGridCtx) *dataGridRowClickCtx {
@@ -136,6 +137,7 @@ func newDataGridRowClickCtx(dctx dataGridCtx) *dataGridRowClickCtx {
 		multiSelect:       boolDefault(cfg.MultiSelect, true),
 		rangeSelect:       boolDefault(cfg.RangeSelect, true),
 		editEnabled:       dataGridEditingEnabled(cfg),
+		blocked:           cfg.blocked,
 	}
 }
 
@@ -178,8 +180,9 @@ func dataGridRowView(dctx dataGridCtx, rowData GridRow, rowIdx int, showDeleteAc
 		// button makes — the grid's own click role (issue #467).
 		Sound: cfg.sounds.click,
 		OnClick: func(ctx gg.EventCtx) {
+			canEdit := rc.editEnabled && !rc.blocked.row(rc.gridID, rowID, ctx.Window)
 			dataGridRowClick(rc.rows, rc.selection, rc.gridID, rc.multiSelect,
-				rc.rangeSelect, rc.onSelectionChange, rc.editEnabled,
+				rc.rangeSelect, rc.onSelectionChange, canEdit,
 				rc.editorFocusBase, len(rc.columns), rowIdx, rowID, rc.focusID,
 				rc.columns, ctx.Layout, ctx.Event, ctx.Window)
 			ctx.Consume()
@@ -366,7 +369,10 @@ func dataGridRowDeleteButton(dctx dataGridCtx, rowID string) gg.View {
 	onSelectionChange := cfg.OnSelectionChange
 	focusID := dctx.focusID
 	return gg.Button(gg.ButtonCfg{
-		ID:         gg.ScopeID(gridID, "row-delete", rowID),
+		ID: gg.ScopeID(gridID, "row-delete", rowID),
+		// No list of new rows: the buttons are left out when only new
+		// rows can be deleted (rowDeleteEnabled).
+		Disabled:   !cfg.blocked.deletes(rowID, nil),
 		Width:      dataGridRowDeleteWidth,
 		Sizing:     gg.FixedFill,
 		Padding:    gg.NoPadding,

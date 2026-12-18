@@ -53,8 +53,8 @@ built-in player.
   for async validators no longer sounds at once. `formFinishSubmit` decides it
   when they return, and the `submitWaiting` latch keeps the emit one-shot.
 - **One emit site for the grid.** Every DataGrid CRUD failure funnels through
-  `dataGridCrudRestoreOnError`, so the cue lives there and `dataGridSounds`
-  gains an `err` role resolved beside `click` and `selection`. Keying off
+  `dataGridCrudSaveFailed`, so the cue lives there and `dataGridSounds` gains an
+  `err` role resolved beside `click` and `selection`. Keying off
   `state.SaveError` would have fired once per frame.
 - **The native player is a second player, not a replacement.**
   `NewSystemSoundPlayer` maps every cue onto the platform's own event sounds;
@@ -101,9 +101,9 @@ wrong for a click-heavy UI, and the guides say so.
   already sounded through the ordinary click path, so a dismiss cue would double
   up. This retires the dismiss-cue question phase 2 deferred.
 - **Native dialogs** (`gui/native_dialog.go`) — the OS plays its own.
-- **A save that fails with no data source attached.** It reports through
-  `state.SaveError` and never calls `OnCRUDError`, so it never reaches the emit
-  site; that path is a wiring mistake, not a user-facing rejection.
+- **A save that fails with no data source attached.** It was silent at first.
+  Later change (#1578): it calls `OnCRUDError` and sounds like every other
+  failed save.
 
 ## Phase 3 decisions
 

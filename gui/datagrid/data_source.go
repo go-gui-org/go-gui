@@ -3,6 +3,7 @@ package datagrid
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -49,25 +50,31 @@ type GridDataCapabilities struct {
 	SupportsBatchDelete      bool
 }
 
-// GridMutationRequest is the request payload for MutateData.
+// GridMutationRequest holds everything the user changed before pressing
+// Save. The grid calls MutateData once per Save, so a source can save it
+// in one transaction (#1578).
 type GridMutationRequest struct {
-	Signal    *gg.GridAbortSignal
-	Query     GridQueryState
-	GridID    string
-	Rows      []GridRow
-	RowIDs    []string
-	Edits     []GridCellEdit
-	RequestID uint64
-	Kind      GridMutationKind
+	Signal *gg.GridAbortSignal
+	Query  GridQueryState
+	GridID string
+	// NewRows are the rows the user added. Their IDs are temporary.
+	NewRows []GridRow
+	// Edits are the cells the user changed, in rows that exist.
+	Edits []GridCellEdit
+	// EditedRows are the rows of Edits as a whole, for a source that
+	// saves whole rows. A cell that is not in Edits can be out of date.
+	EditedRows []GridRow
+	// DeletedIDs are the IDs of the rows the user deleted.
+	DeletedIDs []string
+	RequestID  uint64
 }
 
-// GridMutationResult is the response from MutateData.
+// GridMutationResult is what MutateData returns when everything is
+// saved. A source that cannot save everything saves nothing and returns
+// an error.
 type GridMutationResult struct {
-	Errors     map[string]string
-	Created    []GridRow
-	Updated    []GridRow
-	DeletedIDs []string
-	RowCount   int // -1 when unknown
+	// Created are the NewRows in the same order, with their real IDs.
+	Created []GridRow
 }
 
 // DataGridDataSource is the interface for grid data providers.
@@ -142,7 +149,8 @@ func (s *InMemoryDataSource) FetchData(req GridDataRequest) (GridDataResult, err
 		rows, defaultLimit, 0, rowCountKnown, req)
 }
 
-// MutateData applies create/update/delete mutations to in-memory rows.
+// MutateData saves the changes into Rows: all of them, or none and an
+// error.
 // exportaudit:keep — exported DataSource interface method
 func (s *InMemoryDataSource) MutateData(req GridMutationRequest) (GridMutationResult, error) {
 	if err := dataGridSourceSleepWithAbort(req.Signal, s.LatencyMs); err != nil {
@@ -150,8 +158,7 @@ func (s *InMemoryDataSource) MutateData(req GridMutationRequest) (GridMutationRe
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return dataGridSourceInMemoryMutate(
-		&s.Rows, 0, s.RowCountKnown, req)
+	return dataGridSourceInMemoryMutate(&s.Rows, req)
 }
 
 func dataGridSourceInMemoryFetch(
@@ -167,11 +174,15 @@ func dataGridSourceInMemoryFetch(
 	var start, end int
 	switch p := req.Page.(type) {
 	case GridCursorPageReq:
-		s := max(0, min(len(filtered),
-			dataGridSourceCursorToIndex(p.Cursor)))
-		chunk := max(1, min(dataGridSourceMaxPageLimit,
+		first, ok := dataGridSourceCursorToIndexOpt(p.Cursor)
+		if !ok {
+			return GridDataResult{}, fmt.Errorf(
+				"in-memory source: cursor %q is not one of its own, such as \"i:50\" for position 50", p.Cursor)
+		}
+		s := min(len(filtered), first)
+		limit = max(1, min(dataGridSourceMaxPageLimit,
 			nonZero(p.Limit, limit)))
-		start, end = s, min(len(filtered), s+chunk)
+		start, end = s, min(len(filtered), s+limit)
 	case GridOffsetPageReq:
 		start, end = dataGridSourceOffsetBounds(
 			p.StartIndex, p.EndIndex, len(filtered), limit)
@@ -193,7 +204,8 @@ func dataGridSourceInMemoryFetch(
 		nextCursor = dataGridSourceCursorFromIndex(end)
 	}
 	if isCursor {
-		prevCursor = dataGridSourcePrevCursor(start, end-start)
+		// A page back is limit rows, also from a short last page.
+		prevCursor = dataGridSourcePrevCursor(start, limit)
 	}
 	return GridDataResult{
 		Rows:          page,
@@ -205,34 +217,22 @@ func dataGridSourceInMemoryFetch(
 	}, nil
 }
 
-func dataGridSourceInMemoryMutate(
-	rows *[]GridRow, latencyMs int,
-	rowCountKnown bool, req GridMutationRequest,
-) (GridMutationResult, error) {
-	if err := dataGridSourceSleepWithAbort(req.Signal, latencyMs); err != nil {
-		return GridMutationResult{}, err
-	}
-	work := make([]GridRow, len(*rows))
-	copy(work, *rows)
-	result, err := dataGridSourceApplyMutation(
-		&work, req.Kind, req.Rows, req.RowIDs, req.Edits)
+func dataGridSourceInMemoryMutate(rows *[]GridRow, req GridMutationRequest) (GridMutationResult, error) {
+	// On a copy: an error halfway leaves the rows as they were.
+	work := slices.Clone(*rows)
+	created, err := dataGridSourceApplyCreate(&work, req.NewRows)
 	if err != nil {
 		return GridMutationResult{}, err
 	}
+	if err := dataGridSourceApplyEdits(work, req.Edits); err != nil {
+		return GridMutationResult{}, err
+	}
+	dataGridSourceApplyDelete(&work, req.DeletedIDs)
 	if err := gridAbortCheck(req.Signal); err != nil {
 		return GridMutationResult{}, err
 	}
 	*rows = work
-	rc := -1
-	if rowCountKnown {
-		rc = len(*rows)
-	}
-	return GridMutationResult{
-		Created:    result.created,
-		Updated:    result.updated,
-		DeletedIDs: result.deletedIDs,
-		RowCount:   rc,
-	}, nil
+	return GridMutationResult{Created: created}, nil
 }
 
 // dataGridSourceOffsetBounds clamps start/end to [0,total]
@@ -292,14 +292,9 @@ func dataGridSourcePrevCursor(start, pageSize int) string {
 		max(0, start-pageSize))
 }
 
-func dataGridSourceCursorToIndex(cursor string) int {
-	idx, ok := dataGridSourceCursorToIndexOpt(cursor)
-	if !ok {
-		return 0
-	}
-	return idx
-}
-
+// dataGridSourceCursorToIndexOpt reads a cursor that go-gui made:
+// "i:" and a row position, or empty for the first page. Any other cursor
+// belongs to the app, digits too: "640" may be a row ID (#1578).
 func dataGridSourceCursorToIndexOpt(cursor string) (int, bool) {
 	trimmed := strings.TrimSpace(cursor)
 	if trimmed == "" {
@@ -313,11 +308,7 @@ func dataGridSourceCursorToIndexOpt(cursor string) (int, bool) {
 		n, _ := strconv.Atoi(val)
 		return max(0, n), true
 	}
-	if !dataGridSourceIsDecimal(trimmed) {
-		return 0, false
-	}
-	n, _ := strconv.Atoi(trimmed)
-	return max(0, n), true
+	return 0, false
 }
 
 func dataGridSourceIsDecimal(input string) bool {

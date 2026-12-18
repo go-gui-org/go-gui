@@ -396,6 +396,36 @@ func init() {
 	}
 }
 
+// gridSourceGuideSnippets pins the Go blocks of the data source guides
+// to gui/datagrid/data_source_doc_example_test.go (#1578): marker name,
+// anchor, heading, guide.
+var gridSourceGuideSnippets = [][4]string{
+	{"source-paging", "DataSource:     app.Source,", "## Pages from a data source", "docs/widget_data_paging.md"},
+	{"rows-paging", "PageIndex: app.Page,", "## Pages of rows in your app's memory", "docs/widget_data_paging.md"},
+	{"source-paging", "DataSource:     app.Source,", "## Usage", "docs/widget_data_source.md"},
+	{"source-paging", "DataSource:     app.Source,", "## With DataSource", "docs/widget_data_grid.md"},
+	{"source-capabilities", "SupportsOffsetPagination: true,", "### Capabilities", "docs/widget_data_source.md"},
+	{"source-by-position", "req.Page.(datagrid.GridOffsetPageReq)", "### Pages by position", "docs/widget_data_source.md"},
+	{"source-by-cursor", "req.Page.(datagrid.GridCursorPageReq)", "### A complete example", "docs/widget_data_source.md"},
+	{"source-editable-grid", "ShowCRUDToolbar: true,", "### The grid", "docs/widget_data_source.md"},
+	{"source-save", "range req.NewRows", "### MutateData", "docs/widget_data_source.md"},
+	{"source-orm-position", "FetchByPosition: p.fetch,", "### SQL pages by position", "docs/widget_data_source.md"},
+	{"source-orm-cursor", "FetchByCursor: p.fetch,", "### SQL pages by cursor", "docs/widget_data_source.md"},
+}
+
+func init() {
+	for _, s := range gridSourceGuideSnippets {
+		snippetEntries = append(snippetEntries, snippetEntry{
+			sourceFile: "../../gui/datagrid/data_source_doc_example_test.go",
+			beginMark:  "// doc:snippet-begin " + s[0],
+			endMark:    "// doc:snippet-end " + s[0],
+			anchor:     s[1],
+			heading:    s[2],
+			guides:     []string{s[3]},
+		})
+	}
+}
+
 // markedRegion returns the source between the snippet markers, minus
 // the marker's own explanatory comment block (which ends at the
 // first blank line) and minus surrounding blank lines.

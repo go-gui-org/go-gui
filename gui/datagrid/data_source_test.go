@@ -2,6 +2,7 @@ package datagrid
 
 import (
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -78,6 +79,42 @@ func TestInMemoryFetchPaginationCursor(t *testing.T) {
 	}
 	if res2.Rows[0].ID != "c" {
 		t.Fatalf("page2[0].ID = %q, want c", res2.Rows[0].ID)
+	}
+}
+
+// Going back shows the pages that going forward showed. From a short
+// last page, the page before started at a wrong row: one page length
+// back is the page size, not the number of rows on the last page
+// (#1578).
+func TestInMemoryCursorBackFromShortPage(t *testing.T) {
+	src := NewInMemoryDataSource(makeTestRows(7))
+	fetch := func(cursor string) (firstID string, res GridDataResult) {
+		t.Helper()
+		res, err := src.FetchData(GridDataRequest{
+			Page: GridCursorPageReq{Cursor: cursor, Limit: 3}})
+		if err != nil || len(res.Rows) == 0 {
+			t.Fatalf("fetch %q: %d rows, error %v", cursor, len(res.Rows), err)
+		}
+		return res.Rows[0].ID, res
+	}
+	first, res := fetch("")
+	forward := []string{first}
+	for res.NextCursor != "" {
+		first, res = fetch(res.NextCursor)
+		forward = append(forward, first)
+	}
+	if len(forward) != 3 || len(res.Rows) != 1 {
+		t.Fatalf("7 rows by 3: %d pages, %d rows on the last, want 3 and 1",
+			len(forward), len(res.Rows))
+	}
+	back := []string{first}
+	for res.PrevCursor != "" {
+		first, res = fetch(res.PrevCursor)
+		back = append(back, first)
+	}
+	slices.Reverse(back)
+	if !slices.Equal(back, forward) {
+		t.Errorf("first rows going back = %v, going forward = %v", back, forward)
 	}
 }
 
@@ -251,117 +288,6 @@ func TestInMemoryFetchFilterEndsWith(t *testing.T) {
 	}
 }
 
-func TestInMemoryMutateCreate(t *testing.T) {
-	t.Parallel()
-	src := NewInMemoryDataSource(makeTestRows(3))
-	res, err := src.MutateData(GridMutationRequest{
-		Kind: GridMutationCreate,
-		Rows: []GridRow{
-			{ID: "new1", Cells: map[string]string{"name": "New"}},
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Created) != 1 {
-		t.Fatalf("created = %d, want 1", len(res.Created))
-	}
-	if len(src.Rows) != 4 {
-		t.Fatalf("rows = %d, want 4", len(src.Rows))
-	}
-}
-
-func TestInMemoryMutateCreateAutoID(t *testing.T) {
-	t.Parallel()
-	src := NewInMemoryDataSource(makeTestRows(2))
-	res, err := src.MutateData(GridMutationRequest{
-		Kind: GridMutationCreate,
-		Rows: []GridRow{
-			{Cells: map[string]string{"name": "Auto"}},
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.Created[0].ID == "" {
-		t.Fatal("auto-generated ID should be non-empty")
-	}
-}
-
-func TestInMemoryMutateUpdate(t *testing.T) {
-	t.Parallel()
-	src := NewInMemoryDataSource(makeTestRows(3))
-	_, err := src.MutateData(GridMutationRequest{
-		Kind: GridMutationUpdate,
-		Rows: []GridRow{
-			{ID: "b", Cells: map[string]string{"name": "Updated"}},
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if src.Rows[1].Cells["name"] != "Updated" {
-		t.Fatalf("name = %q", src.Rows[1].Cells["name"])
-	}
-}
-
-func TestInMemoryMutateUpdateWithEdits(t *testing.T) {
-	t.Parallel()
-	src := NewInMemoryDataSource(makeTestRows(3))
-	_, err := src.MutateData(GridMutationRequest{
-		Kind: GridMutationUpdate,
-		Edits: []GridCellEdit{
-			{RowID: "a", ColID: "name", Value: "Edited"},
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if src.Rows[0].Cells["name"] != "Edited" {
-		t.Fatalf("name = %q", src.Rows[0].Cells["name"])
-	}
-}
-
-func TestInMemoryMutateUpdateWithEditsDeterministicOrder(t *testing.T) {
-	t.Parallel()
-	src := NewInMemoryDataSource(makeTestRows(3))
-	res, err := src.MutateData(GridMutationRequest{
-		Kind: GridMutationUpdate,
-		Edits: []GridCellEdit{
-			{RowID: "c", ColID: "name", Value: "Edited-C"},
-			{RowID: "a", ColID: "name", Value: "Edited-A"},
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Updated) != 2 {
-		t.Fatalf("updated len = %d, want 2", len(res.Updated))
-	}
-	if res.Updated[0].ID != "a" || res.Updated[1].ID != "c" {
-		t.Fatalf("updated order = [%s %s], want [a c]",
-			res.Updated[0].ID, res.Updated[1].ID)
-	}
-}
-
-func TestInMemoryMutateDelete(t *testing.T) {
-	t.Parallel()
-	src := NewInMemoryDataSource(makeTestRows(5))
-	res, err := src.MutateData(GridMutationRequest{
-		Kind:   GridMutationDelete,
-		RowIDs: []string{"b", "d"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.DeletedIDs) != 2 {
-		t.Fatalf("deleted = %d, want 2", len(res.DeletedIDs))
-	}
-	if len(src.Rows) != 3 {
-		t.Fatalf("rows = %d, want 3", len(src.Rows))
-	}
-}
-
 func TestAbortSignal(t *testing.T) {
 	t.Parallel()
 	ctrl := gg.NewGridAbortController()
@@ -450,28 +376,31 @@ func TestGridQuerySignatureSortOrderDependent(t *testing.T) {
 	}
 }
 
-func TestCursorRoundTrip(t *testing.T) {
+// The in-memory source reads its own cursors and no others: digits may
+// be a row ID of the app (#1578).
+func TestInMemoryCursorsOfItsOwn(t *testing.T) {
 	t.Parallel()
-	cursor := dataGridSourceCursorFromIndex(42)
-	idx := dataGridSourceCursorToIndex(cursor)
-	if idx != 42 {
-		t.Fatalf("got %d, want 42", idx)
-	}
-}
-
-func TestCursorEmptyString(t *testing.T) {
-	t.Parallel()
-	idx := dataGridSourceCursorToIndex("")
-	if idx != 0 {
-		t.Fatalf("got %d, want 0", idx)
-	}
-}
-
-func TestCursorInvalid(t *testing.T) {
-	t.Parallel()
-	idx := dataGridSourceCursorToIndex("abc")
-	if idx != 0 {
-		t.Fatalf("got %d, want 0", idx)
+	for _, tc := range []struct {
+		cursor string
+		want   int
+		ok     bool
+	}{
+		{dataGridSourceCursorFromIndex(42), 42, true},
+		{"", 0, true},
+		{"640", 0, false},
+		{"id:640", 0, false},
+		{"i:", 0, false},
+		{"i:x", 0, false},
+	} {
+		got, ok := dataGridSourceCursorToIndexOpt(tc.cursor)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("cursor %q = %d, %v, want %d, %v", tc.cursor, got, ok, tc.want, tc.ok)
+		}
+		_, err := NewInMemoryDataSource(makeTestRows(50)).FetchData(
+			GridDataRequest{Page: GridCursorPageReq{Cursor: tc.cursor, Limit: 3}})
+		if (err == nil) != tc.ok {
+			t.Errorf("fetch from cursor %q: error %v", tc.cursor, err)
+		}
 	}
 }
 
@@ -523,7 +452,6 @@ func TestInMemoryConcurrentFetchMutate(t *testing.T) {
 	wg.Go(func() {
 		for i := range 200 {
 			_, err := src.MutateData(GridMutationRequest{
-				Kind: GridMutationUpdate,
 				Edits: []GridCellEdit{
 					{RowID: "a", ColID: "name", Value: strconv.Itoa(i)},
 				},
@@ -654,17 +582,5 @@ func TestApplyQueryTruncatesLongQuickFilter(t *testing.T) {
 	})
 	if len(got) != 1 {
 		t.Fatalf("truncated query matched %d rows, want 1", len(got))
-	}
-}
-
-func TestApplyUpdateErrorMentionsPosition(t *testing.T) {
-	rows := &[]GridRow{{ID: "r", Cells: map[string]string{"a": "1"}}}
-	_, err := dataGridSourceApplyUpdate(rows, nil,
-		[]GridCellEdit{{RowID: "", ColID: "a", Value: "v"}})
-	if err == nil {
-		t.Fatal("expected error for empty row id")
-	}
-	if !strings.Contains(err.Error(), "edit 0") {
-		t.Errorf("error %q should name the edit position", err.Error())
 	}
 }
