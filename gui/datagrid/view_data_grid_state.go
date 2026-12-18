@@ -137,9 +137,9 @@ type dataGridSourceState struct {
 	PaginationKind GridPaginationKind
 	CapsCached     bool
 	RowsDirty      bool
-	// ConfigPageIdx is the cfg.PageIndex last applied to
-	// OffsetStart. The app's PageIndex moves the offset only when it
-	// changes, so the source pager's own Next/Prev/jump persist.
+	// ConfigPageIdx is the cfg.PageIndex last seen, as ConfigCursor is
+	// the cfg.Cursor. Only a change moves the grid, so its own moves
+	// persist (dataGridSourceFollowApp, #1603).
 	ConfigPageIdx int
 	// Page numbers of a grid that pages by cursor. The grid counts the
 	// steps and does not read the cursors: those belong to the source.
@@ -158,4 +158,11 @@ type dataGridSourceState struct {
 	// source is the DataSource the rows come from. Another one starts
 	// the grid over (dataGridSourceForget).
 	source DataGridDataSource
+	// The page and the cursor the app knows: the last it gave, or the
+	// last the grid told it (#1603, dataGridSourceFollowApp).
+	knownCursor string
+	knownPage   int
+	// cursorSeen says ConfigCursor holds a Cfg.Cursor the grid has
+	// seen. A new grid has seen none, so it opens at Cfg.Cursor.
+	cursorSeen bool
 }

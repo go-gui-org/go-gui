@@ -170,19 +170,98 @@ func dataGridSourceNextPage(gridID string, kind GridPaginationKind, pageLimit in
 	} else {
 		state.OffsetStart = state.shownStart + max(1, pageLimit)
 		if state.RowCount != nil && pageLimit > 0 {
-			// Clamp to the last page start, not the last row:
-			// RowCount-1 lands mid-page (99 with limit 10).
-			total := max(0, *state.RowCount)
-			lastStart := 0
-			if total > 0 {
-				lastStart = ((total - 1) / pageLimit) * pageLimit
-			}
-			state.OffsetStart = min(state.OffsetStart, max(0, lastStart))
+			state.OffsetStart = min(state.OffsetStart, dataGridSourceLastStart(*state.RowCount, pageLimit))
 		}
 	}
 	state.RequestKey = ""
 	state.LoadError = ""
 	dgSrc.Set(gridID, state)
+	w.InvalidateLayout()
+}
+
+// dataGridSourceLastStart is the first row of the last page. Not the
+// last row: total-1 lands mid-page (99 with limit 10).
+func dataGridSourceLastStart(total, pageLimit int) int {
+	if total <= 0 || pageLimit <= 0 {
+		return 0
+	}
+	return ((total - 1) / pageLimit) * pageLimit
+}
+
+// dataGridSourcePageKey pages a source grid by the page keys, as ◀ and
+// ▶ do (#1603). Alt+Home goes to the first page, and Alt+End to the
+// last by position when the total is known. By cursor the grid has no
+// cursor of the last page, so Alt+End does nothing there. A key with
+// nothing to do lets the event go on, as on a grid of one page.
+func dataGridSourcePageKey(gridID string, pageLimit int, e *gg.Event, w *gg.Window) bool {
+	key := dataGridPageKeyOf(e)
+	if key == dataGridPageKeyNone {
+		return false
+	}
+	dgSrc := gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate)
+	state, ok := dgSrc.Get(gridID)
+	if !ok {
+		return false
+	}
+	kind := state.PaginationKind
+	canPrev := dataGridSourceCanPrev(kind, state, pageLimit)
+	canNext := dataGridSourceCanNext(kind, state, pageLimit)
+	switch key {
+	case dataGridPageKeyPrev:
+		if !canPrev && !canNext {
+			return false
+		}
+		if canPrev {
+			dataGridSourcePrevPage(gridID, kind, pageLimit, w)
+		}
+	case dataGridPageKeyNext:
+		if !canPrev && !canNext {
+			return false
+		}
+		if canNext {
+			dataGridSourceNextPage(gridID, kind, pageLimit, w)
+		}
+	case dataGridPageKeyFirst:
+		// The page asked for, not the one shown: after a page that
+		// failed, the first page is shown and the failed one asked for.
+		first := state.OffsetStart == 0
+		if kind == GridPaginationCursor {
+			first = state.CurrentCursor == ""
+		}
+		if first && !canNext {
+			return false
+		}
+		if !first && !state.Loading {
+			state.CurrentCursor = ""
+			state.requestPage = 1
+			state.OffsetStart = 0
+			dataGridSourceGo(gridID, state, w)
+		}
+	case dataGridPageKeyLast:
+		if kind != GridPaginationOffset || state.RowCount == nil || pageLimit <= 0 {
+			return false
+		}
+		if !canPrev && !canNext {
+			return false
+		}
+		// The page asked for, as with First.
+		last := dataGridSourceLastStart(*state.RowCount, pageLimit)
+		if state.OffsetStart != last && !state.Loading {
+			state.OffsetStart = last
+			dataGridSourceGo(gridID, state, w)
+		}
+	default:
+		return false
+	}
+	e.IsHandled = true
+	return true
+}
+
+// dataGridSourceGo asks for the page state now names.
+func dataGridSourceGo(gridID string, state dataGridSourceState, w *gg.Window) {
+	state.RequestKey = ""
+	state.LoadError = ""
+	gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate).Set(gridID, state)
 	w.InvalidateLayout()
 }
 

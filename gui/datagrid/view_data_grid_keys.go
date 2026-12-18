@@ -83,6 +83,10 @@ type dataGridKeydownContext struct {
 	editEnabled       bool
 	crudEnabled       bool
 	blocked           dataGridBlocked
+	// A grid with a DataSource pages by its own state, in pages of
+	// pageLimit rows (#1603).
+	source    bool
+	pageLimit int
 }
 
 func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, geom dataGridRowGeom, staticTop, viewportH float32, scrollID string, pageIndices []int, frozenTopIDs map[string]bool, dataToDisplay map[int]int) func(gg.EventCtx) {
@@ -96,6 +100,8 @@ func dataGridMakeOnKeydown(cfg *DataGridCfg, columns []GridColumnCfg, geom dataG
 		onSelectionChange: cfg.OnSelectionChange,
 		onRowActivate:     cfg.OnRowActivate,
 		onPageChange:      cfg.OnPageChange,
+		source:            cfg.DataSource != nil,
+		pageLimit:         cfg.PageLimit,
 		editEnabled:       dataGridEditingEnabled(cfg),
 		crudEnabled:       dataGridCrudEnabled(cfg),
 		blocked:           cfg.blocked,
@@ -228,6 +234,9 @@ func dataGridHandleEditStartKey(kc dataGridKeydownContext, e *gg.Event, w *gg.Wi
 }
 
 func dataGridHandlePageShortcut(kc dataGridKeydownContext, e *gg.Event, w *gg.Window) bool {
+	if kc.source {
+		return dataGridSourcePageKey(kc.gridID, kc.pageLimit, e, w)
+	}
 	if kc.onPageChange == nil || kc.pageSize <= 0 {
 		return false
 	}

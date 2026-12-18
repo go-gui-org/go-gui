@@ -45,6 +45,15 @@ and this project adheres to
   inputs commit (on every keystroke that parses), that the app owns `Value`, how
   a gray keeps its hue, and what each layout option shows. The showcase shows
   guides with no demo as doc pages. No behaviour change.
+- **An app can follow and change the page of a data grid with a `DataSource`
+  (#1603).** The grid tells the app each page it goes to, whether by ▶, Jump,
+  the page keys, a search or another source: `OnPageChange` gets the page by
+  position, and the new `OnCursorChange` gets the cursor by cursor. The app
+  stores it and gives it back in `PageIndex` or `Cursor`; a value it changes
+  moves the grid, the value the grid told it does not. Before, the app could not
+  know the page, and setting `PageIndex` again after the user had moved on did
+  nothing. Ctrl+Page Up/Down and Alt+Home/End now page a source grid too; by
+  cursor, Alt+End does nothing, as the grid has no cursor of the last page.
 - **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
   show a data grid's rows in pages: from a `DataSource`, which the grid asks for
   one page at a time, and from `Rows` the app holds. Switches try out pages by
@@ -689,6 +698,12 @@ complete ColorFieldsCfg comments (#1534))
   `Focusable`, `Clip` and the event callbacks match. The usage example used a
   raw `Padding` literal through `gui.Some`, which reads as unset; it uses
   `gui.PadAll` now. No behaviour change.
+- **Paging a data grid with a `DataSource` (#1603).** `OnPageChange` is now
+  called for such a grid too; before, it was called only with `Rows`.
+  `PageIndex` works without `PageSize`: it counts in pages of `PageLimit`, where
+  before the grid ignored it. A search, a filter, a sort or another
+  `PaginationKind` takes a grid that pages by cursor to its first page, as by
+  position; before, it went back to the app's `Cursor`.
 - **The data grid's Jump field goes to a row on Enter (#1608).** Before, it
   jumped while the user typed: typing `120` selected row 1, then row 12, then
   row 120, and called `OnSelectionChange` each time. A grid with a `DataSource`

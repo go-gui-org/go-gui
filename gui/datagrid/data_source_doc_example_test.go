@@ -56,6 +56,37 @@ func ordersGrid(w *gui.Window) gui.View {
 
 // doc:snippet-end source-paging
 
+// doc:snippet-begin source-follow-page
+//
+// Quoted in widget_data_paging.md under "Following the page".
+
+// shopApp keeps the page of its orders grid, so a button of its own
+// can show it or change it.
+type shopApp struct {
+	Orders datagrid.DataGridDataSource
+	Page   int // the page shown, from 0
+}
+
+func shopOrders(w *gui.Window) gui.View {
+	app := gui.State[shopApp](w)
+	return datagrid.New(w, datagrid.DataGridCfg{
+		ID:             "orders",
+		Sizing:         gui.FillFill,
+		Columns:        []datagrid.GridColumnCfg{{ID: "number", Title: "Order"}},
+		DataSource:     app.Orders,
+		PaginationKind: datagrid.GridPaginationOffset,
+		PageLimit:      50,
+		// The grid tells each page it goes to. Change Page, and the
+		// grid goes there.
+		PageIndex: app.Page,
+		OnPageChange: func(page int, ctx gui.EventCtx) {
+			gui.State[shopApp](ctx.Window).Page = page
+		},
+	})
+}
+
+// doc:snippet-end source-follow-page
+
 // doc:snippet-begin rows-paging
 //
 // Quoted in widget_data_paging.md under "Pages of rows in your app's memory".

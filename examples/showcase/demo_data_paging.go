@@ -33,10 +33,14 @@ type pagingDemo struct {
 	LocalSelection datagrid.GridSelection
 	PageLimit      int
 	LocalPage      int
-	ByCursor       bool
-	HideTotal      bool
-	Slow           bool
-	Fail           bool
+	// Page and Cursor are where the first grid is: it tells the app
+	// each move, and goes where the app changes them to (#1603).
+	Page      int
+	Cursor    string
+	ByCursor  bool
+	HideTotal bool
+	Slow      bool
+	Fail      bool
 }
 
 func newPagingDemo() *pagingDemo {
@@ -157,6 +161,17 @@ func pagingSwitches(d *pagingDemo) gui.View {
 			func(d *pagingDemo) { d.Slow = !d.Slow }),
 		pagingSwitch("paging-fail", "Next page fails to load", d.Fail,
 			func(d *pagingDemo) { d.Fail = !d.Fail }),
+		// The app moves the grid by changing what the grid told it.
+		gui.Button(gui.ButtonCfg{
+			ID:    "paging-app-first",
+			Label: "Your app: first page",
+			OnClick: func(ctx gui.EventCtx) {
+				d := appState(ctx.Window).Paging
+				d.Page = 0
+				d.Cursor = ""
+				ctx.Consume()
+			},
+		}),
 	)
 }
 
@@ -201,7 +216,15 @@ func pagingSourceGrid(w *gui.Window, d *pagingDemo) gui.View {
 		DataSource:     d.Source,
 		PaginationKind: kind,
 		PageLimit:      d.PageLimit,
-		Selection:      d.Selection,
+		PageIndex:      d.Page,
+		Cursor:         d.Cursor,
+		OnPageChange: func(page int, ctx gui.EventCtx) {
+			appState(ctx.Window).Paging.Page = page
+		},
+		OnCursorChange: func(cursor string, ctx gui.EventCtx) {
+			appState(ctx.Window).Paging.Cursor = cursor
+		},
+		Selection: d.Selection,
 		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
 			appState(ctx.Window).Paging.Selection = sel
 		},
@@ -215,6 +238,11 @@ func pagingStats(w *gui.Window, d *pagingDemo) gui.View {
 		stats.RequestCount, stats.CancelledCount, stats.Loading)
 	if msg := stats.LoadError(); msg != "" {
 		text += fmt.Sprintf(", LoadError %q", msg)
+	}
+	if d.ByCursor {
+		text += fmt.Sprintf(". The app was told Cursor %q", d.Cursor)
+	} else {
+		text += fmt.Sprintf(". The app was told page %d (from 0)", d.Page)
 	}
 	return gui.Text(gui.TextCfg{
 		Text:      text,

@@ -402,6 +402,7 @@ func init() {
 var gridSourceGuideSnippets = [][4]string{
 	{"source-paging", "DataSource:     app.Source,", "## Pages from a data source", "docs/widget_data_paging.md"},
 	{"rows-paging", "PageIndex: app.Page,", "## Pages of rows in your app's memory", "docs/widget_data_paging.md"},
+	{"source-follow-page", "OnPageChange: func(page int, ctx gui.EventCtx) {", "### Following the page", "docs/widget_data_paging.md"},
 	{"source-paging", "DataSource:     app.Source,", "## Usage", "docs/widget_data_source.md"},
 	{"source-paging", "DataSource:     app.Source,", "## With DataSource", "docs/widget_data_grid.md"},
 	{"source-capabilities", "SupportsOffsetPagination: true,", "### Capabilities", "docs/widget_data_source.md"},

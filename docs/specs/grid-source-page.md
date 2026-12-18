@@ -1,0 +1,81 @@
+# Data grid: the page of a source grid
+
+Issue #1603. Status: **step 1 implemented**; step 2 (hiding the page bar) not
+built.
+
+## Problem
+
+With `Rows`, the app keeps the page number and can show its own page buttons.
+With a `DataSource`, it could not:
+
+- ◀ and ▶ did not call `OnPageChange`, so the app did not know the page.
+- The grid followed `PageIndex` only when it changed. The app set page 3, the
+  user pressed ▶, the app set page 3 again: nothing happened.
+- `PageIndex` worked only with `PageSize`; with only `PageLimit` the grid
+  ignored it.
+- By cursor, the app could open the grid with `Cursor`, but the grid never told
+  it the cursor of the page shown.
+- Ctrl+Page Up/Down and Alt+Home/End paged `Rows`, not a `DataSource`.
+
+## Decision
+
+**The grid moves its own page and reports each move** (design B). By position it
+calls `OnPageChange` with the page it asked for, from 0. By cursor it calls the
+new `OnCursorChange` with the cursor it asked for, `""` for the first page. The
+app stores the value and gives it back in `PageIndex` or `Cursor`.
+
+One place notices a move, whatever caused it: `dataGridSourceReport` runs at the
+end of each frame's resolve and compares the page the grid asked for with the
+page the app knows. That is the value the app gave last, or the one the grid
+told it last (`knownPage`, `knownCursor`). So ◀ ▶, Jump, the page keys, a
+search, another page size and another source all report without a call of their
+own, and so does the way back to the app's own `PageIndex`: an app that keeps
+`PageIndex` and shows the page elsewhere is told 1 on ▶ and 0 on ◀. The callback
+runs from the command queue, after the frame, because resolve runs under the
+frame lock. It then asks for a frame, as a queued command builds none of its own
+(`FrameFn`); without it, what the app stored showed only after the next event or
+the end of the load. The grid's other queued `OnSelectionChange` calls, after
+another source and after Jump, go the same way (`dataGridQueueAppCallback`).
+
+**A value the app changes moves the grid; the value it knows, given back, does
+not** (`dataGridSourceFollowApp`). It is not a move when the grid shows that
+page already, or when the app knows it: the app can store it a frame after the
+grid has moved on. By cursor this matters most. A new `Cursor` starts the page
+count over, because the grid cannot know what lies before that marker; taking
+the cursor it reported for a new one would lose `Page 3/6` after each ▶. Another
+source keeps what the app knows, so a cursor of the old source that the app
+stores after the swap never reaches the new one.
+
+**`PageIndex` counts in pages of the fetch size** (`PageLimit`, else
+`PageSize`), with or without `PageSize`.
+
+**A search, a filter, a sort or another `PaginationKind` goes to the first
+page**, also by cursor. Before, by cursor it went back to the app's `Cursor`.
+Now that the app stores the reported cursor, its `Cursor` can be any page, and a
+search must not land there. By position it already went to the first page.
+
+**The page keys page a source grid** as ◀ and ▶ do. By cursor, Alt+End does
+nothing: going to the last page needs that page's cursor, which only the source
+can make.
+
+**Step 2, its own PR:** hiding the page bar, so an app with its own page buttons
+does not show two sets. With the bar hidden, a failed page shows no `Error` and
+no `Retry`, so that step also needs a way to retry. Names are decided then.
+
+## Rejected approaches
+
+- **The app owns the page, as with `Rows` (design A).** ▶ would only call
+  `OnPageChange`, and the grid would always show `PageIndex`. Every path that
+  moves the page (search, another source, another page size, Jump) would need
+  its own call, and a forgotten one would show as a grid that snaps back to the
+  app's old value.
+- **Commands such as `SourceGoToPage(w, id, n)` (design C).** Two ways to set
+  the page, `PageIndex` and a function, that can disagree within one frame.
+- **Offset only, nothing for cursors.** A cursor grid would stay a black box:
+  the app could open it at a marker but never learn where the user went.
+- **A counted page number for cursors in `OnPageChange`.** The app could read it
+  but not set it, since the grid cannot go to page 5 without the cursor of page
+  4, so code that sets it would do nothing. The count is also lost in several
+  cases (the guide lists them).
+- **A standalone pagination widget.** It needs this first: before, there was
+  nothing to connect it to.
