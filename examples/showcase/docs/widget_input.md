@@ -64,43 +64,44 @@ token definitions).
 
 ## Key Properties
 
-| Property            | Type            | Description                                      |
-| ------------------- | --------------- | ------------------------------------------------ |
-| ID                  | string          | Optional; set it to focus or find the field      |
-| Text                | string          | Current text; the app stores it and passes it in |
-| Placeholder         | string          | Hint text shown when empty                       |
-| Label               | string          | Built-in label above the field; fills A11YLabel  |
-| MaxLength           | int             | Rune budget; 0 means 1,048,576                   |
-| IsPassword          | bool            | Mask characters for password entry               |
-| Keyboard            | KeyboardKind    | Soft-keyboard layout on touch devices            |
-| Mode                | InputMode       | InputSingleLine or InputMultiline                |
-| MaskPreset          | InputMaskPreset | Built-in mask (phone, card, and more)            |
-| Mask                | string          | Custom mask pattern                              |
-| MaskTokens          | []MaskTokenDef  | Custom token definitions for mask                |
-| ReadOnly            | bool            | Blocks edits; focus, selection and copy stay     |
-| Disabled            | bool            | Greys out; no focus and no input                 |
-| FocusDisabled       | bool            | Removes the field from focus and Tab order       |
-| ContextMenuDisabled | bool            | Turns off the built-in Cut/Copy/Paste menu       |
-| Scrollable          | bool            | Multiline only: joins the scroll system          |
-| SpellCheck          | bool            | Platform spell checking (Mac only)               |
-| Sound               | SoundCue        | Cue for an Enter commit; zero takes the theme's  |
-| SoundDisabled       | bool            | No sound from this field                         |
-| Invisible           | bool            | Hides the field and its Label                    |
-| Sizing              | Sizing          | Axis sizing; a Label wrapper takes width only    |
-| Width               | float32         | Fixed width                                      |
-| Height              | float32         | Fixed height (useful for multiline)              |
-| MinWidth            | float32         | Minimum width                                    |
-| MaxWidth            | float32         | Maximum width                                    |
-| MinHeight           | float32         | Minimum height                                   |
-| MaxHeight           | float32         | Maximum height                                   |
+| Property            | Type            | Description                                                       |
+| ------------------- | --------------- | ----------------------------------------------------------------- |
+| ID                  | string          | Optional; set it to focus or find the field                       |
+| Text                | string          | Current text; the app stores it and passes it in                  |
+| Placeholder         | string          | Hint text shown when empty                                        |
+| Label               | string          | Built-in label above the field; fills A11YLabel                   |
+| MaxLength           | int             | Rune budget; 0 means 1,048,576                                    |
+| IsPassword          | bool            | Mask characters for password entry                                |
+| Keyboard            | KeyboardKind    | Soft-keyboard layout on touch devices                             |
+| Mode                | InputMode       | InputSingleLine or InputMultiline                                 |
+| MaskPreset          | InputMaskPreset | Built-in mask (phone, card, and more)                             |
+| Mask                | string          | Custom mask pattern                                               |
+| MaskTokens          | []MaskTokenDef  | Custom token definitions for mask                                 |
+| ReadOnly            | bool            | Blocks edits; focus, selection and copy stay                      |
+| Disabled            | bool            | Greys out; no focus and no input                                  |
+| FocusDisabled       | bool            | Removes the field from focus and Tab order                        |
+| ContextMenuDisabled | bool            | Turns off the built-in Cut/Copy/Paste menu                        |
+| Scrollable          | bool            | Multiline only: joins the scroll system                           |
+| SpellCheck          | bool            | Platform spell checking (Mac only)                                |
+| Sound               | SoundCue        | Cue for an Enter commit; zero takes the theme's                   |
+| SoundDisabled       | bool            | No sound from this field                                          |
+| Invisible           | bool            | Hides the field and its Label                                     |
+| Sizing              | Sizing          | Axis sizing; a Label wrapper takes width only                     |
+| Width               | float32         | Fixed width; also skips the theme floor                           |
+| Height              | float32         | Fixed height (useful for multiline)                               |
+| MinWidth            | float32         | Hard minimum width; with Width also 0 takes the theme floor       |
+| NoMinWidthFloor     | bool            | Skip the theme floor (for an Input inside your own sized control) |
+| MaxWidth            | float32         | Maximum width                                                     |
+| MinHeight           | float32         | Minimum height                                                    |
+| MaxHeight           | float32         | Maximum height                                                    |
 
 ## Appearance
 
 | Property         | Type      | Description                                      |
 | ---------------- | --------- | ------------------------------------------------ |
-| Padding          | Padding   | Inner padding                                    |
-| Radius           | Radius    | Corner radius                                    |
-| SizeBorder       | Border    | Border width                                     |
+| Padding          | Padding   | Inner padding; unset takes the theme             |
+| Radius           | Radius    | Corner radius; unset takes the theme             |
+| SizeBorder       | Border    | Border width; unset takes the theme              |
 | Color            | Color     | Resting fill only; wins over Colors.Base         |
 | Colors           | ColorSet  | Per-state colors: fill, hover, focus, border ... |
 | TextStyle        | TextStyle | Text styling; a Label uses it too                |
