@@ -280,6 +280,14 @@ and this project adheres to
 
 ### Changed
 
+- **The `ComboboxCfg` doc comments and guide are complete (#1534).** The
+  comments say that the combobox keeps no value (`OnSelect` reports it, the app
+  sets `Value`), that without `OnSelect` Enter does nothing and a click only
+  closes the list, and what `Placeholder` and the width bounds do. The guide
+  gains a Selection and Keys section and the `Label`, `FocusDisabled`, `Sound`,
+  `SoundDisabled` and `ColorHighlightSubtle` rows. `ComboboxCfg` moves to
+  `view_combobox_cfg.go` to keep `view_combobox.go` under the 800-line gate. No
+  behaviour change.
 - **The `TooltipCfg` and `WithTooltipCfg` doc comments and guide are complete
   (#1534).** The comments say that the card hangs below the widget by default
   (`Anchor` bottom centre, `TieOff` top centre; the wiki said above), that `ID`
