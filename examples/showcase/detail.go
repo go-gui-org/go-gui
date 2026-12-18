@@ -306,6 +306,7 @@ var componentDemos = map[string]func(*gui.Window) gui.View{
 	"command_palette":     demoCommandPalette,
 	"context_menu":        demoContextMenu,
 	"tooltip":             demoTooltip,
+	"popover":             demoPopover,
 	"inspector":           demoInspector,
 	"rectangle":           demoRectangle,
 	"scrollbar":           demoScrollbar,

@@ -139,6 +139,7 @@ type ShowcaseApp struct {
 
 	PaletteAction     string
 	ContextMenuResult string
+	PopoverName       string
 
 	MenuSearchText string
 
@@ -591,6 +592,7 @@ var demoEntries = []DemoEntry{
 	{ID: "expand_panel", Label: "Expand Panel", Group: groupLayout, Summary: "Collapsible region with custom header and content.", Tags: []string{"accordion", "collapse", "panel"}},
 	{ID: "command_palette", Label: "Command Palette", Group: groupActions, Summary: "Keyboard-first searchable action list.", Tags: []string{"command", "search", "palette", "keyboard"}},
 	{ID: "context_menu", Label: "Context Menu", Group: groupActions, Summary: "Right-click floating menu with submenus and keyboard navigation.", Tags: []string{"context", "menu", "right-click", "popup", "floating"}},
+	{ID: "popover", Label: "Popover", Group: groupMessages, Summary: "Floating content next to a trigger.", Tags: []string{"popover", "popup", "floating", "overlay", "anchor"}},
 	{ID: "tooltip", Label: "Tooltip", Group: groupMessages, Summary: "Hover hints with custom placement and content.", Tags: []string{"hover", "hint", "floating"}},
 	{ID: "inspector", Label: "Inspector", Group: groupApp, Summary: "Dev-mode layout tree and property inspector.", Tags: []string{"inspector", "debug", "devtools", "layout", "tree"}},
 

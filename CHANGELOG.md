@@ -10,6 +10,18 @@ and this project adheres to
 
 ### Added
 
+- **`Popover` and the shared `OverlayCfg` (#1575).** A new widget shows
+  arbitrary content in a floating panel next to a trigger. `OverlayCfg` is the
+  shape later overlays embed: `Placement` (twelve side and alignment values,
+  default `PlacementBottomStart`), `OffsetX`/`OffsetY`, `EscapeDisabled`,
+  `OutsideDisabled`, `OnDismiss(DismissReason, *Window)` and `FloatZIndex`.
+  `Trigger` is a `func(toggle func(EventCtx)) View`: wire `toggle` into the
+  `OnClick` of your own button, because a control that handles its own press
+  never lets it reach a wrapper. Opening moves focus into the panel. Escape
+  closes it and returns focus to the trigger. A press elsewhere, or Tab out,
+  closes it with `DismissOutside` and leaves focus where the user sent it.
+  `PopoverShow`, `PopoverDismiss` and `PopoverIsOpen` take the effective ID.
+  Closing the window does not close a popover. Additive, no migration.
 - **`NumericCurrencyModeCfg` is documented (#1534).** The Currency Mode section
   of the Numeric Input guide now shows `CurrencyCfg` with a symbol and a side,
   and says that only an all-zero struct takes the default `$` (and `%` for

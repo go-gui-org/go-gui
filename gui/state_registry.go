@@ -259,6 +259,8 @@ const (
 	nsDockDrag            = "gui.dock_drag"
 	nsContextMenu         = "gui.context_menu"
 	nsContextMenuFocus    = "gui.context_menu.focus"
+	nsPopover             = "gui.popover"
+	nsPopoverFocus        = "gui.popover.focus"
 	nsRtfLinkMenu         = "gui.rtf_link_menu"
 	nsForm                = "gui.form"
 	nsSpellCheck          = "gui.spell_check"
