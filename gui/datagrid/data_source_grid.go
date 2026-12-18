@@ -119,7 +119,9 @@ func dataGridResolveSourceCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataG
 	// Default zero state: absent entry means CapsCached is false,
 	// triggering fresh Capabilities() call.
 	existing := dgSrc.GetOr(cfg.ID, dataGridSourceState{})
-	if existing.source != nil && !dataGridSameSource(existing.source, source) {
+	old := existing
+	replaced := existing.source != nil && !dataGridSameSource(existing.source, source)
+	if replaced {
 		dataGridSourceForget(&cfg, existing, w)
 		existing = dataGridSourceState{}
 	}
@@ -128,6 +130,9 @@ func dataGridResolveSourceCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataG
 		caps = existing.CachedCaps
 	} else {
 		caps = source.Capabilities()
+	}
+	if replaced {
+		dgSrc.Set(cfg.ID, dataGridSourceReplacedState(&cfg, old, caps))
 	}
 	wasDirty := existing.RowsDirty
 	state := dataGridSourceResolveState(cfg, caps, dgSrc, w)
@@ -184,6 +189,10 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 		dataGridSourceResetPagination(&state, cfg.Cursor)
 		state.Rows = nil
 		state.shownPage = 0
+		// What described the rows goes with them (#1606).
+		state.ReceivedCount = 0
+		state.shownStart = 0
+		state.shownLimit = 0
 	}
 	if cfg.Cursor != state.ConfigCursor {
 		state.ConfigCursor = cfg.Cursor
@@ -227,6 +236,24 @@ func dataGridSameSource(a, b DataGridDataSource) (same bool) {
 		}
 	}()
 	return a == b
+}
+
+// dataGridSourceReplacedState is the state a grid starts with after the
+// app gave it another source: the first page of the new source. The
+// app's PageIndex and Cursor were for the old source, so they count as
+// applied, and move the grid again only when they change. A grid that
+// appears for the first time applies them (#1606).
+func dataGridSourceReplacedState(cfg *DataGridCfg, old dataGridSourceState, caps GridDataCapabilities) dataGridSourceState {
+	return dataGridSourceState{
+		PaginationKind: dataGridSourceEffectivePaginationKind(cfg.PaginationKind, caps),
+		CachedCaps:     caps,
+		CapsCached:     true,
+		ConfigCursor:   old.ConfigCursor,
+		ConfigPageIdx:  old.ConfigPageIdx,
+		QuerySignature: dataGridSourceQuerySig(cfg),
+		PendingJumpRow: -1,
+		requestPage:    1,
+	}
 }
 
 // dataGridSourceForget starts a grid over when the app gives it another
