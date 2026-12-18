@@ -57,16 +57,27 @@ type NativeOpenDialogCfg struct {
 
 // NativeSaveDialogCfg configures the native save-file dialog.
 type NativeSaveDialogCfg struct {
+	// OnDone runs once with the result: the chosen path, a cancel, or an
+	// error (an invalid extension in Filters or DefaultExtension reports
+	// the code "invalid_cfg").
 	OnDone func(NativeDialogResult, *Window)
-	Title  string
+	// Title is the dialog title.
+	Title string
 	// StartDir is the directory the picker opens in. Empty (the zero
 	// value) takes the platform default, as does a value screened out by
 	// safeStartDir.
 	// exportaudit:keep — caller-facing config (issue #372)
-	StartDir         string
-	DefaultName      string
+	StartDir string
+	// DefaultName is the file name the dialog starts with.
+	DefaultName string
+	// DefaultExtension is added to a name typed with none. The leading dot
+	// is optional and case is ignored: "txt", ".TXT" and ".txt" are the
+	// same.
 	DefaultExtension string
-	Filters          []NativeFileFilter
+	// Filters lists the file types the dialog offers.
+	Filters []NativeFileFilter
+	// ConfirmOverwrite asks before the dialog accepts the name of a file
+	// that exists.
 	ConfirmOverwrite bool
 }
 

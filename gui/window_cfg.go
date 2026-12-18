@@ -8,14 +8,20 @@ import (
 
 // WindowCfg configures a new Window.
 type WindowCfg struct {
+	// State is the app state of the window. Read it with gui.State[T]; T
+	// must be the type stored here, or State panics.
 	State any
 	// ImageFetcher, if non-nil, is the default fetcher for remote
 	// images in this window. DrawContext.ImageWithFetcher can
 	// override this per call (e.g. to pair each map tile layer with
 	// its own source-specific User-Agent).
 	ImageFetcher ImageFetcher
-	OnInit       func(*Window)
-	OnEvent      func(*Event, *Window)
+	// OnInit runs once when the backend starts the window, before the first
+	// frame. Set the first view here with SetView.
+	OnInit func(*Window)
+	// OnEvent sees each event after the widgets. It does not run for an
+	// event a widget marked handled.
+	OnEvent func(*Event, *Window)
 	// OnCloseRequest runs when the OS reports a window-close (title
 	// bar button, Cmd-W, etc.) before the window is destroyed. If
 	// nil, the backend proceeds with destroy as before. If set, the
@@ -32,7 +38,8 @@ type WindowCfg struct {
 	// and the file-access app ID from ID. The native menubar AppName
 	// also defaults to Name. A zero AppInfo changes nothing.
 	AppInfo appinfo.Info
-	Title   string
+	// Title is the window title. Empty takes AppInfo.Name.
+	Title string
 	// AllowedSvgRoots restricts file-based SVG loads to these paths.
 	// Empty means allow any local SVG path.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -51,8 +58,10 @@ type WindowCfg struct {
 	// match .desktop files by it. Only the X11 backend reads it;
 	// empty omits the property.
 	WMClass string
-	Width   int
-	Height  int
+	// Width and Height are the first size of the window, in logical
+	// pixels. Zero takes a size the backend picks.
+	Width  int
+	Height int
 	// MinWidth and MinHeight set the smallest size the user can drag
 	// the window to, in the same logical pixels as Width and Height.
 	// Zero means no floor. Honored by the macOS, Windows and X11

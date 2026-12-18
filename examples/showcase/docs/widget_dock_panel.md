@@ -37,31 +37,32 @@ root := gui.DockSplit("root", gui.DockSplitHorizontal, 0.2,
 
 ## DockPanelCfg
 
-| Property          | Type                          | Description                            |
-| ----------------- | ----------------------------- | -------------------------------------- |
-| ID                | string                        | Unique identifier                      |
-| Root              | *DockNode                     | Layout tree root                       |
-| Panels            | []DockPanelDef                | Panel definitions                      |
-| OnLayoutChange    | func(*DockNode, *Window)      | Fired on layout change                 |
-| OnPanelSelect     | func(string, string, *Window) | Fired on tab select (groupID, panelID) |
-| OnPanelClose      | func(string, *Window)         | Fired on panel close (panelID)         |
-| Sizing            | Sizing                        | Combined axis sizing                   |
-| ColorZonePreview  | Color                         | Drop zone highlight color              |
-| ColorTab          | Color                         | Tab background                         |
-| ColorTabActive    | Color                         | Active tab background                  |
-| ColorTabHover     | Color                         | Tab hover background                   |
-| ColorTabBar       | Color                         | Tab bar background                     |
-| ColorTabSeparator | Color                         | Tab separator color                    |
-| ColorContent      | Color                         | Content area background                |
+| Property          | Type                           | Description                                                     |
+| ----------------- | ------------------------------ | --------------------------------------------------------------- |
+| ID                | string                         | Unique identifier                                               |
+| Root              | *DockNode                      | Layout tree root                                                |
+| Panels            | []DockPanelDef                 | Panel definitions                                               |
+| OnLayoutChange    | func(*DockNode, EventCtx)      | Fired on a drop or a split drag; gets the new root              |
+| OnPanelSelect     | func(string, string, EventCtx) | Fired on tab press (groupID, panelID); the dock does not select |
+| OnPanelClose      | func(string, EventCtx)         | Fired on close button (panelID); needs a Closable panel         |
+| Sizing            | Sizing                         | Combined axis sizing                                            |
+| HideSingleTab     | bool                           | Hide the tab strip of a group with one panel                    |
+| ColorZonePreview  | Color                          | Drop zone highlight color                                       |
+| ColorTab          | Color                          | Tab background                                                  |
+| ColorTabActive    | Color                          | Active tab background                                           |
+| ColorTabHover     | Color                          | Tab hover background                                            |
+| ColorTabBar       | Color                          | Tab bar background                                              |
+| ColorTabSeparator | Color                          | Tab separator color                                             |
+| ColorContent      | Color                          | Content area background                                         |
 
 ## DockPanelDef
 
-| Property | Type   | Description               |
-| -------- | ------ | ------------------------- |
-| ID       | string | Unique panel identifier   |
-| Label    | string | Tab label text            |
-| Content  | []View | Panel content views       |
-| Closable | bool   | Allow user to close panel |
+| Property | Type   | Description                                  |
+| -------- | ------ | -------------------------------------------- |
+| ID       | string | Unique panel identifier                      |
+| Label    | string | Tab label text                               |
+| Content  | []View | Panel content views                          |
+| Closable | bool   | Show a close button; it needs `OnPanelClose` |
 
 ## Tree Operations
 
@@ -122,8 +123,8 @@ Example output:
 
 ## Events
 
-| Callback       | Signature                      | Fired when              |
-| -------------- | ------------------------------ | ----------------------- |
-| OnLayoutChange | func(*DockNode, EventCtx)      | Drag-drop rearrangement |
-| OnPanelSelect  | func(string, string, EventCtx) | Tab selected            |
-| OnPanelClose   | func(string, EventCtx)         | Panel closed            |
+| Callback       | Signature                      | Fired when                                      |
+| -------------- | ------------------------------ | ----------------------------------------------- |
+| OnLayoutChange | func(*DockNode, EventCtx)      | A drop moves a panel, or a split bar is dragged |
+| OnPanelSelect  | func(string, string, EventCtx) | A tab is pressed; select it yourself            |
+| OnPanelClose   | func(string, EventCtx)         | The close button is pressed; remove it yourself |

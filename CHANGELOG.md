@@ -303,6 +303,13 @@ and this project adheres to
 
 ### Changed
 
+- **`DockPanelCfg`, `NativeSaveDialogCfg` and `WindowCfg` fields are documented
+  (#1534).** Doc comments say that the app owns the dock `Root` and the dock
+  never selects or closes a tab itself, that `OnLayoutChange` also runs for a
+  split-bar drag, that a close button needs `Closable` and `OnPanelClose`, and
+  how `DefaultExtension`, `ConfirmOverwrite`, `State`, `OnInit` and `OnEvent`
+  behave. The Dock Panel guide listed `*Window` callback signatures; they take
+  `EventCtx`. No behaviour change.
 - **`ScrollbarCfg`, `ThemePickerCfg` and `ColorPickerCfg` fields are documented
   (#1534).** Doc comments and guide rows say what each field does. They record
   that `ScrollbarCfg.Radius` is not drawn (use `RadiusThumb`), that the
