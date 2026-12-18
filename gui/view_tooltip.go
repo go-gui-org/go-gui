@@ -79,22 +79,42 @@ func (ts *tooltipState) clearText() {
 	ts.blockKey = 0
 }
 
-// TooltipCfg configures a tooltip popup.
+// TooltipCfg configures a tooltip popup. Tooltip only builds the
+// floating card: it does not watch the pointer or decide when to show.
+// For a hover tooltip use WithTooltip.
 type TooltipCfg struct {
-	TextStyle   TextStyle
-	ID          string
-	Content     []View
-	Delay       time.Duration
+	// TextStyle is merged with the theme's tooltip style, but Tooltip does
+	// not read it: style the text in Content.
+	TextStyle TextStyle
+	ID        string
+	// Content is what the card shows. The card is at most 300 wide.
+	Content []View
+	// Delay is not read by Tooltip. WithTooltipCfg.Delay sets the delay
+	// of a hover tooltip.
+	Delay time.Duration
+	// FloatZIndex orders the card against other floats.
 	FloatZIndex int
-	Padding     Padding
-	Radius      Radius
-	SizeBorder  Border
-	OffsetX     Opt[float32]
-	OffsetY     Opt[float32]
+	// Padding insets Content. Unset takes the theme default.
+	Padding Padding
+	// Radius and SizeBorder style the card. Unset takes the theme
+	// default.
+	Radius     Radius
+	SizeBorder Border
+	// OffsetX and OffsetY move the card from its anchor. Unset is -3 on
+	// both, which tucks it 3 points under the anchor edge.
+	OffsetX Opt[float32]
+	OffsetY Opt[float32]
+	// Color and ColorBorder are the card fill and border. Unset takes the
+	// theme default.
 	Color       Color
 	ColorBorder Color
-	Anchor      Opt[FloatAttach]
-	TieOff      Opt[FloatAttach]
+	// Anchor is the point on the wrapped widget the card ties to. Unset
+	// is FloatBottomCenter.
+	Anchor Opt[FloatAttach]
+	// TieOff is the point on the card that sits on Anchor. Unset is
+	// FloatTopCenter, so the card hangs below the widget. It flips to the
+	// other side at a window edge.
+	TieOff Opt[FloatAttach]
 }
 
 // Tooltip creates a floating tooltip view.
@@ -170,12 +190,24 @@ func applyTooltipDefaults(cfg *TooltipCfg) {
 
 // WithTooltipCfg configures a tooltip wrapper.
 type WithTooltipCfg struct {
-	ID      string
-	Text    string
+	// ID keys the hover state and the popup. Empty takes Text, so two
+	// tooltips with the same text in one scope share a key. Give each an
+	// ID when that can happen.
+	ID string
+	// Text is the tooltip text, in the theme's tooltip text style. It wraps
+	// at 300 wide. It is also the accessible description of the wrapper.
+	Text string
+	// Content is the wrapped widget. The wrapper adds no space of its
+	// own.
 	Content []View
-	Delay   time.Duration
-	Anchor  Opt[FloatAttach]
-	TieOff  Opt[FloatAttach]
+	// Delay is how long the pointer rests before the tooltip shows. 0
+	// takes the theme default.
+	Delay time.Duration
+	// Anchor and TieOff place the card. Unset is Anchor FloatBottomCenter
+	// and TieOff FloatTopCenter: the card hangs below the widget, centred.
+	// See TooltipCfg.
+	Anchor Opt[FloatAttach]
+	TieOff Opt[FloatAttach]
 }
 
 // WithTooltip wraps content and shows a tooltip on hover after

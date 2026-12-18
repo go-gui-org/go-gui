@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `TooltipCfg` and `WithTooltipCfg` doc comments and guide are complete
+  (#1534).** The comments say that the card hangs below the widget by default
+  (`Anchor` bottom centre, `TieOff` top centre; the wiki said above), that `ID`
+  defaults to `Text`, and that `Tooltip` alone only builds the card, so
+  `TooltipCfg.Delay` and `TextStyle` are not read there. The guide gains the
+  `TieOff` rows and the default offsets. No behaviour change.
 - **The `SkeletonCfg` doc comments and guide are complete (#1534).** The
   comments say what an unset color, radius and size take, that an empty skeleton
   needs a size or a Fill sizing, and that `Disabled` does not stop the shimmer.
