@@ -53,6 +53,25 @@ w.Table(gui.TableCfg{
 rows above can be written as `gui.TH("Name"), gui.TH("Score")` and
 `gui.TD("Alice"), gui.TD("95")`.
 
+## Selection
+
+`Selected` holds the selected row indices, as indices of `Data` (the header row
+is index 0). The table does not change it: keep the map from `OnSelect` in app
+state and pass it back. `OnSelect` runs on a row click, and on Enter or Space
+for a `Focusable` table, with a new map and the row index. Without
+`MultiSelect`, a click selects that row alone; a click on the selected row
+clears it. With `MultiSelect`, a click toggles the row and keeps the others.
+Rows show the pointing-hand cursor only when `OnSelect` is set.
+
+## Cells
+
+A cell shows `RichText`, else `Content`, else `Value`. Column widths come from
+`Value` and `RichText`, not from `Content`, so set `Value` as well for a
+`Content` cell. A header cell (`HeadCell`, or `gui.TH`) takes `TextStyleHead`
+and `AlignHead`; a cell's own `TextStyle` and `HAlign` win over those, and a
+body cell takes its column's entry of `ColumnAlignments`. A cell with `OnClick`
+shows the pointing-hand cursor and the hover color.
+
 ## Virtualization
 
 Renders only visible rows. The table always scrolls, so `Height` or
@@ -122,55 +141,55 @@ When `RawData` is set, `Data` is ignored.
 
 ## Key Properties
 
-| Property           | Type              | Description                   |
-| ------------------ | ----------------- | ----------------------------- |
-| RawData            | [][]string        | CSV-style data (alt. to Data) |
-| Data               | []TableRowCfg     | Row data with cells           |
-| ColumnAlignments   | []HorizontalAlign | Per-column alignment          |
-| ColumnWidthDefault | float32           | Default column width          |
-| ColumnWidthMin     | float32           | Minimum column width          |
-| AlignHead          | HorizontalAlign   | Header row alignment          |
-| MultiSelect        | bool              | Allow multi-row selection     |
-| Selected           | map[int]bool      | Selected row indices          |
-| Scrollbar          | ScrollbarOverflow | Overflow mode, both bars      |
-| BorderStyle        | TableBorderStyle  | Cell border style             |
-| Sizing             | Sizing            | Axis sizing, default FillFit  |
-| Width              | float32           | Fixed width                   |
-| Height             | float32           | Fixed height                  |
-| MinWidth           | float32           | Minimum width                 |
-| MaxWidth           | float32           | Maximum width                 |
-| MinHeight          | float32           | Minimum height                |
-| MaxHeight          | float32           | Maximum height                |
-| FreezeHeader       | bool              | Pin header above the rows     |
-| FreezeColumns      | int               | Leading columns kept in place |
-| FreezeRowHeader    | bool              | Keep the row header in place  |
-| Focusable          | bool              | Opt in to keyboard focus      |
-| RowHeader          | bool              | Row selector column + corner  |
-| RowHeaderWidth     | float32           | Row header width              |
-| CurrentRow         | Opt[int]          | App-owned marker row          |
-| Sound              | SoundCue          | Row-activation cue            |
-| SoundDisabled      | bool              | Suppress row sounds           |
+| Property           | Type              | Description                             |
+| ------------------ | ----------------- | --------------------------------------- |
+| RawData            | [][]string        | CSV-style data (alt. to Data)           |
+| Data               | []TableRowCfg     | Row data with cells                     |
+| ColumnAlignments   | []HorizontalAlign | Per-column alignment                    |
+| ColumnWidthDefault | float32           | Default column width                    |
+| ColumnWidthMin     | float32           | Minimum column width                    |
+| AlignHead          | HorizontalAlign   | Header row alignment                    |
+| MultiSelect        | bool              | Allow multi-row selection               |
+| Selected           | map[int]bool      | Selected Data indices; app-owned        |
+| Scrollbar          | ScrollbarOverflow | Overflow mode, both bars                |
+| BorderStyle        | TableBorderStyle  | Cell border style; needs SizeBorder > 0 |
+| Sizing             | Sizing            | Axis sizing, default FillFit            |
+| Width              | float32           | Fixed width                             |
+| Height             | float32           | Fixed height                            |
+| MinWidth           | float32           | Minimum width                           |
+| MaxWidth           | float32           | Maximum width                           |
+| MinHeight          | float32           | Minimum height                          |
+| MaxHeight          | float32           | Maximum height                          |
+| FreezeHeader       | bool              | Pin header above the rows               |
+| FreezeColumns      | int               | Leading columns kept in place           |
+| FreezeRowHeader    | bool              | Keep the row header in place            |
+| Focusable          | bool              | Opt in to keyboard focus                |
+| RowHeader          | bool              | Row selector column + corner            |
+| RowHeaderWidth     | float32           | Row header width                        |
+| CurrentRow         | Opt[int]          | App-owned marker row                    |
+| Sound              | SoundCue          | Row-activation cue                      |
+| SoundDisabled      | bool              | Suppress row sounds                     |
 
 ## Appearance
 
-| Property           | Type      | Description                    |
-| ------------------ | --------- | ------------------------------ |
-| Colors             | ColorSet  | Hover, Selected, Border        |
-| ColorSelect        | Color     | Deprecated: Colors.Selected    |
-| ColorRowAlt        | *Color    | Alternating row background     |
-| CellPadding        | Padding   | Padding inside each cell       |
-| TextStyle          | TextStyle | Body cell text style           |
-| TextStyleHead      | TextStyle | Header cell text style         |
-| RowHeaderTextStyle | TextStyle | Row header marker/corner style |
-| RowHeaderMarker    | string    | Current-row glyph, default ▶   |
-| SizeBorder         | float32   | Border line width              |
-| SizeBorderHeader   | float32   | Header border line width       |
+| Property           | Type      | Description                                 |
+| ------------------ | --------- | ------------------------------------------- |
+| Colors             | ColorSet  | Hover, Selected, Border                     |
+| ColorSelect        | Color     | Deprecated: Colors.Selected                 |
+| ColorRowAlt        | *Color    | Fill of every second row (odd Data indices) |
+| CellPadding        | Padding   | Padding inside each cell                    |
+| TextStyle          | TextStyle | Body cell text style                        |
+| TextStyleHead      | TextStyle | Header cell text style                      |
+| RowHeaderTextStyle | TextStyle | Row header marker/corner style              |
+| RowHeaderMarker    | string    | Current-row glyph, default ▶                |
+| SizeBorder         | float32   | Line width for BorderStyle; 0 draws nothing |
+| SizeBorderHeader   | float32   | Line under the header; 0 uses SizeBorder    |
 
 ## Events
 
-| Callback | Signature                         | Fired when            |
-| -------- | --------------------------------- | --------------------- |
-| OnSelect | func(map[int]bool, int, EventCtx) | Row selection changes |
+| Callback | Signature                         | Fired when                                         |
+| -------- | --------------------------------- | -------------------------------------------------- |
+| OnSelect | func(map[int]bool, int, EventCtx) | A row is clicked, or Enter/Space on the active row |
 
 ## Accessibility
 

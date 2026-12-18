@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `TableCfg`, `TableRowCfg` and `TableCellCfg` doc comments and guide are
+  complete (#1534).** The comments say what the names don't: `Selected` is
+  app-owned and holds indices of `Data`, the header row included; `OnSelect`
+  reports a new map, and a click on a selected row clears it; `SizeBorder` has
+  no theme default, so `BorderStyle` draws nothing until it is above 0; column
+  widths come from `Value` and `RichText`, not `Content`. The guide gains
+  Selection and Cells sections. No behaviour change.
 - **The `TabControlCfg` and `TabItemCfg` doc comments are complete (#1534).**
   `TabControl` is deprecated, so it gets comments and a wiki note, not a guide.
   The comments say that `Selected` holds the tab ID and the control keeps no

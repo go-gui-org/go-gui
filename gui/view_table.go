@@ -19,6 +19,7 @@ const (
 
 // TableRowCfg configures a table row.
 type TableRowCfg struct {
+	// OnClick runs when the row is clicked, before TableCfg.OnSelect.
 	OnClick func(EventCtx)
 	ID      string
 	Cells   []TableCellCfg
@@ -26,28 +27,55 @@ type TableRowCfg struct {
 
 // TableCellCfg configures a table cell.
 type TableCellCfg struct {
-	Content   View
-	HAlign    *HorizontalAlign
+	// Content replaces the text. It is not measured for the column
+	// width: set Value too, or give the column a width through the
+	// widest other cell. RichText wins over Content.
+	Content View
+	// HAlign overrides the cell's alignment. Unset takes AlignHead for a
+	// header cell, else the column's entry in ColumnAlignments.
+	HAlign *HorizontalAlign
+	// TextStyle overrides the cell's text style. Unset takes
+	// TextStyleHead for a header cell, else TextStyle.
 	TextStyle *TextStyle
-	RichText  *RichText
-	OnClick   func(EventCtx)
-	ID        string
-	Value     string
-	HeadCell  bool
+	// RichText replaces Value and Content with styled runs.
+	RichText *RichText
+	// OnClick runs when the cell is clicked. A cell with it shows a
+	// pointing-hand cursor and the hover color.
+	OnClick func(EventCtx)
+	ID      string
+	// Value is the cell text. It sets the column width.
+	Value string
+	// HeadCell marks a header cell: it takes TextStyleHead and AlignHead.
+	// Use TH for a header cell and TD for a data cell.
+	HeadCell bool
 }
 
 // TableCfg configures a table layout.
 type TableCfg struct {
+	// TextStyle styles the body cells and TextStyleHead the header cells.
+	// Zero takes the theme default.
 	TextStyle     TextStyle
 	TextStyleHead TextStyle
-	ColorRowAlt   *Color
+	// ColorRowAlt is the fill of every second row (the odd indices of
+	// Data, so the first body row when Data[0] is the header). Nil leaves
+	// the rows unfilled.
+	ColorRowAlt *Color
 	// AlignHead overrides the header alignment. Unset takes the
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	AlignHead *HorizontalAlign
-	Selected  map[int]bool
-	OnSelect  func(map[int]bool, int, EventCtx)
-	ID        string `gui:"auto"`
+	// Selected holds the selected row indices, as indices of Data. The
+	// app owns it: the table does not change it. Pass back what OnSelect
+	// reports.
+	Selected map[int]bool
+	// OnSelect runs on a row click, and on Enter or Space with the
+	// keyboard, with the new selection and the row index. The map is
+	// new for each call, so keep it. A click on a selected row clears
+	// it. Without MultiSelect a click selects that row alone; with it the
+	// click toggles the row and keeps the others. Rows show the hover
+	// cursor only when OnSelect is set.
+	OnSelect func(map[int]bool, int, EventCtx)
+	ID       string `gui:"auto"`
 	A11YCfg
 	// ColumnAlignments per-column horizontal alignment, in display
 	// order. Shorter than the column count leaves the tail at the
@@ -59,7 +87,10 @@ type TableCfg struct {
 	// over Data.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RawData [][]string
-	Data    []TableRowCfg
+	// Data are the rows. Row 0 is the header when its cells are
+	// HeadCell. Row indices in Selected and OnSelect are indices of Data,
+	// so they count the header row.
+	Data []TableRowCfg
 
 	// CellPadding insets every cell. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -71,10 +102,17 @@ type TableCfg struct {
 	// ColumnWidthMin is the narrowest any column may size. Zero
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
-	ColumnWidthMin   float32
-	SizeBorder       float32 // ergonomics-audit:opt-plain — 0 = no borders, applied as-is; public API kept plain
+	ColumnWidthMin float32
+	// SizeBorder is the width of the lines BorderStyle draws. It has no
+	// theme default: 0 draws nothing, so set it (1 is usual) when
+	// BorderStyle is not TableBorderNone.
+	SizeBorder float32 // ergonomics-audit:opt-plain — 0 = no borders, applied as-is; public API kept plain
+	// SizeBorderHeader is the width of the line under the header row.
+	// 0 uses SizeBorder.
 	SizeBorderHeader float32 // ergonomics-audit:opt-plain — 0 = no header separator; public API kept plain
 
+	// Width and Height fix the table's size. A Height or MaxHeight above
+	// 0 turns on virtualization: only the rows in view are built.
 	Width     float32
 	Height    float32
 	MinWidth  float32
@@ -156,10 +194,18 @@ type TableCfg struct {
 	// Sizing sizes the table. Unset takes FillFit: the table is as
 	// wide as its parent allows and scrolls sideways when its columns
 	// are wider. A Fit width grows the table to its columns instead.
-	Sizing       Sizing
-	BorderStyle  TableBorderStyle
-	MultiSelect  bool
-	Scrollbar    ScrollbarOverflow
+	Sizing Sizing
+	// BorderStyle picks the lines drawn. The zero value is
+	// TableBorderNone. The lines need SizeBorder above 0.
+	BorderStyle TableBorderStyle
+	// MultiSelect lets a click add a row to the selection, or remove
+	// it, instead of replacing the selection.
+	MultiSelect bool
+	// Scrollbar sets when both scrollbars show. ScrollbarAuto is the
+	// default.
+	Scrollbar ScrollbarOverflow
+	// FreezeHeader keeps the header row at the top while the body
+	// scrolls. It needs a Data of more than one row.
 	FreezeHeader bool
 
 	// FreezeRowHeader keeps the row header in place while the columns
