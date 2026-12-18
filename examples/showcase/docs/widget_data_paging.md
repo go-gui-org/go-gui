@@ -76,8 +76,8 @@ what the user sees there, from left to right:
 | Jump              | Paging by position: type a row number, and the grid goes to that row and selects it. |
 
 Until a new page has arrived, the old rows stay on the screen. They also stay if
-the page cannot be loaded. By position, the bar already shows the numbers of the
-new page. By cursor, it still shows the page that is on the screen.
+the page cannot be loaded. The bar shows the numbers of the rows on the screen,
+and ◀ and ▶ count from them. `Retry` loads the page that failed.
 
 Jump opens the page that has the row. With 25 rows per page, row 55 is on the
 page `Rows 51-75/200`. The grid scrolls to row 55 there and selects it.

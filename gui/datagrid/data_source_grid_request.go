@@ -57,7 +57,6 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		if state.requestPage > 1 && limit != state.requestLimit {
 			state.requestPage = 0
 		}
-		state.requestLimit = limit
 		page = GridCursorPageReq{
 			Cursor: state.CurrentCursor,
 			Limit:  limit,
@@ -78,6 +77,7 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		RequestID: nextRequestID,
 		dates:     newDataGridDateQuery(cfg.Columns, cfg.dateFormat),
 	}
+	state.requestLimit = limit
 	state.Loading = true
 	state.LoadError = ""
 	state.RequestID = nextRequestID
@@ -131,6 +131,10 @@ func dataGridSourceApplySuccess(gridID string, requestID uint64, run *gg.GridAbo
 	}
 	if dataGridSourceDropIfStale(requestID, run, &state, w, gridID) {
 		return
+	}
+	if state.PaginationKind != GridPaginationCursor {
+		state.shownStart = state.OffsetStart
+		state.shownLimit = state.requestLimit
 	}
 	result.Rows = dataGridSourceRowsWithStableIDs(result.Rows, state.PaginationKind, state)
 	state.Loading = false
@@ -189,7 +193,7 @@ func dataGridSourceSyntheticRowID(kind GridPaginationKind, state dataGridSourceS
 	localIdx = max(localIdx, 0)
 	switch kind {
 	case GridPaginationOffset:
-		absIdx := max(0, state.OffsetStart) + localIdx
+		absIdx := max(0, state.shownStart) + localIdx
 		// A row key, not a scope: it becomes a part of the grid's row
 		// IDs, so it must not contain the ID separator.
 		return dataGridSourceOffsetRowPrefix + strconv.Itoa(absIdx) // ergonomics-audit:id-part

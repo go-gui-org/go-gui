@@ -686,6 +686,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A data grid's page bar after a page fails to load (#1604).** In a grid with
+  a `DataSource` that pages by position, the rows of the page before stay when
+  the next page cannot be loaded, but the bar already showed the numbers of the
+  page that failed. With rows 1-50 of 120 on the screen, it said
+  `Rows 51-100/120`, and after a second ▶ `Rows 101-120/120` with ▶ greyed out.
+  Now the bar shows the rows on the screen, ◀ and ▶ count from them, and `Retry`
+  loads the page that failed, as in grids that page by cursor. While a page
+  loads, the bar also shows the rows on the screen until the new page is there.
+
 - **`InMemoryDataSource`: going back from a short last page (#1578).** With
   pages by cursor, ◀ on a last page that was not full showed the wrong rows.
   With 7 rows and 3 per page, it went from row 7 to rows 6-7 instead of rows

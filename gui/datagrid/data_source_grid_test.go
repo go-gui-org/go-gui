@@ -108,7 +108,7 @@ func TestDataGridSourceRowsWithStableIDsOffset(t *testing.T) {
 		{ID: "keep", Cells: map[string]string{"a": "y"}},
 		{Cells: map[string]string{"a": "z"}},
 	}
-	state := dataGridSourceState{OffsetStart: 20}
+	state := dataGridSourceState{shownStart: 20}
 	got := dataGridSourceRowsWithStableIDs(rows, GridPaginationOffset, state)
 	if got[0].ID != "__src_o_20" {
 		t.Fatalf("row 0 ID = %q, want %q", got[0].ID, "__src_o_20")
@@ -167,16 +167,16 @@ func TestDataGridSourceCanPrevCursor(t *testing.T) {
 }
 
 func TestDataGridSourceCanPrevOffset(t *testing.T) {
-	state := dataGridSourceState{OffsetStart: 20}
+	state := dataGridSourceState{shownStart: 20}
 	if !dataGridSourceCanPrev(GridPaginationOffset, state, 10) {
-		t.Fatal("expected true with OffsetStart > 0")
+		t.Fatal("expected true with the rows shown past the first")
 	}
-	state.OffsetStart = 0
+	state.shownStart = 0
 	if dataGridSourceCanPrev(GridPaginationOffset, state, 10) {
-		t.Fatal("expected false with OffsetStart == 0")
+		t.Fatal("expected false with the rows shown from the first")
 	}
 	// Zero pageLimit → false even with positive offset.
-	state.OffsetStart = 20
+	state.shownStart = 20
 	if dataGridSourceCanPrev(GridPaginationOffset, state, 0) {
 		t.Fatal("expected false with pageLimit == 0")
 	}
@@ -197,7 +197,7 @@ func TestDataGridSourceCanNextOffset(t *testing.T) {
 	// Known row count, more data ahead.
 	rc := 100
 	state := dataGridSourceState{
-		OffsetStart:   0,
+		shownStart:    0,
 		ReceivedCount: 20,
 		RowCount:      &rc,
 	}
@@ -205,7 +205,7 @@ func TestDataGridSourceCanNextOffset(t *testing.T) {
 		t.Fatal("expected true when more rows remain")
 	}
 	// At end of known data.
-	state.OffsetStart = 80
+	state.shownStart = 80
 	state.ReceivedCount = 20
 	if dataGridSourceCanNext(GridPaginationOffset, state, 20) {
 		t.Fatal("expected false at end of data")
@@ -230,7 +230,7 @@ func TestDataGridSourceCanNextOffset(t *testing.T) {
 func TestDataGridSourceRowsTextOffset(t *testing.T) {
 	rc := 200
 	state := dataGridSourceState{
-		OffsetStart:   20,
+		shownStart:    20,
 		ReceivedCount: 50,
 		RowCount:      &rc,
 	}
@@ -770,6 +770,7 @@ func TestSourceNextPageClampsToPageStart(t *testing.T) {
 	dgSource := gg.StateMap[string, dataGridSourceState](w, nsDgSource, 4)
 	dgSource.Set("g1", dataGridSourceState{
 		OffsetStart:    90,
+		shownStart:     90,
 		RowCount:       &rc,
 		PaginationKind: GridPaginationOffset,
 	})
