@@ -128,13 +128,16 @@ type InputCfg struct {
 	MaskTokens []MaskTokenDef
 
 	// Appearance
+	// Padding, Radius and SizeBorder take the theme when unset.
 	Padding    Padding
 	Radius     Radius
 	SizeBorder Border
-	Width      float32
+	// Width fixes the width and turns off the MinWidth floor.
+	Width float32
 	// Height fixes the field height. It is mostly useful with
 	// InputMultiline. A single-line field sizes to its text.
-	Height    float32
+	Height float32
+	// MinWidth floors the width; with Width 0 it takes SizeFieldMinWidth.
 	MinWidth  float32
 	MaxWidth  float32
 	MinHeight float32
@@ -224,13 +227,10 @@ type InputCfg struct {
 	opticalDigitCenter bool
 
 	// NoMinWidthFloor opts a composed inner Input out of the theme
-	// field min-width floor. Set only by widgets that wrap an Input
-	// as a text layer inside their own sized control -- NumericInput,
-	// InputDate, and the data grid's filter cells and cell editors --
-	// where the outer container already carries the sizing and a
-	// second floor on the fill-sized inner shape would push the whole
-	// control wider than its cell. Leave it false on a standalone form field, where the
-	// floor keeps an empty field the width of a filled one.
+	// min-width floor. NumericInput, InputDate and the data grid's cell
+	// editors set it: their outer control carries the sizing, and a
+	// second floor would push it wider than its cell. Leave it false on
+	// a standalone field.
 	NoMinWidthFloor bool
 
 	// onMouseScroll attaches a wheel handler to the field's own shape.

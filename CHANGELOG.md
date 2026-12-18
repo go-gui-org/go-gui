@@ -305,6 +305,11 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Changed
 
+- **`InputCfg` size and theme-default fields are documented (#1534).** Doc
+  comments and guide rows say that `Padding`, `Radius` and `SizeBorder` take the
+  theme when unset, that an unset `MinWidth` with no `Width` takes
+  `Theme.SizeFieldMinWidth`, and what `NoMinWidthFloor` does. `TableCfg`
+  `TextStyleHead` has its own comment. No behaviour change.
 - **`RTFCfg`, `SvgCfg.OnClick` and `ThinkingOrbLabelCfg` fields are documented
   (#1534).** Doc comments say what `BaseTextStyle`, `Mode`, `Focusable`, `Clip`
   and `FocusSkip` do on `RTF`, and how `ThinkingOrbLabel` takes its label,

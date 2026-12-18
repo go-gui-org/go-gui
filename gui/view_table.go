@@ -52,9 +52,9 @@ type TableCellCfg struct {
 
 // TableCfg configures a table layout.
 type TableCfg struct {
-	// TextStyle styles the body cells and TextStyleHead the header cells.
-	// Zero takes the theme default.
-	TextStyle     TextStyle
+	// TextStyle styles the body cells. Zero takes the theme default.
+	TextStyle TextStyle
+	// TextStyleHead styles the header cells. Zero takes the theme default.
 	TextStyleHead TextStyle
 	// ColorRowAlt is the fill of every second row (the odd indices of
 	// Data, so the first body row when Data[0] is the header). Nil leaves
