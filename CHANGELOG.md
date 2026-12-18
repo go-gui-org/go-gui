@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `SidePanelCfg` doc comments and guide are complete (#1534).** The
+  comments and the guide said that a zero `TweenDuration` selects the spring. It
+  does not, unless `TweenEasing` is set too: a zero `TweenDuration` with no
+  `TweenEasing` takes a 300 ms tween. The guide's Spring example now sets
+  `TweenEasing`. The comments also give what an unset `Width`, `Sizing`, `Color`
+  and `Padding` take, and that `Open` sets the first-frame state. No behaviour
+  change.
 - **The `ImageCfg` doc comments and guide are complete (#1534).** The comments
   say that `Width` and `Height` of 0 or less are 100, that `OnHover` reports
   window coordinates, that the image takes no focus, and what `Opacity` and

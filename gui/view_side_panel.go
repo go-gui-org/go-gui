@@ -28,33 +28,52 @@ const (
 
 // SidePanelCfg configures a SidePanel view.
 type SidePanelCfg struct {
+	// Shadow draws a drop shadow. Nil draws none.
 	Shadow *BoxShadow
 	// TweenEasing is the easing for tween animation. Ignored when
-	// TweenDuration is zero (spring mode).
+	// TweenDuration is zero (spring mode). A nil TweenEasing with a zero
+	// TweenDuration is not spring mode: both take the defaults, a 300 ms
+	// tween with EaseInOutCubic. To get the spring, set TweenEasing to
+	// any easing and leave TweenDuration at zero.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TweenEasing EasingFn
 	ID          string
 
 	// Accessibility
 	A11YCfg
+	// Content is the panel body. It is clipped to the panel's width and
+	// is dropped while the panel is fully closed.
 	Content []View
-	// TweenDuration > 0 uses tween animation; 0 uses spring. A toggle
+	// TweenDuration > 0 uses tween animation; 0 uses spring, but only if
+	// TweenEasing is set (see there). Unset with no TweenEasing is 300
+	// ms. A toggle
 	// while the sidebar is still sliding uses the spring in both modes,
 	// so the slide turns without stopping (#1015).
 	// exportaudit:keep — caller-facing config (issue #372)
 	TweenDuration time.Duration
-	Padding       Padding
+	// Padding insets the content. It is dropped while the panel is fully
+	// closed. Unset takes the container theme padding.
+	Padding Padding
 	// Spring tunes the spring animation (used when TweenDuration
 	// is zero, and for a toggle during a slide). Zero takes the stiff
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
-	Spring    SpringCfg
-	Width     float32
-	Radius    float32 // ergonomics-audit:opt-plain — sidebar radius 0 (sharp) is a real choice; no theme default distinct from it
-	Color     Color
-	Sizing    Sizing
-	Open      bool
-	Disabled  bool
+	Spring SpringCfg
+	// Width is the open width. 0 is 250. The panel animates between 0 and
+	// Width.
+	Width  float32
+	Radius float32 // ergonomics-audit:opt-plain — sidebar radius 0 (sharp) is a real choice; no theme default distinct from it
+	// Color is the fill. Unset takes the theme's panel color.
+	Color Color
+	// Sizing is the size mode. Unset is FixedFill: Width wide, the
+	// parent's height.
+	Sizing Sizing
+	// Open is the target state. The app owns it. Change it to slide the
+	// panel; the panel starts in this state with no animation.
+	Open bool
+	// Disabled dims the panel and stops input in its content.
+	Disabled bool
+	// Invisible takes no space and draws nothing.
 	Invisible bool
 	// Side is the side of its parent the panel sits on. It sets which
 	// edge the content stays pinned to while the panel slides: the outer
