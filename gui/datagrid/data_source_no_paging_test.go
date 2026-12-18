@@ -34,17 +34,19 @@ func TestSourceReturnsAllRows(t *testing.T) {
 		name   string
 		result datagrid.GridDataResult
 		next   bool
+		bar    string
 	}{
-		{"all rows, total", datagrid.GridDataResult{Rows: guideRows(300), RowCount: 300}, false},
-		{"all rows, no total", datagrid.GridDataResult{Rows: guideRows(300), RowCount: -1}, false},
-		{"all rows, HasMore", datagrid.GridDataResult{Rows: guideRows(300), RowCount: -1, HasMore: true}, true},
-		{"a full page, no total", datagrid.GridDataResult{Rows: guideRows(50), RowCount: -1}, true},
-		{"a short page, no total", datagrid.GridDataResult{Rows: guideRows(20), RowCount: -1}, false},
+		{"all rows, total", datagrid.GridDataResult{Rows: guideRows(300), RowCount: 300}, false, "Rows 1-300/300"},
+		{"all rows, no total", datagrid.GridDataResult{Rows: guideRows(300), RowCount: -1}, false, "Rows 1-300/?"},
+		{"all rows, HasMore", datagrid.GridDataResult{Rows: guideRows(300), RowCount: -1, HasMore: true}, true, "Rows 1-300/?"},
+		{"a full page, no total", datagrid.GridDataResult{Rows: guideRows(50), RowCount: -1}, true, "Rows 1-50/?"},
+		{"a short page, no total", datagrid.GridDataResult{Rows: guideRows(20), RowCount: -1}, false, "Rows 1-20/?"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := pagedSource(0)
 			src.fetch = func(datagrid.GridDataRequest) (datagrid.GridDataResult, error) { return tc.result, nil }
 			w := guideGrid(t, &datagrid.DataGridCfg{DataSource: src, PageLimit: 50})
+			guideWants(t, w, "first page", tc.bar)
 			if next := !guideDisabled(t, w, "g:src_next"); next != tc.next {
 				t.Errorf("▶ on: %v, want %v", next, tc.next)
 			}
