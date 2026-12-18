@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **A Mouse Lock guide in the showcase (#1534).** `MouseLock` had no guide. The
+  new page, Mouse Lock in the App group, covers the callbacks, that nothing
+  unlocks for you, window coordinates in a lock callback, which button owns the
+  lock, and `Cancel` and `MouseCancel`. `MouseLockCfg.CursorPos` is documented
+  as not read. No behaviour change.
 - **A Color Fields guide in the showcase (#1534).** `ColorFields` had no guide.
   The new page, Color Fields in the Entry group, says how the hex, RGBA and HSL
   inputs commit (on every keystroke that parses), that the app owns `Value`, how

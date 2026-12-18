@@ -114,6 +114,7 @@ var docPageExempt = map[string]bool{
 	"dx_cheat_sheet": true,
 	"common_types":   true,
 	"color_fields":   true,
+	"mouse_lock":     true,
 }
 
 func TestComponentDocsExist(t *testing.T) {

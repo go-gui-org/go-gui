@@ -24,6 +24,7 @@ var docPageFiles = map[string]string{
 	"dx_cheat_sheet": "docs/dx_cheat_sheet.md",
 	"common_types":   "docs/common_types.md",
 	"color_fields":   "docs/widget_color_fields.md",
+	"mouse_lock":     "docs/widget_mouse_lock.md",
 }
 
 func loadEmbeddedLocales() {
