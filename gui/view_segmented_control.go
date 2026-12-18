@@ -30,20 +30,30 @@ type SegmentedControlCfg struct {
 	// body-size icon role.
 	TextStyleIcon TextStyle
 
+	// OnSelect runs with the Value of the segment the user picked, by a
+	// click or a key. The control keeps no selection: set Value from it,
+	// or the old segment stays marked. Space and Enter run it again for
+	// the current value. The EventCtx has no Layout.
 	OnSelect func(string, EventCtx)
-	Value    string
+	// Value is the Value of the selected segment. The app owns it. A
+	// value that no segment holds marks none. A disabled control still
+	// shows it.
+	Value string
 
 	A11YCfg
 	// Items is a convenience field for simple string lists. Each
 	// string becomes a SegmentOption with Label==Value. When set,
 	// Items takes precedence over Options.
-	Items   []string
+	Items []string
+	// Options are the segments. Items wins when both are set.
 	Options []SegmentOption
 	ID      string `gui:"auto"`
 	// Padding is the text inset of one segment. Unset takes the
 	// theme's field inset, so the control shares a row height with an
 	// Input or a Select.
-	Padding    Padding
+	Padding Padding
+	// SizeBorder and Radius style the track. Unset takes the theme
+	// default.
 	SizeBorder Border
 	Radius     Radius
 	// Colors themes the track: Base is its fill, Border and
@@ -60,7 +70,9 @@ type SegmentedControlCfg struct {
 	Sizing Sizing
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Disabled      bool
+	// Disabled stops all input on the control. For one segment, use
+	// SegmentOption.Disabled.
+	Disabled bool
 
 	// Sound overrides the theme's selection cue for this instance.
 	// SoundNone (the zero value) takes the theme's cue for that role,

@@ -280,6 +280,11 @@ and this project adheres to
 
 ### Changed
 
+- **The `SegmentedControlCfg` doc comments and guide are complete (#1534).** The
+  comments say that the control keeps no selection (`OnSelect` reports the
+  picked value, the app sets `Value`), that a `Value` no segment holds marks
+  none, and that `Disabled` covers the whole control. The guide gains a short
+  selection note. No behaviour change.
 - **The `SeparatorCfg` doc comments are complete (#1534).** Each field now says
   what it does and what its zero value takes. No behaviour change.
 - **The `PulsarCfg` doc comments and guide are complete (#1534).** The comments
