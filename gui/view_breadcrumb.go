@@ -4,9 +4,15 @@ import "slices"
 
 // BreadcrumbItemCfg configures one item in a Breadcrumb.
 type BreadcrumbItemCfg struct {
-	ID       string
-	Label    string
-	Content  []View
+	// ID names the crumb for Selected and OnSelect. It must be unique in
+	// the trail.
+	ID    string
+	Label string
+	// Content is shown in the panel under the trail while this crumb is
+	// the selected one. No panel shows if no item has content.
+	Content []View
+	// Disabled stops the crumb from taking clicks and keys, and draws it
+	// with TextStyleDisabled. It is never the selected crumb.
 	Disabled bool
 }
 
@@ -19,6 +25,7 @@ func NewBreadcrumbItem(id, label string, content []View) BreadcrumbItemCfg {
 // Controlled component: Selected is owned by app state and
 // updated through OnSelect.
 type BreadcrumbCfg struct {
+	// TextStyle styles the crumb labels. Zero takes the theme default.
 	TextStyle TextStyle
 	// TextStyleSelected styles the current crumb. Zero takes the
 	// theme default.
@@ -32,13 +39,25 @@ type BreadcrumbCfg struct {
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleSeparator TextStyle
-	OnSelect           func(string, EventCtx)
-	ID                 string
-	Selected           string
-	Separator          string
+	// OnSelect runs with the crumb ID when the user clicks a crumb, or
+	// moves to one with Left, Right, Home or End. Enter and Space run it
+	// for the selected crumb again. It does not change Selected: set it
+	// in the callback. A click on the selected crumb runs it too. The
+	// EventCtx has no Layout.
+	OnSelect func(string, EventCtx)
+	ID       string
+	// Selected is the ID of the current crumb, which takes
+	// TextStyleSelected and its content panel. The control keeps no
+	// state. An empty or unknown ID, or a disabled crumb, selects the
+	// last enabled crumb. Crumbs after it stay in the trail.
+	Selected string
+	// Separator is drawn between crumbs. Unset takes the theme default.
+	Separator string
 
 	A11YCfg
-	Items   []BreadcrumbItemCfg
+	// Items are the crumbs, in order.
+	Items []BreadcrumbItemCfg
+	// Padding insets the whole control. Unset takes the theme default.
 	Padding Padding
 	// PaddingTrail insets the trail. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -51,7 +70,8 @@ type BreadcrumbCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	PaddingContent Padding
-	Radius         Radius
+	// Radius rounds the whole control. Unset takes the theme default.
+	Radius Radius
 	// RadiusCrumb rounds each crumb. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusCrumb Radius
@@ -59,18 +79,25 @@ type BreadcrumbCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusContent Radius
-	Spacing       Spacing
+	// Spacing is the gap between the trail and the content panel. Unset
+	// takes the theme default.
+	Spacing Spacing
 	// SpacingTrail gaps the crumbs. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SpacingTrail Spacing
-	SizeBorder   Border
+	// SizeBorder is the border width of the whole control. Unset takes
+	// the theme default.
+	SizeBorder Border
 	// SizeContentBorder widths the content border. Unset takes the
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SizeContentBorder Border
-	Focusable         bool
-	Color             Color
-	ColorBorder       Color
+	// Focusable lets the control take focus, with an ID, so the keys
+	// work. It is off unless set.
+	Focusable bool
+	// Color and ColorBorder are the fill and border of the whole control.
+	Color       Color
+	ColorBorder Color
 	// ColorTrail colors the trail background. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -95,9 +122,12 @@ type BreadcrumbCfg struct {
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorContentBorder Color
-	Sizing             Sizing
-	Disabled           bool
-	Invisible          bool
+	// Sizing is the control's size. Unset is FillFit.
+	Sizing Sizing
+	// Disabled stops every crumb from taking input.
+	Disabled bool
+	// Invisible drops the control: it takes no space and draws nothing.
+	Invisible bool
 
 	// Sound overrides the theme's selection cue for this instance.
 	// SoundNone (the zero value) takes the theme's cue for that role,

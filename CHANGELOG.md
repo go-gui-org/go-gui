@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `BreadcrumbCfg` and `BreadcrumbItemCfg` doc comments and guide are
+  complete (#1534).** The comments say that `Selected` holds the crumb ID and
+  the control keeps no state, that an unknown or disabled `Selected` selects the
+  last enabled crumb, that `OnSelect` runs for keys as well as clicks, and that
+  the keys need `Focusable` and an `ID`. The wiki said the last crumb is
+  "rendered non-clickably"; every enabled crumb takes clicks. The guide gains a
+  Selection section and fixes the `Invisible` row. No behaviour change.
 - **The `RectangleCfg` doc comments and guide are complete (#1534).** The
   comments say what the names don't: `Width` and `Height` also set the minimum
   size, and `MinWidth`, `MinHeight` and `MaxHeight` are not read. The guide
