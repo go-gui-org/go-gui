@@ -280,6 +280,8 @@ and this project adheres to
 
 ### Changed
 
+- **The `SeparatorCfg` doc comments are complete (#1534).** Each field now says
+  what it does and what its zero value takes. No behaviour change.
 - **The `PulsarCfg` doc comments and guide are complete (#1534).** The comments
   say that the two texts swap at once on the input cursor's blink clock, that
   every pulsar in a window blinks together, and what an unset `Text1`, `Text2`,
