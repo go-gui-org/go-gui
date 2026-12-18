@@ -16,21 +16,33 @@ const (
 
 // BadgeCfg configures a Badge view.
 type BadgeCfg struct {
+	// TextStyle styles the label. Zero takes the theme default. An unset
+	// text color is chosen to read on the fill.
 	TextStyle TextStyle
-	Label     string
+	// Label is the text. A dot badge ignores it.
+	Label string
 
-	// Accessibility
+	// Accessibility: the label is Label (after Max), or the locale's
+	// "status" for a dot, when A11YLabel is empty.
 	A11YCfg
-	Max     int // 0 = no cap; shows "max+" when exceeded
+	// Max caps a count. 0 is no cap. A Label of only digits that is more
+	// than Max shows as "Max+". Any other Label is shown as it is.
+	Max int
+	// Padding insets the label in the pill. Unset takes the theme
+	// default. The pill's radius is half of the label's height with it.
 	Padding Padding
 	// DotSize is the dot badge's diameter. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	DotSize Opt[float32]
 
-	Color   Color
+	// Color is the fill for BadgeDefault. A variant other than
+	// BadgeDefault uses its own theme color and ignores Color.
+	Color Color
+	// Variant picks a theme color: Info, Success, Warning or Error.
 	Variant BadgeVariant
-	Dot     bool
+	// Dot draws a small circle with no text, sized by DotSize.
+	Dot bool
 }
 
 // Badge creates a badge view. Dot mode renders a fixed-size

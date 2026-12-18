@@ -280,6 +280,11 @@ and this project adheres to
 
 ### Changed
 
+- **The `BadgeCfg` doc comments and guide are complete (#1534).** The comments
+  say that `Max` only caps a label made of digits, that `Color` applies to
+  `BadgeDefault` only (the other variants use their theme color), and that an
+  unset label color is picked to read on the fill. The guide listed a `Radius`
+  field that `BadgeCfg` does not have; it is removed. No behaviour change.
 - **The `ToggleGroupCfg` and `ToggleOption` doc comments and guide are complete
   (#1534).** The comments say that option values must be unique in the group,
   what an unset `Padding` and `SizeBorder` take, and what `Disabled` covers. The

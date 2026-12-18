@@ -22,22 +22,21 @@ gui.Badge(gui.BadgeCfg{Label: "150", Max: 99})
 
 ## Key Properties
 
-| Property | Type         | Description                           |
-| -------- | ------------ | ------------------------------------- |
-| Label    | string       | Badge text                            |
-| Variant  | BadgeVariant | Color variant preset                  |
-| Max      | int          | Cap value. Shows "max+" when exceeded |
-| Dot      | bool         | Show as a small dot instead of text   |
+| Property | Type         | Description                                                |
+| -------- | ------------ | ---------------------------------------------------------- |
+| Label    | string       | Badge text                                                 |
+| Variant  | BadgeVariant | Color variant preset                                       |
+| Max      | int          | Cap for a digit-only Label; "Max+" when exceeded (0: none) |
+| Dot      | bool         | Show as a small dot instead of text                        |
 
 ## Appearance
 
-| Property  | Type         | Description                  |
-| --------- | ------------ | ---------------------------- |
-| Color     | Color        | Custom background color      |
-| DotSize   | Opt[float32] | Dot diameter (dot mode only) |
-| Padding   | Padding      | Inner padding                |
-| Radius    | Radius       | Corner radius                |
-| TextStyle | TextStyle    | Label text styling           |
+| Property  | Type         | Description                                                  |
+| --------- | ------------ | ------------------------------------------------------------ |
+| Color     | Color        | Fill for BadgeDefault; other variants ignore it              |
+| DotSize   | Opt[float32] | Dot diameter (dot mode only)                                 |
+| Padding   | Padding      | Inset of the label; the pill radius follows the label height |
+| TextStyle | TextStyle    | Label text styling                                           |
 
 ## Variants
 
