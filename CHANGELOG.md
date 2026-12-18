@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **A Color Fields guide in the showcase (#1534).** `ColorFields` had no guide.
+  The new page, Color Fields in the Entry group, says how the hex, RGBA and HSL
+  inputs commit (on every keystroke that parses), that the app owns `Value`, how
+  a gray keeps its hue, and what each layout option shows. The showcase shows
+  guides with no demo as doc pages. No behaviour change.
 - **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
   show a data grid's rows in pages: from a `DataSource`, which the grid asks for
   one page at a time, and from `Rows` the app holds. Switches try out pages by
@@ -18,6 +23,7 @@ and this project adheres to
   and says what an app can and cannot do with it. Its code blocks, and those of
   the Data Source guide, are now compiled and run by tests.
 
+||||||| parent of c7c8576 (docs(colorfields): add the ColorFields guide and complete ColorFieldsCfg comments (#1534))
 - **Slider thumb styling, focus ring on the thumb (#1577).** `SliderCfg` grows
   `ColorThumbBorder`, `SizeBorderThumb` and `RadiusThumb`: the thumb's border
   color, border width and corner radius. The border color and width fall back to

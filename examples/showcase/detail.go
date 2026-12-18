@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/highlight"
 )
@@ -354,6 +356,12 @@ func componentDemo(w *gui.Window, id string) gui.View {
 	}
 	if fn, ok := componentDemos[id]; ok {
 		return fn(w)
+	}
+	// A guide with no demo: its doc page is the whole page. The ID
+	// follows the page ID with dashes, as the pages above do.
+	if isDocPage(id) {
+		return showcaseMarkdownPanel(w,
+			"showcase-"+strings.ReplaceAll(id, "_", "-"), docPageSource(id))
 	}
 	return demoPlaceholder(gui.CurrentTheme(), "Demo: "+id)
 }
