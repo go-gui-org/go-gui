@@ -222,7 +222,9 @@ func dataGridSourcePageKey(gridID string, pageLimit int, e *gg.Event, w *gg.Wind
 			dataGridSourceNextPage(gridID, kind, pageLimit, w)
 		}
 	case dataGridPageKeyFirst:
-		first := state.shownStart == 0
+		// The page asked for, not the one shown: after a page that
+		// failed, the first page is shown and the failed one asked for.
+		first := state.OffsetStart == 0
 		if kind == GridPaginationCursor {
 			first = state.CurrentCursor == ""
 		}

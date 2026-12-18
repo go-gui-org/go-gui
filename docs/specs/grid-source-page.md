@@ -25,19 +25,26 @@ new `OnCursorChange` with the cursor it asked for, `""` for the first page. The
 app stores the value and gives it back in `PageIndex` or `Cursor`.
 
 One place notices a move, whatever caused it: `dataGridSourceReport` runs at the
-end of each frame's resolve and compares the page the grid asked for with what
-the app has and with what it was told last. So ◀ ▶, Jump, the page keys, a
+end of each frame's resolve and compares the page the grid asked for with the
+page the app knows. That is the value the app gave last, or the one the grid
+told it last (`knownPage`, `knownCursor`). So ◀ ▶, Jump, the page keys, a
 search, another page size and another source all report without a call of their
-own. The callback runs from the command queue, after the frame, because resolve
-runs under the frame lock.
+own, and so does the way back to the app's own `PageIndex`: an app that keeps
+`PageIndex` and shows the page elsewhere is told 1 on ▶ and 0 on ◀. The callback
+runs from the command queue, after the frame, because resolve runs under the
+frame lock. It then asks for a frame, as a queued command builds none of its own
+(`FrameFn`); without it, what the app stored showed only after the next event or
+the end of the load. The grid's other queued `OnSelectionChange` calls, after
+another source and after Jump, go the same way (`dataGridQueueAppCallback`).
 
-**A value the app changes moves the grid; the value the grid reported, given
-back, does not** (`dataGridSourceFollowApp`). It is not a move when the grid
-shows that page already, or when it is the value last reported: the app can
-store it a frame after the grid has moved on. By cursor this matters most. A new
-`Cursor` starts the page count over, because the grid cannot know what lies
-before that marker; taking the cursor it reported for a new one would lose
-`Page 3/6` after each ▶.
+**A value the app changes moves the grid; the value it knows, given back, does
+not** (`dataGridSourceFollowApp`). It is not a move when the grid shows that
+page already, or when the app knows it: the app can store it a frame after the
+grid has moved on. By cursor this matters most. A new `Cursor` starts the page
+count over, because the grid cannot know what lies before that marker; taking
+the cursor it reported for a new one would lose `Page 3/6` after each ▶. Another
+source keeps what the app knows, so a cursor of the old source that the app
+stores after the swap never reaches the new one.
 
 **`PageIndex` counts in pages of the fetch size** (`PageLimit`, else
 `PageSize`), with or without `PageSize`.

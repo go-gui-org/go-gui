@@ -235,6 +235,10 @@ func dataGridSourceReplacedState(cfg *DataGridCfg, old dataGridSourceState, caps
 		ConfigCursor:   old.ConfigCursor,
 		ConfigPageIdx:  old.ConfigPageIdx,
 		cursorSeen:     true,
+		// The app may store a cursor of the old source after the swap:
+		// given back, it is no move, so the new source never gets it.
+		knownCursor:    old.knownCursor,
+		knownPage:      old.knownPage,
 		QuerySignature: dataGridSourceQuerySig(cfg),
 		PendingJumpRow: -1,
 		requestPage:    1,
@@ -257,12 +261,8 @@ func dataGridSourceForget(cfg *DataGridCfg, old dataGridSourceState, w *gg.Windo
 	if cfg.OnSelectionChange == nil || len(sel.SelectedRowIDs) == 0 && sel.ActiveRowID == "" && sel.AnchorRowID == "" {
 		return
 	}
-	// This runs during view generation, under w.mu: the app's
-	// callback runs after the frame.
 	onSelectionChange := cfg.OnSelectionChange
-	w.QueueCommand(func(w *gg.Window) {
-		onSelectionChange(GridSelection{}, gg.EventCtx{Layout: nil, Event: &gg.Event{}, Window: w})
-	})
+	dataGridQueueAppCallback(w, func(ctx gg.EventCtx) { onSelectionChange(GridSelection{}, ctx) })
 }
 
 func dataGridSourceApplyPendingJumpSelection(cfg *DataGridCfg, state dataGridSourceState, w *gg.Window) {
@@ -285,13 +285,10 @@ func dataGridSourceApplyPendingJumpSelection(cfg *DataGridCfg, state dataGridSou
 		SelectedRowIDs: map[string]bool{rowID: true},
 	}
 	dataGridSetAnchor(cfg.ID, rowID, w)
-	// This runs during view generation, under w.mu. The app's
-	// callback may call window APIs that take w.mu (SetFocus, say),
-	// so it runs from the command queue, after the frame.
+	// The app's callback may call window APIs that take w.mu
+	// (SetFocus, say), so it runs after the frame.
 	onSelectionChange := cfg.OnSelectionChange
-	w.QueueCommand(func(w *gg.Window) {
-		onSelectionChange(next, gg.EventCtx{Layout: nil, Event: &gg.Event{}, Window: w})
-	})
+	dataGridQueueAppCallback(w, func(ctx gg.EventCtx) { onSelectionChange(next, ctx) })
 	// Scroll the row into view this frame. The local pending-jump
 	// slot is keyed by data index, and cfg.Rows is the fetched page,
 	// so the local index is the right key.

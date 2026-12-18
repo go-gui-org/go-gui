@@ -158,12 +158,10 @@ type dataGridSourceState struct {
 	// source is the DataSource the rows come from. Another one starts
 	// the grid over (dataGridSourceForget).
 	source DataGridDataSource
-	// The page last reported to OnPageChange, and the cursor last
-	// reported to OnCursorChange (#1603). See dataGridSourceReport.
-	reportedCursor string
-	reportedPage   int
-	pageReported   bool
-	cursorReported bool
+	// The page and the cursor the app knows: the last it gave, or the
+	// last the grid told it (#1603, dataGridSourceFollowApp).
+	knownCursor string
+	knownPage   int
 	// cursorSeen says ConfigCursor holds a Cfg.Cursor the grid has
 	// seen. A new grid has seen none, so it opens at Cfg.Cursor.
 	cursorSeen bool
