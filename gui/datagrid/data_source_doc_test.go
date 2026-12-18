@@ -125,6 +125,9 @@ func TestGuideSourcePaging(t *testing.T) {
 	if err := w.TestType("orders:jump", "7"); err != nil {
 		t.Fatal(err)
 	}
+	if err := w.TestKey("orders:jump", gui.KeyEnter, 0); err != nil {
+		t.Fatal(err)
+	}
 	guideLoad(t, w, "orders")
 	w.FrameFn()
 	guideWants(t, w, "after the jump", "Rows 1-50/120")

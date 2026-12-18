@@ -280,6 +280,14 @@ and this project adheres to
 
 ### Changed
 
+- **The data grid's Jump field goes to a row on Enter (#1608).** Before, it
+  jumped while the user typed: typing `120` selected row 1, then row 12, then
+  row 120, and called `OnSelectionChange` each time. A grid with a `DataSource`
+  could also ask for a page per digit. With the CRUD toolbar, a user who stopped
+  at `12` and pressed Delete deleted row 12. Now typing only fills the field,
+  and Enter goes to the row and selects it, in both kinds of grid. An app has
+  nothing to change; its users press Enter.
+
 - **A data grid notices another `DataSource` (#1604).** Before, a grid that got
   a new source under the same `ID` kept the rows, the page and the total of the
   old one, asked the new source from its next page on, and kept the old source's

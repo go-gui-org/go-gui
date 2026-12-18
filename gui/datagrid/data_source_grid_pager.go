@@ -203,10 +203,9 @@ func dataGridSourceJumpToRow(gridID string, targetIdx, pageLimit int, w *gg.Wind
 	onScreen := !state.Loading && state.LoadError == "" &&
 		targetIdx >= state.shownStart && targetIdx < state.shownStart+state.ReceivedCount
 	if !onScreen && pageStart != state.OffsetStart {
-		// A newer jump replaces a fetch still in flight. The jump
-		// input submits on each keystroke, so refusing while Loading
-		// dropped the last digits: "1234" typed fast left the grid on
-		// the page of row 123. Bumping RequestID makes the aborted
+		// A newer jump replaces a fetch still in flight: an Enter
+		// while a page loads, after ▶ or an earlier jump, must not
+		// be ignored. Bumping RequestID makes the aborted
 		// fetch's result stale, even one already queued: applied, it
 		// would show the old page and the jump would select from it.
 		dataGridSourceCancelActive(&state)
@@ -227,7 +226,7 @@ func dataGridSourceJumpEnabled(onSelectionChange func(GridSelection, gg.EventCtx
 	}
 	// Loading does not disable the jump: dataGridSourceJumpToRow
 	// replaces an in-flight fetch. Disabling the input mid-fetch
-	// dropped keystrokes typed while the previous digits loaded.
+	// dropped keystrokes typed while a page loaded.
 	if kind != GridPaginationOffset || loadError != "" {
 		return false
 	}
@@ -394,13 +393,13 @@ func dataGridSourcePagerJump(cfg *DataGridCfg, focusID string, state dataGridSou
 			Color:            cfg.ColorFilter,
 			Colors:           gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border},
 			TextStyle:        cfg.TextStyleFilter,
+			// Typing only keeps the digits; Enter jumps. A jump per
+			// keystroke selected rows on the way and asked the source
+			// for their pages (#1608).
 			OnTextChanged: func(text string, ctx gg.EventCtx) {
 				digits := dataGridJumpDigits(text)
 				dgJI := gg.StateMap[string, string](ctx.Window, nsDgJump, capModerate)
 				dgJI.Set(gridID, digits)
-				e := &gg.Event{}
-				dataGridSourceSubmitJump(onSelectionChange, rowCount,
-					loadError, kind, pageLimit, gridID, "", e, ctx.Window)
 			},
 			OnEnter: func(ctx gg.EventCtx) {
 				dataGridSourceSubmitJump(onSelectionChange, rowCount,

@@ -95,7 +95,7 @@ func demoDataPaging(w *gui.Window) gui.View {
 			gui.Text(gui.TextCfg{Text: "Pages from a data source", TextStyle: theme.TextStyleTitleSmall}),
 			gui.Text(gui.TextCfg{
 				Text: "The grid asks the source for one page at a time. " +
-					"Use the arrows in the bar below the rows, or type a row number into Jump.",
+					"Use the arrows in the bar below the rows, or type a row number into Jump and press Enter.",
 				Mode: gui.TextModeWrap,
 			}),
 			pagingChoices(app.Paging),
