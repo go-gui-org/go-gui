@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `ProgressBarCfg` doc comments and guide are complete (#1534).** The
+  comments say that `Text` is not drawn (it is the accessible label), that
+  `TextShow` adds a readout after the bar and not an overlay, that `Percent` is
+  clamped and not animated, that `Indefinite` ignores `Percent` and `TextShow`,
+  and that a progress bar takes no input. The guide said `Text` was "custom
+  overlay text", typed `Radius` as `float32`, and said `Invisible` keeps its
+  layout space; all three are fixed. No behaviour change.
 - **The `SelectCfg` doc comments and guide are complete (#1534).** The comments
   say that the select keeps no selection (`OnSelect` reports the new values, the
   app passes them back as `Selected`), that a single select closes the list and
