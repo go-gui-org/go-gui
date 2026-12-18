@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `TextCfg` doc comments and guide are complete (#1534).** The comments
+  say what an unset `TextStyle`, `Sizing` and `Opacity` take, that `Focusable`
+  and the animations need an `ID`, and what `Clip`, `FocusSkip`, `Disabled` and
+  `IsPassword` do. The guide typed `Opacity` as `float32` (it is
+  `Opt[float32]`), described `Invisible` as keeping its space, and lacked the
+  `Transition` row. No behaviour change.
 - **The `SvgSpinnerCfg` doc comments and guide are complete (#1534).** The
   comments say that `MinWidth`, `MaxWidth`, `MinHeight` and `MaxHeight` are not
   read (the spinner does not pass them to `Svg`; use `Width`, `Height` and
