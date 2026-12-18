@@ -76,7 +76,7 @@ type ButtonCfg struct {
 	// again. It runs only on an enabled button with OnClick set (or
 	// Loading): a bubble-text button never calls it. There is no
 	// leave callback on ButtonCfg. MouseX/MouseY on its event are
-	// window coordinates.
+	// shape-local.
 	OnHover func(EventCtx)
 
 	// Sound overrides the theme's click cue for this button.

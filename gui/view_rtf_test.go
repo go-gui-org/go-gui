@@ -482,23 +482,18 @@ func TestRtfSelOnHoverCursor(t *testing.T) {
 			want:      CursorIBeam,
 		},
 		{
-			// The scratch hover event carries window coordinates;
-			// the run rects are shape-local, the same shift
-			// dispatch applies (callRelative). The row sits over a
-			// LINK run at a nonzero shape offset, where the shift is
-			// load-bearing: translated, a window point (50, 45) over
-			// a shape at (30, 40) is the local (20, 5) hit of the
-			// run, and the hook sets the pointing hand.
-			// Untranslated the hit test misses, and a miss paints
-			// the I-beam — so a deleted shift fails here. That miss
-			// is exactly the scrolled-container case: the hand must
-			// survive the arrange pass.
-			name: "pointer translated to shape-local",
+			// The hover event is already shape-local (#1602): the hook
+			// reads it as is and must not shift it again. The row sits
+			// over a LINK run at a nonzero shape offset, with the local
+			// point (20, 5) inside the run. A second subtraction of the
+			// shape origin gives (-10, -35), misses, and paints the
+			// I-beam instead of the pointing hand.
+			name: "pointer already shape-local",
 			run: RichTextRun{
 				Text: "link", Link: "https://example.com",
 			},
-			ptX:       50,
-			ptY:       45,
+			ptX:       20,
+			ptY:       5,
 			shapeX:    30,
 			shapeY:    40,
 			id:        "f288",

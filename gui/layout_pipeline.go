@@ -198,9 +198,11 @@ func layoutHoverDepth(layout *Layout, w *Window, depth int) bool {
 	if shape.events.OnHover == nil {
 		return true
 	}
+	// Shape-local, the convention callRelative gives every other pointer
+	// callback (#1602). The scratch event is reused, so no allocation.
 	w.scratch.hoverEvent = Event{
-		MouseX:      w.viewState.mousePosX,
-		MouseY:      w.viewState.mousePosY,
+		MouseX:      w.viewState.mousePosX - shape.X,
+		MouseY:      w.viewState.mousePosY - shape.Y,
 		Type:        EventMouseMove,
 		MouseButton: w.heldMouseButton(),
 	}
@@ -265,9 +267,10 @@ func layoutMouseLeaveDepth(layout *Layout, w *Window, depth int) {
 	prev, ok := sm.Get(key)
 	wasInside := ok && w.arrangePass-prev <= 1
 	if wasInside && !inside {
+		// Shape-local, like OnHover and every callRelative callback.
 		w.scratch.hoverEvent = Event{
-			MouseX:      w.viewState.mousePosX,
-			MouseY:      w.viewState.mousePosY,
+			MouseX:      w.viewState.mousePosX - shape.X,
+			MouseY:      w.viewState.mousePosY - shape.Y,
 			Type:        EventMouseMove,
 			MouseButton: MouseInvalid,
 		}

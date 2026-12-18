@@ -66,9 +66,9 @@ go run ./examples/solar_system/
 - **Hit-testing drawn geometry.** Screen positions are computed once per tick,
   and both the hit-test and the painting read them. That is what guarantees the
   two agree. A minimum hit radius keeps sub-pixel bodies clickable.
-- **Per-callback coordinate spaces.** `OnMouseMove` and `OnClick` are
-  shape-relative. `OnHover` and `OnMouseLeave` are window-absolute. The canvas
-  takes no padding, so shape-relative coordinates are also content coordinates.
+- **Per-callback coordinate spaces.** `OnMouseMove`, `OnClick`, `OnHover`, and
+  `OnMouseLeave` are all shape-relative. The canvas takes no padding, so
+  shape-relative coordinates are also content coordinates.
 - **Gesture and scroll input.** `GesturePinch` reports a _cumulative_ scale, so
   the app recovers the per-event delta by tracking the previous value. Scroll
   arrives in lines or in points depending on `ScrollPrecise`.

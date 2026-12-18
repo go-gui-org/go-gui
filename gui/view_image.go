@@ -15,7 +15,7 @@ type ImageCfg struct {
 	OnClick     func(EventCtx)
 	clickButton clickFilter // left-click filter; avoids a wrapper closure
 	// OnHover runs in each layout pass while the pointer is over the
-	// image. MouseX and MouseY on its event are window coordinates.
+	// image. MouseX and MouseY on its event are shape-local.
 	OnHover func(EventCtx)
 	ID      string
 

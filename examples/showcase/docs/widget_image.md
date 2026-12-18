@@ -117,10 +117,10 @@ completion. A placeholder rectangle is shown during the download.
 
 ## Events
 
-| Callback | Signature      | Fired when                                                                                     |
-| -------- | -------------- | ---------------------------------------------------------------------------------------------- |
-| OnClick  | func(EventCtx) | Left click on the image; it takes no focus                                                     |
-| OnHover  | func(EventCtx) | Each layout pass while the pointer is over the image; MouseX and MouseY are window coordinates |
+| Callback | Signature      | Fired when                                                                              |
+| -------- | -------------- | --------------------------------------------------------------------------------------- |
+| OnClick  | func(EventCtx) | Left click on the image; it takes no focus                                              |
+| OnHover  | func(EventCtx) | Each layout pass while the pointer is over the image; MouseX and MouseY are shape-local |
 
 ## Accessibility
 

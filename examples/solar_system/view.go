@@ -64,9 +64,8 @@ func solarCanvas(a *App) gui.View {
 		},
 		OnDraw: func(dc *gui.DrawContext) { drawSystem(a, dc) },
 
-		// OnMouseMove is shape-relative and is the sole cursor source.
-		// OnHover reports window-absolute coordinates, which would not
-		// agree with the screen positions the hit-test caches.
+		// OnMouseMove is the sole cursor source. OnHover is shape-local
+		// too, but it runs per layout pass, not per pointer move.
 		OnMouseMove: func(ctx gui.EventCtx) {
 			if ctx.Event == nil {
 				return
