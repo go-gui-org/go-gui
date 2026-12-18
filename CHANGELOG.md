@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `RadioCfg` doc comments and guide are complete (#1534).** The
+  `ColorUnselect` comment said it paints the ring while off; it is the fill of
+  the circle while off. The comments also say that the radio does not select
+  itself (`OnClick` runs on a click and Space, the app changes `Selected`), that
+  hover, press and focus show on the border of the circle, and what an unset
+  `Size`, `SizeBorder` and `Padding` take. The guide gains the `FocusDisabled`,
+  `Sound` and `SoundDisabled` rows. No behaviour change.
 - **The `SidePanelCfg` doc comments and guide are complete (#1534).** The
   comments and the guide said that a zero `TweenDuration` selects the spring. It
   does not, unless `TweenEasing` is set too: a zero `TweenDuration` with no

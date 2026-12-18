@@ -9,28 +9,51 @@ type RadioCfg struct {
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleLabel TextStyle
-	OnClick        func(EventCtx)
-	ID             string `gui:"auto"`
-	Label          string
+	// OnClick runs on a left click, and on Space when the radio has
+	// focus. The radio does not select itself: change the state that feeds
+	// Selected here. Without OnClick the radio shows no hover and ignores
+	// input. A callback that acts on the event should call ctx.Consume().
+	// For a set of options with one selection, use RadioButtonGroupColumn
+	// or RadioButtonGroupRow.
+	OnClick func(EventCtx)
+	ID      string `gui:"auto"`
+	// Label is the text after the circle. It is also the accessible label
+	// when A11YLabel is empty.
+	Label string
 
 	A11YCfg
-	Padding    Padding
-	Size       Opt[float32]
+	// Padding insets the whole radio, circle and label. Unset takes the
+	// container default.
+	Padding Padding
+	// Size is the diameter of the circle. Unset takes the theme default.
+	Size Opt[float32]
+	// SizeBorder is the border width of the circle. Unset takes the theme
+	// default.
 	SizeBorder Border
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Color         Color
+	// Color is not drawn: it sets Colors.Base, which a radio does not
+	// use. Set Colors.Border for the resting border, and ColorSelect and
+	// ColorUnselect for the fill.
+	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
-	Colors      ColorSet
+	// A radio shows hover, press and focus on the border of the circle:
+	// its fill is the selection, set by ColorSelect and ColorUnselect.
+	Colors ColorSet
+	// ColorSelect is the fill of the circle while selected. The dot is
+	// drawn in a color that reads on it. Unset takes the theme default.
 	ColorSelect Color
-	// ColorUnselect paints the ring in the off state. Unset takes
-	// the theme default.
+	// ColorUnselect is the fill of the circle while not selected. Unset
+	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorUnselect Color
-	Disabled      bool
-	Selected      bool
-	Invisible     bool
+	// Disabled stops all input and dims the radio.
+	Disabled bool
+	// Selected draws the filled circle with a dot. The app owns it.
+	Selected bool
+	// Invisible drops the radio: it takes no space and draws nothing.
+	Invisible bool
 
 	// Sound overrides the theme's selection cue for this instance.
 	// SoundNone (the zero value) takes the theme's cue for that role,
