@@ -280,6 +280,14 @@ and this project adheres to
 
 ### Changed
 
+- **The `SliderCfg` doc comments and guide are complete (#1534).** The comments
+  say that the slider keeps no value (`OnChange` reports it, the app sets
+  `Value`), that `Min` and `Max` at 0 mean 0 to 100, that `Step` moves the value
+  for keys and the wheel only (a drag is not snapped), and what `RoundValue`
+  rounds. The guide gains a Value, Range and Keys section, a Custom Look
+  section, and the `Look`, `Label`, `FocusDisabled` and `SoundDisabled` rows.
+  Its `Invisible` row said "hide without removing from layout"; the slider takes
+  no space. No behaviour change.
 - **The `ProgressBarCfg` doc comments and guide are complete (#1534).** The
   comments say that `Text` is not drawn (it is the accessible label), that
   `TextShow` adds a readout after the bar and not an overlay, that `Percent` is

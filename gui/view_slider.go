@@ -11,26 +11,47 @@ type SliderCfg struct {
 	// wrapper and no extra shape. Set, it stacks above the field in
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
-	Label    string
+	Label string
+	// OnChange runs with the new value on each pointer move of a drag,
+	// on a click on the track, on an arrow, Home or End key, and on a
+	// mouse wheel step. The slider keeps no value: set Value from it, or
+	// the thumb snaps back. Without OnChange the slider ignores input.
+	// The EventCtx has no Layout.
 	OnChange func(float32, EventCtx)
 	ID       string `gui:"auto"`
 
 	// Accessibility
 	A11YCfg
-	Padding    Padding
+	// Padding insets the track inside the control. Unset takes the theme
+	// default.
+	Padding Padding
+	// SizeBorder is the track's border width. Unset takes the theme
+	// default.
 	SizeBorder Border
-	Radius     Radius
+	// Radius rounds the track. Unset takes the theme default.
+	Radius Radius
 	// RadiusBorder overrides the track border radius. Unset falls
 	// back to the theme.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusBorder Radius
-	Value        float32
-	Min          float32
-	Max          float32
-	Step         float32
-	Width        float32
-	Height       float32
-	Size         float32 // ergonomics-audit:opt-plain — a zero-size slider is meaningless; 0 falls back to the theme
+	// Value is the current value. The app owns it. It is clamped to
+	// Min..Max for drawing.
+	Value float32
+	// Min and Max are the range. With both 0 the range is 0 to 100. A
+	// Max not above Min is logged and set to Min+1.
+	Min float32
+	Max float32
+	// Step is how far an arrow key or a wheel notch moves the value. 0 is
+	// 1. A drag and a click are not snapped to it: they give any value in
+	// the range, or whole numbers with RoundValue.
+	Step float32
+	// Width and Height set the control's size on that axis. Unset takes
+	// Size and ThumbSize for the cross axis and the parent's space (or
+	// Sizing) for the length.
+	Width  float32
+	Height float32
+	// Size is the track thickness. 0 takes the theme default.
+	Size float32 // ergonomics-audit:opt-plain — a zero-size slider is meaningless; 0 falls back to the theme
 	// ThumbSize is the width and height of the thumb. 0 takes the theme
 	// default. The thumb stays inside the slider: its center travels the
 	// track less half a thumb at each end, and a press maps to a value
@@ -74,16 +95,19 @@ type SliderCfg struct {
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
+	// Sizing is the control's size mode.
 	Sizing Sizing
-	// RoundValue snaps the thumb and reported value to integer
-	// steps. Off by default.
+	// RoundValue rounds the value to whole numbers, for a drag, a click
+	// and the keys. Off by default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RoundValue bool
 	// Vertical renders the slider top-to-bottom instead of
 	// left-to-right.
 	// exportaudit:keep — caller-facing config (issue #372)
-	Vertical  bool
-	Disabled  bool
+	Vertical bool
+	// Disabled stops all input.
+	Disabled bool
+	// Invisible drops the slider: it takes no space and draws nothing.
 	Invisible bool
 
 	// Look draws the slider from parts the app builds, in place of the
