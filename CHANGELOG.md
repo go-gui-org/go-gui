@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `SvgSpinnerCfg` doc comments and guide are complete (#1534).** The
+  comments say that `MinWidth`, `MaxWidth`, `MinHeight` and `MaxHeight` are not
+  read (the spinner does not pass them to `Svg`; use `Width`, `Height` and
+  `Sizing`), that an out-of-range `Kind` is the first, and what an unset `Color`
+  and size take. The guide marks the four fields as not read, and gives
+  `OnClick` its real type. No behaviour change.
 - **The `VirtualListCfg` doc comments and guide are complete (#1534).** The
   comments say what an unset `Padding`, `Radius` and `SizeBorder` take (the
   Listbox theme defaults), that `MaxWidth` also sets the list's width, and what

@@ -15,19 +15,31 @@ package gui
 // origin; :is() / :where() selectors. Affected assets render
 // as the static initial frame.
 type SvgSpinnerCfg struct {
+	// OnClick runs on a click on the spinner.
 	OnClick func(EventCtx)
 	ID      string
+	// A11YCfg: set A11YLabel, since the asset has no text to name it.
 	A11YCfg
-	Padding   Padding
-	Width     float32
-	Height    float32
+	// Padding insets the drawing.
+	Padding Padding
+	// Width and Height are the size. With both 0 or less the spinner is
+	// 48 by 48. With one set, the other stays 0 and the layout or the
+	// aspect ratio of the asset decides it.
+	Width  float32
+	Height float32
+	// MinWidth, MaxWidth, MinHeight and MaxHeight are not read: the
+	// spinner does not pass them on. Use Width, Height and Sizing.
 	MinWidth  float32
 	MaxWidth  float32
 	MinHeight float32
 	MaxHeight float32
-	Kind      SvgSpinnerKind
-	Color     Color
-	Sizing    Sizing
+	// Kind picks the spinner. A value past the last kind is the first.
+	Kind SvgSpinnerKind
+	// Color recolors assets that use fill="currentColor". Unset is the
+	// theme's text color.
+	Color Color
+	// Sizing is the size mode.
+	Sizing Sizing
 }
 
 // SvgSpinner renders a built-in animated SVG spinner identified
