@@ -3,8 +3,16 @@ package gui
 // ExpandPanelCfg configures an expand panel. It consists of a
 // header (always visible) and content (visible when expanded).
 type ExpandPanelCfg struct {
-	Head     View
-	Content  View
+	// Head is the header view, always visible. A click anywhere on the
+	// header row toggles the panel.
+	Head View
+	// Content is the body. It is built every frame, but drawn and laid
+	// out only while Open is set.
+	Content View
+	// OnToggle runs on a click on the header, and on Space or Enter when
+	// the header has focus. The panel does not flip itself: change the
+	// state behind Open here. Without OnToggle the header does nothing
+	// when clicked. The callback consumes the event.
 	OnToggle func(EventCtx)
 	ID       string `gui:"auto"`
 
@@ -22,19 +30,26 @@ type ExpandPanelCfg struct {
 	// the theme default (#1494).
 	// exportaudit:keep — caller-facing config (issue #1494)
 	PaddingContent Padding
-	SizeBorder     Border
-	Radius         Radius
-	MinWidth       float32
-	MaxWidth       float32
-	MinHeight      float32
-	MaxHeight      float32
+	// SizeBorder and Radius style the frame around header and body. Unset
+	// takes the theme default.
+	SizeBorder Border
+	Radius     Radius
+	// MinWidth to MaxHeight bound the panel's size.
+	MinWidth  float32
+	MaxWidth  float32
+	MinHeight float32
+	MaxHeight float32
 
+	// Color is the panel's resting fill. See Colors.
 	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
+	// Sizing is the size mode. Unset is FillFit: full width, height from
+	// the content.
 	Sizing Sizing
-	Open   bool
+	// Open shows the body. The app owns it.
+	Open bool
 	// FocusDisabled opts the header row out of the tab order and
 	// its focus ring. Use it for decorative or demo panels where
 	// keyboard toggling is not wanted.

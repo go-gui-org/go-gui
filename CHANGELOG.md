@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `ExpandPanelCfg` doc comments and guide are complete (#1534).** The
+  comments say that the panel does not flip itself (`OnToggle` runs on a header
+  click, Space or Enter, and the app changes `Open`), that without `OnToggle`
+  the header does nothing, and that `Sizing` defaults to `FillFit`. The guide
+  listed Space only as a toggle key; Enter works too. It gains the
+  `FocusDisabled`, `Sound`, `SoundDisabled` and `Disclosure*` rows. No behaviour
+  change.
 - **The `CommandPaletteCfg` doc comments and guide are complete (#1534).** The
   comments say when `OnAction` and `OnDismiss` run (choice, then close, then
   `OnDismiss`; Escape and the backdrop run `OnDismiss` only; the app's
