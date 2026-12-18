@@ -96,9 +96,9 @@ before you change a widget, identity, theme, event or layout-hook code.
   `Theme.Name`. Never add an initializer to a `default*Style` var.
 - **Debug first.** Before you audit a layout by hand, run with `GOGUI_DEBUG=1`.
   In tests, assert `w.TestFindings(mask)`.
-- **Mouse coordinates.** In `OnClick`/`OnHover`, `e.MouseX`/`e.MouseY` are
-  shape-local. In `MouseLock` callbacks they are window-absolute: subtract the
-  shape's `X`/`Y` captured at lock time.
+- **Mouse coordinates.** In `OnClick`/`OnHover`/`OnMouseLeave`,
+  `e.MouseX`/`e.MouseY` are shape-local. In `MouseLock` callbacks they are
+  window-absolute: subtract the shape's `X`/`Y` captured at lock time.
 - **`examples/get_started` stays minimal.** A new feature gets its own
   `examples/<feature>/` (`main.go`, `main_test.go`, `README.md`). Its `OnClick`
   and the README snippet that quotes it omit `ctx.Consume()` on purpose — a

@@ -188,7 +188,7 @@ type ContainerCfg struct {
 	// the container, not once on enter. A pointer move inside it
 	// causes a new pass, so it runs again (window_idle_move.go).
 	// Never on a Disabled container. MouseX/MouseY on its event are
-	// window coordinates, not shape-local.
+	// shape-local, as in OnClick.
 	OnHover func(EventCtx)
 	// Hover is a hover fill and cursor that gui paints itself. Prefer
 	// it to an OnHover that only sets those: a pointer move inside the

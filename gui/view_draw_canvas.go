@@ -21,8 +21,7 @@ type DrawCanvasCfg struct {
 	OnAnyClick func(EventCtx)
 	// OnHover runs in each layout pass while the pointer is over the
 	// canvas, as on ContainerCfg. MouseX/MouseY on its event are
-	// window coordinates, not shape-local: subtract ctx.Layout.Shape.X
-	// and Y.
+	// shape-local, as in OnClick and OnMouseMove.
 	OnHover func(EventCtx)
 	// OnMouseMove runs as the pointer moves over the canvas.
 	// MouseX/MouseY are shape-local; MouseDX/MouseDY carry the move.

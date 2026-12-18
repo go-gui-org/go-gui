@@ -86,12 +86,10 @@ func rtfSelOnHover(ctx EventCtx) {
 	} else if s.TC.rtf.markdownID == "" {
 		return
 	}
-	// The scratch event carries window coordinates; the run rects are
-	// shape-local. The shift is the one dispatch applies (callRelative),
-	// with the scroll offset already baked into the arranged X/Y a child
-	// of a scroll container carries.
-	mx := e.MouseX - s.X
-	my := e.MouseY - s.Y
+	// The hover event is already shape-local (#1602), the same space as
+	// the run rects, with the scroll offset baked into the arranged X/Y.
+	mx := e.MouseX
+	my := e.MouseY
 	layout := s.TC.rtf.rTFLayout
 	cache := ctx.Window.viewState.diagramCache
 	for _, run := range layout.Items {
