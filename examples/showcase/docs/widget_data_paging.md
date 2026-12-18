@@ -73,7 +73,7 @@ what the user sees there, from left to right:
 | `Error`           | The page could not be loaded. `Retry` tries again.                                   |
 | `Rows 51-100/120` | Paging by position: the rows on this page, and the total. `?` if it is not known.    |
 | `Page 2/3`        | Paging by cursor: this page, and how many there are. Only `Page 2` if not known.     |
-| Jump              | Paging by position: type a row number, and the grid goes to that row and selects it. |
+| Jump              | Paging by position: type a row number and press Enter, and the grid selects the row. |
 
 Until a new page has arrived, the old rows stay on the screen. They also stay if
 the page cannot be loaded. The bar shows the numbers of the rows on the screen,

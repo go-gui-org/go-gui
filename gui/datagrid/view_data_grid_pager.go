@@ -234,12 +234,13 @@ func dataGridPagerJumpInput(cfg *DataGridCfg, inputID string, focusID string, ju
 		Color:            cfg.ColorFilter,
 		Colors:           gg.ColorSet{Hover: cfg.ColorFilter, Border: cfg.ColorsRow.Border},
 		TextStyle:        cfg.TextStyleFilter,
+		// Typing only keeps the digits; Enter jumps. A jump per
+		// keystroke selected rows on the way: "120" selected row 1,
+		// then row 12 (#1608).
 		OnTextChanged: func(inputText string, ctx gg.EventCtx) {
 			digits := dataGridJumpDigits(inputText)
 			dgJI := gg.StateMap[string, string](ctx.Window, nsDgJump, capModerate)
 			dgJI.Set(jumpCtx.gridID, digits)
-			e := &gg.Event{}
-			dataGridSubmitLocalJump(jumpCtx, e, ctx.Window)
 		},
 		OnEnter: func(ectx gg.EventCtx) {
 			ctx := jumpCtx

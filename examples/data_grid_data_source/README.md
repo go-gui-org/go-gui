@@ -22,7 +22,7 @@ go run ./examples/data_grid_data_source/
   below the rows goes through the pages.
 - **Use offset pagination** changes the grid's `PaginationKind`: from pages by
   cursor to pages by position. By position, the bar also has a **Jump** field
-  that goes to a row.
+  that goes to a row when you press Enter.
 - **Simulate latency** lets the source wait before it answers, as a server
   would. `demoSource` wraps the `InMemoryDataSource` for this.
 - The search field looks through all 50,000 rows, not only the page shown.

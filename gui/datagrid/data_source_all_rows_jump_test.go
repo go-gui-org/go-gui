@@ -36,6 +36,9 @@ func TestJumpInAllRows(t *testing.T) {
 	if err := w.TestType("g:jump", "120"); err != nil {
 		t.Fatal(err)
 	}
+	if err := w.TestKey("g:jump", gui.KeyEnter, 0); err != nil {
+		t.Fatal(err)
+	}
 	guideLoad(t, w, "g")
 	w.FrameFn()
 	guideWants(t, w, "after the jump", "Rows 1-300/300")
@@ -56,6 +59,9 @@ func TestPageIndexWithAllRows(t *testing.T) {
 		t.Error("◀ is on, but the rows shown start at the first")
 	}
 	if err := w.TestType("g:jump", "120"); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.TestKey("g:jump", gui.KeyEnter, 0); err != nil {
 		t.Fatal(err)
 	}
 	guideLoad(t, w, "g")
