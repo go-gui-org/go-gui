@@ -280,6 +280,10 @@ and this project adheres to
 
 ### Changed
 
+- **The `VirtualListCfg` doc comments and guide are complete (#1534).** The
+  comments say what an unset `Padding`, `Radius` and `SizeBorder` take (the
+  Listbox theme defaults), that `MaxWidth` also sets the list's width, and what
+  `Disabled` and `Invisible` do. No behaviour change.
 - **The `SwitchCfg` doc comments and guide are complete (#1534).** The
   `ColorUnselect` comment said it paints the track while off; it is the thumb
   color while off, like `ColorSelect` while on. The comments also say that the
