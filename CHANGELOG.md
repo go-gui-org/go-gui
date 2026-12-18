@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `MathSpinnerCfg` doc comments and guide are complete (#1534).** The
+  comments say that `Speed` sets the orbit time to 5/`Speed` seconds, that
+  `Speed` and `Rotate` are read when the spinner first shows (use another ID to
+  change them), that `Size` is the square side that `Width` and `Height`
+  override, and that `Sizing` is `FixedFixed` unless set. The guide gains a note
+  on the read-once fields. No behaviour change.
 - **The `BreadcrumbCfg` and `BreadcrumbItemCfg` doc comments and guide are
   complete (#1534).** The comments say that `Selected` holds the crumb ID and
   the control keeps no state, that an unknown or disabled `Selected` selects the
