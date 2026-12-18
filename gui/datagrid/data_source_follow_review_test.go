@@ -149,6 +149,37 @@ func TestSourceFirstPageKeyAfterFailedPage(t *testing.T) {
 	}
 }
 
+// The same for Alt+End: ◀ from the last page fails, so the last page
+// is still shown and the one before it asked for.
+func TestSourceLastPageKeyAfterFailedPage(t *testing.T) {
+	fail := false
+	src := pagedSource(300)
+	fetch := src.fetch
+	src.fetch = func(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+		if fail && req.Page.(datagrid.GridOffsetPageReq).StartIndex == 200 {
+			return datagrid.GridDataResult{}, errors.New("page fails")
+		}
+		return fetch(req)
+	}
+	w := guideGrid(t, &datagrid.DataGridCfg{
+		DataSource: src, PageLimit: 50, PaginationKind: datagrid.GridPaginationOffset,
+	})
+	if err := w.TestKey("g", gui.KeyEnd, gui.ModAlt); err != nil {
+		t.Fatal(err)
+	}
+	guideLoad(t, w, "g")
+	fail = true
+	guideClick(t, w, "g", "g:src_prev")
+	guideWants(t, w, "◀ fails", "Error", "Rows 251-300/300")
+	if err := w.TestKey("g", gui.KeyEnd, gui.ModAlt); err != nil {
+		t.Fatal(err)
+	}
+	guideLoad(t, w, "g")
+	if datagrid.GetSourceStats(w, "g").LoadError() != "" {
+		t.Error("Alt+End after a failed page: the grid still shows the error")
+	}
+}
+
 // pageApp shows the page it was told above its grid.
 type pageApp struct {
 	Source datagrid.DataGridDataSource

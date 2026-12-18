@@ -244,8 +244,9 @@ func dataGridSourcePageKey(gridID string, pageLimit int, e *gg.Event, w *gg.Wind
 		if !canPrev && !canNext {
 			return false
 		}
+		// The page asked for, as with First.
 		last := dataGridSourceLastStart(*state.RowCount, pageLimit)
-		if canNext && !state.Loading {
+		if state.OffsetStart != last && !state.Loading {
 			state.OffsetStart = last
 			dataGridSourceGo(gridID, state, w)
 		}
