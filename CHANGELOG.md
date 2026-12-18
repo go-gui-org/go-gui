@@ -280,6 +280,15 @@ and this project adheres to
 
 ### Changed
 
+- **The `MarkdownCfg` doc comments and guide are complete (#1534).** The
+  comments say that math and mermaid need `SetMarkdownExternalAPIsEnabled(true)`
+  as well as an unset `DisableExternalAPIs`, that `Focusable` focuses on click
+  and stays out of the Tab order, and that `MinWidth`, `Clip`, `FocusSkip` and
+  `Disabled` go to each text block, not to the document. The guide gains
+  Selection and Focus and Math and Mermaid sections and the fetcher and
+  `RenderBlock` rows. Its `SizeBorder` and `Radius` rows had the type `float32`;
+  they are `Border` and `Radius`. Its `Invisible` row said the document keeps
+  its space; it takes none. No behaviour change.
 - **The `ExpandPanelCfg` doc comments and guide are complete (#1534).** The
   comments say that the panel does not flip itself (`OnToggle` runs on a header
   click, Space or Enter, and the app changes `Open`), that without `OnToggle`
