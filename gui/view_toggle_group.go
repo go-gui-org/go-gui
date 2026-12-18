@@ -24,7 +24,12 @@ const (
 
 // ToggleOption is one option of a ToggleGroup.
 type ToggleOption struct {
+	// Label is the text of the option. Empty is allowed for an icon-only
+	// ToggleGroupButton option.
 	Label string
+	// Value is what OnSelect carries and what Value or Values hold. Make
+	// it unique in the group: options that share a value all show as
+	// selected.
 	Value string
 	// Icon draws before the label. Only ToggleGroupButton draws it.
 	// An icon-only option (no Label) needs A11YLabel.
@@ -70,15 +75,21 @@ type ToggleGroupCfg struct {
 	// TextStyleLabel styles the option labels of the Radio, Checkbox
 	// and Switch kinds. Zero takes the theme default.
 	TextStyleLabel TextStyle
-	Padding        Padding
+	// Padding insets the options from the group border. Unset is the
+	// theme's large padding.
+	Padding Padding
 	// Spacing is the gap between options. Unset takes SpacingMedium,
 	// or SpacingSmall for ToggleGroupButton, whose buttons read as one
 	// toolbar.
-	Spacing    Spacing
+	Spacing Spacing
+	// SizeBorder is the group border width. Unset takes the container
+	// theme default; NoBorder gives a bare toolbar.
 	SizeBorder Border
-	Sizing     Sizing
-	MinWidth   float32
-	MinHeight  float32
+	// Sizing is the size mode of the group.
+	Sizing Sizing
+	// MinWidth and MinHeight set the least size of the group.
+	MinWidth  float32
+	MinHeight float32
 	// ColorBorder and TitleBG are as ContainerCfg's.
 	ColorBorder Color
 	TitleBG     Color
@@ -99,7 +110,9 @@ type ToggleGroupCfg struct {
 	Multiple bool
 	// FocusDisabled opts every option out of the default-on focus.
 	FocusDisabled bool
-	Disabled      bool
+	// Disabled stops input on every option. For one option, use
+	// ToggleOption.Disabled.
+	Disabled bool
 }
 
 // ToggleGroupRow creates a ToggleGroup with its options in a row.

@@ -280,6 +280,11 @@ and this project adheres to
 
 ### Changed
 
+- **The `ToggleGroupCfg` and `ToggleOption` doc comments and guide are complete
+  (#1534).** The comments say that option values must be unique in the group,
+  what an unset `Padding` and `SizeBorder` take, and what `Disabled` covers. The
+  guide gains the `Sizing`, `MinWidth` and `MinHeight` rows. No behaviour
+  change.
 - **The `RadioCfg` doc comments and guide are complete (#1534).** The
   `ColorUnselect` comment said it paints the ring while off; it is the fill of
   the circle while off. The comments also say that the radio does not select
