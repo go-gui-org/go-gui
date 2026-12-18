@@ -167,6 +167,14 @@ feature: the example directory and its README, the top-level `README.md` entry,
 the `CHANGELOG.md` entry, and status rows in the feature docs it touches. Docs
 left to a later polish pass go stale.
 
+**A new `Cfg` field ships with three things in the same PR.** A doc comment (a
+field whose name does not say it all, such as a default, a unit, a callback
+timing or an interaction with another field), a row in the widget's guide
+`examples/showcase/docs/widget_*.md`, and the wiki text where the wiki names the
+widget. A field with a bare name (`ID`, `Width`, `Color`) needs no comment.
+Behaviour that the comment states is read from the source, not from the field
+name (#1534).
+
 **A PR is not pushed while anything that describes the change disagrees with
 it.** Before pushing, grep every identifier the change adds, removes or changes
 in `gui/` doc comments, `docs/`, `examples/` (code, READMEs, the showcase demos
