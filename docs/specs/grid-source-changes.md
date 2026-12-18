@@ -48,7 +48,8 @@ the screen.
 grid shows `Error`, and `LoadError` names the two fields. A source without pages
 can set `SupportsOffsetPagination` and return all its rows for each request. A
 page with more rows than asked for counts as all rows, so ▶ is greyed out also
-without a total.
+without a total. They count from the first row, whatever position the grid asked
+for, so the bar and Jump name the right rows (#1607).
 
 **The two unread fields are removed.** Numbered pages is what
 `SupportsOffsetPagination` says, and since #1578 every Save is one batch. The

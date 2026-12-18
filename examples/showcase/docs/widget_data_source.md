@@ -491,11 +491,12 @@ without pages. There are two ways to show them:
   `NewInMemoryDataSource`. The grid then pages, searches and sorts in memory.
 - **The source returns all rows for each request.** Set
   `SupportsOffsetPagination`, return all rows whatever range the grid asks for,
-  and set `RowCount`. The grid shows them on one page, with ▶ greyed out. The
-  search, filters and sorting in `Query` are still yours to apply. Without
-  `RowCount`, the bar shows `?` as the total. A page with more rows than asked
-  for then counts as all rows, but one with exactly as many does not: the grid
-  offers ▶, and asks for the next page.
+  and set `RowCount`. A page with more rows than the grid asked for counts as
+  all rows, from the first one. The grid shows them on one page, with ▶ greyed
+  out, and Jump selects a row among them. The search, filters and sorting in
+  `Query` are still yours to apply. Without `RowCount`, the bar shows `?` as the
+  total, and a page with exactly as many rows as asked for does not count as all
+  rows: the grid offers ▶, and asks for the next page.
 
 ### A complete example
 

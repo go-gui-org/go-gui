@@ -659,7 +659,7 @@ func TestSourcePendingJumpDefersCallbackAndScrolls(t *testing.T) {
 	}
 	// Absolute row 101 on the page starting at 100 is local row 1.
 	dataGridSourceApplyPendingJumpSelection(cfg,
-		dataGridSourceState{Rows: rows, OffsetStart: 100, PendingJumpRow: 101}, w)
+		dataGridSourceState{Rows: rows, OffsetStart: 100, shownStart: 100, PendingJumpRow: 101}, w)
 	if len(got) != 0 {
 		t.Fatal("OnSelectionChange ran during view generation, under w.mu")
 	}
