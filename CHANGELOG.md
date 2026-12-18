@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `CommandPaletteCfg` doc comments and guide are complete (#1534).** The
+  comments say when `OnAction` and `OnDismiss` run (choice, then close, then
+  `OnDismiss`; Escape and the backdrop run `OnDismiss` only; the app's
+  `CommandPaletteDismiss` runs neither), that a disabled item cannot be chosen,
+  and what `Width` and `MaxHeight` default to. The guide gains a Choosing and
+  Closing section and no longer says the widget binds Ctrl+K. No behaviour
+  change.
 - **The `ThinkingOrbCfg` doc comments and guide are complete (#1534).** The
   comments give the defaults (`Design` Working, `Speed` 1 for 0, negative or
   NaN, `Sizing` FixedFixed, no `Padding`), say that `Width` and `Height` replace

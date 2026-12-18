@@ -35,11 +35,17 @@ type cmdPaletteViewKey struct {
 
 // CommandPaletteItem represents one action in the palette.
 type CommandPaletteItem struct {
-	ID       string
-	Label    string
-	Detail   string
-	Icon     string
-	Group    string
+	// ID is passed to OnAction when the item is chosen.
+	ID    string
+	Label string
+	// Detail is a second line of text under the label.
+	Detail string
+	// Icon is an icon glyph drawn before the label.
+	Icon string
+	// Group is a heading for the item.
+	Group string
+	// Disabled keeps the item in the list but stops it from being chosen
+	// by a click or Enter.
 	Disabled bool
 }
 
@@ -50,19 +56,40 @@ type CommandPaletteCfg struct {
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	DetailStyle TextStyle
-	OnAction    func(string, EventCtx)
-	OnDismiss   func(*Window)
-	ID          string `gui:"auto"`
+	// OnAction runs with the ID of the chosen item, on a click or on Enter
+	// for the highlighted item. The palette closes after it. Without
+	// OnAction, a click closes the palette and Enter does nothing. The
+	// EventCtx has no Layout.
+	OnAction func(string, EventCtx)
+	// OnDismiss runs each time the palette closes: after OnAction, on
+	// Escape and on a click on the backdrop. It does not run when the app
+	// calls CommandPaletteDismiss.
+	OnDismiss func(*Window)
+	ID        string `gui:"auto"`
+	// Placeholder is the hint in the search box. Empty takes the locale's
+	// text.
 	Placeholder string
-	Items       []CommandPaletteItem
+	// Items are all the commands. The search box filters them. The palette
+	// reads them again when they change.
+	Items []CommandPaletteItem
+	// FloatZIndex orders the palette against other floats. The backdrop
+	// and the card share it.
 	FloatZIndex int
-	SizeBorder  Border
-	Radius      Radius
-	Width       float32
-	MaxHeight   float32
+	// SizeBorder and Radius style the card. Unset takes the theme default.
+	SizeBorder Border
+	Radius     Radius
+	// Width is the card width. 0 takes the theme default.
+	Width float32
+	// MaxHeight is the most height the result list takes before it
+	// scrolls. 0 takes the theme default.
+	MaxHeight float32
 
-	Color          Color
-	ColorBorder    Color
+	// Color is the card fill and ColorBorder its border. Unset takes the
+	// theme default.
+	Color       Color
+	ColorBorder Color
+	// ColorHighlight overrides the highlighted row's tint. A set value
+	// wins over ColorHighlightSubtle and the theme's.
 	ColorHighlight Color
 	// ColorHighlightSubtle is the tint behind the highlighted row —
 	// the wash, never the full accent slab; focus is the ring, not a

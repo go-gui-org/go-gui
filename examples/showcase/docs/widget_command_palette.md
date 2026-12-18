@@ -14,7 +14,7 @@ gui.CommandPalette(gui.CommandPaletteCfg{
     },
 })
 
-// Toggle with Ctrl+K or programmatically:
+// Open it from a shortcut or a menu item. The widget binds no key itself:
 gui.CommandPaletteToggle("cmd", w)
 ```
 
@@ -30,47 +30,57 @@ gui.CommandPaletteToggle("cmd", w)
 `id` is the palette's `ID`. A menu item or shortcut that opens the palette calls
 `Show`; `Toggle` flips whatever state it finds.
 
+## Choosing and Closing
+
+Up and Down move the highlight, and Enter or a click chooses an item. A disabled
+item stays in the list but cannot be chosen. `OnAction` runs with the item's
+`ID`, then the palette closes, then `OnDismiss` runs. Escape and a click on the
+backdrop close it and run `OnDismiss` only. `CommandPaletteDismiss` from your
+code does not run `OnDismiss`. Without `OnAction`, a click closes the palette
+and Enter does nothing. Each time the palette opens, the search box is empty and
+the first item is highlighted.
+
 ## Key Properties
 
-| Property      | Type                 | Description                |
-| ------------- | -------------------- | -------------------------- |
-| ID            | string               | Unique identifier          |
-| Items         | []CommandPaletteItem | Available commands         |
-| Placeholder   | string               | Search input hint text     |
-| Width         | float32              | Palette width              |
-| MaxHeight     | float32              | Maximum dropdown height    |
-| FloatZIndex   | int                  | Z-index for float layering |
-| Sound         | SoundCue             | Backdrop-dismiss cue       |
-| SoundDisabled | bool                 | Suppress backdrop sound    |
+| Property      | Type                 | Description                                          |
+| ------------- | -------------------- | ---------------------------------------------------- |
+| ID            | string               | Unique identifier                                    |
+| Items         | []CommandPaletteItem | Available commands                                   |
+| Placeholder   | string               | Search input hint text                               |
+| Width         | float32              | Card width (theme default)                           |
+| MaxHeight     | float32              | Result list height before it scrolls (theme default) |
+| FloatZIndex   | int                  | Z-order of backdrop and card                         |
+| Sound         | SoundCue             | Backdrop-dismiss cue                                 |
+| SoundDisabled | bool                 | Suppress backdrop sound                              |
 
 ## Appearance
 
-| Property             | Type      | Description                 |
-| -------------------- | --------- | --------------------------- |
-| Color                | Color     | Card background color       |
-| ColorBorder          | Color     | Card border color           |
-| ColorHighlight       | Color     | Highlighted item color      |
-| ColorHighlightSubtle | Color     | Tint behind highlighted row |
-| BackdropColor        | Color     | Semi-transparent backdrop   |
-| SizeBorder           | Border    | Border width                |
-| Radius               | Radius    | Corner radius               |
-| TextStyle            | TextStyle | Item label text styling     |
-| DetailStyle          | TextStyle | Item detail text styling    |
+| Property             | Type      | Description                                          |
+| -------------------- | --------- | ---------------------------------------------------- |
+| Color                | Color     | Card background color                                |
+| ColorBorder          | Color     | Card border color                                    |
+| ColorHighlight       | Color     | Highlighted row tint; wins over ColorHighlightSubtle |
+| ColorHighlightSubtle | Color     | Tint behind highlighted row                          |
+| BackdropColor        | Color     | Semi-transparent backdrop                            |
+| SizeBorder           | Border    | Border width                                         |
+| Radius               | Radius    | Corner radius                                        |
+| TextStyle            | TextStyle | Item label text styling                              |
+| DetailStyle          | TextStyle | Item detail text styling                             |
 
 ## CommandPaletteItem
 
-| Property | Type   | Description           |
-| -------- | ------ | --------------------- |
-| ID       | string | Action identifier     |
-| Label    | string | Display text          |
-| Detail   | string | Secondary description |
-| Icon     | string | Icon glyph            |
-| Group    | string | Group heading         |
-| Disabled | bool   | Disable this item     |
+| Property | Type   | Description                  |
+| -------- | ------ | ---------------------------- |
+| ID       | string | Action identifier            |
+| Label    | string | Display text                 |
+| Detail   | string | Secondary description        |
+| Icon     | string | Icon glyph                   |
+| Group    | string | Group heading                |
+| Disabled | bool   | Listed, but cannot be chosen |
 
 ## Events
 
-| Callback  | Signature              | Fired when        |
-| --------- | ---------------------- | ----------------- |
-| OnAction  | func(string, EventCtx) | Command selected  |
-| OnDismiss | func(*Window)          | Palette dismissed |
+| Callback  | Signature              | Fired when                                             |
+| --------- | ---------------------- | ------------------------------------------------------ |
+| OnAction  | func(string, EventCtx) | An item is chosen by click or Enter; ctx has no Layout |
+| OnDismiss | func(*Window)          | Palette closes by choice, Escape or backdrop click     |
