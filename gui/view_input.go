@@ -132,12 +132,12 @@ type InputCfg struct {
 	Padding    Padding
 	Radius     Radius
 	SizeBorder Border
-	// Width fixes the width and turns off the MinWidth floor.
+	// Width fixes the width. A set Width skips the theme MinWidth default.
 	Width float32
 	// Height fixes the field height. It is mostly useful with
 	// InputMultiline. A single-line field sizes to its text.
 	Height float32
-	// MinWidth floors the width; with Width 0 it takes SizeFieldMinWidth.
+	// MinWidth is a hard minimum. With Width also 0, SizeFieldMinWidth applies.
 	MinWidth  float32
 	MaxWidth  float32
 	MinHeight float32

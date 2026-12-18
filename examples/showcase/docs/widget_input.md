@@ -89,7 +89,7 @@ token definitions).
 | Sizing              | Sizing          | Axis sizing; a Label wrapper takes width only                     |
 | Width               | float32         | Fixed width; also skips the theme floor                           |
 | Height              | float32         | Fixed height (useful for multiline)                               |
-| MinWidth            | float32         | Minimum width; 0 with no Width takes the theme floor              |
+| MinWidth            | float32         | Hard minimum width; with Width also 0 takes the theme floor       |
 | NoMinWidthFloor     | bool            | Skip the theme floor (for an Input inside your own sized control) |
 | MaxWidth            | float32         | Maximum width                                                     |
 | MinHeight           | float32         | Minimum height                                                    |
