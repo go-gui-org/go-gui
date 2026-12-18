@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `TabControlCfg` and `TabItemCfg` doc comments are complete (#1534).**
+  `TabControl` is deprecated, so it gets comments and a wiki note, not a guide.
+  The comments say that `Selected` holds the tab ID and the control keeps no
+  state, that an unknown or disabled `Selected` shows the first enabled tab,
+  that `OnSelect` runs for arrow keys and Home/End as well as clicks, and that
+  the keys need `Focusable` and an `ID`. No behaviour change.
 - **The `TreeCfg` and `TreeNodeCfg` doc comments and guide are complete
   (#1534).** The comments say what the names don't: `OnSelect` runs on a click
   and on Enter or Space, not on arrow keys, and a click on a parent also toggles
