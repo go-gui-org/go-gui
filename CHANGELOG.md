@@ -280,6 +280,15 @@ and this project adheres to
 
 ### Changed
 
+- **The `DatePickerRollerCfg` doc comments and guide are complete (#1534).** The
+  comments say that the roller keeps no date (`OnChange` reports it, the app
+  sets `SelectedDate`), that the `OnChange` context has no Layout and a nil
+  Event, that an even `VisibleItems` is raised by one, and that the keys need
+  `Focusable`. The guide gave `OnChange` the signature
+  `func(time.Time, *Window)`; it is `func(time.Time, EventCtx)`. Its Keyboard
+  section listed Up and Down as month and Alt as day, and an Escape key; Up and
+  Down change the day, Alt changes the month, and the roller has no Escape
+  handling. No behaviour change.
 - **The `ContextMenuCfg` doc comments and guide are complete (#1534).** The
   comments say that `OnAnyClick` runs first and a consumed event keeps the menu
   from opening, that `Padding`, `Width` and `Height` shape the wrapper and not

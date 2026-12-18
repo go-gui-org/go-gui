@@ -10,8 +10,8 @@ gui.DatePickerRoller(gui.DatePickerRollerCfg{
     DisplayMode:  gui.RollerMonthDayYear,
     VisibleItems: 5,
     LongMonths:   true,
-    OnChange: func(t time.Time, w *gui.Window) {
-        gui.State[App](w).Date = t
+    OnChange: func(t time.Time, ctx gui.EventCtx) {
+        gui.State[App](ctx.Window).Date = t
     },
 })
 ```
@@ -24,8 +24,8 @@ gui.DatePickerRoller(gui.DatePickerRollerCfg{
     DisplayMode: gui.RollerYearOnly,
     MinYear:     2020,
     MaxYear:     2030,
-    OnChange: func(t time.Time, w *gui.Window) {
-        gui.State[App](w).Year = t.Year()
+    OnChange: func(t time.Time, ctx gui.EventCtx) {
+        gui.State[App](ctx.Window).Year = t.Year()
     },
 })
 ```
@@ -41,34 +41,41 @@ gui.DatePickerRoller(gui.DatePickerRollerCfg{
 
 ## Key Properties
 
-| Property     | Type                        | Description                         |
-| ------------ | --------------------------- | ----------------------------------- |
-| SelectedDate | time.Time                   | Currently selected date             |
-| DisplayMode  | DatePickerRollerDisplayMode | Drum layout mode                    |
-| VisibleItems | int                         | Visible rows per drum (must be odd) |
-| ItemHeight   | float32                     | Row height in pixels                |
-| LongMonths   | bool                        | "January" vs "Jan"                  |
-| MinYear      | int                         | Earliest year (default 1900)        |
-| MaxYear      | int                         | Latest year (default 2100)          |
-| MinWidth     | float32                     | Minimum width                       |
-| MaxWidth     | float32                     | Maximum width                       |
+| Property     | Type                        | Description                                      |
+| ------------ | --------------------------- | ------------------------------------------------ |
+| SelectedDate | time.Time                   | Date shown; app-owned (zero = today)             |
+| DisplayMode  | DatePickerRollerDisplayMode | Drum layout mode                                 |
+| VisibleItems | int                         | Rows per drum (default 3; even is raised by one) |
+| ItemHeight   | float32                     | Row height in pixels                             |
+| LongMonths   | bool                        | "January" vs "Jan"                               |
+| MinYear      | int                         | Earliest year (default 1900)                     |
+| MaxYear      | int                         | Latest year (default 2100)                       |
+| WrapYear     | bool                        | Year drum wraps at its bounds                    |
+| Focusable    | bool                        | Take focus, so the keys work (off by default)    |
+| WidthDay     | float32                     | Day drum width (default 40)                      |
+| WidthMonth   | float32                     | Month drum width (64, or 100 with LongMonths)    |
+| WidthYear    | float32                     | Year drum width (default 52)                     |
+| RowSpacing   | Spacing                     | Gap between the rows of a drum                   |
+| MinWidth     | float32                     | Minimum width                                    |
+| MaxWidth     | float32                     | Maximum width                                    |
 
 ## Appearance
 
-| Property    | Type      | Description      |
-| ----------- | --------- | ---------------- |
-| Color       | Color     | Background color |
-| ColorBorder | Color     | Border color     |
-| SizeBorder  | Border    | Border width     |
-| Radius      | Radius    | Corner radius    |
-| Padding     | Padding   | Inner padding    |
-| TextStyle   | TextStyle | Text styling     |
+| Property         | Type      | Description                |
+| ---------------- | --------- | -------------------------- |
+| Color            | Color     | Background color           |
+| ColorBorderFocus | Color     | Border color while focused |
+| ColorBorder      | Color     | Border color               |
+| SizeBorder       | Border    | Border width               |
+| Radius           | Radius    | Corner radius              |
+| Padding          | Padding   | Inner padding              |
+| TextStyle        | TextStyle | Text styling               |
 
 ## Events
 
-| Callback | Signature                | Fired when   |
-| -------- | ------------------------ | ------------ |
-| OnChange | func(time.Time, *Window) | Date changed |
+| Callback | Signature                 | Fired when                                                                                       |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| OnChange | func(time.Time, EventCtx) | The user rolls a drum, clicks a row, scrolls or presses a key; ctx has no Layout and a nil Event |
 
 ## Accessibility
 
@@ -78,9 +85,16 @@ gui.DatePickerRoller(gui.DatePickerRollerCfg{
 
 ## Keyboard
 
-- **Up/Down** -- change month
-- **Shift+Up/Down** -- change year
-- **Alt+Up/Down** -- change day
-- **Escape** -- exit roller view
+The roller needs `Focusable` and an `ID`. A click on it takes focus.
+
+- **Up/Down** -- change the day (the month in `RollerMonthYear`, the year in
+  `RollerYearOnly`)
+- **Shift+Up/Down** -- change the year
+- **Alt+Up/Down** -- change the month
+
+A click on a row that is not the middle one moves the drum by that many rows.
+The wheel over a drum moves it one row. The roller keeps no date: `OnChange`
+reports the new one, and the app passes it back as `SelectedDate`. A move that
+would leave `MinYear` to `MaxYear` does not call `OnChange`.
 
 Set the pair through the embed: `A11YCfg: gui.A11YCfg{A11YLabel: "Save"}`.
