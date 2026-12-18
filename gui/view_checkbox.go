@@ -9,37 +9,59 @@ package gui
 
 // CheckboxCfg configures a checkbox.
 type CheckboxCfg struct {
+	// TextStyle styles the check mark text. Zero takes the theme default.
 	TextStyle TextStyle
 	// TextStyleLabel styles the trailing label. Zero takes the
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleLabel TextStyle
-	OnClick        func(EventCtx)
-	ID             string `gui:"auto"`
-	Label          string
-	TextSelect     string
-	TextUnselect   string
+	// OnClick runs on a left click, and on Space when the checkbox has
+	// focus. The checkbox does not flip itself: change the app state
+	// that feeds Selected here. Without OnClick the checkbox shows no
+	// hover and ignores input. A click that acts on the event should call
+	// ctx.Consume().
+	OnClick func(EventCtx)
+	ID      string `gui:"auto"`
+	// Label is the text after the box. It is also the accessible label
+	// when A11YLabel is empty.
+	Label string
+	// TextSelect is the mark drawn in the box while selected. Empty is
+	// "✓".
+	TextSelect string
+	// TextUnselect is the mark drawn while not selected. Empty is a
+	// space, which draws nothing.
+	TextUnselect string
 	// OnKeyDown receives the keys the checkbox does not use itself:
 	// every key but Space, which toggles it.
 	OnKeyDown func(EventCtx)
 
 	A11YCfg
+	// Padding insets the mark inside the box. Unset takes the theme
+	// default.
 	Padding Padding
 	// Size overrides the square edge length of the check box.
-	Size       Opt[float32]
+	Size Opt[float32]
+	// SizeBorder and Radius style the box. Unset takes the theme default.
 	SizeBorder Border
 	Radius     Radius
-	MinWidth   float32
+	// MinWidth is the minimum width of the whole row, box and label.
+	MinWidth float32
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Color         Color
+	// Color is the box's resting fill while not selected. See Colors.
+	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
-	Colors      ColorSet
+	Colors ColorSet
+	// ColorSelect is the box's resting fill while Selected is set. Unset
+	// takes the theme's accent.
 	ColorSelect Color
-	Disabled    bool
-	Invisible   bool
-	Selected    bool
+	// Disabled stops all input and dims the checkbox.
+	Disabled bool
+	// Invisible drops the checkbox: it takes no space and draws nothing.
+	Invisible bool
+	// Selected is the checked state. The app owns it.
+	Selected bool
 
 	// Sound overrides the theme's checkbox cue for this instance.
 	// SoundNone (the zero value) takes Theme.Sounds.ToggleOn or

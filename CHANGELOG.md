@@ -280,6 +280,13 @@ and this project adheres to
 
 ### Changed
 
+- **The `CheckboxCfg` doc comments and guide are complete (#1534).** The
+  comments say that the checkbox does not flip itself (`OnClick` runs on a left
+  click and on Space, the app changes `Selected`), that without `OnClick` it
+  shows no hover and ignores input, that `ColorSelect` is the box fill while
+  selected, and that an empty `TextUnselect` draws nothing. The guide gains the
+  `Size`, `FocusDisabled`, `Sound` and `SoundDisabled` rows and fixes the
+  `Invisible` row. No behaviour change.
 - **The `SliderCfg` doc comments and guide are complete (#1534).** The comments
   say that the slider keeps no value (`OnChange` reports it, the app sets
   `Value`), that `Min` and `Max` at 0 mean 0 to 100, that `Step` moves the value
