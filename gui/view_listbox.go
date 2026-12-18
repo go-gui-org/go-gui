@@ -29,32 +29,55 @@ type listboxCache struct {
 
 // ListboxOption represents one row in a Listbox.
 type ListboxOption struct {
-	ID           string
-	Name         string
+	// ID names the row for SelectedIDs and OnSelect. It must be unique in
+	// the list.
+	ID string
+	// Name is the text the row shows.
+	Name string
+	// Value is for the app. The Listbox does not read it.
 	Value        string
 	isSubheading bool
 }
 
 // ListboxCfg configures a listbox view.
 type ListboxCfg struct {
+	// TextStyle styles the row text. Zero takes the theme default.
 	TextStyle TextStyle
 	// SubheadingStyle styles the subheader rows (options with
 	// isSubheading set). Zero takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SubheadingStyle TextStyle
-	OnSelect        func([]string, EventCtx)
-	OnReorder       func(string, string, EventCtx)
+	// OnSelect runs with the new list of selected IDs when a row is
+	// clicked, or on Enter or Space for the highlighted row. A single
+	// list reports that one ID. With Multiple, a click on a selected row
+	// removes it and a click on any other row adds it. The list keeps no
+	// selection: pass the result back as SelectedIDs. Without OnSelect,
+	// rows ignore clicks and keys, and show no hover. The EventCtx has no
+	// Layout.
+	OnSelect func([]string, EventCtx)
+	// OnReorder runs with the moved row's ID and the ID of the row it now
+	// goes before ("" for the end). The app reorders Data. It needs
+	// Reorderable.
+	OnReorder func(string, string, EventCtx)
 
 	ID string `gui:"auto"`
 
 	A11YCfg
+	// SelectedIDs are the selected rows, by ListboxOption.ID. The app
+	// owns them.
 	SelectedIDs []string
 	// Items is a convenience field for simple string lists. Each
 	// string becomes a ListboxOption with ID==Name==Value. When
 	// set, Items takes precedence over Data.
-	Items      []string
-	Data       []ListboxOption
-	Padding    Padding
+	Items []string
+	// Data are the rows, in order. NewListboxSubheading makes a caption
+	// row, which cannot be selected or focused.
+	Data []ListboxOption
+	// Padding insets the rows from the list's border. Unset takes the
+	// theme default.
+	Padding Padding
+	// Radius and SizeBorder style the list's frame. Unset takes the
+	// theme default.
 	Radius     Radius
 	SizeBorder Border
 	// Height sets the list's height directly. Row virtualization
@@ -62,7 +85,8 @@ type ListboxCfg struct {
 	// virtualizes from the first frame; under Fill sizing the
 	// resolved height is read back from the previous frame's
 	// arrange, so the first frame builds every row once.
-	Height    float32
+	Height float32
+	// MinWidth, MaxWidth and MinHeight bound the list's size.
 	MinWidth  float32
 	MaxWidth  float32
 	MinHeight float32
@@ -71,7 +95,8 @@ type ListboxCfg struct {
 	MaxHeight float32
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Color         Color
+	// Color is the list's resting fill. See Colors.
+	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
@@ -79,10 +104,17 @@ type ListboxCfg struct {
 	// Colors.Selected is unset, a set ColorSelect becomes the
 	// selected row fill. Prefer Colors.Selected directly.
 	ColorSelect Color
-	Sizing      Sizing
-	Multiple    bool
-	Disabled    bool
-	Invisible   bool
+	// Sizing is the list's size mode. A Fill axis gets its height from
+	// the arranged layout of the previous frame.
+	Sizing Sizing
+	// Multiple lets the user select more than one row.
+	Multiple bool
+	// Disabled stops all input.
+	Disabled bool
+	// Invisible drops the list: it takes no space and draws nothing.
+	Invisible bool
+	// Reorderable lets the user drag rows, or move one with Alt+arrow. It
+	// does nothing without OnReorder.
 	Reorderable bool
 
 	// Sound overrides the theme's selection cue for this instance.

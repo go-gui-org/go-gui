@@ -280,6 +280,12 @@ and this project adheres to
 
 ### Changed
 
+- **The `ListboxCfg` doc comments and guide are complete (#1534).** The comments
+  say that the list keeps no selection (`OnSelect` reports the new ID list, the
+  app passes it back as `SelectedIDs`), that without `OnSelect` rows ignore
+  clicks and keys, that `ListboxOption.Value` is not read, and that a subheading
+  cannot be selected. The guide gains a Selection and Keys section and fixes the
+  `Invisible` row. No behaviour change.
 - **The `DialogCfg` doc comments and guide are complete (#1534).** The comments
   say which button runs which callback, that the dialog closes before the
   callback runs, that Escape calls `OnCancelNo` for every dialog type (a message

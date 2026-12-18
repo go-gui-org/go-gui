@@ -20,6 +20,18 @@ gui.Listbox(gui.ListboxCfg{
 })
 ```
 
+## Selection and Keys
+
+The list keeps no selection. `OnSelect` runs with the new list of selected IDs
+on a click, and on Enter or Space for the highlighted row. A single list reports
+that one ID. With `Multiple`, a click on a selected row removes it and a click
+on another row adds it. Pass the result back as `SelectedIDs`.
+
+Without `OnSelect`, rows ignore clicks and keys and show no hover. With focus,
+Up, Down, Home, End, PageUp and PageDown move the highlight. Subheadings cannot
+be selected or focused. `ListboxOption.ID` must be unique in the list. `Value`
+is for the app; the list does not read it.
+
 ## Reorderable List
 
 ```go
@@ -69,24 +81,24 @@ When `Items` is set, `Data` is ignored.
 
 ## Key Properties
 
-| Property      | Type            | Description                             |
-| ------------- | --------------- | --------------------------------------- |
-| SelectedIDs   | []string        | Selected item IDs                       |
-| Items         | []string        | Simple string list (alt. to Data)       |
-| Data          | []ListboxOption | Items (ID, Name, Value, IsSubhead)      |
-| Multiple      | bool            | Allow multi-select                      |
-| Height        | float32         | Fixed height (activates virtualization) |
-| MinWidth      | float32         | Minimum width                           |
-| MaxWidth      | float32         | Maximum width                           |
-| MinHeight     | float32         | Minimum height                          |
-| MaxHeight     | float32         | Maximum height                          |
-| Reorderable   | bool            | Enable drag-reorder                     |
-| Sizing        | Sizing          | Combined axis sizing mode               |
-| Disabled      | bool            | Disable interaction                     |
-| Invisible     | bool            | Hide without removing from layout       |
-| FocusDisabled | bool            | Opt out of default-on focus             |
-| Sound         | SoundCue        | Row-activation cue                      |
-| SoundDisabled | bool            | Suppress row sounds                     |
+| Property      | Type            | Description                                                  |
+| ------------- | --------------- | ------------------------------------------------------------ |
+| SelectedIDs   | []string        | Selected item IDs; app-owned                                 |
+| Items         | []string        | Simple string list (alt. to Data)                            |
+| Data          | []ListboxOption | Rows (ID, Name, Value); NewListboxSubheading makes a caption |
+| Multiple      | bool            | Allow multi-select                                           |
+| Height        | float32         | Fixed height (activates virtualization)                      |
+| MinWidth      | float32         | Minimum width                                                |
+| MaxWidth      | float32         | Maximum width                                                |
+| MinHeight     | float32         | Minimum height                                               |
+| MaxHeight     | float32         | Maximum height                                               |
+| Reorderable   | bool            | Drag or Alt+arrow reorder; needs OnReorder                   |
+| Sizing        | Sizing          | Combined axis sizing mode                                    |
+| Disabled      | bool            | Disable interaction                                          |
+| Invisible     | bool            | Takes no space and draws nothing                             |
+| FocusDisabled | bool            | Opt out of default-on focus                                  |
+| Sound         | SoundCue        | Row-activation cue                                           |
+| SoundDisabled | bool            | Suppress row sounds                                          |
 
 ## Appearance
 
@@ -103,10 +115,10 @@ When `Items` is set, `Data` is ignored.
 
 ## Events
 
-| Callback  | Signature                                | Fired when        |
-| --------- | ---------------------------------------- | ----------------- |
-| OnSelect  | func([]string, EventCtx)                 | Selection changes |
-| OnReorder | func(movedID, beforeID string, EventCtx) | Item reordered    |
+| Callback  | Signature                                | Fired when                                         |
+| --------- | ---------------------------------------- | -------------------------------------------------- |
+| OnSelect  | func([]string, EventCtx)                 | Row clicked, or Enter/Space on the highlighted row |
+| OnReorder | func(movedID, beforeID string, EventCtx) | A row is dropped in a new place                    |
 
 ## Accessibility
 
