@@ -61,14 +61,23 @@ type NumericStepCfg struct {
 
 // NumericCurrencyModeCfg defines currency symbol placement.
 type NumericCurrencyModeCfg struct {
-	Symbol        string
+	// Symbol is the text to show, such as "€". An empty Symbol shows none
+	// when Position is set; only the all-zero struct takes "$".
+	Symbol string
+	// Position puts the symbol before (AffixPrefix) or after (AffixSuffix)
+	// the number. The symbol sits against the number with no space.
 	Position      NumericAffixPosition
 	symbolSpacing bool
 }
 
 // NumericPercentModeCfg defines percent symbol placement.
 type NumericPercentModeCfg struct {
-	Symbol        string
+	// Symbol is the text to show. An empty Symbol shows none when
+	// Position is set; only the all-zero struct takes "%".
+	Symbol string
+	// Position puts the symbol before (AffixPrefix) or after (AffixSuffix)
+	// the number. The all-zero struct is a suffix; AffixPrefix with a
+	// Symbol is a prefix.
 	Position      NumericAffixPosition
 	symbolSpacing bool
 }

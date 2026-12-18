@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **`NumericCurrencyModeCfg` is documented (#1534).** The Currency Mode section
+  of the Numeric Input guide now shows `CurrencyCfg` with a symbol and a side,
+  and says that only an all-zero struct takes the default `$` (and `%` for
+  `PercentCfg`), so a `Position` with no `Symbol` shows none. No behaviour
+  change.
 - **A Native Menubar guide in the showcase (#1534).** `NativeMenubarCfg` had no
   guide. The new page, Native Menubar in the App group, says that only macOS has
   a native menubar, how a click reaches a command or `OnAction`, which menus the

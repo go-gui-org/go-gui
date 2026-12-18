@@ -83,6 +83,20 @@ gui.NumericInput(gui.NumericInputCfg{
 The symbol is `$` unless you set `CurrencyCfg`. It does not follow the locale: a
 dollar amount stays a dollar amount for a German reader.
 
+```go
+CurrencyCfg: gui.NumericCurrencyModeCfg{
+    Symbol:   "€",
+    Position: gui.AffixSuffix,
+},
+```
+
+`Position` is `gui.AffixPrefix` (the default) or `gui.AffixSuffix`. The symbol
+sits against the number with no space. `CurrencyCfg` takes `$` only when the
+whole struct is zero: a struct with a `Position` and no `Symbol` shows no symbol
+at all. Typed text may include the symbol on its own side or leave it out. A
+symbol on the other side stays in the text, and the text does not parse.
+`PercentCfg` works the same way, with `%` as a suffix.
+
 ## Percent Mode
 
 With `Mode: gui.NumericPercent` the value is a fraction and the text is a
