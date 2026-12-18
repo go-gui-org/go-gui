@@ -362,3 +362,44 @@ func TestPopoverShowRestartsStaleCheck(t *testing.T) {
 		t.Fatal("a show after the widget returned must stay open")
 	}
 }
+
+// Closing on focus loss asks for another layout pass, so the panel is
+// gone from the next frame even when no OnDismiss runs.
+func TestPopoverFocusLossInvalidatesLayout(t *testing.T) {
+	w := newTestWindow()
+	var toggle func(EventCtx)
+	PopoverShow("p15", w)
+	layout := Popover(w, popoverTestCfg("p15", &toggle)).GenerateLayout(w)
+	w.SetFocus("other")
+	w.refresh.Store(0) // forget the refresh the focus change asked for
+	layout.Shape.events.AmendLayout(EventCtx{nil, nil, w})
+	if w.refresh.Load() == 0 {
+		t.Fatal("focus-loss close must request a layout pass")
+	}
+}
+
+// A right press in a field inside the panel opens the input edit menu
+// and moves focus to it. The popover must stay open for that menu, and
+// close for a menu that belongs to a field outside the panel.
+func TestPopoverStaysOpenForOwnInputMenu(t *testing.T) {
+	w := newTestWindow()
+	var toggle func(EventCtx)
+	cfg := popoverTestCfg("p16", &toggle)
+	PopoverShow("p16", w)
+	layout := Popover(w, cfg).GenerateLayout(w)
+	popup := ScopeID("p16", "popup")
+
+	im := &w.viewState.inputMenu
+	im.open, im.owner = true, ScopeID(popup, "field")
+	w.SetFocus(inputMenuFocusID)
+	layout.Shape.events.AmendLayout(EventCtx{nil, nil, w})
+	if !PopoverIsOpen("p16", w) {
+		t.Fatal("a menu owned by a field in the panel must keep it open")
+	}
+
+	im.owner = "elsewhere"
+	layout.Shape.events.AmendLayout(EventCtx{nil, nil, w})
+	if PopoverIsOpen("p16", w) {
+		t.Fatal("a menu owned by a field outside the panel must close it")
+	}
+}

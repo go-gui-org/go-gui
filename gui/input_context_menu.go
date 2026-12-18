@@ -128,6 +128,17 @@ func inputMenuHolds(w *Window, key string) bool {
 	return st.open && st.owner == key && w.IsFocus(inputMenuFocusID)
 }
 
+// inputMenuOwnedWithin reports whether the open input menu holds focus
+// for a field inside the panel popupID. A right press in a field of a
+// popover moves focus to the menu, which is not under the panel, and the
+// popover must stay open for it. A menu over a field outside the panel
+// does not count.
+func inputMenuOwnedWithin(w *Window, popupID string) bool {
+	st := &w.viewState.inputMenu
+	return st.open && targetWithin(st.owner, popupID) &&
+		w.IsFocus(inputMenuFocusID)
+}
+
 // inputMenuOverlay returns the menu layer for layoutArrange to inject,
 // or nil when no menu is open. It also settles focus for a menu that
 // just closed. It runs under the frame lock, so it moves focus with

@@ -60,8 +60,9 @@ type PopoverCfg struct {
 // is built only while open. Opening moves focus into it and saves the
 // previous focus. Escape closes it and returns focus to where it was. It
 // also closes when focus leaves the panel: a press on another focusable
-// control, or Tab. A press that moves no focus does not close it, such
-// as a right press or a press on a FocusDisabled control.
+// control, or Tab. A press that leaves focus unchanged does not close
+// it, such as a right press on a widget with no context menu, or a press
+// on a FocusDisabled control.
 //
 // The build is deferred to generation: the open state, the saved focus
 // and the panel's own ID are keyed on the effective ID, which exists
@@ -260,11 +261,15 @@ func popoverAmend(w *Window, id, popupID string) {
 	}
 	st, ok := sm.Get(id)
 	if !ok || !st.Open || st.outsideDisabled ||
-		targetWithin(w.FocusID(), popupID) {
+		targetWithin(w.FocusID(), popupID) ||
+		inputMenuOwnedWithin(w, popupID) {
 		return
 	}
 	// Focus already went where the user sent it: do not pull it back.
 	sm.Delete(id)
+	// The panel is in the tree built this frame: ask for another pass
+	// so it is gone from the next one even with no OnDismiss to do it.
+	w.InvalidateLayout()
 	if fs := StateMapRead[string, string](w, nsPopoverFocus); fs != nil {
 		fs.Delete(id)
 	}

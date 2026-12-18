@@ -32,8 +32,11 @@ Reads stay flat (`cfg.Placement`), like `A11YCfg`.
 
 Non-modal overlays (Popover, MenuButton) are inline views. Open state lives in a
 `StateMap` keyed by widget ID, as in ContextMenu. Each has
-`XShow/XDismiss/XIsOpen(id, w)`. They reuse `dismissPopups` for outside click
-and window blur, and `floatAnchorBox` for anchoring.
+`XShow/XDismiss/XIsOpen(id, w)`. Popover closes when focus leaves the panel (a
+focus-moving press outside, or Tab) with `DismissOutside`. It does not use
+`dismissPopups`, which clears on any press, including one inside the panel, and
+it does not close on window blur. ContextMenu-style anchoring uses
+`floatAnchorBox`.
 
 Modal overlays (Alert, Drawer) use the existing dialog slot (`w.dialogCfg`).
 They get Escape, the focus trap and focus return from the dialog code. No second
@@ -92,8 +95,8 @@ light.
 | 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | not started |
 |     | 5. Drawer (50)                                                      | not started |
 
-Step 1 tests: Escape closes, outside click closes, focus loss closes, focus
-returns to the trigger.
+Step 1 tests: Escape closes, a focus-moving outside press closes, focus loss
+closes, focus returns to the trigger.
 
 ## Open questions
 

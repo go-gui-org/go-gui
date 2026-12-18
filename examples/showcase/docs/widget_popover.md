@@ -34,12 +34,13 @@ Open and close from code with `PopoverShow(id, w)`, `PopoverDismiss(id, w)` and
 when the popover sits in a scope. Leave `Trigger` nil to open it only from code.
 
 The popover closes itself on Escape, and when focus leaves the panel: a press on
-another focusable control, or Tab past the end. A press that moves no focus does
-not close it, such as a right press or a press on a `FocusDisabled` control.
-Closing the window does not close it. `OnDismiss` runs after a self-close, with
-`DismissEscape` or `DismissOutside`. It does not run when code or the trigger
-closes the popover. After Escape, focus returns to the control that had it.
-After `DismissOutside`, focus stays where the user sent it.
+another focusable control, or Tab past the end. A press that leaves focus
+unchanged does not close it, such as a right press on a widget with no context
+menu, or a press on a `FocusDisabled` control. Closing the window does not close
+it. `OnDismiss` runs after a self-close, with `DismissEscape` or
+`DismissOutside`. It does not run when code or the trigger closes the popover.
+After Escape, focus returns to the control that had it. After `DismissOutside`,
+focus stays where the user sent it.
 
 ## PopoverCfg Properties
 
