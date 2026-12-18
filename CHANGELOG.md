@@ -722,9 +722,10 @@ and this project adheres to
   shows. Jump to row 120 asked for rows 101-150, got all 300 rows back, and
   counted them from row 101: the bar said `Rows 101-300/300`, and row 20 was
   selected, so the CRUD toolbar's Delete would have deleted row 20. An app's
-  `PageIndex` showed the same wrong bar. Now a page with more rows than asked
-  for counts from the first row, and Jump selects a row on the screen without
-  loading again.
+  `PageIndex` showed the same wrong bar, also when all rows fit in one page
+  (`Rows 101-50/50`). Now a page with more rows than asked for, or with as many
+  rows as its total, counts from the first row, and Jump selects a row on the
+  screen without loading again.
 
 - **A data source that returns all rows at once (#1604).** With pages by
   position and no total, a page with more rows than the grid asked for left ▶
