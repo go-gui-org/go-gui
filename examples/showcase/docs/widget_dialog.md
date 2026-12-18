@@ -56,8 +56,8 @@ w.Dialog(gui.DialogCfg{
   and a prompt's Cancel call `OnCancelNo`. A prompt's OK calls `OnReply` with
   the text, and is disabled while the text is empty.
 - **Escape.** It calls `OnCancelNo` for every type, including a message dialog
-  that has no cancel button. `EscapeDisabled` turns this off: the dialog then
-  closes only with `w.DialogDismiss()`.
+  that has no cancel button. `EscapeDisabled` turns this off: Escape no longer
+  closes the dialog. The dialog buttons and `w.DialogDismiss()` still do.
 - **Focus.** A confirm dialog starts on No. `DefaultButton: gui.DialogButtonYes`
   starts on Yes. A prompt starts in the text field. For a custom dialog, set
   `FocusID` to a focusable widget in `CustomView`.

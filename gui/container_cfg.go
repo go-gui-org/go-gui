@@ -327,8 +327,10 @@ type ContainerCfg struct {
 	Focusable bool
 
 	// Scrollable opts the container into the scroll system. Scroll
-	// state is keyed by Cfg.ID — pass that same id to
-	// Window.ScrollVerticalTo and friends. Requires a non-empty ID.
+	// state is keyed by the effective ID: Cfg.ID joined to its ID-bearing
+	// ancestors. Pass that to Window.ScrollVerticalTo and friends; read it
+	// with Window.ResolveID rather than spelling it. Requires a non-empty
+	// ID.
 	Scrollable bool
 	// DragScroll pans the container when the pointer drags its
 	// content (issue #783). Requires Scrollable and a non-empty

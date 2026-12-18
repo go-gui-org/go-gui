@@ -237,8 +237,8 @@ An empty `ID` skips the cache outright: `OnDraw` runs on every pass, and
 `Version` has no effect.
 
 A panic in `OnDraw` drops the canvas for that pass (the window logs one warning
-per window) and nothing retries until the version moves or `AlwaysRedraw` is
-set.
+per window). It draws again when the version moves, when `AlwaysRedraw` is set,
+or when the size or scale changes; an empty `ID` draws on every pass.
 
 ## Accessibility
 

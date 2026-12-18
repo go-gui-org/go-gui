@@ -20,11 +20,14 @@ OnClick: func(ctx gui.EventCtx) {
             x := ctx.Event.MouseX - ox
             y := ctx.Event.MouseY - oy
             // update the drag from x and y
+            ctx.Consume()
         },
         MouseUp: func(ctx gui.EventCtx) {
             ctx.Window.MouseUnlock()
+            ctx.Consume()
         },
     })
+    ctx.Consume() // the press started the drag; no parent may take it
 },
 ```
 

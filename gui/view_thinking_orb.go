@@ -44,8 +44,9 @@ type ThinkingOrbCfg struct {
 	// Sizing is the size mode. Unset is FixedFixed.
 	Sizing Sizing
 	// Width and Height replace the side length of Size (64 or 20). A
-	// value of 0 or less keeps it. The drawing does not scale: it is
-	// clipped to the box.
+	// value of 0 or less keeps it. The drawing scales to the box: each axis
+	// scales on its own, and line widths and dot radii take the smaller
+	// scale.
 	Width  float32
 	Height float32
 	// MinWidth to MaxHeight bound the box when Sizing lets it grow or
@@ -64,8 +65,9 @@ type ThinkingOrbCfg struct {
 type ThinkingOrbLabelCfg struct {
 	ID string `gui:"auto"`
 	// Text is the status line. It shimmers beside the orb, and it is the
-	// accessibility label unless A11YLabel is set. Empty falls back to the
-	// name of the Design.
+	// accessibility label unless A11YLabel is set. Empty text shows no
+	// status line; only the accessibility label falls back to the name of
+	// the Design.
 	Text string
 	// Design picks the orb motion. An out-of-range value takes
 	// ThinkingOrbWorking.

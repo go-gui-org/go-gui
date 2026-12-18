@@ -6,7 +6,7 @@ input. Each date component (day, month, year) renders as a scrollable drum.
 ```go
 gui.DatePickerRoller(gui.DatePickerRollerCfg{
     ID:           "dpr",
-    SelectedDate: time.Now(),
+    SelectedDate: app.Date, // the app keeps the date; the roller does not
     DisplayMode:  gui.RollerMonthDayYear,
     VisibleItems: 5,
     LongMonths:   true,
@@ -20,10 +20,11 @@ gui.DatePickerRoller(gui.DatePickerRollerCfg{
 
 ```go
 gui.DatePickerRoller(gui.DatePickerRollerCfg{
-    ID:          "dpr-year",
-    DisplayMode: gui.RollerYearOnly,
-    MinYear:     2020,
-    MaxYear:     2030,
+    ID:           "dpr-year",
+    SelectedDate: time.Date(app.Year, time.January, 1, 0, 0, 0, 0, time.UTC),
+    DisplayMode:  gui.RollerYearOnly,
+    MinYear:      2020,
+    MaxYear:      2030,
     OnChange: func(t time.Time, ctx gui.EventCtx) {
         gui.State[App](ctx.Window).Year = t.Year()
     },

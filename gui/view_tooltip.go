@@ -83,8 +83,7 @@ func (ts *tooltipState) clearText() {
 // floating card: it does not watch the pointer or decide when to show.
 // For a hover tooltip use WithTooltip.
 type TooltipCfg struct {
-	// TextStyle is merged with the theme's tooltip style, but Tooltip does
-	// not read it: style the text in Content.
+	// TextStyle is not read by Tooltip: style the text in Content.
 	TextStyle TextStyle
 	ID        string
 	// Content is what the card shows. The card is at most 300 wide.

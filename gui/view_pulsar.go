@@ -17,8 +17,9 @@ type PulsarCfg struct {
 	Text2 string
 	// Size is the font size. Unset keeps the size of TextStyle.
 	Size Opt[float32]
-	// Width is the least width of the box, so the layout does not move
-	// when the text swaps. 0 or less measures Text1.
+	// Width is the least width of the box. The box grows if the text is
+	// wider, so give it room for both Text1 and Text2 to keep the layout
+	// still when the text swaps. 0 or less measures Text1 only.
 	Width float32
 	// Color is the text color. Unset keeps the color of TextStyle.
 	Color Color

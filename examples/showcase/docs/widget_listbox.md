@@ -115,10 +115,10 @@ When `Items` is set, `Data` is ignored.
 
 ## Events
 
-| Callback  | Signature                                | Fired when                                         |
-| --------- | ---------------------------------------- | -------------------------------------------------- |
-| OnSelect  | func([]string, EventCtx)                 | Row clicked, or Enter/Space on the highlighted row |
-| OnReorder | func(movedID, beforeID string, EventCtx) | A row is dropped in a new place                    |
+| Callback  | Signature                                | Fired when                                               |
+| --------- | ---------------------------------------- | -------------------------------------------------------- |
+| OnSelect  | func([]string, EventCtx)                 | Row clicked, or Enter/Space on the highlighted row       |
+| OnReorder | func(movedID, beforeID string, EventCtx) | A row is dropped in a new place, or moved with Alt+arrow |
 
 ## Accessibility
 

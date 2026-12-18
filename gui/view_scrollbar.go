@@ -23,7 +23,7 @@ type ScrollbarCfg struct {
 	MinThumbSize float32
 	// Radius is not drawn: the bar paints no rounded shape of its own. Use
 	// RadiusThumb to round the thumb.
-	Radius Radius // 0 is a real choice (square thumb); unset falls back to the theme
+	Radius Radius
 	// RadiusThumb rounds the thumb. Zero takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusThumb float32

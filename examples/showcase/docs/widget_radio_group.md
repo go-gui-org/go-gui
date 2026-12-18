@@ -45,7 +45,9 @@ Use `Items []string` when label equals value:
 gui.RadioButtonGroupColumn(gui.RadioButtonGroupCfg{
     Value:   "go",
     Items:   []string{"go", "rust", "zig"},
-    OnSelect: func(v string, ctx gui.EventCtx) { ... },
+    OnSelect: func(v string, ctx gui.EventCtx) {
+        gui.State[App](ctx.Window).Lang = v // pass it back as Value
+    },
 })
 ```
 

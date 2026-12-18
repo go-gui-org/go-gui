@@ -2,8 +2,10 @@ package gui
 
 // NativeMenuItemCfg defines a native OS menu item.
 type NativeMenuItemCfg struct {
-	// ID is what a click reports. App.SetNativeMenubar looks it up in the
-	// command registry first, then passes it to NativeMenubarCfg.OnAction.
+	// ID is what a click reports. If it names a registered command, that
+	// command runs (when it can execute) and OnAction is not called.
+	// NativeMenubarCfg.OnAction gets only the IDs with no registered
+	// command.
 	ID string
 	// Text is the label.
 	Text string

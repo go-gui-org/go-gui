@@ -405,7 +405,8 @@ type MouseLockCfg struct {
 	MouseDown func(EventCtx)
 	mouseDown func(EventCtx)
 	// MouseMove runs on each pointer move while the lock holds. Its
-	// event has window coordinates.
+	// event has window coordinates, except for a lock taken inside a view
+	// transform, which gets the frame of that view (see MouseDown).
 	MouseMove func(EventCtx)
 	// MouseUp gets the release of the button whose press took the
 	// lock. While that button is down, other buttons' releases do not

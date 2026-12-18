@@ -72,5 +72,5 @@ The shortcut takes a letter, a digit, Space or one of these punctuation keys:
 function keys give no key equivalent. `ModSuper` is the Command key.
 
 An in-window `MenuItemCfg` list converts to native items with the same `ID`,
-`Text`, `Separator`, `Disabled` and submenus; `Shortcut` and `Checked` have no
-source there.
+`Text`, `Separator` and submenus, and the item's disabled state. `Shortcut` and
+`Checked` have no source there.

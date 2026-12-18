@@ -26,7 +26,9 @@ type BadgeCfg struct {
 	// "status" for a dot, when A11YLabel is empty.
 	A11YCfg
 	// Max caps a count. 0 is no cap. A Label of only digits that is more
-	// than Max shows as "Max+". Any other Label is shown as it is.
+	// than Max shows as "Max+". A Label with a non-digit after the digits
+	// that pass Max is capped too, so use Max with a plain count. Any other
+	// Label is shown as it is.
 	Max int
 	// Padding insets the label in the pill. Unset takes the theme
 	// default. The pill's radius is half of the label's height with it.

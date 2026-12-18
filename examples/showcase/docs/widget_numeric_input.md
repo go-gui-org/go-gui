@@ -101,8 +101,9 @@ symbol on the other side stays in the text, and the text does not parse.
 
 With `Mode: gui.NumericPercent` the value is a fraction and the text is a
 percent. `Value` 0.25 shows as `25%`, and typing `25` commits 0.25. A step moves
-the shown percent: `Step: 1` adds one percent point. The symbol is a `%` suffix
-unless you set `PercentCfg`.
+the shown percent: `Step: 1` adds one percent point. The field shows `Text`, as
+above, so the app stores the committed text (`25%`) as well as the value. The
+symbol is a `%` suffix unless you set `PercentCfg`.
 
 ## Commit and Stepping
 

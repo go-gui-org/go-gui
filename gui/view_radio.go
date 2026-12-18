@@ -36,8 +36,8 @@ type RadioCfg struct {
 	// use. Set Colors.Border for the resting border, and ColorSelect and
 	// ColorUnselect for the fill.
 	Color Color
-	// Colors sets the per-state colors. Color above sets only the resting
-	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
+	// Colors sets the per-state colors. Color above is not drawn, so it
+	// does not override Base. Hover/Click/Focus use Colors.Base, else the theme.
 	// A radio shows hover, press and focus on the border of the circle:
 	// its fill is the selection, set by ColorSelect and ColorUnselect.
 	Colors ColorSet
