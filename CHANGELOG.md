@@ -280,6 +280,11 @@ and this project adheres to
 
 ### Changed
 
+- **The `OverflowPanelCfg` and `OverflowItem` doc comments and guide are
+  complete (#1534).** The comments say that items hide from the end, that a
+  hidden item's dropdown row shows `Text` or else `ID`, that `Action` only runs
+  from the dropdown, and what the unset trigger, spacing and float anchor are.
+  The guide typed `Spacing` as `float32`; it is `Spacing`. No behaviour change.
 - **The `ComboboxCfg` doc comments and guide are complete (#1534).** The
   comments say that the combobox keeps no value (`OnSelect` reports it, the app
   sets `Value`), that without `OnSelect` Enter does nothing and a click only

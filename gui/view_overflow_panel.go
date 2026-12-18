@@ -2,27 +2,48 @@ package gui
 
 // OverflowItem defines an item in an overflow panel.
 type OverflowItem struct {
-	View   View
+	// View is the item in the row.
+	View View
+	// Action runs when the item's row in the dropdown is chosen. It is
+	// not used while View is in the row: View handles its own clicks.
 	Action func(*MenuItemCfg, EventCtx)
-	ID     string
-	Text   string
+	// ID names the item's row in the dropdown. It must be unique in the
+	// panel. Text is the label, and ID is the label when Text is empty.
+	ID   string
+	Text string
 }
 
 // OverflowPanelCfg configures an overflow panel that hides
 // items that don't fit and shows them in a dropdown menu.
 type OverflowPanelCfg struct {
-	ID           string `gui:"auto"`
-	Items        []OverflowItem
-	Trigger      []View
-	FloatZIndex  int
-	Padding      Padding
-	Spacing      Spacing
-	Focusable    bool
+	ID string `gui:"auto"`
+	// Items are in order. When the row is too narrow, the items from the
+	// end are hidden and listed in the dropdown, in the same order.
+	Items []OverflowItem
+	// Trigger is the content of the button that opens the dropdown.
+	// Empty is a "⋮" glyph.
+	Trigger []View
+	// FloatZIndex orders the dropdown against other floats.
+	FloatZIndex int
+	// Padding insets the trigger button. Unset takes the button theme
+	// padding.
+	Padding Padding
+	// Spacing is the gap between items. Unset is SpacingSmall.
+	Spacing Spacing
+	// Focusable makes the row itself focusable, with an ID. The trigger
+	// button is focusable on its own.
+	Focusable bool
+	// FloatOffsetX and FloatOffsetY move the dropdown from its anchor.
 	FloatOffsetX float32
 	FloatOffsetY float32
-	FloatAnchor  FloatAttach
-	FloatTieOff  FloatAttach
-	Disabled     bool
+	// FloatAnchor is the point on the row the dropdown ties to. Zero is
+	// FloatBottomRight.
+	FloatAnchor FloatAttach
+	// FloatTieOff is the point on the dropdown that sits on FloatAnchor.
+	// Zero is FloatTopRight.
+	FloatTieOff FloatAttach
+	// Disabled stops input on the row, its items and the trigger.
+	Disabled bool
 }
 
 // OverflowPanel creates a row that hides items that don't fit

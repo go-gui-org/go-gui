@@ -15,6 +15,12 @@ gui.OverflowPanel(gui.OverflowPanelCfg{
 })
 ```
 
+Items hide from the end of the list, so keep the most important first. The
+dropdown lists the hidden items in order. Each row shows `Text`, or `ID` when
+`Text` is empty, and runs `Action` when chosen. `Action` is not used while the
+`View` is in the row: the `View` handles its own clicks. Item IDs must be unique
+in the panel.
+
 ## Custom Trigger Button
 
 ```go
@@ -38,16 +44,17 @@ gui.OverflowPanel(gui.OverflowPanelCfg{
 
 ## Key Properties
 
-| Property     | Type           | Description                    |
-| ------------ | -------------- | ------------------------------ |
-| ID           | string         | Unique identifier              |
-| Items        | []OverflowItem | Ordered toolbar items          |
-| Trigger      | []View         | Custom overflow button content |
-| Padding      | Padding        | Inner padding                  |
-| Spacing      | float32        | Gap between items              |
-| Disabled     | bool           | Disable interaction            |
-| FloatAnchor  | FloatAttach    | Dropdown anchor point          |
-| FloatTieOff  | FloatAttach    | Dropdown tie-off point         |
-| FloatOffsetX | float32        | Dropdown horizontal offset     |
-| FloatOffsetY | float32        | Dropdown vertical offset       |
-| FloatZIndex  | int            | Dropdown z-order               |
+| Property     | Type           | Description                               |
+| ------------ | -------------- | ----------------------------------------- |
+| ID           | string         | Unique identifier                         |
+| Items        | []OverflowItem | Ordered toolbar items                     |
+| Trigger      | []View         | Button content (default "⋮")              |
+| Padding      | Padding        | Inset of the trigger button               |
+| Spacing      | Spacing        | Gap between items (SpacingSmall)          |
+| Focusable    | bool           | Row takes focus (needs an ID)             |
+| Disabled     | bool           | Stops input on row, items, trigger        |
+| FloatAnchor  | FloatAttach    | Point on the row (default bottom right)   |
+| FloatTieOff  | FloatAttach    | Point on the dropdown (default top right) |
+| FloatOffsetX | float32        | Dropdown horizontal offset                |
+| FloatOffsetY | float32        | Dropdown vertical offset                  |
+| FloatZIndex  | int            | Dropdown z-order                          |
