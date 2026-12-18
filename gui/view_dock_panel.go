@@ -15,12 +15,24 @@ type DockPanelDef struct {
 
 // DockPanelCfg configures a dock layout component.
 type DockPanelCfg struct {
-	Root           *DockNode
+	// Root is the layout tree. The app owns it: the dock never edits it,
+	// it hands back a new root through OnLayoutChange.
+	Root *DockNode
+	// OnLayoutChange gets the new root after a drop that moves a panel or
+	// a drag of a split bar. Store it and pass it back as Root.
 	OnLayoutChange func(*DockNode, EventCtx)
-	OnPanelSelect  func(string, string, EventCtx) // (groupID, panelID)
-	OnPanelClose   func(string, EventCtx)
-	ID             string
-	Panels         []DockPanelDef
+	// OnPanelSelect runs when a tab is pressed, with the group and panel
+	// ID. The dock does not change the selected tab itself: call
+	// DockTreeSelectPanel and store the root.
+	OnPanelSelect func(string, string, EventCtx) // (groupID, panelID)
+	// OnPanelClose runs when the close button of a tab is pressed, with the
+	// panel ID. The close button shows only on a Closable panel while
+	// OnPanelClose is set. Remove the panel with DockTreeRemovePanel.
+	OnPanelClose func(string, EventCtx)
+	ID           string
+	// Panels defines every panel the tree names. A panel ID in the tree
+	// with no definition here is not drawn.
+	Panels []DockPanelDef
 	// ColorZonePreview paints the drop-zone highlight while dragging.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorZonePreview Color

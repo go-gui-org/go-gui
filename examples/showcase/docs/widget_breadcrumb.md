@@ -32,6 +32,19 @@ gui.Breadcrumb(gui.BreadcrumbCfg{
 })
 ```
 
+## Selection
+
+`Selected` is the ID of the current crumb. The control keeps no state: set
+`Selected` in `OnSelect`. An empty or unknown `Selected`, or a disabled crumb,
+selects the last enabled crumb. The crumbs after the selected one stay in the
+trail. A click on any enabled crumb, the selected one included, calls
+`OnSelect`. Only the selected crumb's `Content` shows in the panel under the
+trail, and no panel shows when no item has content.
+
+The keys need `Focusable` and an `ID`. Left and Right move to the previous and
+next enabled crumb (they wrap), Home and End go to the first and last, and Enter
+and Space call `OnSelect` for the selected crumb again.
+
 ## BreadcrumbItemCfg
 
 | Property | Type   | Description                    |
@@ -43,15 +56,18 @@ gui.Breadcrumb(gui.BreadcrumbCfg{
 
 ## Key Properties
 
-| Property  | Type                | Description           |
-| --------- | ------------------- | --------------------- |
-| ID        | string              | Unique identifier     |
-| Items     | []BreadcrumbItemCfg | Path segments         |
-| Selected  | string              | Active segment ID     |
-| Separator | string              | Separator character   |
-| Sizing    | Sizing              | Combined axis sizing  |
-| Disabled  | bool                | Disable interaction   |
-| Invisible | bool                | Hide without removing |
+| Property      | Type                | Description                                   |
+| ------------- | ------------------- | --------------------------------------------- |
+| ID            | string              | Unique identifier                             |
+| Items         | []BreadcrumbItemCfg | Path segments                                 |
+| Selected      | string              | Active segment ID; default: last enabled      |
+| Focusable     | bool                | Take focus, so the keys work (off by default) |
+| Sound         | SoundCue            | Replaces the selection cue                    |
+| SoundDisabled | bool                | Mute the crumb cues                           |
+| Separator     | string              | Separator character                           |
+| Sizing        | Sizing              | Combined axis sizing                          |
+| Disabled      | bool                | Disable interaction                           |
+| Invisible     | bool                | Takes no space and draws nothing              |
 
 ## Appearance
 
@@ -71,7 +87,7 @@ gui.Breadcrumb(gui.BreadcrumbCfg{
 | Radius             | Radius    | Outer corner radius                                                                           |
 | RadiusCrumb        | Radius    | Crumb corner radius                                                                           |
 | RadiusContent      | Radius    | Content panel corner radius                                                                   |
-| Spacing            | Spacing   | Outer spacing                                                                                 |
+| Spacing            | Spacing   | Gap between the trail and the content panel                                                   |
 | SpacingTrail       | Spacing   | Trail item spacing                                                                            |
 | SizeBorder         | Border    | Outer border width                                                                            |
 | SizeContentBorder  | Border    | Content panel border width                                                                    |
@@ -82,9 +98,9 @@ gui.Breadcrumb(gui.BreadcrumbCfg{
 
 ## Events
 
-| Callback | Signature              | Fired when      |
-| -------- | ---------------------- | --------------- |
-| OnSelect | func(string, EventCtx) | Segment clicked |
+| Callback | Signature              | Fired when                           |
+| -------- | ---------------------- | ------------------------------------ |
+| OnSelect | func(string, EventCtx) | Crumb clicked, or reached with a key |
 
 ## Accessibility
 

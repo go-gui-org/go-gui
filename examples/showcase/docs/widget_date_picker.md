@@ -13,6 +13,15 @@ gui.DatePicker(gui.DatePickerCfg{
 })
 ```
 
+## Selection
+
+The picker does not store the selection. `OnSelect` runs with the new list of
+days on a click, and on Enter or Space for the focused day. Keep the list and
+pass it back as `Dates`. A single-select picker reports one day; with
+`SelectMultiple` a click toggles the day. The reported slice can share its
+backing array with `Dates`, so copy it before you keep it. The calendar first
+shows the month of `Dates[0]`, else the current month.
+
 ## Multiple Selection
 
 ```go
@@ -44,14 +53,14 @@ gui.DatePicker(gui.DatePickerCfg{
 
 | Property           | Type                 | Description                                        |
 | ------------------ | -------------------- | -------------------------------------------------- |
-| Dates              | []time.Time          | Currently selected date(s)                         |
+| Dates              | []time.Time          | Selected days; app-owned, only the day counts      |
 | SelectMultiple     | bool                 | Allow multiple date selection                      |
 | FirstDayOfWeek     | Opt[time.Weekday]    | First column of the calendar (unset: the locale's) |
 | ShowAdjacentMonths | bool                 | Show prev/next month days                          |
 | HideTodayIndicator | bool                 | Hide today border highlight                        |
 | WeekdaysLen        | DatePickerWeekdayLen | Header label length                                |
 | Disabled           | bool                 | Disable interaction                                |
-| Invisible          | bool                 | Hide without removing from layout                  |
+| Invisible          | bool                 | Takes no space and draws nothing                   |
 
 ## Filtering
 
@@ -75,8 +84,8 @@ month/year roller and the arrow keys stop at `MinDate` and `MaxDate`.
 | Padding      | Padding                                                | Inner padding                                                                                   |
 | SizeBorder   | Border                                                 | Border width                                                                                    |
 | CellSpacing  | Spacing                                                | Gap between day cells                                                                           |
-| Radius       | Radius                                                 | Corner radius                                                                                   |
-| RadiusBorder | Radius                                                 | Outer border radius                                                                             |
+| Radius       | Radius                                                 | Day cell corner radius                                                                          |
+| RadiusBorder | Radius                                                 | Calendar frame corner radius                                                                    |
 | Color        | Color                                                  | Background color (resting only; hover, press and focus come from `Colors.Base`, else the theme) |
 | Colors       | ColorSet                                               | Per-state colors: Base, Hover, Click, Focus, Border, BorderFocus                                |
 | ColorSelect  | Color                                                  | Selected date highlight                                                                         |
@@ -111,8 +120,14 @@ disabled day's text still dims, and the focus ring still wins over `Border`.
 
 ## Keyboard
 
-- **Left/Right** -- navigate months
-- Click month/year header to toggle roller picker
+The picker needs focus (it takes it on a click, unless `FocusDisabled`).
+
+- **Left/Right** move the focused day by one, **Up/Down** by a week, and
+  **Home/End** to the first and last day of the month. The view month follows,
+  and the keys stop at `MinDate` and `MaxDate`.
+- **Enter/Space** select the focused day, unless it is disabled.
+- The prev/next arrows in the header move the month. Click the month/year header
+  to toggle the roller picker.
 - In roller mode: **Up/Down** = month, **Shift+Up/Down** = year
 
 ## API

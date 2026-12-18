@@ -165,6 +165,8 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | PageSize               | int                 | Rows per page of Rows (0: all on one page)                                             |
 | PageLimit              | int                 | Rows per page of a data source (0: PageSize, else 100)                                 |
 | PageIndex              | int                 | The page shown, from 0                                                                 |
+| RowCount               | *int                | Total rows for the pager when the source reports none (source's count wins)            |
+| Cursor                 | string              | Initial cursor for cursor paging; changing it resets pagination                        |
 | Query                  | GridQueryState      | Active sorts, filters, search                                                          |
 | Selection              | GridSelection       | Current row selection state                                                            |
 | GroupBy                | []string            | Column IDs for row grouping                                                            |
@@ -174,11 +176,16 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | ShowColumnChooser      | bool                | Show the Columns button and its popup                                                  |
 | ColumnChooserMaxHeight | float32             | Tallest the Columns popup grows before it scrolls (0: 320)                             |
 | ShowCRUDToolbar        | bool                | Show the Add, Delete, Save and Cancel buttons                                          |
+| AllowCreate            | *bool               | Toolbar Add button works (default true)                                                |
+| AllowDelete            | *bool               | Toolbar delete button and row delete work (default true)                               |
+| Loading                | bool                | Show the loading band (a data source sets this itself)                                 |
+| LoadError              | string              | Load-error band text with retry (a data source replaces it)                            |
 | FreezeHeader           | *bool               | Header and filter row stay on top (default true), scroll sideways with the rows        |
 | MultiSort              | *bool               | Allow multi-column sort                                                                |
 | MultiSelect            | *bool               | Allow multi-row selection                                                              |
 | RangeSelect            | *bool               | Allow shift-click range select                                                         |
-| ShowHeader             | *bool               | Show/hide header row                                                                   |
+| ShowHeader             | *bool               | Show/hide header row (default true)                                                    |
+| ShowGroupCounts        | *bool               | Row count in group headers (default true)                                              |
 | HiddenColumnIDs        | map[string]bool     | Columns hidden by ID                                                                   |
 | FrozenTopRowIDs        | []string            | Row IDs pinned to top                                                                  |
 | DetailExpandedRowIDs   | map[string]bool     | Expanded detail row IDs                                                                |
@@ -186,7 +193,9 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | QuickFilterDebounce    | time.Duration       | Quick filter debounce delay (200ms with DataSource, 0 otherwise. Negative = immediate) |
 | RowHeight              | float32             | Row height in pixels (unset: 30); grows when the text needs more                       |
 | HeaderHeight           | float32             | Header height in pixels (unset: 34); grows when the text needs more                    |
-| Scrollable             | bool                | Opt into the scroll system (state keyed by ID)                                         |
+| FocusDisabled          | bool                | Opt out of focus; focus also needs the required ID                                     |
+| Sound                  | SoundCue            | Sound cue for the grid's controls (zero: theme's, per role)                            |
+| SoundDisabled          | bool                | Silence every grid control's sound                                                     |
 | Disabled               | bool                | Disable interaction                                                                    |
 | Invisible              | bool                | Hide without removing from layout                                                      |
 | Sizing                 | Sizing              | Axis sizing, default FillFill                                                          |
@@ -199,27 +208,27 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 
 ## GridColumnCfg
 
-| Property         | Type               | Description                                               |
-| ---------------- | ------------------ | --------------------------------------------------------- |
-| ID               | string             | Column identifier                                         |
-| Title            | string             | Header text                                               |
-| Width            | Opt[float32]       | Column width                                              |
-| MinWidth         | Opt[float32]       | Narrowest the column gets                                 |
-| MaxWidth         | Opt[float32]       | Widest the column gets                                    |
-| Flex             | float32            | Share of the width the columns leave free (0: none)       |
-| TextStyle        | *TextStyle         | Text style of the column's cells (nil: the grid's)        |
-| Sortable         | bool               | Enable sorting                                            |
-| Filterable       | bool               | Enable filtering                                          |
-| Editable         | bool               | Enable inline editing                                     |
-| Editor           | GridCellEditorKind | Editor for the column's cells (see Editors below)         |
-| EditorOptions    | []string           | Choices of a select editor                                |
-| EditorTrueValue  | string             | What a checkbox editor writes when checked ("true")       |
-| EditorFalseValue | string             | What a checkbox editor writes when unchecked ("false")    |
-| DefaultValue     | string             | The column's value in a row the toolbar's Add button adds |
-| Resizable        | bool               | Enable drag-resize                                        |
-| Reorderable      | bool               | Enable drag-reorder                                       |
-| Pin              | GridColumnPin      | Stay left or right                                        |
-| Align            | HorizontalAlign    | Cell alignment                                            |
+| Property         | Type               | Description                                                    |
+| ---------------- | ------------------ | -------------------------------------------------------------- |
+| ID               | string             | Column identifier                                              |
+| Title            | string             | Header text                                                    |
+| Width            | Opt[float32]       | Starting width (unset: 120, clamped)                           |
+| MinWidth         | Opt[float32]       | Narrowest the column gets (unset: 60)                          |
+| MaxWidth         | Opt[float32]       | Widest the column gets (unset: 600; a Flex column is uncapped) |
+| Flex             | float32            | Share of the width the columns leave free (0: none)            |
+| TextStyle        | *TextStyle         | Text style of the column's cells (nil: the grid's)             |
+| Sortable         | bool               | Opt in: header click sorts (off unless set)                    |
+| Filterable       | bool               | Opt in: filter input enabled (also needs OnQueryChange)        |
+| Editable         | bool               | Opt in: cells open Editor on edit                              |
+| Editor           | GridCellEditorKind | Editor for the column's cells (see Editors below)              |
+| EditorOptions    | []string           | Choices of a select editor                                     |
+| EditorTrueValue  | string             | What a checkbox editor writes when checked ("true")            |
+| EditorFalseValue | string             | What a checkbox editor writes when unchecked ("false")         |
+| DefaultValue     | string             | The column's value in a row the toolbar's Add button adds      |
+| Resizable        | bool               | Opt in: drag-resize handle                                     |
+| Reorderable      | bool               | Opt in: drag-reorder (also needs OnColumnOrderChange)          |
+| Pin              | GridColumnPin      | Stay left or right                                             |
+| Align            | HorizontalAlign    | Cell alignment                                                 |
 
 ## Pinned Columns
 
@@ -259,21 +268,22 @@ The app stores the new value and sets it as `Pin` on the next frame.
 
 ## Events
 
-| Callback               | Signature                                                         | Fired when                 |
-| ---------------------- | ----------------------------------------------------------------- | -------------------------- |
-| OnQueryChange          | func(GridQueryState, EventCtx)                                    | Sort/filter/search changes |
-| OnSelectionChange      | func(GridSelection, EventCtx)                                     | Row selection changes      |
-| OnColumnOrderChange    | func([]string, EventCtx)                                          | Column reorder             |
-| OnColumnPinChange      | func(string, GridColumnPin, EventCtx)                             | Column pin changes         |
-| OnHiddenColumnsChange  | func(map[string]bool, EventCtx)                                   | Column visibility changes  |
-| OnPageChange           | func(int, EventCtx)                                               | Page change (Rows only)    |
-| OnDetailExpandedChange | func(map[string]bool, EventCtx)                                   | Detail row expand/collapse |
-| OnCellEdit             | func(GridCellEdit, EventCtx)                                      | Inline cell edit committed |
-| OnRowsChange           | func([]GridRow, EventCtx)                                         | Row data changes           |
-| CellFormat             | func(GridRow, int, GridColumnCfg, string, *Window) GridCellFormat | Custom cell formatting     |
-| DetailRowView          | func(GridRow, *Window) View                                       | Render detail row content  |
-| OnCopyRows             | func([]GridRow, EventCtx) (string, bool)                          | Copy selected rows         |
-| OnRowActivate          | func(GridRow, EventCtx)                                           | Row double-click/enter     |
+| Callback               | Signature                                                         | Fired when                                           |
+| ---------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| OnQueryChange          | func(GridQueryState, EventCtx)                                    | Sort/filter/search changes                           |
+| OnSelectionChange      | func(GridSelection, EventCtx)                                     | Row selection changes                                |
+| OnColumnOrderChange    | func([]string, EventCtx)                                          | Column reorder                                       |
+| OnColumnPinChange      | func(string, GridColumnPin, EventCtx)                             | Column pin changes                                   |
+| OnHiddenColumnsChange  | func(map[string]bool, EventCtx)                                   | Column visibility changes                            |
+| OnPageChange           | func(int, EventCtx)                                               | Page change (Rows only)                              |
+| OnDetailExpandedChange | func(map[string]bool, EventCtx)                                   | Detail row expand/collapse                           |
+| OnCellEdit             | func(GridCellEdit, EventCtx)                                      | Inline cell edit committed                           |
+| OnRowsChange           | func([]GridRow, EventCtx)                                         | Toolbar save commits; receives the full updated rows |
+| OnCRUDError            | func(string, EventCtx)                                            | Toolbar save failed; receives the error message      |
+| CellFormat             | func(GridRow, int, GridColumnCfg, string, *Window) GridCellFormat | Custom cell formatting                               |
+| DetailRowView          | func(GridRow, *Window) View                                       | Render detail row content                            |
+| OnCopyRows             | func([]GridRow, EventCtx) (string, bool)                          | Copy selected rows                                   |
+| OnRowActivate          | func(GridRow, EventCtx)                                           | Enter on the active row                              |
 
 ## Inline Editing
 

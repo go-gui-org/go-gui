@@ -37,54 +37,78 @@ gui.Splitter(gui.SplitterCfg{
 })
 ```
 
+## Behaviour
+
+- **Orientation.** `SplitterHorizontal` puts the panes side by side (first on
+  the left) with a vertical handle, and `Ratio` splits the width.
+  `SplitterVertical` stacks them (first on top), and `Ratio` splits the height.
+- **State is yours.** The splitter does not store the ratio or the collapsed
+  pane. `OnChange` reports the new values; pass them back as `Ratio` and
+  `Collapsed`, or the handle snaps back. `OnChange` runs on each pointer move of
+  a drag, so keep it cheap.
+- **Limits.** `MinSize` and `MaxSize` (pixels, along the split axis) of both
+  panes bound the ratio. `MaxSize` 0 is no limit. The ratio that `OnChange`
+  reports is already clamped.
+- **Collapse.** A pane collapses only if its `Collapsible` is set. It shrinks to
+  `CollapsedSize` (0 means fully), unless the other pane's limits keep it
+  larger. A drag or an arrow key clears the collapse and reports
+  `SplitterCollapseNone`.
+- **Keyboard.** Needs `Focusable` and an `ID`. The arrows that follow the split
+  axis (Left/Right for horizontal, Up/Down for vertical) move the handle by
+  `DragStep`, or by `DragStepLarge` with Shift. Home collapses the first pane,
+  End the second, and Enter or Space toggles the collapse. These keys need
+  `Collapsible` on the pane, not `ShowCollapseButtons`.
+- **Sound.** Collapse and expand play the theme's `ToggleOn` and `ToggleOff`
+  cues. A drag is silent. `Sound` overrides them and `SoundDisabled` mutes them.
+
 ## Key Properties
 
-| Property            | Type                | Description                             |
-| ------------------- | ------------------- | --------------------------------------- |
-| ID                  | string              | Unique identifier                       |
-| Orientation         | SplitterOrientation | Horizontal or vertical split            |
-| Sizing              | Sizing              | Combined axis sizing (default FillFill) |
-| Ratio               | Opt[float32]        | Split position (0.0-1.0)                |
-| Collapsed           | SplitterCollapsed   | Which pane is collapsed                 |
-| HandleSize          | Opt[float32]        | Drag handle thickness                   |
-| DragStep            | Opt[float32]        | Keyboard step size                      |
-| DragStepLarge       | Opt[float32]        | Shift+arrow keyboard step               |
-| ShowCollapseButtons | bool                | Show collapse/expand buttons            |
-| Disabled            | bool                | Disable interaction                     |
-| Invisible           | bool                | Hide without removing from layout       |
+| Property            | Type                | Description                                   |
+| ------------------- | ------------------- | --------------------------------------------- |
+| ID                  | string              | Unique identifier                             |
+| Orientation         | SplitterOrientation | Horizontal or vertical split                  |
+| Sizing              | Sizing              | Combined axis sizing (default FillFill)       |
+| Ratio               | Opt[float32]        | First pane's share, 0.0-1.0 (default 0.5)     |
+| Collapsed           | SplitterCollapsed   | Which pane is collapsed                       |
+| HandleSize          | Opt[float32]        | Handle thickness in pixels (theme: 9)         |
+| DragStep            | Opt[float32]        | Arrow key step, as ratio (theme: 0.02)        |
+| DragStepLarge       | Opt[float32]        | Shift+arrow step (theme: 0.10)                |
+| ShowCollapseButtons | bool                | A button on the handle per Collapsible pane   |
+| Focusable           | bool                | Take focus, so the keys work (off by default) |
+| Sound               | SoundCue            | Replaces the collapse/expand cues             |
+| SoundDisabled       | bool                | Mute the collapse/expand cues                 |
+| Disabled            | bool                | Stops drag, keys and buttons                  |
+| Invisible           | bool                | Takes no space and draws nothing              |
 
 ## SplitterPaneCfg (First / Second)
 
-| Property      | Type    | Description         |
-| ------------- | ------- | ------------------- |
-| MinSize       | float32 | Minimum pane size   |
-| MaxSize       | float32 | Maximum pane size   |
-| Collapsible   | bool    | Allow pane collapse |
-| CollapsedSize | float32 | Size when collapsed |
-| Content       | []View  | Pane content        |
+| Property      | Type    | Description                                          |
+| ------------- | ------- | ---------------------------------------------------- |
+| MinSize       | float32 | Minimum pane size in pixels, along the split axis    |
+| MaxSize       | float32 | Maximum pane size in pixels (0 = no limit)           |
+| Collapsible   | bool    | Allow pane collapse (button and Home/End/Enter keys) |
+| CollapsedSize | float32 | Size when collapsed (0 = fully collapsed)            |
+| Content       | []View  | Pane content                                         |
 
 ## Appearance
 
-| Property          | Type   | Description                      |
-| ----------------- | ------ | -------------------------------- |
-| ColorHandle       | Color  | Handle background                |
-| ColorHandleHover  | Color  | Handle background on hover       |
-| ColorHandleActive | Color  | Handle background while dragging |
-| ColorHandleBorder | Color  | Handle border color              |
-| ColorGrip         | Color  | Grip indicator color             |
-| ColorButton       | Color  | Collapse button background       |
-| ColorButtonHover  | Color  | Collapse button hover            |
-| ColorButtonActive | Color  | Collapse button active           |
-| ColorButtonIcon   | Color  | Collapse button icon color       |
-| SizeBorder        | Border | Handle border width              |
-| Radius            | Radius | Handle corner radius             |
-| RadiusBorder      | Radius | Button/grip corner radius        |
+| Property        | Type     | Description                                           |
+| --------------- | -------- | ----------------------------------------------------- |
+| ColorHandle     | Color    | Handle resting fill only                              |
+| ColorsHandle    | ColorSet | Handle fill per state (Base, Hover, Click) and Border |
+| ColorGrip       | Color    | Grip indicator color                                  |
+| ColorButton     | Color    | Collapse button resting fill only                     |
+| ColorsButton    | ColorSet | Collapse button fill per state                        |
+| ColorButtonIcon | Color    | Collapse button icon color                            |
+| SizeBorder      | Border   | Handle border width                                   |
+| Radius          | Radius   | Handle corner radius                                  |
+| RadiusBorder    | Radius   | Collapse button and grip corner radius                |
 
 ## Events
 
-| Callback | Signature                                  | Fired when                |
-| -------- | ------------------------------------------ | ------------------------- |
-| OnChange | func(float32, SplitterCollapsed, EventCtx) | Ratio or collapse changes |
+| Callback | Signature                                  | Fired when                                                                   |
+| -------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
+| OnChange | func(float32, SplitterCollapsed, EventCtx) | The user drags, presses a key or clicks a collapse button; ctx has no Layout |
 
 ## Accessibility
 

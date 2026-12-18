@@ -41,6 +41,11 @@ gui.MathSpinner(gui.MathSpinnerCfg{
 }, w)
 ```
 
+`Speed`, `Rotate` and the curve parameters are read when the spinner first
+shows. Changing them later has no effect: give the spinner another `ID` to apply
+new values. A spinner with no `Width` or `Height` is a square of `Size` (default
+48); `Sizing` is `FixedFixed` unless you set it.
+
 ## Key Properties
 
 | Property  | Type         | Description                          |
@@ -70,10 +75,10 @@ gui.MathSpinner(gui.MathSpinnerCfg{
 
 ## Animation
 
-| Property | Type    | Description                                     |
-| -------- | ------- | ----------------------------------------------- |
-| Speed    | float32 | Animation speed multiplier (default 1)          |
-| Rotate   | bool    | Slowly rotate entire curve (30s per revolution) |
+| Property | Type    | Description                                         |
+| -------- | ------- | --------------------------------------------------- |
+| Speed    | float32 | Orbit takes 5/Speed seconds (default 1; 50ms to 1h) |
+| Rotate   | bool    | Slowly rotate entire curve (30s per revolution)     |
 
 ## Curve Types
 

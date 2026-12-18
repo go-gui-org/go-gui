@@ -35,6 +35,9 @@ const (
 
 // GridColumnCfg configures a single data grid column.
 type GridColumnCfg struct {
+	// TextStyle overrides the grid's TextStyle for this column's
+	// cells. Nil takes the grid's. A shown column's style counts
+	// when the grid fits the row height.
 	TextStyle *gg.TextStyle
 	ID        string
 	Title     string
@@ -46,6 +49,7 @@ type GridColumnCfg struct {
 	// or on (#1533).
 	// exportaudit:keep — caller-facing config (issue #372)
 	EditorTrueValue string
+	// EditorFalseValue is the unchecked half of the pair above.
 	// exportaudit:keep — caller-facing config (issue #372)
 	EditorFalseValue string
 	// DefaultValue is the column's value in a row the toolbar's add
@@ -54,9 +58,17 @@ type GridColumnCfg struct {
 	// EditorOptions lists the choices of a select editor. With none, the
 	// list holds only the cell's current value.
 	EditorOptions []string
-	Width         gg.Opt[float32]
-	MinWidth      gg.Opt[float32]
-	MaxWidth      gg.Opt[float32]
+	// Width is the column's starting width. Unset takes 120,
+	// clamped by MinWidth and MaxWidth. A user resize replaces it
+	// for the session; a Flex column reads it as its narrowest.
+	Width gg.Opt[float32]
+	// MinWidth is the narrowest the column resizes or clamps to.
+	// Unset takes 60.
+	MinWidth gg.Opt[float32]
+	// MaxWidth is the widest the column resizes or clamps to.
+	// Unset takes 600, except on a Flex column, which grows
+	// without limit until the user resizes it by hand.
+	MaxWidth gg.Opt[float32]
 	// Flex lets the column grow into the width the columns leave free
 	// in the grid. Columns with a Flex above 0 share that width in
 	// proportion to it: a column with Flex 2 gets twice the share of one
@@ -70,17 +82,34 @@ type GridColumnCfg struct {
 	// neighbour give it past its columns; the shares do not make it any
 	// wider (#1457).
 	Flex float32
+	// Resizable shows the column's resize handle. Opt-in: false
+	// (the zero value) fixes the width.
 	// exportaudit:keep — caller-facing config (issue #372)
-	Resizable   bool
+	Resizable bool
+	// Reorderable lets the user drag the column to a new position.
+	// Opt-in, and it also needs DataGridCfg.OnColumnOrderChange.
 	Reorderable bool
-	Sortable    bool
-	Filterable  bool
-	Editable    bool
+	// Sortable lets a header click sort by this column. Opt-in: a
+	// data source or the in-memory sorter ignores sorts on columns
+	// that are not sortable.
+	Sortable bool
+	// Filterable enables this column's filter-row input. Opt-in,
+	// and it also needs DataGridCfg.OnQueryChange; without either,
+	// the input renders disabled.
+	Filterable bool
+	// Editable lets the column's cells open Editor on edit.
+	// Opt-in: false cells never enter edit mode.
+	Editable bool
 	// Editor is the editor an Editable column opens on its cells: text
 	// (the default), select, date or checkbox. See GridCellEditorKind's
 	// values for what each one reads and writes.
 	Editor GridCellEditorKind
+	// Pin pins the column to the row's start (Left) or end (Right)
+	// while other columns scroll sideways. Zero is unpinned. Under
+	// RTL, Left and Right swap sides.
 	// exportaudit:keep — caller-facing config (issue #372)
-	Pin   GridColumnPin
+	Pin GridColumnPin
+	// Align aligns the column's cell content. Zero is HAlignStart,
+	// the natural default; no distinct unset behaviour.
 	Align gg.HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
 }

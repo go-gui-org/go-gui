@@ -24,6 +24,23 @@ gui.Tree(gui.TreeCfg{
 })
 ```
 
+## Behaviour
+
+- **Selection.** `OnSelect` runs with the node ID on a click, and on Enter or
+  Space for the focused row. A click on a row with children also toggles it. The
+  arrow keys move focus and run nothing. The tree has no selected-node field:
+  keep the ID in app state.
+- **State.** Open nodes and the focused row live in the window. Every node
+  starts closed.
+- **IDs.** A node ID must be unique in the whole tree. An empty `ID` takes
+  `Text`.
+- **Lazy nodes.** A `Lazy` node with no `Nodes` calls `OnLazyLoad` when it
+  opens, and shows a "Loading" row until `Nodes` is set. Close and reopen to
+  load again.
+- **Reorder.** `Reorderable` needs `OnReorder`. A node moves only among its
+  siblings. `OnReorder` gets the moved ID and the ID it now goes before (`""`
+  for the end). The app changes `Nodes`. Alt+arrow moves the focused row.
+
 ## Lazy Loading
 
 ```go
@@ -70,25 +87,25 @@ When `ItemPaths` is set, `Nodes` is ignored.
 
 ## Key Properties
 
-| Property      | Type          | Description                       |
-| ------------- | ------------- | --------------------------------- |
-| ItemPaths     | []string      | Flat slash-separated paths (alt.) |
-| Nodes         | []TreeNodeCfg | Root-level tree nodes             |
-| Indent        | float32       | Indent per nesting level          |
-| Spacing       | Spacing       | Vertical spacing between rows     |
-| Reorderable   | bool          | Enable drag-reorder of siblings   |
-| Disabled      | bool          | Disable interaction               |
-| Invisible     | bool          | Hide without removing from layout |
-| Sizing        | Sizing        | Combined axis sizing mode         |
-| Width         | float32       | Fixed width                       |
-| Height        | float32       | Fixed height                      |
-| MinWidth      | float32       | Minimum width                     |
-| MaxWidth      | float32       | Maximum width                     |
-| MinHeight     | float32       | Minimum height                    |
-| MaxHeight     | float32       | Maximum height                    |
-| FocusDisabled | bool          | Opt out of default-on focus       |
-| Sound         | SoundCue      | Row-activation cue                |
-| SoundDisabled | bool          | Suppress row sounds               |
+| Property      | Type          | Description                                |
+| ------------- | ------------- | ------------------------------------------ |
+| ItemPaths     | []string      | Flat slash-separated paths (alt.)          |
+| Nodes         | []TreeNodeCfg | Root-level tree nodes                      |
+| Indent        | float32       | Indent per nesting level                   |
+| Spacing       | Spacing       | Vertical spacing between rows              |
+| Reorderable   | bool          | Drag or Alt+arrow reorder; needs OnReorder |
+| Disabled      | bool          | Disable interaction                        |
+| Invisible     | bool          | Takes no space and draws nothing           |
+| Sizing        | Sizing        | Combined axis sizing mode                  |
+| Width         | float32       | Fixed width                                |
+| Height        | float32       | Fixed height; turns on virtualization      |
+| MinWidth      | float32       | Minimum width                              |
+| MaxWidth      | float32       | Maximum width                              |
+| MinHeight     | float32       | Minimum height                             |
+| MaxHeight     | float32       | Maximum height; turns on virtualization    |
+| FocusDisabled | bool          | Opt out of default-on focus                |
+| Sound         | SoundCue      | Row-activation cue                         |
+| SoundDisabled | bool          | Suppress row sounds                        |
 
 ## Disclosure Icons
 
@@ -115,33 +132,33 @@ func filesTree(nodes []gui.TreeNodeCfg) gui.View {
 
 ## TreeNodeCfg
 
-| Property      | Type          | Description                          |
-| ------------- | ------------- | ------------------------------------ |
-| ID            | string        | Node identifier (defaults to Text)   |
-| Text          | string        | Display text                         |
-| Icon          | string        | Icon string (for example IconFolder) |
-| Lazy          | bool          | Load children on expand              |
-| Nodes         | []TreeNodeCfg | Child nodes                          |
-| TextStyle     | TextStyle     | Text styling                         |
-| TextStyleIcon | TextStyle     | Icon text styling                    |
+| Property      | Type          | Description                              |
+| ------------- | ------------- | ---------------------------------------- |
+| ID            | string        | Node identifier (defaults to Text)       |
+| Text          | string        | Display text                             |
+| Icon          | string        | Icon string (for example IconFolder)     |
+| Lazy          | bool          | Children load on first open (OnLazyLoad) |
+| Nodes         | []TreeNodeCfg | Child nodes                              |
+| TextStyle     | TextStyle     | Text styling                             |
+| TextStyleIcon | TextStyle     | Icon text styling                        |
 
 ## Appearance
 
-| Property   | Type     | Description                                          |
-| ---------- | -------- | ---------------------------------------------------- |
-| Color      | Color    | Resting fill only; wins over Colors.Base             |
-| Colors     | ColorSet | Per-state colors; Hover and Focus paint the node row |
-| Padding    | Padding  | Inner padding                                        |
-| SizeBorder | Border   | Border width                                         |
-| Radius     | Radius   | Corner radius                                        |
+| Property   | Type     | Description                                                |
+| ---------- | -------- | ---------------------------------------------------------- |
+| Color      | Color    | Resting fill only; wins over Colors.Base                   |
+| Colors     | ColorSet | Focus paints the focused row; BorderFocus is the tree ring |
+| Padding    | Padding  | Inner padding                                              |
+| SizeBorder | Border   | Border width                                               |
+| Radius     | Radius   | Corner radius                                              |
 
 ## Events
 
-| Callback   | Signature                                | Fired when          |
-| ---------- | ---------------------------------------- | ------------------- |
-| OnSelect   | func(string, EventCtx)                   | Node selected       |
-| OnLazyLoad | func(string, string, *Window)            | Lazy node expanded  |
-| OnReorder  | func(movedID, beforeID string, EventCtx) | Node drag-reordered |
+| Callback   | Signature                                | Fired when                                     |
+| ---------- | ---------------------------------------- | ---------------------------------------------- |
+| OnSelect   | func(string, EventCtx)                   | Row clicked, or Enter/Space on the focused row |
+| OnLazyLoad | func(string, string, *Window)            | Lazy node with no Nodes opens                  |
+| OnReorder  | func(movedID, beforeID string, EventCtx) | A node is dropped among its siblings           |
 
 ## Accessibility
 

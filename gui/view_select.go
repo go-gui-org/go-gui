@@ -112,17 +112,29 @@ type SelectCfg struct {
 	// wrapper and no extra shape. Set, it stacks above the field in
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
-	Label     string
+	Label string
+	// TextStyle styles the field text and the option rows. Zero takes the
+	// theme default.
 	TextStyle TextStyle
 	// SubheadingStyle styles the subheader rows (NewSelectSubheading,
 	// or an Items string with the "---" prefix). Zero takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
-	SubheadingStyle  TextStyle
+	SubheadingStyle TextStyle
+	// PlaceholderStyle styles the Placeholder text. Zero takes the theme
+	// default.
 	PlaceholderStyle TextStyle
-	OnSelect         func([]string, EventCtx)
-	ID               string `gui:"auto"`
-	Placeholder      string
+	// OnSelect runs with the new list of selected Values when the user
+	// picks an option, by click or by Enter on the highlighted row. A
+	// single select reports that one Value and closes the list. With
+	// SelectMultiple, a pick on a selected option removes it, one on any
+	// other adds it, and the list stays open. The select keeps no
+	// selection: pass the result back as Selected. Without OnSelect, a
+	// pick does nothing. The EventCtx has no Layout.
+	OnSelect func([]string, EventCtx)
+	ID       string `gui:"auto"`
+	// Placeholder is shown in the field while nothing is selected.
+	Placeholder string
 	// OnKeyDown receives the keys the select does not use itself:
 	// Escape while the list is closed, for one. An open list's first
 	// Escape closes the list and does not reach it.
@@ -137,13 +149,19 @@ type SelectCfg struct {
 	Items []string
 	// Options lists the choices as label/value pairs. The field and
 	// the dropdown show Label; Selected and OnSelect carry Value.
-	Options     []SelectOption
+	Options []SelectOption
+	// FloatZIndex orders the dropdown against other floats.
 	FloatZIndex int
-	Padding     Padding
-	SizeBorder  Border
-	Radius      Radius
-	MinWidth    float32
-	MaxWidth    float32
+	// Padding insets the field text. Unset takes the theme default.
+	Padding Padding
+	// SizeBorder and Radius style the field's frame. Unset takes the
+	// theme default.
+	SizeBorder Border
+	Radius     Radius
+	// MinWidth and MaxWidth bound the field's width. With no MinWidth the
+	// field is at least Theme.SizeFieldMinWidth wide; see NoMinWidthFloor.
+	MinWidth float32
+	MaxWidth float32
 	// NoMinWidthFloor keeps the theme's field minimum width
 	// (Theme.SizeFieldMinWidth) off a select with no MinWidth, as
 	// InputCfg.NoMinWidthFloor does for an Input. For a select that
@@ -151,10 +169,14 @@ type SelectCfg struct {
 	NoMinWidthFloor bool
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Color         Color
+	// Color is the field's resting fill. See Colors.
+	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
-	Colors      ColorSet
+	Colors ColorSet
+	// ColorSelect, when set, is the fill behind the highlighted option
+	// row, in place of the theme's wash. ColorSelectSubtle below wins
+	// over it. Unset keeps the theme's wash.
 	ColorSelect Color
 	// ColorSelectSubtle is the tint behind the highlighted option
 	// row — the wash, never the full accent slab; focus is the ring,
@@ -162,14 +184,19 @@ type SelectCfg struct {
 	// theme's.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorSelectSubtle Color
-	Sizing            Sizing
-	SelectMultiple    bool
-	// NoWrap clips long option text to one line instead of wrapping.
-	// Relevant for multi-select, which renders selected options as
-	// chips. Zero allows wrapping.
+	// Sizing is the field's size mode.
+	Sizing Sizing
+	// SelectMultiple lets the user select more than one option. The field
+	// shows the selected labels joined with commas.
+	SelectMultiple bool
+	// NoWrap clips the field text to one line instead of wrapping. It
+	// matters for multi-select, where the joined labels can be long. Zero
+	// allows wrapping.
 	// exportaudit:keep — caller-facing config (issue #372)
-	NoWrap    bool
-	Disabled  bool
+	NoWrap bool
+	// Disabled stops the field from opening and taking input.
+	Disabled bool
+	// Invisible drops the select: it takes no space and draws nothing.
 	Invisible bool
 
 	// Sound overrides the theme's toggle (the field) and selection (an option) cue for this instance.

@@ -114,11 +114,11 @@ then becomes wider on each frame and never settles. Let rows fill the width with
 | OverscanPx    | float32                            | Pixels built past each edge (0 = half)  |
 | Height        | float32                            | Fixed height (activates virtualization) |
 | MinWidth      | float32                            | Minimum width                           |
-| MaxWidth      | float32                            | Maximum width                           |
+| MaxWidth      | float32                            | Maximum width; also sets the width      |
 | MinHeight     | float32                            | Minimum height                          |
 | MaxHeight     | float32                            | Maximum height                          |
 | Sizing        | Sizing                             | Combined axis sizing mode               |
-| Disabled      | bool                               | Disable interaction                     |
+| Disabled      | bool                               | Stops input and dims the list           |
 | Invisible     | bool                               | Hides the list; takes no space          |
 | FocusDisabled | bool                               | Opt out of default-on focus             |
 

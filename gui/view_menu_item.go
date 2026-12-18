@@ -10,22 +10,36 @@ const (
 // MenuItemCfg configures a single menu item. Items may be
 // text, separators, subtitles, or submenus.
 type MenuItemCfg struct {
-	textStyle  TextStyle
+	textStyle TextStyle
+	// CustomView replaces the item's label (and its submenu arrow and
+	// shortcut hint). The item then has no padding unless Padding is set.
 	CustomView View
-	Action     func(*MenuItemCfg, EventCtx)
+	// Action runs when the item is chosen, before MenubarCfg.Action. With
+	// a CommandID and no Action, the command's Execute runs. The EventCtx
+	// has a nil Layout.
+	Action func(*MenuItemCfg, EventCtx)
 
 	// Public configuration.
-	ID        string
-	Text      string
-	CommandID string // auto-fill from registered command
+
+	// ID names the item for MenubarCfg.Action and keyboard selection.
+	// It must be unique within the menu.
+	ID   string
+	Text string
+	// CommandID binds the item to a command registered on the window. The
+	// item takes the command's label (when Text is empty), shows its
+	// shortcut, and is disabled while CanExecute is false.
+	CommandID string
 
 	// Internal — resolved shortcut hint text.
 	shortcutText string
-	Submenu      []MenuItemCfg
-	level        int
-	Padding      Padding
-	radius       float32
-	spacing      float32
+	// Submenu holds the nested items. It opens on a click, or on Down or
+	// Right from the keyboard.
+	Submenu []MenuItemCfg
+	level   int
+	// Padding overrides the menu's item padding for this item.
+	Padding Padding
+	radius  float32
+	spacing float32
 	// Internal — set by menuBuild from theme/context.
 	colorSelect Color
 	// Internal — text color over the selected item's fill, set by
@@ -35,6 +49,7 @@ type MenuItemCfg struct {
 	disabled          bool
 	selected          bool
 
+	// Separator draws a line. Use MenuSeparator, which also sets the ID.
 	Separator bool
 }
 

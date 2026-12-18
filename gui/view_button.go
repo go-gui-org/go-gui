@@ -34,7 +34,11 @@ const (
 // Buttons are focusable by default — pressing Space or Enter while
 // focused triggers OnClick. Set FocusDisabled to opt out.
 type ButtonCfg struct {
-	Shadow   *BoxShadow
+	// Shadow draws a drop shadow behind the button. Nil is no
+	// shadow. Button passes the pointer to its container as is.
+	Shadow *BoxShadow
+	// Gradient fills the button with a gradient in place of
+	// Color. Nil fills with Color.
 	Gradient *GradientDef
 
 	// Label, when set, builds the button's text here: Button wraps it
@@ -66,8 +70,13 @@ type ButtonCfg struct {
 	// omit for bubble-text labels.
 	OnClick func(EventCtx)
 
-	// OnHover fires when the mouse enters or leaves the button.
-	// The event's HoverEntered field indicates direction.
+	// OnHover runs in each layout pass while the pointer is over
+	// the button, after the button recolors itself for hover. A
+	// pointer move inside the button causes a new pass, so it runs
+	// again. It runs only on an enabled button with OnClick set (or
+	// Loading): a bubble-text button never calls it. There is no
+	// leave callback on ButtonCfg. MouseX/MouseY on its event are
+	// window coordinates.
 	OnHover func(EventCtx)
 
 	// Sound overrides the theme's click cue for this button.
@@ -92,9 +101,15 @@ type ButtonCfg struct {
 	SizeBorder Border
 	Radius     Radius
 
-	// BlurRadius controls the shadow blur. 0 = no shadow.
+	// BlurRadius blurs what is behind the button's fill, in
+	// pixels (a backdrop blur, as on ContainerCfg). 0 is none. It
+	// does not change Shadow.
 	BlurRadius float32
 
+	// FloatOffsetX and FloatOffsetY, with Float, FloatAnchor and
+	// FloatTieOff below, have the same meaning as on ContainerCfg:
+	// they take the button out of flow and tie it to an anchor
+	// point.
 	FloatOffsetX float32
 	FloatOffsetY float32
 	// FocusDisabled opts out of the default-on focus.
@@ -106,6 +121,9 @@ type ButtonCfg struct {
 	MinHeight     float32
 	MaxHeight     float32
 
+	// A11YState is a bitmask of AccessState flags (Checked,
+	// Expanded, Required, …) reported to assistive tech. Loading
+	// adds AccessStateBusy without the app setting it.
 	A11YState AccessState
 	Color     Color
 
@@ -118,6 +136,10 @@ type ButtonCfg struct {
 	// resting fill.
 	Colors ColorSet
 
+	// HAlign and VAlign place the button's content inside it.
+	// Unset centers on both axes; that is why they are Opt. The
+	// zero of HorizontalAlign itself is HAlignStart, so a plain
+	// zero would left-align every button.
 	HAlign Opt[HorizontalAlign]
 	VAlign Opt[VerticalAlign]
 
@@ -126,7 +148,9 @@ type ButtonCfg struct {
 	FloatAnchor FloatAttach
 	FloatTieOff FloatAttach
 	Disabled    bool
-	Invisible   bool
+	// Invisible drops the button: it takes no space and draws
+	// nothing. It is not a hidden placeholder.
+	Invisible bool
 	// Loading shows that the work the button started is still running
 	// (#1264). The button draws a spinner, in the label's color, in place
 	// of its content. The content is still laid out, so the button keeps

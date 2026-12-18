@@ -9,9 +9,24 @@ const treeLoadingSuffix = ".__loading__"
 
 // TreeCfg configures a tree view.
 type TreeCfg struct {
-	OnSelect   func(string, EventCtx)
+	// OnSelect runs with the node ID when a row is clicked, and on Enter
+	// or Space for the focused row. A click on a row with children also
+	// toggles it. The arrow keys move focus and run nothing. The Tree
+	// keeps the focused row itself; it has no selected-node field, so
+	// keep the ID in app state if the app needs it. The EventCtx has no
+	// Layout.
+	OnSelect func(string, EventCtx)
+	// OnLazyLoad runs with the tree ID and the node ID when a Lazy node
+	// with no Nodes opens, by click or the Right key. The tree shows a
+	// "Loading" row until Nodes is set; it calls again only after the
+	// node closes and reopens. Load the children off the frame and
+	// call w.InvalidateLayout when they arrive.
 	OnLazyLoad func(string, string, *Window)
 
+	// OnReorder runs with the moved node's ID and the ID of the sibling
+	// it now goes before ("" for the end). A node moves only among the
+	// children of its own parent. It does not reorder anything: the app
+	// changes Nodes. It needs Reorderable.
 	OnReorder func(string, string, EventCtx)
 
 	ID string `gui:"auto"`
@@ -23,9 +38,16 @@ type TreeCfg struct {
 	// nested TreeNodeCfg nodes. Duplicate path prefixes are merged.
 	// When set, ItemPaths takes precedence over Nodes.
 	// exportaudit:keep — caller-facing config (issue #372)
-	ItemPaths  []string
-	Nodes      []TreeNodeCfg
-	Padding    Padding
+	ItemPaths []string
+	// Nodes are the root nodes. A node ID must be unique in the tree.
+	// The expanded state and the focused row live in the window, not in
+	// the cfg: a node starts closed.
+	Nodes []TreeNodeCfg
+	// Padding insets the rows from the tree border. Unset takes the
+	// theme.
+	Padding Padding
+	// SizeBorder and Radius style the tree's frame. Unset takes the
+	// theme.
 	SizeBorder Border
 	Radius     Radius
 
@@ -38,6 +60,9 @@ type TreeCfg struct {
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
 
+	// Width and Height fix the tree's size. A Height or MaxHeight above 0
+	// is what turns on virtualization: only the rows in view are built.
+	// With neither, every expanded row is built and the tree grows.
 	Width     float32
 	Height    float32
 	MinWidth  float32
@@ -45,15 +70,23 @@ type TreeCfg struct {
 	MinHeight float32
 	MaxHeight float32
 
+	// Color is the tree's resting fill. See Colors.
 	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
+	// Colors.Focus paints the focused row; Colors.BorderFocus is the ring
+	// around the tree when it has focus.
 	Colors ColorSet
 
+	// Sizing is the tree's size mode. With Height or MaxHeight, a Fixed
+	// or Fit axis is bounded by it and the tree scrolls.
 	Sizing Sizing
 
-	Disabled    bool
-	Invisible   bool
+	Disabled bool
+	// Invisible drops the tree: it takes no space and draws nothing.
+	Invisible bool
+	// Reorderable lets the user drag a row among its siblings, or move it
+	// with Alt+arrow. It does nothing without OnReorder.
 	Reorderable bool
 
 	// Sound overrides the theme's cue for a row activation. A row
@@ -89,16 +122,24 @@ type TreeCfg struct {
 
 // TreeNodeCfg configures a single tree node.
 type TreeNodeCfg struct {
+	// TextStyle styles the node's label. Zero takes the theme default.
 	TextStyle TextStyle
 	// TextStyleIcon styles the node's icon glyph. Zero takes the
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleIcon TextStyle
-	ID            string
-	Text          string
-	Icon          string
-	Nodes         []TreeNodeCfg
-	Lazy          bool
+	// ID names the node for OnSelect, OnLazyLoad and OnReorder. Empty
+	// takes Text. It must be unique in the whole tree.
+	ID   string
+	Text string
+	// Icon is a glyph drawn before the label, for example IconFolder.
+	Icon string
+	// Nodes are the children. A node with children opens and closes.
+	Nodes []TreeNodeCfg
+	// Lazy marks a node whose children are not loaded yet. It shows the
+	// open/close arrow with no Nodes, and its first open calls
+	// TreeCfg.OnLazyLoad.
+	Lazy bool
 }
 
 type treeView struct {

@@ -39,45 +39,53 @@ gui.Row(gui.ContainerCfg{
 
 ## Spring Animation
 
+A zero `TweenDuration` with no `TweenEasing` is not the spring: both take their
+defaults, a 300 ms tween. To get the spring, leave `TweenDuration` at zero and
+set `TweenEasing` to any easing. The easing is not used in spring mode.
+
 ```go
 gui.SidePanel(gui.SidePanelCfg{
-    ID:            "sb",
-    Open:          app.Open,
-    TweenDuration: 0,
-    Spring:        gui.SpringStiff,
-    Content:       content,
+    ID:          "sb",
+    Open:        app.Open,
+    TweenEasing: gui.EaseInOutCubic,
+    Spring:      gui.SpringStiff,
+    Content:     content,
 })
 ```
+
+A toggle while the panel is still sliding uses the spring in both modes, so the
+slide turns without stopping. The panel starts in the state of `Open`, with no
+animation on the first frame.
 
 ## Key Properties
 
 | Property  | Type      | Description                                  |
 | --------- | --------- | -------------------------------------------- |
 | ID        | string    | Unique identifier                            |
-| Open      | bool      | Side panel visibility                        |
+| Open      | bool      | Target state; app-owned                      |
 | Width     | float32   | Panel width (default 250)                    |
-| Content   | []View    | Side panel content                           |
+| Content   | []View    | Panel body; clipped, dropped while closed    |
 | Sizing    | Sizing    | Combined axis sizing (default FixedFill)     |
 | Side      | PanelSide | `PanelSideStart` (default) or `PanelSideEnd` |
-| Disabled  | bool      | Disable interaction                          |
-| Invisible | bool      | Hide without removing from layout            |
+| Disabled  | bool      | Dims the panel and its content               |
+| Invisible | bool      | Takes no space and draws nothing             |
 
 ## Appearance
 
-| Property | Type       | Description                  |
-| -------- | ---------- | ---------------------------- |
-| Color    | Color      | Background color             |
-| Shadow   | *BoxShadow | Drop shadow; see Box Shadows |
-| Radius   | float32    | Corner radius                |
-| Padding  | Padding    | Inner padding                |
+| Property | Type       | Description                          |
+| -------- | ---------- | ------------------------------------ |
+| Color    | Color      | Background color (theme panel color) |
+| Shadow   | *BoxShadow | Drop shadow; see Box Shadows         |
+| Radius   | float32    | Corner radius                        |
+| Padding  | Padding    | Inset of the content (theme default) |
 
 ## Animation
 
-| Property      | Type          | Description                          |
-| ------------- | ------------- | ------------------------------------ |
-| Spring        | SpringCfg     | Spring animation config              |
-| TweenDuration | time.Duration | Tween duration (default 300ms)       |
-| TweenEasing   | EasingFn      | Easing function (default InOutCubic) |
+| Property      | Type          | Description                                                                         |
+| ------------- | ------------- | ----------------------------------------------------------------------------------- |
+| Spring        | SpringCfg     | Spring animation config                                                             |
+| TweenDuration | time.Duration | Tween duration (default 300ms)                                                      |
+| TweenEasing   | EasingFn      | Easing function (default InOutCubic); set it with TweenDuration 0 to get the spring |
 
 ## Accessibility
 

@@ -17,6 +17,10 @@ gui.RadioButtonGroupColumn(gui.RadioButtonGroupCfg{
 })
 ```
 
+The group keeps no selection. `OnSelect` runs with the `Value` of the clicked
+option, also when that option is already selected. Set `Value` from it, or the
+old option stays marked. A `Value` that no option holds marks none.
+
 ## Horizontal Layout
 
 ```go
@@ -41,7 +45,9 @@ Use `Items []string` when label equals value:
 gui.RadioButtonGroupColumn(gui.RadioButtonGroupCfg{
     Value:   "go",
     Items:   []string{"go", "rust", "zig"},
-    OnSelect: func(v string, w *gui.Window) { ... },
+    OnSelect: func(v string, ctx gui.EventCtx) {
+        gui.State[App](ctx.Window).Lang = v // pass it back as Value
+    },
 })
 ```
 
@@ -49,16 +55,20 @@ When `Items` is set, `Options` is ignored.
 
 ## Key Properties
 
-| Property  | Type          | Description                          |
-| --------- | ------------- | ------------------------------------ |
-| Value     | string        | Currently selected value             |
-| Items     | []string      | Simple string list (alt. to Options) |
-| Options   | []RadioOption | Available choices (Label + Value)    |
-| Title     | string        | Group-box label                      |
-| TitleBG   | Color         | Border-eraser background for title   |
-| MinWidth  | float32       | Minimum width                        |
-| MinHeight | float32       | Minimum height                       |
-| Sizing    | Sizing        | Combined axis sizing mode            |
+| Property      | Type          | Description                          |
+| ------------- | ------------- | ------------------------------------ |
+| Value         | string        | Selected value; app-owned            |
+| Items         | []string      | Simple string list (alt. to Options) |
+| Options       | []RadioOption | Available choices (Label + Value)    |
+| Title         | string        | Group-box label                      |
+| TitleBG       | Color         | Border-eraser background for title   |
+| MinWidth      | float32       | Minimum width                        |
+| MinHeight     | float32       | Minimum height                       |
+| Sizing        | Sizing        | Size mode of the group               |
+| Disabled      | bool          | Stops input on every option          |
+| FocusDisabled | bool          | Opt out of default-on focus          |
+| Sound         | SoundCue      | Replaces the selection cue           |
+| SoundDisabled | bool          | Mute the selection cue               |
 
 ## Appearance
 
@@ -78,9 +88,9 @@ When `Items` is set, `Options` is ignored.
 
 ## Events
 
-| Callback | Signature              | Fired when        |
-| -------- | ---------------------- | ----------------- |
-| OnSelect | func(string, EventCtx) | Selection changes |
+| Callback | Signature              | Fired when                                     |
+| -------- | ---------------------- | ---------------------------------------------- |
+| OnSelect | func(string, EventCtx) | An option is clicked, even if already selected |
 
 ## Accessibility
 

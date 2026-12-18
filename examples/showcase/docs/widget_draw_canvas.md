@@ -13,8 +13,7 @@ gui.DrawCanvas(gui.DrawCanvasCfg{
     Height:  300,
     Color:   gui.RGBA(30, 30, 40, 255),
     Radius:  8,
-    Padding: gui.Some(gui.Padding{Top: 20, Right: 20,
-        Bottom: 20, Left: 20}),
+    Padding: gui.PadAll(20),
     OnDraw: func(dc *gui.DrawContext) {
         dc.FilledRoundedRect(10, 10, 100, 60, 8, gui.White)
         dc.DashedLine(0, 80, 400, 80, gui.Gray, 1, 6, 4)
@@ -177,34 +176,69 @@ gui.DrawCanvas(gui.DrawCanvasCfg{
 
 ## Key Properties
 
-| Property  | Type               | Description                                                     |
-| --------- | ------------------ | --------------------------------------------------------------- |
-| ID        | string             | Cache key (an empty ID skips the cache and redraws every frame) |
-| Version   | uint64             | Bump to invalidate cache                                        |
-| Width     | float32            | Canvas width                                                    |
-| Height    | float32            | Canvas height                                                   |
-| Color     | Color              | Background fill                                                 |
-| Radius    | float32            | Corner radius                                                   |
-| Padding   | Padding            | Inner padding (shrinks draw area)                               |
-| Clip      | bool               | Clip drawing to bounds                                          |
-| Focusable | bool               | Keyboard focus and tab order (needs a non-empty ID)             |
-| OnDraw    | func(*DrawContext) | Drawing callback                                                |
+| Property     | Type               | Description                                                     |
+| ------------ | ------------------ | --------------------------------------------------------------- |
+| ID           | string             | Cache key (an empty ID skips the cache and redraws every frame) |
+| Version      | uint64             | Bump to invalidate cache                                        |
+| VersionFn    | func() uint64      | Replaces Version; read each render pass, redraws when it moves  |
+| AlwaysRedraw | bool               | Run OnDraw on every render pass, ignoring Version               |
+| Width        | float32            | Canvas width                                                    |
+| Height       | float32            | Canvas height                                                   |
+| MinWidth     | float32            | Smallest width the layout gives the canvas                      |
+| MaxWidth     | float32            | Largest width the layout gives the canvas                       |
+| MinHeight    | float32            | Smallest height the layout gives the canvas                     |
+| MaxHeight    | float32            | Largest height the layout gives the canvas                      |
+| Sizing       | Sizing             | Layout sizing (unset takes FixedFixed)                          |
+| Color        | Color              | Background fill (unset takes transparent)                       |
+| Radius       | float32            | Corner radius; 0 is sharp corners                               |
+| Padding      | Padding            | Inner padding (shrinks draw area)                               |
+| Clip         | bool               | Clip drawing to the content area (bounds minus Padding)         |
+| Focusable    | bool               | Keyboard focus and tab order (needs a non-empty ID)             |
+| OnDraw       | func(*DrawContext) | Drawing callback                                                |
 
 ## Events
 
-| Callback      | Signature      | Fired when                          |
-| ------------- | -------------- | ----------------------------------- |
-| OnClick       | func(EventCtx) | Canvas clicked                      |
-| OnHover       | func(EventCtx) | Mouse enters canvas                 |
-| OnMouseScroll | func(EventCtx) | Scroll wheel on canvas              |
-| OnKeyDown     | func(EventCtx) | Key pressed while canvas is focused |
+| Callback      | Signature      | Fired when                                                    |
+| ------------- | -------------- | ------------------------------------------------------------- |
+| OnClick       | func(EventCtx) | Left press on canvas                                          |
+| OnAnyClick    | func(EventCtx) | Press of any mouse button; replaces OnClick when both are set |
+| OnHover       | func(EventCtx) | Each layout pass while the pointer is over the canvas         |
+| OnMouseMove   | func(EventCtx) | Pointer moves over canvas                                     |
+| OnMouseUp     | func(EventCtx) | Mouse button released over canvas                             |
+| OnMouseLeave  | func(EventCtx) | Pointer leaves canvas (needs a non-empty ID)                  |
+| OnGesture     | func(EventCtx) | Touch gesture recognized over canvas                          |
+| OnMouseScroll | func(EventCtx) | Scroll wheel or trackpad over canvas                          |
+| OnFileDrop    | func(EventCtx) | Files dropped on canvas; path in `ctx.Event.FilePath`         |
+| OnKeyDown     | func(EventCtx) | Key pressed while canvas is focused                           |
+
+Mouse coordinates in these callbacks are shape-local. Call `ctx.Consume()` in a
+callback that handles the event.
 
 ## Caching
 
 Tessellation is cached per `ID`. Bump `Version` when data changes to trigger a
 re-draw. Same version = same triangles, zero cost per frame. Images are cached
 alongside triangles, so bump `Version` to pick up a new `src` within the same
-widget ID.
+widget ID. A size or scale change also re-draws, version unchanged.
+
+`Version` is stamped during view generation, so a bump made between frames does
+not reach the cache on a render-only refresh (`InvalidateRender`,
+`AnimationRefreshRenderOnly`), which never re-runs the view function. Two fields
+cover that case:
+
+- `VersionFn` replaces `Version`. The render pass calls it each pass and re-runs
+  `OnDraw` only when the value moves. It runs under the window lock, so keep it
+  cheap (an atomic load) and read the same live state `OnDraw` draws from. A
+  panic in it falls back to `Version`.
+- `AlwaysRedraw` re-runs `OnDraw` on every render pass. Simple for an animated
+  canvas, but it pays full tessellation every frame.
+
+An empty `ID` skips the cache outright: `OnDraw` runs on every pass, and
+`Version` has no effect.
+
+A panic in `OnDraw` drops the canvas for that pass (the window logs one warning
+per window). It draws again when the version moves, when `AlwaysRedraw` is set,
+or when the size or scale changes; an empty `ID` draws on every pass.
 
 ## Accessibility
 

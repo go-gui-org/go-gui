@@ -176,12 +176,24 @@ var mathSpinnerCurveDefaults = [...]mathSpinnerDefaults{
 
 // MathSpinnerCfg configures a mathematical curve spinner.
 type MathSpinnerCfg struct {
-	ID          string `gui:"auto"`
-	CurveType   CurveType
-	Color       Color
+	ID string `gui:"auto"`
+	// CurveType picks the curve. An out-of-range value draws
+	// CurveOriginalThinking.
+	CurveType CurveType
+	// Color is the color of the trail and the ghost path. Unset takes the
+	// theme's active color.
+	Color Color
+	// StrokeWidth is the base radius of a trail dot, in pixels. Unset or
+	// 0 is 2.5.
 	StrokeWidth float32
-	Speed       float32
-	Size        float32 // ergonomics-audit:opt-plain — a zero-size spinner is meaningless; 0 falls back to 48
+	// Speed scales how fast the trail goes round: one orbit takes 5/Speed
+	// seconds, from 50ms at the fastest to an hour at the slowest. Unset or
+	// 0 is 1. The value is read when the spinner first shows: use another
+	// ID to change it.
+	Speed float32
+	// Size is the side of the square spinner, in pixels. Unset or 0 is 48.
+	// Width and Height override it for their own side.
+	Size float32 // ergonomics-audit:opt-plain — a zero-size spinner is meaningless; 0 falls back to 48
 	// ParamA/ParamB/ParamD are per-curve-family parameters. Unset
 	// takes the family defaults.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -194,15 +206,24 @@ type MathSpinnerCfg struct {
 	// orbit (0..1). Zero takes the default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TrailLength float32
-	Particles   int
-	Rotate      bool
-	Sizing      Sizing
-	Width       float32
-	Height      float32
-	MinWidth    float32
-	MaxWidth    float32
-	MinHeight   float32
-	MaxHeight   float32
+	// Particles is the number of dots in the trail. Unset or 0 is 60. The
+	// value is held between 2 and 500.
+	Particles int
+	// Rotate turns the whole curve slowly, one turn in 30 seconds. It is
+	// read when the spinner first shows: use another ID to change it.
+	Rotate bool
+	// Sizing sets how the spinner sizes. Unset is FixedFixed, so it is
+	// Width by Height.
+	Sizing Sizing
+	// Width and Height set each side. Unset or 0 takes Size.
+	Width  float32
+	Height float32
+	// MinWidth, MaxWidth, MinHeight and MaxHeight bound the size when
+	// Sizing is not Fixed.
+	MinWidth  float32
+	MaxWidth  float32
+	MinHeight float32
+	MaxHeight float32
 }
 
 // mathSpinnerSyncAnims registers the spinner's ticks on its first

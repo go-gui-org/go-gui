@@ -10,6 +10,18 @@ Each option has a `Label` (shown, and matched by the typed query) and a `Value`
 (what `Value` and `OnSelect` carry). For a plain string list, use `Items`: each
 string is both label and value.
 
+## Selection and Keys
+
+The combobox keeps no value. `OnSelect` runs with the `Value` of the chosen
+option, on a click on a row or on Enter for the highlighted row, and the
+dropdown closes after it. Set `Value` from it, or the field keeps its old text.
+Without `OnSelect`, a click closes the list and Enter does nothing.
+
+On a focused, closed field, Space, Enter, Up and Down open the list, and so does
+typing. With the list open, Up and Down move the highlight, Backspace edits the
+query, and Escape or Tab closes the list. The query holds up to 256 bytes. The
+`OnSelect` context has no `Layout`.
+
 ## Usage
 
 ```go
@@ -92,37 +104,42 @@ gui.Combobox(gui.ComboboxCfg{
 
 ## Key Properties
 
-| Property          | Type           | Description                     |
-| ----------------- | -------------- | ------------------------------- |
-| Value             | string         | Value of the current option     |
-| Placeholder       | string         | Hint text shown when empty      |
-| Items             | []string       | Label==Value options            |
-| Options           | []SelectOption | Label/value options; Items wins |
-| MaxDropdownHeight | float32        | Max dropdown pixel height       |
-| MinWidth          | float32        | Minimum width                   |
-| MaxWidth          | float32        | Maximum width                   |
-| FloatZIndex       | int            | Z-order for dropdown overlay    |
-| Sizing            | Sizing         | Combined axis sizing mode       |
-| Disabled          | bool           | Disable interaction             |
+| Property          | Type           | Description                                 |
+| ----------------- | -------------- | ------------------------------------------- |
+| Value             | string         | Value of the current option                 |
+| Placeholder       | string         | Hint text shown when empty                  |
+| Items             | []string       | Label==Value options                        |
+| Options           | []SelectOption | Label/value options; Items wins             |
+| MaxDropdownHeight | float32        | Dropdown height cap (0: theme default)      |
+| MinWidth          | float32        | Minimum width                               |
+| MaxWidth          | float32        | Maximum width (field and dropdown)          |
+| FloatZIndex       | int            | Z-order for dropdown overlay                |
+| Sizing            | Sizing         | Size mode of the field                      |
+| Disabled          | bool           | Stops all input, dims the field             |
+| Label             | string         | Label above the field (also the a11y label) |
+| FocusDisabled     | bool           | Opt out of default-on focus                 |
+| Sound             | SoundCue       | Replaces the toggle cue                     |
+| SoundDisabled     | bool           | Mute the toggle cue                         |
 
 ## Appearance
 
-| Property         | Type      | Description                                      |
-| ---------------- | --------- | ------------------------------------------------ |
-| Padding          | Padding   | Inner padding                                    |
-| Radius           | Radius    | Corner radius                                    |
-| SizeBorder       | Border    | Border width                                     |
-| Color            | Color     | Resting fill only; wins over Colors.Base         |
-| Colors           | ColorSet  | Per-state colors: fill, hover, focus, border ... |
-| ColorHighlight   | Color     | Highlighted option color                         |
-| TextStyle        | TextStyle | Option text styling                              |
-| PlaceholderStyle | TextStyle | Placeholder text styling                         |
+| Property             | Type      | Description                                      |
+| -------------------- | --------- | ------------------------------------------------ |
+| Padding              | Padding   | Inner padding                                    |
+| Radius               | Radius    | Corner radius                                    |
+| SizeBorder           | Border    | Border width                                     |
+| Color                | Color     | Resting fill only; wins over Colors.Base         |
+| Colors               | ColorSet  | Per-state colors: fill, hover, focus, border ... |
+| ColorHighlight       | Color     | Selected row fill in the dropdown                |
+| ColorHighlightSubtle | Color     | Tint behind the highlighted row                  |
+| TextStyle            | TextStyle | Option text styling                              |
+| PlaceholderStyle     | TextStyle | Placeholder text styling                         |
 
 ## Events
 
-| Callback | Signature              | Fired when                      |
-| -------- | ---------------------- | ------------------------------- |
-| OnSelect | func(string, EventCtx) | Option selected; gets its value |
+| Callback | Signature              | Fired when                                                               |
+| -------- | ---------------------- | ------------------------------------------------------------------------ |
+| OnSelect | func(string, EventCtx) | Row clicked or Enter on the highlight; gets its value; ctx has no Layout |
 
 ## Accessibility
 

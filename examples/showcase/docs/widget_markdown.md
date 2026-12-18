@@ -44,23 +44,40 @@ heading gets.
 - Mermaid diagrams (` ```mermaid `)
 - LaTeX math (requires `SetMarkdownExternalAPIsEnabled(true)`)
 
+## Selection and Focus
+
+With `Focusable` and a non-empty `ID`, a click focuses the document and the user
+can select and copy text across blocks. The document is not in the Tab order.
+`HTML` takes the same `MarkdownCfg`, and `Source` is HTML.
+
+## Math and Mermaid
+
+Math and mermaid need two things: the app calls
+`SetMarkdownExternalAPIsEnabled(true)` (off by default for all documents), and
+the cfg leaves `DisableExternalAPIs` unset. Otherwise the block shows as code.
+`MathFetcher` and `MermaidFetcher` replace the default CodeCogs and Kroki
+requests. The first request sends the block's text to that service.
+
 ## Key Properties
 
-| Property            | Type          | Description                                               |
-| ------------------- | ------------- | --------------------------------------------------------- |
-| Source              | string        | Markdown source string                                    |
-| Style               | MarkdownStyle | Typography and color configuration                        |
-| Mode                | Opt[TextMode] | Text wrapping mode                                        |
-| Focusable           | bool          | Activates focus and text selection (needs a non-empty ID) |
-| MinWidth            | float32       | Minimum view width                                        |
-| MermaidWidth        | int           | Max mermaid diagram width (0 = 600)                       |
-| DisableExternalAPIs | bool          | Disable CodeCogs/Kroki APIs                               |
-| AllowRemoteImages   | bool          | Download http(s) images (off: alt text shown instead)     |
-| AllowLocalImages    | bool          | Read image paths from disk (off: alt text shown instead)  |
-| Disabled            | bool          | Disable interaction                                       |
-| Invisible           | bool          | Hide without removing from layout                         |
-| Clip                | bool          | Clip content to bounds                                    |
-| FocusSkip           | bool          | Skip in tab-order navigation                              |
+| Property            | Type                                        | Description                                                    |
+| ------------------- | ------------------------------------------- | -------------------------------------------------------------- |
+| Source              | string                                      | Markdown source string                                         |
+| Style               | MarkdownStyle                               | Typography and color configuration                             |
+| Mode                | Opt[TextMode]                               | Text wrap mode (default TextModeWrap)                          |
+| Focusable           | bool                                        | Click to focus and select text (needs an ID; not in Tab order) |
+| MinWidth            | float32                                     | Minimum width of each text block                               |
+| MermaidWidth        | int                                         | Max mermaid diagram width (0 = 600)                            |
+| DisableExternalAPIs | bool                                        | Never fetch math and mermaid for this document                 |
+| MathFetcher         | MathFetcher                                 | Replaces the CodeCogs request                                  |
+| MermaidFetcher      | MermaidFetcher                              | Replaces the Kroki request                                     |
+| RenderBlock         | func(*Window, MarkdownElement) (View, bool) | Replace the output of a block                                  |
+| AllowRemoteImages   | bool                                        | Download http(s) images (off: alt text shown instead)          |
+| AllowLocalImages    | bool                                        | Read image paths from disk (off: alt text shown instead)       |
+| Disabled            | bool                                        | Passed to each text block                                      |
+| Invisible           | bool                                        | Takes no space and draws nothing                               |
+| Clip                | bool                                        | Passed to each text block                                      |
+| FocusSkip           | bool                                        | Passed to each text block                                      |
 
 ## Appearance
 
@@ -68,8 +85,8 @@ heading gets.
 | ----------- | ------- | ---------------- |
 | Color       | Color   | Background color |
 | ColorBorder | Color   | Border color     |
-| SizeBorder  | float32 | Border width     |
-| Radius      | float32 | Corner radius    |
+| SizeBorder  | Border  | Border width     |
+| Radius      | Radius  | Corner radius    |
 | Padding     | Padding | Inner padding    |
 
 ## MarkdownStyle

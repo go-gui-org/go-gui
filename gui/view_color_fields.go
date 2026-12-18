@@ -10,11 +10,15 @@ import "strconv"
 // that do not — a half-typed "#3b8" leaves the current color alone
 // instead of jumping to black.
 type ColorFieldsCfg struct {
+	// OnChange runs with the new color when an edit parses. The fields
+	// keep no color: set Value from it, or they show the old one again.
+	// Without OnChange an edit does nothing.
 	OnChange func(HSLA, EventCtx)
 	ID       string `gui:"auto"`
 
 	A11YCfg
 
+	// Value is the color shown. The app owns it.
 	Value HSLA
 
 	// ShowHSL adds the hue/saturation/lightness row under the RGBA
@@ -38,6 +42,7 @@ type ColorFieldsCfg struct {
 	// exportaudit:keep — caller-facing sizing
 	SwatchSize float32
 
+	// TextStyle styles the inputs. Zero takes the color picker's style.
 	TextStyle TextStyle
 	// FieldWidth is the width of one channel input. Zero takes the
 	// default.

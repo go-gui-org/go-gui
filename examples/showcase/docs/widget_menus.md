@@ -1,7 +1,7 @@
-Horizontal menubar and standalone vertical menu with keyboard navigation (arrow
-keys, Enter/Space to select, Escape to close), nested submenus, separators, and
-subtitles. Two factory functions: Menubar (horizontal bar) and Menu (vertical
-standalone).
+Horizontal menubar with keyboard navigation (arrow keys, Enter/Space to select,
+Escape to close), nested submenus, separators, and subtitles. `Menubar` is the
+only factory. For a standalone vertical menu, use `ContextMenu`; it builds the
+same items.
 
 ## Menubar Usage
 
@@ -22,20 +22,25 @@ gui.Menubar(w, gui.MenubarCfg{
 })
 ```
 
-## Standalone Menu
+## Behaviour
 
-```go
-gui.Menu(w, gui.MenubarCfg{
-    ID:    "ctx",
-    Float: true,
-    Items: []gui.MenuItemCfg{
-        gui.MenuItemText("cut", "Cut"),
-        gui.MenuItemText("copy", "Copy"),
-        gui.MenuSubtitle("Advanced"),
-        gui.MenuItemText("paste", "Paste Special"),
-    },
-})
-```
+- **Action order.** Choosing an item runs the item's `Action`, then
+  `MenubarCfg.Action` with the item's `ID`. Neither gets a `Layout` in its
+  `EventCtx`. A click chooses an item when the button is released over it.
+- **Submenus.** A click on an item with a `Submenu` opens it and calls the
+  actions; the menu stays open. A leaf item closes the menu, unless its action
+  moved focus.
+- **Keyboard.** The bar is focusable. Left/Right move along the bar, Up/Down
+  move in a submenu, Enter and Space choose, Escape closes.
+- **IDs.** Item IDs must be unique across the whole tree, submenus included.
+  `Menubar` panics on a duplicate. Separators and subtitles are exempt.
+- **Disabled items.** There is no `Disabled` field on an item. An item bound to
+  a `CommandID` is disabled while the command's `CanExecute` returns false.
+  Subtitles cannot be selected. Disabled items are skipped by the keyboard.
+- **Commands.** With a `CommandID` the item takes the command's label (if `Text`
+  is empty) and shortcut, and runs `Execute` when it has no `Action`.
+- **Sound.** A chosen item plays the theme's click cue. `Sound` replaces it and
+  `SoundDisabled` mutes it.
 
 ## MenuItemCfg
 
@@ -47,8 +52,8 @@ gui.Menu(w, gui.MenubarCfg{
 | CustomView | View                         | Custom rendered content                        |
 | Separator  | bool                         | Render as separator line                       |
 | CommandID  | string                       | Registered command: label, shortcut and action |
-| Padding    | Padding                      | Item padding override                          |
-| Action     | func(*MenuItemCfg, EventCtx) | Item-level action callback                     |
+| Padding    | Padding                      | Overrides the menu's item padding              |
+| Action     | func(*MenuItemCfg, EventCtx) | Runs when the item is chosen, before the bar's |
 
 | Helper                               | Result                                   |
 | ------------------------------------ | ---------------------------------------- |
@@ -59,13 +64,16 @@ gui.Menu(w, gui.MenubarCfg{
 
 ## MenubarCfg Key Properties
 
-| Property  | Type          | Description           |
-| --------- | ------------- | --------------------- |
-| ID        | string        | Unique identifier     |
-| Items     | []MenuItemCfg | Top-level menu items  |
-| Sizing    | Sizing        | Combined axis sizing  |
-| Disabled  | bool          | Disable interaction   |
-| Invisible | bool          | Hide without removing |
+| Property      | Type                   | Description                            |
+| ------------- | ---------------------- | -------------------------------------- |
+| ID            | string                 | Unique identifier                      |
+| Items         | []MenuItemCfg          | Top-level menu items                   |
+| Action        | func(string, EventCtx) | Runs with the chosen item's ID         |
+| Sizing        | Sizing                 | Combined axis sizing (default FillFit) |
+| Disabled      | bool                   | Disable interaction                    |
+| Invisible     | bool                   | Takes no space and draws nothing       |
+| Sound         | SoundCue               | Replaces the click cue                 |
+| SoundDisabled | bool                   | Mute the click cue                     |
 
 ## MenubarCfg Appearance
 
@@ -74,15 +82,16 @@ gui.Menu(w, gui.MenubarCfg{
 | Color             | Color        | Resting fill only; wins over Colors.Base    |
 | Colors            | ColorSet     | Per-state colors; Border is the menu border |
 | ColorSelect       | Color        | Selected item highlight                     |
+| ColorTextOnSelect | Color        | Text color over the selected item           |
 | TextStyle         | TextStyle    | Item text style                             |
 | TextStyleSubtitle | TextStyle    | Subtitle text style                         |
 | Padding           | Padding      | Outer padding                               |
 | PaddingMenuItem   | Padding      | Menu item padding                           |
 | PaddingSubmenu    | Padding      | Submenu panel padding                       |
 | PaddingSubtitle   | Padding      | Subtitle item padding                       |
-| SizeBorder        | Border       | Border width                                |
-| Radius            | Radius       | Outer corner radius                         |
-| RadiusBorder      | Radius       | Border corner radius                        |
+| SizeBorder        | Border       | Border width of the bar and the panes       |
+| Radius            | Radius       | Not read; use RadiusBorder/RadiusSubmenu    |
+| RadiusBorder      | Radius       | Bar corner radius                           |
 | RadiusSubmenu     | Radius       | Submenu panel corner radius                 |
 | RadiusMenuItem    | Radius       | Menu item corner radius                     |
 | Spacing           | Spacing      | Top-level item spacing                      |
@@ -92,19 +101,19 @@ gui.Menu(w, gui.MenubarCfg{
 
 ## MenubarCfg Floating
 
-| Property      | Type        | Description                  |
-| ------------- | ----------- | ---------------------------- |
-| Float         | bool        | Float above siblings         |
-| FloatAutoFlip | bool        | Auto-flip when clipped       |
-| FloatAnchor   | FloatAttach | Anchor attachment point      |
-| FloatTieOff   | FloatAttach | Tie-off attachment point     |
-| FloatOffsetX  | float32     | Horizontal float offset      |
-| FloatOffsetY  | float32     | Vertical float offset        |
-| FloatZIndex   | int         | Z-order for floated elements |
+| Property      | Type        | Description                               |
+| ------------- | ----------- | ----------------------------------------- |
+| Float         | bool        | Float above siblings (submenus always do) |
+| FloatAutoFlip | bool        | Auto-flip when clipped                    |
+| FloatAnchor   | FloatAttach | Anchor attachment point                   |
+| FloatTieOff   | FloatAttach | Tie-off attachment point                  |
+| FloatOffsetX  | float32     | Horizontal float offset                   |
+| FloatOffsetY  | float32     | Vertical float offset                     |
+| FloatZIndex   | int         | Z-order of a Float bar (not the panes)    |
 
 ## Events
 
-| Callback                | Signature                    | Fired when             |
-| ----------------------- | ---------------------------- | ---------------------- |
-| Action (on MenubarCfg)  | func(string, EventCtx)       | Any item selected      |
-| Action (on MenuItemCfg) | func(*MenuItemCfg, EventCtx) | Specific item selected |
+| Callback                | Signature                    | Fired when                            |
+| ----------------------- | ---------------------------- | ------------------------------------- |
+| Action (on MenubarCfg)  | func(string, EventCtx)       | Any item chosen, after the item's own |
+| Action (on MenuItemCfg) | func(*MenuItemCfg, EventCtx) | That item is chosen                   |

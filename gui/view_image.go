@@ -10,10 +10,14 @@ import (
 
 // ImageCfg configures an image view.
 type ImageCfg struct {
+	// OnClick runs on a left click on the image. The image takes no
+	// focus.
 	OnClick     func(EventCtx)
 	clickButton clickFilter // left-click filter; avoids a wrapper closure
-	OnHover     func(EventCtx)
-	ID          string
+	// OnHover runs in each layout pass while the pointer is over the
+	// image. MouseX and MouseY on its event are window coordinates.
+	OnHover func(EventCtx)
+	ID      string
 
 	// Src names the image: a file path (native backends; the browser has no
 	// file system), an http(s) URL (downloaded in the background), a "data:"
@@ -32,9 +36,13 @@ type ImageCfg struct {
 	// Accessibility
 	A11YCfg
 
-	Opacity   Opt[float32]
-	Width     float32
-	Height    float32
+	// Opacity scales the alpha of the image, from 0 to 1. Unset is 1.
+	Opacity Opt[float32]
+	// Width and Height are the size in points. 0 or less is 100. The
+	// image is drawn to that box, so set both to keep its shape.
+	Width  float32
+	Height float32
+	// MinWidth to MaxHeight bound the box.
 	MinWidth  float32
 	MaxWidth  float32
 	MinHeight float32
@@ -49,6 +57,7 @@ type ImageCfg struct {
 	// repeating each pixel before it embeds the image (#1069).
 	Filter ImageFilter
 
+	// Invisible takes no space and draws nothing.
 	Invisible bool
 
 	// Sound overrides the theme's click cue for this instance.

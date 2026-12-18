@@ -511,6 +511,9 @@ var demoEntries = []DemoEntry{
 	{ID: "dx_cheat_sheet", Label: "DX Cheat Sheet", Group: groupStart, Summary: "The few places where the obvious reading of the API is wrong, and how to find them.", Tags: []string{"tips", "gotchas", "focus", "id", "hover", "pitfalls", "help"}},
 	{ID: "common_types", Label: commonTypesLabel, Group: groupStart, Summary: "The types that many widget guides use: Padding, Color, Sizing, TextStyle and more.", Tags: []string{"types", "reference", "padding", "color", "sizing", "spacing", "radius", "border", "textstyle", "opt"}},
 
+	{ID: "native_menubar", Label: "Native Menubar", Group: groupApp, Summary: "The macOS menubar: menus, items, shortcuts, and how a click reaches a command.", Tags: []string{"menu", "menubar", "native", "macos", "shortcut", "command"}},
+	{ID: "mouse_lock", Label: "Mouse Lock", Group: groupApp, Summary: "Capture the pointer for a drag: callbacks, coordinates, button ownership and cancel.", Tags: []string{"mouse", "drag", "lock", "capture", "pointer", "cancel"}},
+	{ID: "color_fields", Label: "Color Fields", Group: groupEntry, Summary: "Hex, RGBA and HSL inputs for a color, with a preview swatch.", Tags: []string{"color", "hex", "rgba", "hsl", "input", "fields"}},
 	{ID: "color_picker", Label: "Color Picker", Group: groupEntry, Summary: "Pick RGBA and optional HSV values.", Tags: []string{"color", "hsv", "rgba"}},
 	{ID: "date_picker", Label: "Date Picker", Group: groupEntry, Summary: "Select one or many dates from a calendar.", Tags: []string{"calendar", "dates", "selection"}},
 	{ID: "date_picker_roller", Label: "Date Picker Roller", Group: groupEntry, Summary: "Roll wheel-style month/day/year controls.", Tags: []string{"date", "roller", "time"}},

@@ -24,6 +24,22 @@ gui.ContextMenu(w, gui.ContextMenuCfg{
 })
 ```
 
+## Opening and Closing
+
+A right press on the content opens the menu at the pointer. Any other press on
+the content closes it, and so does a click outside or Escape. The menu flips to
+stay in the window. When it closes, focus goes back to the widget that had it.
+
+`OnAnyClick` runs first, on a press of any button. If it consumes the event
+(`ctx.Consume()`), the menu does not open and stays as it is. Its `MouseX` and
+`MouseY` are relative to the content wrapper.
+
+`Action` runs with the chosen item's ID, after the item's own `Action`. The menu
+has closed by then. An item with a `Submenu` calls them too, when it opens the
+submenu. Item IDs must be unique across the whole tree, or `ContextMenu` panics.
+`Padding`, `Width`, `Height`, `Sizing`, `HAlign` and `VAlign` size and place the
+wrapper around `Content`; they do not change the menu.
+
 ## With Submenus
 
 ```go
@@ -47,18 +63,18 @@ gui.ContextMenu(w, gui.ContextMenuCfg{
 
 ## Key Properties
 
-| Property    | Type            | Description                         |
-| ----------- | --------------- | ----------------------------------- |
-| ID          | string          | Unique identifier                   |
-| Items       | []MenuItemCfg   | Menu items to display               |
-| Content     | []View          | Child views wrapped by context menu |
-| FloatZIndex | int             | Z-index for float layering          |
-| Sizing      | Sizing          | Container sizing mode               |
-| Width       | float32         | Container width                     |
-| Height      | float32         | Container height                    |
-| HAlign      | HorizontalAlign | Horizontal content alignment        |
-| VAlign      | VerticalAlign   | Vertical content alignment          |
-| Padding     | Padding         | Inner padding                       |
+| Property    | Type            | Description                                    |
+| ----------- | --------------- | ---------------------------------------------- |
+| ID          | string          | Unique identifier                              |
+| Items       | []MenuItemCfg   | Menu items to display                          |
+| Content     | []View          | Child views wrapped by context menu            |
+| FloatZIndex | int             | Z-order of the open menu                       |
+| Sizing      | Sizing          | Container sizing mode                          |
+| Width       | float32         | Wrapper width                                  |
+| Height      | float32         | Wrapper height                                 |
+| HAlign      | HorizontalAlign | Horizontal content alignment                   |
+| VAlign      | VerticalAlign   | Vertical content alignment                     |
+| Padding     | Padding         | Inset of Content in the wrapper (not the menu) |
 
 ## Appearance
 
@@ -67,6 +83,7 @@ gui.ContextMenu(w, gui.ContextMenuCfg{
 | Color             | Color        | Resting fill only; wins over Colors.Base    |
 | Colors            | ColorSet     | Per-state colors; Border is the menu border |
 | ColorSelect       | Color        | Highlighted item color                      |
+| ColorTextOnSelect | Color        | Text color over the highlighted item        |
 | SizeBorder        | Border       | Border width                                |
 | Radius            | Radius       | Menu corner radius                          |
 | RadiusMenuItem    | Radius       | Item corner radius                          |
@@ -80,10 +97,10 @@ gui.ContextMenu(w, gui.ContextMenuCfg{
 
 ## Events
 
-| Callback   | Signature              | Fired when            |
-| ---------- | ---------------------- | --------------------- |
-| Action     | func(string, EventCtx) | Menu item selected    |
-| OnAnyClick | func(EventCtx)         | Any click before menu |
+| Callback   | Signature              | Fired when                                                                    |
+| ---------- | ---------------------- | ----------------------------------------------------------------------------- |
+| Action     | func(string, EventCtx) | An item is chosen, after its own Action                                       |
+| OnAnyClick | func(EventCtx)         | A press of any button on the content, before the menu logic; Consume stops it |
 
 ## Menu Item Helpers
 

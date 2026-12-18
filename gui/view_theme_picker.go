@@ -2,15 +2,23 @@ package gui
 
 // ThemePickerCfg configures a theme picker view.
 type ThemePickerCfg struct {
+	// OnSelect runs with the theme name after the window has taken the
+	// theme. Its EventCtx has no Layout.
 	OnSelect func(string, EventCtx)
 	ID       string
 	A11YCfg
-	Focusable    bool
+	// Focusable makes the picker a tab stop. It stays opt-in, and needs
+	// an ID.
+	Focusable bool
+	// FloatOffsetX and FloatOffsetY move the dropdown from its anchor.
 	FloatOffsetX float32
 	FloatOffsetY float32
 	Sizing       Sizing
-	FloatAnchor  FloatAttach
-	FloatTieOff  FloatAttach
+	// FloatAnchor is the point of the picker the dropdown attaches to.
+	// FloatTieOff is the point of the dropdown that sits there. The
+	// dropdown flips to the other side when it does not fit.
+	FloatAnchor FloatAttach
+	FloatTieOff FloatAttach
 
 	// Sound overrides the theme's toggle cue for this instance.
 	// SoundNone (the zero value) takes the theme's cue for that role,

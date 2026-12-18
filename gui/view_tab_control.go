@@ -8,9 +8,16 @@ import "slices"
 
 // TabItemCfg configures one tab in a TabControl.
 type TabItemCfg struct {
-	ID       string
-	Label    string
-	Content  []View
+	// ID names the tab for Selected and OnSelect. It must be unique in
+	// the control.
+	ID    string
+	Label string
+	// Content is shown while this tab is the selected one. The other
+	// tabs' content is not built.
+	Content []View
+	// Disabled stops the tab from being selected, by click or key, and
+	// draws it with TextStyleDisabled. It is also never the tab shown
+	// by default.
 	Disabled bool
 }
 
@@ -27,6 +34,7 @@ func NewTabItem(id, label string, content []View) TabItemCfg {
 // Deprecated: TabControl was an earlier design and is not recommended.
 // It is kept for compatibility. Use [TabBar] instead.
 type TabControlCfg struct {
+	// TextStyle styles the tab labels. Zero takes the theme default.
 	TextStyle TextStyle
 	// TextStyleSelected styles the selected tab label. Zero takes
 	// the theme default.
@@ -36,15 +44,30 @@ type TabControlCfg struct {
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextStyleDisabled TextStyle
-	OnSelect          func(string, EventCtx)
-	OnReorder         func(string, string, EventCtx)
+	// OnSelect runs with the tab ID when the user clicks a tab, or moves
+	// to one with the arrow keys, Home or End. Enter and Space run it for
+	// the current tab again. It does not change Selected: set it in the
+	// callback. The EventCtx has no Layout.
+	OnSelect func(string, EventCtx)
+	// OnReorder runs with the moved tab's ID and the ID of the tab it now
+	// goes before ("" for the end). The app reorders Items. It needs
+	// Reorderable.
+	OnReorder func(string, string, EventCtx)
 
-	ID       string
+	ID string
+	// Selected is the ID of the selected tab. The control keeps no state
+	// of its own. An empty or unknown ID, or the ID of a disabled tab,
+	// shows the first enabled tab.
 	Selected string
 
 	A11YCfg
-	Items         []TabItemCfg
-	Padding       Padding
+	// Items are the tabs, in order.
+	Items []TabItemCfg
+	// Padding insets the header and the content from the control's
+	// border. Unset takes the theme default.
+	Padding Padding
+	// PaddingHeader insets the tabs in the header strip. Unset takes the
+	// theme default.
 	PaddingHeader Padding
 	// PaddingContent insets the tab content area. Unset takes the
 	// theme default.
@@ -53,6 +76,8 @@ type TabControlCfg struct {
 	// PaddingTab insets each tab. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	PaddingTab Padding
+	// SizeBorder is the border width of the whole control. Unset takes
+	// the theme default.
 	SizeBorder Border
 	// SizeHeaderBorder widths the header strip border. Unset takes
 	// the theme default.
@@ -66,7 +91,8 @@ type TabControlCfg struct {
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SizeTabBorder Border
-	Radius        Radius
+	// Radius rounds the whole control. Unset takes the theme default.
+	Radius Radius
 	// RadiusHeader rounds the header strip. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -78,14 +104,19 @@ type TabControlCfg struct {
 	// RadiusTab rounds each tab. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	RadiusTab Radius
-	Spacing   Spacing
+	// Spacing is the gap between the header and the content. Unset takes
+	// the theme default.
+	Spacing Spacing
 	// SpacingHeader gaps the header tabs. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SpacingHeader Spacing
-	Focusable     bool
-	Color         Color
-	ColorBorder   Color
+	// Focusable lets the control take focus, with an ID, so the keys
+	// work. It is off unless set.
+	Focusable bool
+	// Color and ColorBorder are the fill and border of the whole control.
+	Color       Color
+	ColorBorder Color
 	// ColorHeader colors the header strip. Unset takes the theme
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -111,10 +142,15 @@ type TabControlCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorsTab ColorSet
 	// exportaudit:keep — caller-facing config (issue #372)
-	ColorTab    Color
-	Sizing      Sizing
-	Disabled    bool
-	Invisible   bool
+	ColorTab Color
+	// Sizing is the control's size. Unset is FillFill.
+	Sizing Sizing
+	// Disabled stops every tab from taking input.
+	Disabled bool
+	// Invisible drops the control: it takes no space and draws nothing.
+	Invisible bool
+	// Reorderable lets the user drag tabs. It does nothing without
+	// OnReorder.
 	Reorderable bool
 
 	// Sound overrides the theme's selection cue for this instance.

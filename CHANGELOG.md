@@ -10,6 +10,28 @@ and this project adheres to
 
 ### Added
 
+- **`NumericCurrencyModeCfg` is documented (#1534).** The Currency Mode section
+  of the Numeric Input guide now shows `CurrencyCfg` with a symbol and a side,
+  and says that only an all-zero struct takes the default `$` (and `%` for
+  `PercentCfg`), so a `Position` with no `Symbol` shows none. No behaviour
+  change.
+- **A Native Menubar guide in the showcase (#1534).** `NativeMenubarCfg` had no
+  guide. The new page, Native Menubar in the App group, says that only macOS has
+  a native menubar, how a click reaches a command or `OnAction`, which menus the
+  framework adds, and what each item field does. It also records that
+  `NativeMenuItemCfg.CommandID` is not read: a click looks up the item's `ID` in
+  the command registry. The `App.SetNativeMenubar` comment said it resolved
+  `CommandID`; it now says what it does. No behaviour change.
+- **A Mouse Lock guide in the showcase (#1534).** `MouseLock` had no guide. The
+  new page, Mouse Lock in the App group, covers the callbacks, that nothing
+  unlocks for you, window coordinates in a lock callback, which button owns the
+  lock, and `Cancel` and `MouseCancel`. `MouseLockCfg.CursorPos` is documented
+  as not read. No behaviour change.
+- **A Color Fields guide in the showcase (#1534).** `ColorFields` had no guide.
+  The new page, Color Fields in the Entry group, says how the hex, RGBA and HSL
+  inputs commit (on every keystroke that parses), that the app owns `Value`, how
+  a gray keeps its hue, and what each layout option shows. The showcase shows
+  guides with no demo as doc pages. No behaviour change.
 - **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
   show a data grid's rows in pages: from a `DataSource`, which the grid asks for
   one page at a time, and from `Rows` the app holds. Switches try out pages by
@@ -17,6 +39,9 @@ and this project adheres to
   source and a page that fails to load. The guide below it explains the page bar
   and says what an app can and cannot do with it. Its code blocks, and those of
   the Data Source guide, are now compiled and run by tests.
+
+||||||| parent of c7c8576 (docs(colorfields): add the ColorFields guide and
+complete ColorFieldsCfg comments (#1534))
 
 - **Slider thumb styling, focus ring on the thumb (#1577).** `SliderCfg` grows
   `ColorThumbBorder`, `SizeBorderThumb` and `RadiusThumb`: the thumb's border
@@ -280,6 +305,361 @@ and this project adheres to
 
 ### Changed
 
+- **`RTFCfg`, `SvgCfg.OnClick` and `ThinkingOrbLabelCfg` fields are documented
+  (#1534).** Doc comments say what `BaseTextStyle`, `Mode`, `Focusable`, `Clip`
+  and `FocusSkip` do on `RTF`, and how `ThinkingOrbLabel` takes its label,
+  design, speed and pause. The RTF guide said `Invisible` keeps the view in the
+  layout; it takes no space. No behaviour change.
+- **`DockPanelCfg`, `NativeSaveDialogCfg` and `WindowCfg` fields are documented
+  (#1534).** Doc comments say that the app owns the dock `Root` and the dock
+  never selects or closes a tab itself, that `OnLayoutChange` also runs for a
+  split-bar drag, that a close button needs `Closable` and `OnPanelClose`, and
+  how `DefaultExtension`, `ConfirmOverwrite`, `State`, `OnInit` and `OnEvent`
+  behave. The Dock Panel guide listed `*Window` callback signatures; they take
+  `EventCtx`. No behaviour change.
+- **`ScrollbarCfg`, `ThemePickerCfg` and `ColorPickerCfg` fields are documented
+  (#1534).** Doc comments and guide rows say what each field does. They record
+  that `ScrollbarCfg.Radius` is not drawn (use `RadiusThumb`), that the
+  container sets `Orientation`, how each `Overflow` mode behaves, that
+  `ThemePicker.OnSelect` runs after the theme is set, and that `ColorPicker`
+  reads `ShowHSL` (`ShowHSV` is the deprecated alias). The Color Picker guide no
+  longer calls the picker HSV. No behaviour change.
+- **The `SegmentedControlCfg` doc comments and guide are complete (#1534).** The
+  comments say that the control keeps no selection (`OnSelect` reports the
+  picked value, the app sets `Value`), that a `Value` no segment holds marks
+  none, and that `Disabled` covers the whole control. The guide gains a short
+  selection note. No behaviour change.
+- **The `SeparatorCfg` doc comments are complete (#1534).** Each field now says
+  what it does and what its zero value takes. No behaviour change.
+- **The `PulsarCfg` doc comments and guide are complete (#1534).** The comments
+  say that the two texts swap at once on the input cursor's blink clock, that
+  every pulsar in a window blinks together, and what an unset `Text1`, `Text2`,
+  `Width`, `Color` and `Size` take. The wiki said that Pulsar fades between two
+  glyphs; it does not. No behaviour change.
+- **The `BadgeCfg` doc comments and guide are complete (#1534).** The comments
+  say that `Max` only caps a label made of digits, that `Color` applies to
+  `BadgeDefault` only (the other variants use their theme color), and that an
+  unset label color is picked to read on the fill. The guide listed a `Radius`
+  field that `BadgeCfg` does not have; it is removed. No behaviour change.
+- **The `ToggleGroupCfg` and `ToggleOption` doc comments and guide are complete
+  (#1534).** The comments say that option values must be unique in the group,
+  what an unset `Padding` and `SizeBorder` take, and what `Disabled` covers. The
+  guide gains the `Sizing`, `MinWidth` and `MinHeight` rows. No behaviour
+  change.
+- **The `RadioCfg` doc comments and guide are complete (#1534).** The
+  `ColorUnselect` comment said it paints the ring while off; it is the fill of
+  the circle while off. The comments also say that the radio does not select
+  itself (`OnClick` runs on a click and Space, the app changes `Selected`), that
+  hover, press and focus show on the border of the circle, and what an unset
+  `Size`, `SizeBorder` and `Padding` take. The guide gains the `FocusDisabled`,
+  `Sound` and `SoundDisabled` rows. No behaviour change.
+- **The `SidePanelCfg` doc comments and guide are complete (#1534).** The
+  comments and the guide said that a zero `TweenDuration` selects the spring. It
+  does not, unless `TweenEasing` is set too: a zero `TweenDuration` with no
+  `TweenEasing` takes a 300 ms tween. The guide's Spring example now sets
+  `TweenEasing`. The comments also give what an unset `Width`, `Sizing`, `Color`
+  and `Padding` take, and that `Open` sets the first-frame state. No behaviour
+  change.
+- **The `ImageCfg` doc comments and guide are complete (#1534).** The comments
+  say that `Width` and `Height` of 0 or less are 100, that `OnHover` reports
+  window coordinates, that the image takes no focus, and what `Opacity` and
+  `Invisible` do. The guide gains the `Surface`, `Filter`, `Opacity`, `Sound`
+  and `SoundDisabled` rows. No behaviour change.
+- **The `TextCfg` doc comments and guide are complete (#1534).** The comments
+  say what an unset `TextStyle`, `Sizing` and `Opacity` take, that `Focusable`
+  and the animations need an `ID`, and what `Clip`, `FocusSkip`, `Disabled` and
+  `IsPassword` do. The guide typed `Opacity` as `float32` (it is
+  `Opt[float32]`), described `Invisible` as keeping its space, and lacked the
+  `Transition` row. No behaviour change.
+- **The `SvgSpinnerCfg` doc comments and guide are complete (#1534).** The
+  comments say that `MinWidth`, `MaxWidth`, `MinHeight` and `MaxHeight` are not
+  read (the spinner does not pass them to `Svg`; use `Width`, `Height` and
+  `Sizing`), that an out-of-range `Kind` is the first, and what an unset `Color`
+  and size take. The guide marks the four fields as not read, and gives
+  `OnClick` its real type. No behaviour change.
+- **The `VirtualListCfg` doc comments and guide are complete (#1534).** The
+  comments say what an unset `Padding`, `Radius` and `SizeBorder` take (the
+  Listbox theme defaults), that `MaxWidth` also sets the list's width, and what
+  `Disabled` and `Invisible` do. No behaviour change.
+- **The `SwitchCfg` doc comments and guide are complete (#1534).** The
+  `ColorUnselect` comment said it paints the track while off; it is the thumb
+  color while off, like `ColorSelect` while on. The comments also say that the
+  switch does not flip itself (`OnClick` runs on a click and Space, the app
+  changes `Selected`) and that without `OnClick` it ignores input. The guide no
+  longer says the thumb is animated, and gains the `FocusDisabled`, `Sound` and
+  `SoundDisabled` rows. No behaviour change.
+- **The `RadioButtonGroupCfg` and `RadioOption` doc comments and guide are
+  complete (#1534).** The comments say that the group keeps no selection
+  (`OnSelect` reports the clicked value, also when it is already selected, and
+  the app sets `Value`), that `Items` wins over `Options`, and what the layout
+  and border fields do. The guide's Items example gave `OnSelect` the signature
+  `func(string, *Window)`; it is `func(string, EventCtx)`. The guide gains the
+  `Disabled`, `FocusDisabled` and sound rows. No behaviour change.
+- **The `OverflowPanelCfg` and `OverflowItem` doc comments and guide are
+  complete (#1534).** The comments say that items hide from the end, that a
+  hidden item's dropdown row shows `Text` or else `ID`, that `Action` only runs
+  from the dropdown, and what the unset trigger, spacing and float anchor are.
+  The guide typed `Spacing` as `float32`; it is `Spacing`. No behaviour change.
+- **The `ComboboxCfg` doc comments and guide are complete (#1534).** The
+  comments say that the combobox keeps no value (`OnSelect` reports it, the app
+  sets `Value`), that without `OnSelect` Enter does nothing and a click only
+  closes the list, and what `Placeholder` and the width bounds do. The guide
+  gains a Selection and Keys section and the `Label`, `FocusDisabled`, `Sound`,
+  `SoundDisabled` and `ColorHighlightSubtle` rows. `ComboboxCfg` moves to
+  `view_combobox_cfg.go` to keep `view_combobox.go` under the 800-line gate. No
+  behaviour change.
+- **The `TooltipCfg` and `WithTooltipCfg` doc comments and guide are complete
+  (#1534).** The comments say that the card hangs below the widget by default
+  (`Anchor` bottom centre, `TieOff` top centre; the wiki said above), that `ID`
+  defaults to `Text`, and that `Tooltip` alone only builds the card, so
+  `TooltipCfg.Delay` and `TextStyle` are not read there. The guide gains the
+  `TieOff` rows and the default offsets. No behaviour change.
+- **The `SkeletonCfg` doc comments and guide are complete (#1534).** The
+  comments say what an unset color, radius and size take, that an empty skeleton
+  needs a size or a Fill sizing, and that `Disabled` does not stop the shimmer.
+  The guide's `Disabled` row said it disables the shimmer, and its `Invisible`
+  row said the skeleton keeps its space; neither is so. No behaviour change.
+- **The `MarkdownCfg` doc comments and guide are complete (#1534).** The
+  comments say that math and mermaid need `SetMarkdownExternalAPIsEnabled(true)`
+  as well as an unset `DisableExternalAPIs`, that `Focusable` focuses on click
+  and stays out of the Tab order, and that `MinWidth`, `Clip`, `FocusSkip` and
+  `Disabled` go to each text block, not to the document. The guide gains
+  Selection and Focus and Math and Mermaid sections and the fetcher and
+  `RenderBlock` rows. Its `SizeBorder` and `Radius` rows had the type `float32`;
+  they are `Border` and `Radius`. Its `Invisible` row said the document keeps
+  its space; it takes none. No behaviour change.
+- **The `ExpandPanelCfg` doc comments and guide are complete (#1534).** The
+  comments say that the panel does not flip itself (`OnToggle` runs on a header
+  click, Space or Enter, and the app changes `Open`), that without `OnToggle`
+  the header does nothing, and that `Sizing` defaults to `FillFit`. The guide
+  listed Space only as a toggle key; Enter works too. It gains the
+  `FocusDisabled`, `Sound`, `SoundDisabled` and `Disclosure*` rows. No behaviour
+  change.
+- **The `CommandPaletteCfg` doc comments and guide are complete (#1534).** The
+  comments say when `OnAction` and `OnDismiss` run (choice, then close, then
+  `OnDismiss`; Escape and the backdrop run `OnDismiss` only; the app's
+  `CommandPaletteDismiss` runs neither), that a disabled item cannot be chosen,
+  and what `Width` and `MaxHeight` default to. The guide gains a Choosing and
+  Closing section and no longer says the widget binds Ctrl+K. No behaviour
+  change.
+- **The `ThinkingOrbCfg` doc comments and guide are complete (#1534).** The
+  comments give the defaults (`Design` Working, `Speed` 1 for 0, negative or
+  NaN, `Sizing` FixedFixed, no `Padding`), say that `Width` and `Height` replace
+  the side length and do not scale the drawing, and that `OnClick` does not give
+  the orb focus. The guide gains the `Padding` and `OnClick` rows. No behaviour
+  change.
+- **The `DatePickerRollerCfg` doc comments and guide are complete (#1534).** The
+  comments say that the roller keeps no date (`OnChange` reports it, the app
+  sets `SelectedDate`), that the `OnChange` context has no Layout and a nil
+  Event, that an even `VisibleItems` is raised by one, and that the keys need
+  `Focusable`. The guide gave `OnChange` the signature
+  `func(time.Time, *Window)`; it is `func(time.Time, EventCtx)`. Its Keyboard
+  section listed Up and Down as month and Alt as day, and an Escape key; Up and
+  Down change the day, Alt changes the month, and the roller has no Escape
+  handling. No behaviour change.
+- **The `ContextMenuCfg` doc comments and guide are complete (#1534).** The
+  comments say that `OnAnyClick` runs first and a consumed event keeps the menu
+  from opening, that `Padding`, `Width` and `Height` shape the wrapper and not
+  the menu, that `Action` runs after the item's own, and that item IDs must be
+  unique. The guide gains an Opening and Closing section and the
+  `ColorTextOnSelect` row. No behaviour change.
+- **The `CheckboxCfg` doc comments and guide are complete (#1534).** The
+  comments say that the checkbox does not flip itself (`OnClick` runs on a left
+  click and on Space, the app changes `Selected`), that without `OnClick` it
+  shows no hover and ignores input, that `ColorSelect` is the box fill while
+  selected, and that an empty `TextUnselect` draws nothing. The guide gains the
+  `Size`, `FocusDisabled`, `Sound` and `SoundDisabled` rows and fixes the
+  `Invisible` row. No behaviour change.
+- **The `SliderCfg` doc comments and guide are complete (#1534).** The comments
+  say that the slider keeps no value (`OnChange` reports it, the app sets
+  `Value`), that `Min` and `Max` at 0 mean 0 to 100, that `Step` moves the value
+  for keys and the wheel only (a drag is not snapped), and what `RoundValue`
+  rounds. The guide gains a Value, Range and Keys section, a Custom Look
+  section, and the `Look`, `Label`, `FocusDisabled` and `SoundDisabled` rows.
+  Its `Invisible` row said "hide without removing from layout"; the slider takes
+  no space. No behaviour change.
+- **The `ProgressBarCfg` doc comments and guide are complete (#1534).** The
+  comments say that `Text` is not drawn (it is the accessible label), that
+  `TextShow` adds a readout after the bar and not an overlay, that `Percent` is
+  clamped and not animated, that `Indefinite` ignores `Percent` and `TextShow`,
+  and that a progress bar takes no input. The guide said `Text` was "custom
+  overlay text", typed `Radius` as `float32`, and said `Invisible` keeps its
+  layout space; all three are fixed. No behaviour change.
+- **The `SelectCfg` doc comments and guide are complete (#1534).** The comments
+  say that the select keeps no selection (`OnSelect` reports the new values, the
+  app passes them back as `Selected`), that a single select closes the list and
+  a multi-select keeps it open, that `ColorSelect` fills the highlighted row,
+  and that the `NoWrap` comment's "chips" were never drawn: a multi-select shows
+  its labels joined with commas. The guide gains a Selection section, the
+  `ColorSelectSubtle`, `NoMinWidthFloor`, `FocusDisabled`, `Label`, `Sound` and
+  `SoundDisabled` rows, and a fixed `Invisible` row. No behaviour change.
+- **The `MathSpinnerCfg` doc comments and guide are complete (#1534).** The
+  comments say that `Speed` sets the orbit time to 5/`Speed` seconds, that
+  `Speed` and `Rotate` are read when the spinner first shows (use another ID to
+  change them), that `Size` is the square side that `Width` and `Height`
+  override, and that `Sizing` is `FixedFixed` unless set. The guide gains a note
+  on the read-once fields. No behaviour change.
+- **The `BreadcrumbCfg` and `BreadcrumbItemCfg` doc comments and guide are
+  complete (#1534).** The comments say that `Selected` holds the crumb ID and
+  the control keeps no state, that an unknown or disabled `Selected` selects the
+  last enabled crumb, that `OnSelect` runs for keys as well as clicks, and that
+  the keys need `Focusable` and an `ID`. The wiki said the last crumb is
+  "rendered non-clickably"; every enabled crumb takes clicks. The guide gains a
+  Selection section and fixes the `Invisible` row. No behaviour change.
+- **The `RectangleCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: `Width` and `Height` also set the minimum
+  size, and `MinWidth`, `MinHeight` and `MaxHeight` are not read. The guide
+  listed those three as working properties; they now say so. The guide's
+  `Invisible` row said "hide without removing from layout"; the rectangle takes
+  no space. No behaviour change.
+- **The `ListboxCfg` doc comments and guide are complete (#1534).** The comments
+  say that the list keeps no selection (`OnSelect` reports the new ID list, the
+  app passes it back as `SelectedIDs`), that without `OnSelect` rows ignore
+  clicks and keys, that `ListboxOption.Value` is not read, and that a subheading
+  cannot be selected. The guide gains a Selection and Keys section and fixes the
+  `Invisible` row. No behaviour change.
+- **The `DialogCfg` doc comments and guide are complete (#1534).** The comments
+  say which button runs which callback, that the dialog closes before the
+  callback runs, that Escape calls `OnCancelNo` for every dialog type (a message
+  dialog included), that a prompt's OK is disabled while the text is empty, and
+  that Ctrl+C copies `Body` for every type. The guide drops a `RadiusBorder` row
+  (the field does not exist), types `MinWidth` and `MaxWidth` as `Opt[float32]`,
+  and gains a Behaviour section and the `DefaultButton`, `Sound` and
+  `SoundDisabled` rows. No behaviour change.
+- **The `DatePickerCfg` doc comments and guide are complete (#1534).** The
+  comments say that the picker keeps no selection (`OnSelect` reports it, the
+  app passes it back as `Dates`), that the reported slice can share memory with
+  `Dates`, that the `Allowed*` lists each limit the days when not empty, and
+  that the calendar first shows the month of `Dates[0]`. The guide's Keyboard
+  section said Left and Right change the month; they move the focused day (the
+  header arrows change the month). It gains a Selection section and fixes the
+  `Invisible` row. No behaviour change.
+- **The `TableCfg`, `TableRowCfg` and `TableCellCfg` doc comments and guide are
+  complete (#1534).** The comments say what the names don't: `Selected` is
+  app-owned and holds indices of `Data`, the header row included; `OnSelect`
+  reports a new map, and a click on a selected row clears it; `SizeBorder` has
+  no theme default, so `BorderStyle` draws nothing until it is above 0; column
+  widths come from `Value` and `RichText`, not `Content`. The guide gains
+  Selection and Cells sections. No behaviour change.
+- **The `TabControlCfg` and `TabItemCfg` doc comments are complete (#1534).**
+  `TabControl` is deprecated, so it gets comments and a wiki note, not a guide.
+  The comments say that `Selected` holds the tab ID and the control keeps no
+  state, that an unknown or disabled `Selected` shows the first enabled tab,
+  that `OnSelect` runs for arrow keys and Home/End as well as clicks, and that
+  the keys need `Focusable` and an `ID`. No behaviour change.
+- **The `TreeCfg` and `TreeNodeCfg` doc comments and guide are complete
+  (#1534).** The comments say what the names don't: `OnSelect` runs on a click
+  and on Enter or Space, not on arrow keys, and a click on a parent also toggles
+  it; the tree keeps no selected node, and every node starts closed;
+  `OnLazyLoad` fires when a `Lazy` node with no `Nodes` opens; `OnReorder` gives
+  the moved ID and the ID it goes before, among siblings only; a `Height` or
+  `MaxHeight` turns on virtualization. The guide gains a Behaviour section and
+  fixes the `Invisible` row, which said "hide without removing from layout". No
+  behaviour change.
+- **The `MenubarCfg` and `MenuItemCfg` doc comments and guide are complete
+  (#1534).** The comments say what the names don't: `Action` on the item runs
+  before `Action` on the bar and both run for an item that opens a submenu; item
+  IDs must be unique across the tree or `Menubar` panics; `Radius` is not read
+  (use `RadiusBorder` and `RadiusSubmenu`); an item has no `Disabled` field and
+  a `CommandID` item is disabled by `CanExecute`. The guide described a
+  `gui.Menu` factory that does not exist; that section now points to
+  `ContextMenu`. It gains a Behaviour section and the `Action`,
+  `ColorTextOnSelect`, `Sound` and `SoundDisabled` rows. No behaviour change.
+- **The `SplitterCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: `Ratio` is the first pane's share of the
+  space beside the handle; `SplitterHorizontal` puts the panes side by side;
+  `OnChange` runs on each pointer move of a drag and the splitter keeps no
+  state, so the app must pass `Ratio` and `Collapsed` back; `DragStep` is a
+  ratio fraction. `SplitterPaneCfg.CollapsedSize` zero collapses a pane fully:
+  the comment said it "takes a small default", which it never did. The guide
+  lists the real color fields (`ColorsHandle`, `ColorsButton`) in place of five
+  that do not exist, and gains a Behaviour section and the `Focusable`, `Sound`
+  and `SoundDisabled` rows. Its `Invisible` row said "hide without removing from
+  layout"; the splitter takes no space. No behaviour change.
+- **The `NumericInputCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: the field is controlled by `Text`, not
+  `Value`; `OnValueCommit` runs on Enter, focus loss and every step, with the
+  value clamped to `Min`/`Max` and rounded to `Decimals`; a step starts from
+  `Value`, a commit falls back to it; `Decimals` 0 refuses the decimal
+  separator; in `NumericPercent` the value is a fraction (0.25 shows as `25%`);
+  `StepCfg.Step` is in shown units and zero is 1. The guide gains Percent Mode
+  and Commit and Stepping sections and the missing rows (`Label`, `ReadOnly`,
+  `FocusDisabled`, `SoundDisabled`, `CurrencyCfg`, `PercentCfg`), and its
+  `Invisible` row no longer says the field keeps its place. No behaviour change.
+
+- **The `ButtonCfg` doc comments and guide are complete (#1534).** The comments
+  now say what the names don't: `OnHover` runs only on an enabled button with
+  `OnClick` (or `Loading`) and has no leave side, `BlurRadius` is a backdrop
+  blur and not the shadow's blur (the old comment said "0 = no shadow"),
+  `Invisible` takes no space, and `HAlign`/`VAlign` are `Opt` because unset
+  centers. The old `OnHover` comment named a `HoverEntered` event field that
+  does not exist. The guide gains the `Variant`, float, `FocusDisabled`, `Sound`
+  and `SoundDisabled` rows and an `AmendLayout` event row, and its `Invisible`
+  row no longer says the button keeps its place. No behaviour change.
+
+- **`OnHover` docs say when it runs and in which coordinates (#1534).** The
+  `ContainerCfg`, `DrawCanvasCfg` and guide text said `OnHover` runs once when
+  the pointer enters and gets shape-local coordinates. It runs in each layout
+  pass while the pointer is over the shape, so a move inside the shape runs it
+  again, and its `MouseX`/`MouseY` are window coordinates. `OnClick` stays
+  shape-local. No behaviour change.
+
+- **The `InputDateCfg` doc comments and guide are complete (#1534).** The
+  comments say what the names don't: `Dates` wins over `Date` and the field is
+  controlled (`OnSelect` reports, the app passes back, a clear clears), the
+  `Allowed*` lists restrict only when non-empty and must all match, and
+  `SelectMultiple` shows a count instead of date text. The guide gains the
+  missing rows (`Label`, `Dates`, `ReadOnly`, `FocusDisabled`,
+  `NoMinWidthFloor`, `ColorTextOnSelect`) and guards its example against an
+  empty selection. No behaviour change.
+
+- **The `ContainerCfg` layout fields are documented (#1534).** The effect
+  pointers (`Shadow`, `Gradient`, `BorderGradient`, `Shader`, `ColorFilter`) and
+  the flags whose zero is not the whole story now carry comments: `Wrap` wins
+  over `Overflow` (#380), `Clip` clips to the rounded bounds where
+  `ClipContents` clips inside the border, `OverDraw` paints past its own bounds
+  under its parent's clip, `Hero` marks a layout-transition element, and
+  `Focusable` still needs an ID. The event callbacks and the float fields are
+  commented too: `OnClick` is press-only and left-only where `OnAnyClick` takes
+  every button, and `FloatAnchor`/`FloatTieOff` name the two points a float ties
+  between. The wiki's events table said `OnClick` fires on release; it fires on
+  press, and the table says so now. No behaviour change.
+
+- **The `ThemeCfg` color fields are documented (#1534).** The surface and state
+  colors gained comments where the name stops: `ColorInterior` is the inset
+  fill, `ColorActive` the pressed fill at the end of the interior-to-active
+  progression, `ColorBorderFocus` and `ColorSeparator` resolve from
+  `ColorSelect` and `ColorBorder` when unset (#1432), and the status colors are
+  fills — status text takes the derived text roles. `Name` says it is
+  display-only. The sizing ladders are commented too: padding, radius, spacing
+  and control sizes take the preset's seeded values, size rungs derive from
+  `TextStyleDef.Size`, and `TitlebarDark` asks the platform for a dark titlebar.
+  `docs/theme-tokens.md` and the wiki now state the fallbacks, which they
+  contradicted. No behaviour change.
+
+- **The `DataGridCfg` doc comments are complete (#1534).** 66 of 81 fields had
+  none. The comments now say what was unstated: `Selection`, `Query`,
+  `PageIndex`, `ColumnOrder` and the hidden/expanded ID sets are controlled
+  state the app passes back from the change callbacks; `DataSource` takes
+  precedence over `RowsData` and `Rows`; `PageLimit` sizes source fetches while
+  `PageSize` pages a `Rows` grid; `OnRowsChange` fires only after a toolbar save
+  commits, `OnCRUDError` when it fails, and `OnCopyRows` returning false copies
+  tab-separated values. The remaining `GridColumnCfg` fields are commented too
+  (capability bools opt-in, widths default 120 within 60–600), the guide lists
+  the fields it missed and drops a `Scrollable` row for a field the grid does
+  not have, and its `OnRowActivate` row now says Enter, the only activation the
+  grid raises. No behaviour change.
+
+- **The DrawCanvas guide and `DrawCanvasCfg` doc comments are complete
+  (#1534).** The guide's property and events tables listed 10 of 27 fields and
+  none of the move, up, leave, gesture or file-drop callbacks; both tables now
+  name every field. The caching section says what was unstated: `VersionFn` and
+  `AlwaysRedraw` cover render-only refreshes that a generation-time `Version`
+  bump cannot reach, an empty `ID` skips the cache, and a panic in `OnDraw`
+  drops the canvas until the version moves. The comments on `OnDraw`, `Version`,
+  `Focusable`, `Clip` and the event callbacks match. The usage example used a
+  raw `Padding` literal through `gui.Some`, which reads as unset; it uses
+  `gui.PadAll` now. No behaviour change.
 - **The data grid's Jump field goes to a row on Enter (#1608).** Before, it
   jumped while the user typed: typing `120` selected row 1, then row 12, then
   row 120, and called `OnSelectionChange` each time. A grid with a `DataSource`
@@ -384,7 +764,8 @@ and this project adheres to
   alone. When it is not sure of the page, for example after rows were deleted,
   it shows only the total (`Rows: 7`) until the user is back on the first page.
   `InMemoryDataSource` shows the page number too when it pages by cursor. Pages
-  by position keep `Rows 4-6/7`.
+  by position keep `Rows 4-6/7`. ||||||| parent of 41bff198 (docs(drawcanvas):
+  complete DrawCanvasCfg comments and guide (#1534))
 
 - **The slider thumb stays inside the control (#1593).** At `Min` and `Max`, the
   center of the thumb was on the end of the track. Half of the thumb and of its

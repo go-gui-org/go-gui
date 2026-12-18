@@ -12,22 +12,49 @@ type NumericInputCfg struct {
 	// wrapper and no extra shape. Set, it stacks above the field in
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
-	Label            string
-	TextStyle        TextStyle
+	Label string
+	// TextStyle styles the value text. Zero takes DefaultTextStyle.
+	TextStyle TextStyle
+	// PlaceholderStyle styles Placeholder. Zero takes the theme's
+	// input placeholder style.
 	PlaceholderStyle TextStyle
 
 	// Callbacks
+
+	// OnTextChanged runs on each accepted edit with the raw text, as
+	// typed. A keystroke that cannot be part of a number (a letter, a
+	// decimal separator when Decimals is 0) is refused before it, so
+	// the text is a number or a number in progress ("-", "1.").
 	OnTextChanged func(string, EventCtx)
+	// OnValueCommit runs when the value is committed: on Enter or
+	// focus loss, and on every step (button, arrow key, wheel). It
+	// gets the value and the text formatted for it. The value is
+	// clamped to Min and Max and rounded to Decimals. Empty text
+	// commits an unset value and "". Text that does not parse
+	// commits Value instead, or unset when Value is unset. Store
+	// both, and pass the text back in Text. Never runs on a ReadOnly
+	// field.
 	OnValueCommit func(Opt[float64], string, EventCtx)
 
-	ID          string `gui:"auto"`
-	Text        string
+	ID string `gui:"auto"`
+	// Text is the text the field shows. The field is controlled: it
+	// shows Text, not Value, so the app stores the text from
+	// OnTextChanged and OnValueCommit and passes it back.
+	Text string
+	// Placeholder shows when Text is empty. With StepCfg.ShowButtons
+	// it also names the control for assistive tech when A11YLabel
+	// and Label are empty.
 	Placeholder string
 
 	// Accessibility
 	A11YCfg
+	// CurrencyCfg sets the symbol and its side for NumericCurrency.
+	// The zero value is "$" as a prefix. It does not follow the
+	// locale.
 	CurrencyCfg NumericCurrencyModeCfg
-	PercentCfg  NumericPercentModeCfg
+	// PercentCfg sets the symbol and its side for NumericPercent. The
+	// zero value is "%" as a suffix.
+	PercentCfg NumericPercentModeCfg
 	// Number sets the field's separators, digit grouping and signs. Unset
 	// takes the app's locale (CurrentLocale().Number). A symbol left out
 	// of a Number that is partly set is the en-US one.
@@ -36,12 +63,28 @@ type NumericInputCfg struct {
 	// field writes it with Locale.FormatNumber. When the format changes
 	// while the field is in the window, such as by SetLocale, the field
 	// shows Text converted until the app gives it a new one.
-	Number  NumberFormat
+	Number NumberFormat
+	// StepCfg sets stepping: the step size (zero is 1), Shift and Alt
+	// multipliers, wheel and arrow-key stepping, and the step
+	// buttons (ShowButtons). Arrow keys step by default.
 	StepCfg NumericStepCfg
-	Value   Opt[float64]
-	Min     Opt[float64]
-	Max     Opt[float64]
+	// Value is the app's last committed value. It is not what the
+	// field shows (see Text). A step starts from Value when it is
+	// set, else from Text, else from Min, else from 0. A commit uses
+	// Value when Text does not parse. NaN and ±Inf count as unset.
+	Value Opt[float64]
+	// Min and Max bound the value on commit and on a step. Unset,
+	// NaN or ±Inf is unbounded. Min greater than Max panics when
+	// the field is built. A step that cannot move because the value
+	// sits at a bound plays Theme.Sounds.Error.
+	Min Opt[float64]
+	Max Opt[float64]
 
+	// Decimals is the number of digits after the decimal separator.
+	// A commit rounds the value to it and writes exactly that many.
+	// Zero (or less) makes a whole-number field: the decimal
+	// separator is refused while typing, and touch platforms show a
+	// digit pad without one.
 	Decimals int
 
 	// Appearance
@@ -64,7 +107,11 @@ type NumericInputCfg struct {
 
 	// Sizing
 	Sizing Sizing
-	Mode   NumericInputMode
+	// Mode picks plain numbers (NumericNumber, the zero value),
+	// currency or percent. In NumericPercent the value is a
+	// fraction and the text is a percent: Value 0.25 shows as "25%",
+	// and typing "25" commits 0.25.
+	Mode NumericInputMode
 
 	// ReadOnly blocks value edits while the field stays focusable and
 	// selectable, mirroring InputCfg.ReadOnly. Typing is blocked on the
@@ -82,7 +129,9 @@ type NumericInputCfg struct {
 	// exportaudit:keep — caller-facing config (issue #468)
 	SoundDisabled bool
 
-	Disabled  bool
+	Disabled bool
+	// Invisible drops the field and its Label: it takes no space
+	// and draws nothing.
 	Invisible bool
 }
 

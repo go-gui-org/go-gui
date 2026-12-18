@@ -18,8 +18,9 @@ Base text style, font families, and the size ladder.
 - `IconFontFamily` — font family for themed icon styles. Empty falls back to
   `IconFontName`.
 - `SizeTextTiny`, `SizeTextXSmall`, `SizeTextSmall`, `SizeTextMedium`,
-  `SizeTextLarge`, `SizeTextXLarge` — text size ladder. Zero takes the built-in
-  default.
+  `SizeTextLarge`, `SizeTextXLarge` — text size ladder. An unset rung derives
+  from `TextStyleDef.Size`, so stating the body size alone completes the ladder;
+  a stated rung always wins.
 
 ## Shape
 
@@ -72,12 +73,15 @@ Unset derives. A theme states only the override.
 In app code, read a color from `Theme` (`theme.ColorSeparator`), not from
 `Theme.Cfg`. `Theme.Cfg` holds only what the theme stated. Where a slot has a
 fallback, `ThemeMaker` puts the result in the `Theme` field. For de-emphasized
-text, read the `Theme` text styles (`theme.TextStyleSecondary`). The surface and
-border fields (`ColorBackground` to `ColorBorder`) have no fallback: they are
-unset if the theme does not state them.
+text, read the `Theme` text styles (`theme.TextStyleSecondary`). Most surface
+fields have no fallback: they are unset if the theme does not state them. Two do
+resolve (#1432): unset `ColorBorderFocus` takes the resolved `ColorSelect`, and
+unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
 
-- `ColorBackground`, `ColorPanel`, `ColorInterior` — surfaces.
-- `ColorHover`, `ColorFocus`, `ColorActive` — interaction states.
+- `ColorBackground`, `ColorPanel`, `ColorInterior` — surfaces. `ColorInterior`
+  is the inset fill (field wells) one step in from the panel.
+- `ColorHover`, `ColorFocus`, `ColorActive` — interaction states along the
+  interior-to-active progression. `ColorActive` is the pressed/active fill.
 - `ColorBorder`, `ColorBorderFocus`, `ColorSeparator` — borders and dividers.
 - `ColorTextSecondary`, `ColorTextLabel`, `ColorTextDisabled`,
   `ColorTextPlaceholder` — de-emphasis roles. Unset derives from
@@ -87,7 +91,9 @@ unset if the theme does not state them.
 - `ColorAccent`, `ColorAccentHover`, `ColorAccentPressed`, `ColorAccentSubtle`,
   `ColorTextOnAccent` — accent ramp. `ColorAccent` is the single decision. The
   rest derive from it. Unset `ColorAccent` resolves to `ColorSelect` and back.
-- `ColorSuccess`, `ColorWarning`, `ColorError` — semantic colors.
+- `ColorSuccess`, `ColorWarning`, `ColorError` — semantic colors, tuned as
+  fills. Status text uses the contrast-moved `TextStyleSuccess` and siblings
+  (see Text roles below), not these colors directly.
 - `ColorSuccessSubtle`, `ColorWarningSubtle`, `ColorErrorSubtle` — subtle
   companions for validation fills. No consumers yet.
 
@@ -115,7 +121,8 @@ unset if the theme does not state them.
 - `Name` — theme name. Names are not unique. Key theme-dependent state on
   `Theme.id`.
 - `Sounds` — sound set. Zero is silent.
-- `TitlebarDark` — dark titlebar flag.
+- `TitlebarDark` — ask the native platform for a dark titlebar appearance (false
+  asks light). Platforms without titlebar styling ignore it.
 - `FillBorder` — fill border flag.
 - `ToastAnchor` — window corner where toasts stack. Zero (`ToastTopLeft`) is a
   valid choice.

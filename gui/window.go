@@ -404,6 +404,9 @@ type MouseLockCfg struct {
 	// exportaudit:keep — caller-facing config for external drag code.
 	MouseDown func(EventCtx)
 	mouseDown func(EventCtx)
+	// MouseMove runs on each pointer move while the lock holds. Its
+	// event has window coordinates, except for a lock taken inside a view
+	// transform, which gets the frame of that view (see MouseDown).
 	MouseMove func(EventCtx)
 	// MouseUp gets the release of the button whose press took the
 	// lock. While that button is down, other buttons' releases do not
@@ -423,6 +426,7 @@ type MouseLockCfg struct {
 	// drop, a pressed flag, a drag-scroll animation) needs one.
 	Cancel func(*Window)
 
+	// CursorPos is not read by the window.
 	CursorPos int
 }
 

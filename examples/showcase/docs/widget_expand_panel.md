@@ -17,19 +17,30 @@ gui.ExpandPanel(gui.ExpandPanelCfg{
 })
 ```
 
+The panel does not flip itself. `OnToggle` runs on a click on the header row,
+and on Space or Enter when the header has focus. Change the state behind `Open`
+there. Without `OnToggle`, the header does nothing when clicked. The header is
+focusable unless `FocusDisabled` is set. While `Open` is false, `Content` takes
+no space and draws nothing.
+
 ## Key Properties
 
-| Property  | Type    | Description                  |
-| --------- | ------- | ---------------------------- |
-| ID        | string  | Unique identifier            |
-| Head      | View    | Header view (always visible) |
-| Content   | View    | Collapsible body content     |
-| Open      | bool    | Expanded state               |
-| Sizing    | Sizing  | Combined axis sizing mode    |
-| MinWidth  | float32 | Minimum width                |
-| MaxWidth  | float32 | Maximum width                |
-| MinHeight | float32 | Minimum height               |
-| MaxHeight | float32 | Maximum height               |
+| Property         | Type     | Description                           |
+| ---------------- | -------- | ------------------------------------- |
+| ID               | string   | Unique identifier                     |
+| Head             | View     | Header view (always visible)          |
+| Content          | View     | Collapsible body content              |
+| Open             | bool     | Body shown; app-owned                 |
+| Sizing           | Sizing   | Size mode (default FillFit)           |
+| FocusDisabled    | bool     | Header skips tab order and focus ring |
+| Sound            | SoundCue | Replaces the toggle cue               |
+| SoundDisabled    | bool     | Mute the toggle cue                   |
+| DisclosureOpen   | IconCfg  | Arrow while open; see below           |
+| DisclosureClosed | IconCfg  | Arrow while closed                    |
+| MinWidth         | float32  | Minimum width                         |
+| MaxWidth         | float32  | Maximum width                         |
+| MinHeight        | float32  | Minimum height                        |
+| MaxHeight        | float32  | Maximum height                        |
 
 ## Disclosure Icons
 
@@ -72,9 +83,9 @@ Expand Panel demo has three panels built this way.
 
 ## Events
 
-| Callback | Signature      | Fired when                      |
-| -------- | -------------- | ------------------------------- |
-| OnToggle | func(EventCtx) | Header clicked or Space pressed |
+| Callback | Signature      | Fired when                                              |
+| -------- | -------------- | ------------------------------------------------------- |
+| OnToggle | func(EventCtx) | Header clicked, or Space or Enter on the focused header |
 
 ## Accessibility
 

@@ -23,10 +23,19 @@ const (
 
 // DatePickerRollerCfg configures a roller-style date picker.
 type DatePickerRollerCfg struct {
-	TextStyle    TextStyle
+	// TextStyle styles the drum rows. The middle row is 2 points larger,
+	// and the others fade with their distance from it.
+	TextStyle TextStyle
+	// SelectedDate is the date the drums show. The app owns it. Zero is
+	// today.
 	SelectedDate time.Time
-	OnChange     func(time.Time, EventCtx)
-	ID           string `gui:"auto"`
+	// OnChange runs with the new date when the user rolls a drum, clicks
+	// a row, scrolls the wheel over a drum, or presses a key. It does not
+	// change SelectedDate: set it in the callback. A move that would leave
+	// MinYear..MaxYear does not call it. The EventCtx has no Layout and a
+	// nil Event.
+	OnChange func(time.Time, EventCtx)
+	ID       string `gui:"auto"`
 	A11YCfg
 	// MinYear clamps the year drum's lower bound. Zero takes 1900.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -34,14 +43,20 @@ type DatePickerRollerCfg struct {
 	// MaxYear clamps the year drum's upper bound. Zero takes 2100.
 	// exportaudit:keep — caller-facing config (issue #372)
 	MaxYear int
-	// VisibleItems is the number of rows shown in a drum (must be
-	// odd). Zero takes 3.
+	// VisibleItems is the number of rows shown in a drum. An even value is
+	// raised by one so a middle row exists. Zero takes 3.
 	// exportaudit:keep — caller-facing config (issue #372)
 	VisibleItems int
-	Padding      Padding
-	SizeBorder   Border
-	Radius       Radius
-	Focusable    bool
+	// Padding insets the drums from the border. Unset takes the theme
+	// default.
+	Padding Padding
+	// SizeBorder and Radius style the frame around the drums. Unset takes
+	// the theme default.
+	SizeBorder Border
+	Radius     Radius
+	// Focusable lets the roller take focus, with an ID, so the keys work.
+	// It is off unless set. Clicking the roller focuses it.
+	Focusable bool
 	// ItemHeight is one drum row's height. Zero takes 24.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ItemHeight float32
@@ -50,8 +65,9 @@ type DatePickerRollerCfg struct {
 	// edge, which is what the date picker's overlay card wants.
 	// exportaudit:keep — caller-facing config
 	RowSpacing Spacing
-	MinWidth   float32
-	MaxWidth   float32
+	// MinWidth and MaxWidth bound the roller's width.
+	MinWidth float32
+	MaxWidth float32
 	// WidthDay/WidthMonth/WidthYear size the three drums. Zero
 	// takes the defaults.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -59,9 +75,12 @@ type DatePickerRollerCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	WidthMonth float32
 	// exportaudit:keep — caller-facing config (issue #372)
-	WidthYear        float32
-	Color            Color
-	ColorBorder      Color
+	WidthYear float32
+	// Color and ColorBorder are the fill and border of the roller.
+	Color       Color
+	ColorBorder Color
+	// ColorBorderFocus replaces ColorBorder while the roller has focus.
+	// It needs Focusable.
 	ColorBorderFocus Color
 	// DisplayMode picks which drums are shown.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -70,7 +89,8 @@ type DatePickerRollerCfg struct {
 	// "Jan".
 	// exportaudit:keep — caller-facing config (issue #372)
 	LongMonths bool
-	// WrapYear wraps the year drum around its bounds.
+	// WrapYear wraps the year drum from MaxYear to MinYear and back. The
+	// day and month drums always wrap.
 	// exportaudit:keep — caller-facing config (issue #372)
 	WrapYear bool
 }

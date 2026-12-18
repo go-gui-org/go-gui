@@ -84,6 +84,9 @@ Layout: func(opts []gui.View) gui.View {
 | Layout        | func([]View) View | Arranges the option views inside the group box      |
 | Variant       | ButtonVariant     | Look of an unselected Button-kind option            |
 | Disabled      | bool              | Disable every option                                |
+| Sizing        | Sizing            | Size mode of the group                              |
+| MinWidth      | float32           | Least width of the group                            |
+| MinHeight     | float32           | Least height of the group                           |
 | FocusDisabled | bool              | Opt every option out of the default-on focus        |
 
 ## Appearance

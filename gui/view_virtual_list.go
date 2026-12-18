@@ -71,7 +71,11 @@ type VirtualListCfg struct {
 
 	ID string `gui:"auto"`
 
-	Padding    Padding
+	// Padding insets the rows from the border. Unset takes the Listbox
+	// theme default.
+	Padding Padding
+	// Radius and SizeBorder style the frame. Unset takes the Listbox
+	// theme default.
 	Radius     Radius
 	SizeBorder Border
 
@@ -90,23 +94,30 @@ type VirtualListCfg struct {
 	// from the first frame; under Fill sizing the height is read back
 	// from the previous frame's arrange, and the first frame builds a
 	// bounded probe range instead of the whole corpus.
-	Height    float32
+	Height float32
+	// MinWidth to MaxHeight bound the list's size. MaxWidth also gives
+	// the list its width, so a list with MaxWidth set is that wide even
+	// under Fit sizing.
 	MinWidth  float32
 	MaxWidth  float32
 	MinHeight float32
 	MaxHeight float32
 
+	// Color is the resting fill. See Colors.
 	Color Color
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
 
+	// Sizing is the size mode. See Height for how the list gets a height.
 	Sizing Sizing
 
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
-	Disabled      bool
-	Invisible     bool
+	// Disabled stops input on the list and dims it.
+	Disabled bool
+	// Invisible drops the list: it takes no space and draws nothing.
+	Invisible bool
 }
 
 type virtualListView struct {

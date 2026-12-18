@@ -13,13 +13,25 @@ type InputDateCfg struct {
 	// wrapper and no extra shape. Set, it stacks above the field in
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
-	Label            string
-	TextStyle        TextStyle
+	Label string
+	// TextStyle styles the date text in the field. Unset takes the
+	// theme's field text style.
+	TextStyle TextStyle
+	// PlaceholderStyle styles the placeholder text. Unset takes
+	// the theme's placeholder role.
 	PlaceholderStyle TextStyle
-	Date             time.Time
-	OnSelect         func([]time.Time, EventCtx)
-	ID               string `gui:"auto"`
-	Placeholder      string
+	// Date is the selected date for single selection. It applies
+	// only when Dates is empty. The field is controlled: changing
+	// Date replaces the field text, and OnSelect reports the new
+	// selection after a pick or a typed commit.
+	Date time.Time
+	// OnSelect runs after a calendar pick or a typed date commits,
+	// with the selected dates: one normally, several with
+	// SelectMultiple. Store the result and pass it back as Dates
+	// (or Date for a single selection).
+	OnSelect    func([]time.Time, EventCtx)
+	ID          string `gui:"auto"`
+	Placeholder string
 	// DateFormat spells the date the field shows, masks and parses,
 	// in the locale token language: YYYY, MM, M, DD, D and literal
 	// separators — "DD.MM.YYYY", "YYYY-MM-DD". Unset takes the
@@ -41,7 +53,16 @@ type InputDateCfg struct {
 	OnEnter func(EventCtx)
 
 	A11YCfg
-	Dates           []time.Time
+	// Dates is the selected dates. It takes precedence over Date.
+	// With more than one date the field shows a localized count
+	// ("3 dates selected") in place of date text. Controlled like
+	// Date: OnSelect reports changes.
+	Dates []time.Time
+	// AllowedWeekdays, AllowedMonths, AllowedYears and
+	// AllowedDates restrict which days can be picked or typed.
+	// When a list is non-empty, a day must match every stated list
+	// (and MinDate, MaxDate and DateDisabled). An empty list
+	// imposes no restriction.
 	AllowedWeekdays []DatePickerWeekdays
 	AllowedMonths   []DatePickerMonths
 	AllowedYears    []int
@@ -94,10 +115,16 @@ type InputDateCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColorTextOnSelect Color
 	Sizing            Sizing
-	WeekdaysLen       DatePickerWeekdayLen
-	Disabled          bool
-	Invisible         bool
-	SelectMultiple    bool
+	// WeekdaysLen sets the weekday header label length: one
+	// letter, three letters, or the full name. Zero takes
+	// one-letter labels.
+	WeekdaysLen DatePickerWeekdayLen
+	Disabled    bool
+	Invisible   bool
+	// SelectMultiple lets the calendar toggle several dates.
+	// OnSelect then receives all of them, and the field shows a
+	// count instead of date text while more than one is selected.
+	SelectMultiple bool
 	// HideTodayIndicator turns off the border drawn around today's cell,
 	// which is otherwise on. Named for the opt-out because the indicator is
 	// the default: a calendar that does not mark today is the rare choice

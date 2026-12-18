@@ -8,9 +8,12 @@ import (
 
 // ProgressBarCfg configures a progress bar view.
 type ProgressBarCfg struct {
+	// TextStyle styles the % readout. Zero takes the theme default.
 	TextStyle TextStyle
 	ID        string `gui:"auto"`
-	Text      string
+	// Text is not drawn. It is the bar's accessible label, used when
+	// A11YLabel is empty. See TextShow for the % readout.
+	Text string
 
 	// Accessibility
 	A11YCfg
@@ -18,15 +21,24 @@ type ProgressBarCfg struct {
 	// (visual-refresh §8). Zero takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextPadding Padding
-	Radius      Radius
-	Percent     float32 // 0.0 to 1.0
-	Width       float32
-	Height      float32
-	MinWidth    float32
-	MaxWidth    float32
-	MinHeight   float32
-	MaxHeight   float32
+	// Radius rounds the track and the fill. Unset takes the theme
+	// default.
+	Radius Radius
+	// Percent is the filled share, from 0 to 1. Values outside the range
+	// are clamped. The bar does not animate between values. Ignored when
+	// Indefinite is set.
+	Percent float32 // 0.0 to 1.0
+	// Width and Height size the track. Zero takes the theme's bar size
+	// for that side. For a vertical bar, give Height the length.
+	Width  float32
+	Height float32
+	// MinWidth, MaxWidth, MinHeight and MaxHeight bound the track.
+	MinWidth  float32
+	MaxWidth  float32
+	MinHeight float32
+	MaxHeight float32
 
+	// Color is the track, the part behind the fill.
 	Color Color
 	// ColorBar paints the filled portion. Unset takes the theme
 	// default.
@@ -36,11 +48,22 @@ type ProgressBarCfg struct {
 	// theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	TextBackground Color
-	Sizing         Sizing
-	TextShow       bool
-	Disabled       bool
-	Invisible      bool
-	Indefinite     bool
+	// Sizing is the size mode of the whole widget, the track and the
+	// readout together.
+	Sizing Sizing
+	// TextShow adds a "NN%" readout after the bar (below it when
+	// Vertical). It is off unless set, and not drawn when Indefinite is
+	// set.
+	TextShow bool
+	// Disabled dims the bar. A progress bar takes no input.
+	Disabled bool
+	// Invisible drops the bar: it takes no space and draws nothing.
+	Invisible bool
+	// Indefinite shows a bar that sweeps back and forth, for work with no
+	// known progress. The bar is 30% of the track and a sweep takes 1.5
+	// seconds. Percent and TextShow are ignored. The animation starts
+	// when the bar first shows: use another ID to switch mode.
+	Indefinite bool
 	// Vertical renders the bar bottom-to-top instead of
 	// left-to-right.
 	// exportaudit:keep — caller-facing config (issue #372)

@@ -50,20 +50,20 @@ for i := range gui.SvgSpinnerCount() {
 
 ## Key Properties
 
-| Property  | Type           | Description                            |
-| --------- | -------------- | -------------------------------------- |
-| ID        | string         | Unique identifier                      |
-| Kind      | SvgSpinnerKind | One of 106 built-in spinners           |
-| Color     | Color          | Recolor monochrome assets              |
-| Width     | float32        | Explicit width (default 48 if both 0)  |
-| Height    | float32        | Explicit height (default 48 if both 0) |
-| Sizing    | Sizing         | Combined axis sizing mode              |
-| Padding   | Padding        | Outer padding                          |
-| MinWidth  | float32        | Minimum width                          |
-| MaxWidth  | float32        | Maximum width                          |
-| MinHeight | float32        | Minimum height                         |
-| MaxHeight | float32        | Maximum height                         |
-| OnClick   | func           | Click handler (optional)               |
+| Property  | Type           | Description                                          |
+| --------- | -------------- | ---------------------------------------------------- |
+| ID        | string         | Unique identifier                                    |
+| Kind      | SvgSpinnerKind | One of 106 built-in spinners (out of range = first)  |
+| Color     | Color          | Recolor monochrome assets (default theme text color) |
+| Width     | float32        | Explicit width (default 48 if both 0)                |
+| Height    | float32        | Explicit height (default 48 if both 0)               |
+| Sizing    | Sizing         | Combined axis sizing mode                            |
+| Padding   | Padding        | Inset of the drawing                                 |
+| MinWidth  | float32        | Not read                                             |
+| MaxWidth  | float32        | Not read                                             |
+| MinHeight | float32        | Not read                                             |
+| MaxHeight | float32        | Not read                                             |
+| OnClick   | func(EventCtx) | Click handler (optional)                             |
 
 ## Accessibility
 

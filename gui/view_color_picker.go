@@ -23,8 +23,13 @@ type ColorPickerCfg struct {
 	// wrapper and no extra shape. Set, it stacks above the field in
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
-	Label         string
-	Style         ColorPickerStyle
+	Label string
+	// Style overrides the look. The zero value takes the theme's.
+	Style ColorPickerStyle
+	// OnColorChange runs with the new color on every edit. The picker
+	// keeps its own hue and alpha between edits, so set Color from this
+	// value and pass it back: a Color the picker did not produce replaces
+	// the picker's value.
 	OnColorChange func(Color, EventCtx)
 	ID            string `gui:"auto"`
 
@@ -34,6 +39,7 @@ type ColorPickerCfg struct {
 	Width         float32
 	Height        float32
 
+	// Color is the color shown. Unset shows Red.
 	Color  Color
 	Sizing Sizing
 

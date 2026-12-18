@@ -67,17 +67,22 @@ A click on a segment moves the focus to the track.
 
 The selection wraps at the ends. The keys skip disabled segments.
 
+The control keeps no selection. `OnSelect` runs with the `Value` of the segment
+the user picked, by click or key. Set `Value` from it, or the old segment stays
+marked. A `Value` that no segment holds marks none, and a disabled control still
+shows its value.
+
 ## Key Properties
 
-| Property      | Type            | Description                            |
-| ------------- | --------------- | -------------------------------------- |
-| ID            | string          | Required unless `FocusDisabled` is set |
-| Value         | string          | The selected value                     |
-| Items         | []string        | Simple string list (alt. to Options)   |
-| Options       | []SegmentOption | Segments: Label, Value, Icon, Disabled |
-| Sizing        | Sizing          | `FitFit` (default) or `FillFit`        |
-| Disabled      | bool            | Disable the whole control              |
-| FocusDisabled | bool            | Remove the control from the tab order  |
+| Property      | Type            | Description                                         |
+| ------------- | --------------- | --------------------------------------------------- |
+| ID            | string          | Required unless `FocusDisabled` is set              |
+| Value         | string          | The selected value                                  |
+| Items         | []string        | Simple string list (alt. to Options)                |
+| Options       | []SegmentOption | Segments: Label, Value, Icon, Disabled              |
+| Sizing        | Sizing          | `FitFit` (default) or `FillFit`                     |
+| Disabled      | bool            | Stops all input; use SegmentOption.Disabled for one |
+| FocusDisabled | bool            | Remove the control from the tab order               |
 
 ## Appearance
 
@@ -93,9 +98,9 @@ The selection wraps at the ends. The keys skip disabled segments.
 
 ## Events
 
-| Callback | Signature              | Sent when                  |
-| -------- | ---------------------- | -------------------------- |
-| OnSelect | func(string, EventCtx) | The user selects a segment |
+| Callback | Signature              | Sent when                                                                                  |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| OnSelect | func(string, EventCtx) | The user picks a segment by click or key; Space and Enter send it again; ctx has no Layout |
 
 ## Accessibility
 

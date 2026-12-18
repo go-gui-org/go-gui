@@ -61,13 +61,15 @@ scales the ink, so a half-transparent color draws half as strong.
 | ID        | string            | Unique identifier (drives animation)     |
 | Design    | ThinkingOrbDesign | Named state constant (9 available)       |
 | Size      | ThinkingOrbSize   | Regular 64pt or Small 20pt (def Regular) |
-| Width     | float32           | Explicit width (defaults to tuned size)  |
-| Height    | float32           | Explicit height (defaults to tuned size) |
-| Sizing    | Sizing            | Combined axis sizing mode                |
+| Width     | float32           | Replaces the side length; 0 keeps it     |
+| Height    | float32           | Replaces the side length; 0 keeps it     |
+| Sizing    | Sizing            | Size mode (default FixedFixed)           |
+| OnClick   | func(EventCtx)    | Click on the orb; it takes no focus      |
 | MinWidth  | float32           | Minimum width                            |
 | MaxWidth  | float32           | Maximum width                            |
 | MinHeight | float32           | Minimum height                           |
 | MaxHeight | float32           | Maximum height                           |
+| Padding   | Padding           | Inset of the drawing (default none)      |
 
 ## Appearance
 
@@ -77,13 +79,14 @@ scales the ink, so a half-transparent color draws half as strong.
 
 ## Animation
 
-| Property | Type    | Description                                 |
-| -------- | ------- | ------------------------------------------- |
-| Speed    | float32 | Multiplier on the tuned speed (default 1)   |
-| Paused   | bool    | Freeze on the current frame (default false) |
+| Property | Type    | Description                                                             |
+| -------- | ------- | ----------------------------------------------------------------------- |
+| Speed    | float32 | Multiplier on the tuned speed (0, negative or NaN = 1)                  |
+| Paused   | bool    | Hold the current frame; before the first tick, one representative frame |
 
 Speed, pause state, and design apply live. A change continues from the current
-frame, with no jump. Paused holds the current frame. Reduce Motion and headless
+frame, with no jump. `Width` and `Height` do not scale the drawing: it is
+clipped to the box. Paused holds the current frame. Reduce Motion and headless
 captures show one representative frame. Each orb keeps its own clock, so two
 orbs that start at different times are not in phase.
 

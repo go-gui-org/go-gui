@@ -30,17 +30,17 @@ gui.Column(gui.ContainerCfg{
 
 ## Key Properties
 
-| Property     | Type                 | Description                                    |
-| ------------ | -------------------- | ---------------------------------------------- |
-| ID           | string               | Unique identifier                              |
-| Orientation  | ScrollbarOrientation | Horizontal or vertical                         |
-| Size         | float32              | Scrollbar thickness                            |
-| MinThumbSize | float32              | Minimum thumb length                           |
-| Radius       | float32              | Track corner radius                            |
-| RadiusThumb  | float32              | Thumb corner radius                            |
-| GapEdge      | Opt[float32]         | Gap from container edge; unset takes the theme |
-| GapEnd       | Opt[float32]         | Gap from track ends; unset takes the theme     |
-| Overflow     | ScrollbarOverflow    | Visibility mode                                |
+| Property     | Type                 | Description                                        |
+| ------------ | -------------------- | -------------------------------------------------- |
+| ID           | string               | Unique identifier                                  |
+| Orientation  | ScrollbarOrientation | Set by the container; a value you give is replaced |
+| Size         | float32              | Scrollbar thickness                                |
+| MinThumbSize | float32              | Minimum thumb length                               |
+| Radius       | Radius               | Not drawn; use RadiusThumb                         |
+| RadiusThumb  | float32              | Thumb corner radius                                |
+| GapEdge      | Opt[float32]         | Gap from container edge; unset takes the theme     |
+| GapEnd       | Opt[float32]         | Gap from track ends; unset takes the theme         |
+| Overflow     | ScrollbarOverflow    | Visibility mode                                    |
 
 ## Appearance
 
@@ -51,8 +51,9 @@ gui.Column(gui.ContainerCfg{
 
 ## Overflow Modes
 
-| Constant         | Behavior                              |
-| ---------------- | ------------------------------------- |
-| ScrollbarAuto    | Show when content overflows (default) |
-| ScrollbarHidden  | Never show                            |
-| ScrollbarVisible | Always show                           |
+| Constant         | Behavior                                                               |
+| ---------------- | ---------------------------------------------------------------------- |
+| ScrollbarAuto    | Show when content overflows (default)                                  |
+| ScrollbarHidden  | Never show; through `ScrollbarCfgX` or `ScrollbarCfgY` no bar is built |
+| ScrollbarVisible | Always show, with a thumb even when nothing overflows                  |
+| ScrollbarOnHover | Thumb shows only while the pointer is over the bar                     |

@@ -8,12 +8,19 @@ package gui
 // thickness apply unless overridden.
 type SeparatorCfg struct {
 	A11YCfg
-	ID       string
-	Vertical bool    // default horizontal
-	Color    Color   // zero takes the theme's divider color
-	Size     float32 // ergonomics-audit:opt-plain — zero means "theme default thickness", not a 0px rule a caller means
-	Inset    Padding // transparent margin around the rule
-	Length   float32 // rule extent along its long axis; zero fills the parent
+	ID string
+	// Vertical makes a vertical rule. The default is horizontal.
+	Vertical bool
+	// Color is the rule color. Unset takes the theme's divider color.
+	Color Color
+	// Size is the thickness of the rule across its short axis. 0 takes the
+	// theme thickness.
+	Size float32 // ergonomics-audit:opt-plain — zero means "theme default thickness", not a 0px rule a caller means
+	// Inset is a transparent margin around the rule, on any side. Unset is
+	// no margin.
+	Inset Padding
+	// Length is the extent along the long axis. 0 fills the parent.
+	Length float32
 }
 
 // Separator draws a divider rule. The rule never takes a border or

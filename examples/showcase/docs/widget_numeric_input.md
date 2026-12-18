@@ -83,28 +83,70 @@ gui.NumericInput(gui.NumericInputCfg{
 The symbol is `$` unless you set `CurrencyCfg`. It does not follow the locale: a
 dollar amount stays a dollar amount for a German reader.
 
+```go
+CurrencyCfg: gui.NumericCurrencyModeCfg{
+    Symbol:   "€",
+    Position: gui.AffixSuffix,
+},
+```
+
+`Position` is `gui.AffixPrefix` (the default) or `gui.AffixSuffix`. The symbol
+sits against the number with no space. `CurrencyCfg` takes `$` only when the
+whole struct is zero: a struct with a `Position` and no `Symbol` shows no symbol
+at all. Typed text may include the symbol on its own side or leave it out. A
+symbol on the other side stays in the text, and the text does not parse.
+`PercentCfg` works the same way, with `%` as a suffix.
+
+## Percent Mode
+
+With `Mode: gui.NumericPercent` the value is a fraction and the text is a
+percent. `Value` 0.25 shows as `25%`, and typing `25` commits 0.25. A step moves
+the shown percent: `Step: 1` adds one percent point. The field shows `Text`, as
+above, so the app stores the committed text (`25%`) as well as the value. The
+symbol is a `%` suffix unless you set `PercentCfg`.
+
+## Commit and Stepping
+
+`OnValueCommit` runs on Enter, on focus loss and on every step. The value it
+gets is clamped to `Min` and `Max` and rounded to `Decimals`, and the text is
+that value formatted. Empty text commits an unset value. Text that does not
+parse commits `Value` instead.
+
+Up and Down arrows step by default (`StepCfg.KeyboardDisabled` turns them off).
+Shift multiplies a step by 10 and Alt by 0.1. Set `StepCfg.ShowButtons` for step
+buttons and `StepCfg.MouseWheel` for wheel stepping. A step starts from `Value`
+when it is set, else from the text. A step refused at `Min` or `Max` plays the
+theme's error sound unless `SoundDisabled` is set. A `ReadOnly` field neither
+steps nor commits.
+
 ## Key Properties
 
-| Property    | Type             | Description                               |
-| ----------- | ---------------- | ----------------------------------------- |
-| Text        | string           | Current text value                        |
-| Value       | Opt[float64]     | Parsed numeric value                      |
-| Placeholder | string           | Hint text shown when empty                |
-| Decimals    | int              | Decimal places                            |
-| Min         | Opt[float64]     | Minimum allowed value                     |
-| Max         | Opt[float64]     | Maximum allowed value                     |
-| Mode        | NumericInputMode | Number, currency, or percent              |
-| StepCfg     | NumericStepCfg   | Step button configuration                 |
-| Number      | NumberFormat     | Fixed number format (unset: the locale's) |
-| Disabled    | bool             | Disable interaction                       |
-| Invisible   | bool             | Hide without removing from layout         |
-| Sizing      | Sizing           | Combined axis sizing mode                 |
-| Width       | float32          | Fixed width                               |
-| Height      | float32          | Fixed height                              |
-| MinWidth    | float32          | Minimum width                             |
-| MaxWidth    | float32          | Maximum width                             |
-| MinHeight   | float32          | Minimum height                            |
-| MaxHeight   | float32          | Maximum height                            |
+| Property      | Type                   | Description                                   |
+| ------------- | ---------------------- | --------------------------------------------- |
+| Text          | string                 | Text the field shows (controlled)             |
+| Value         | Opt[float64]           | Last committed value; step seed               |
+| Placeholder   | string                 | Hint text shown when empty                    |
+| Decimals      | int                    | Decimal places; 0 refuses the separator       |
+| Min           | Opt[float64]           | Minimum allowed value                         |
+| Max           | Opt[float64]           | Maximum allowed value                         |
+| Mode          | NumericInputMode       | Number, currency, or percent                  |
+| StepCfg       | NumericStepCfg         | Step size, keys, wheel and buttons            |
+| CurrencyCfg   | NumericCurrencyModeCfg | Currency symbol and side (default `$` prefix) |
+| PercentCfg    | NumericPercentModeCfg  | Percent symbol and side (default `%` suffix)  |
+| Number        | NumberFormat           | Fixed number format (unset: the locale's)     |
+| Label         | string                 | Label above the field; fills A11YLabel        |
+| ReadOnly      | bool                   | Focusable and selectable, no edits or steps   |
+| FocusDisabled | bool                   | Opt out of the default-on focus               |
+| SoundDisabled | bool                   | No error cue for a step refused at a bound    |
+| Disabled      | bool                   | Disable interaction                           |
+| Invisible     | bool                   | Takes no space and draws nothing              |
+| Sizing        | Sizing                 | Combined axis sizing mode                     |
+| Width         | float32                | Fixed width                                   |
+| Height        | float32                | Fixed height                                  |
+| MinWidth      | float32                | Minimum width                                 |
+| MaxWidth      | float32                | Maximum width                                 |
+| MinHeight     | float32                | Minimum height                                |
+| MaxHeight     | float32                | Maximum height                                |
 
 ## Appearance
 
@@ -122,8 +164,8 @@ dollar amount stays a dollar amount for a German reader.
 
 | Callback      | Signature                            | Fired when                   |
 | ------------- | ------------------------------------ | ---------------------------- |
-| OnTextChanged | func(string, EventCtx)               | Text changes                 |
-| OnValueCommit | func(Opt[float64], string, EventCtx) | Value committed (blur/enter) |
+| OnTextChanged | func(string, EventCtx)               | Each accepted edit, raw text |
+| OnValueCommit | func(Opt[float64], string, EventCtx) | Enter, focus loss or a step  |
 
 ## Accessibility
 

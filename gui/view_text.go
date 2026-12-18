@@ -6,12 +6,20 @@ import "github.com/go-gui-org/go-glyph"
 // multiline text blocks. Set Focusable to enable text selection
 // and clipboard copy.
 type TextCfg struct {
+	// TextStyle is the font, size, color and decoration. The zero style
+	// is the theme's default text style. A zero Size takes the medium
+	// size.
 	TextStyle TextStyle
-	ID        string
-	Text      string
+	// ID names the text. Focusable and the animations need it non-empty.
+	ID   string
+	Text string
 
+	// A11YCfg: the label is Text when A11YLabel is empty.
 	A11YCfg
-	Opacity   Opt[float32]
+	// Opacity scales the alpha of the text, from 0 to 1. Unset is 1.
+	Opacity Opt[float32]
+	// Focusable lets the text take focus, so the user can select it and
+	// copy it. It needs a non-empty ID.
 	Focusable bool
 	// ellipsis lets a single-line text get narrower than its content, which
 	// then ends in an ellipsis (ellipsizeText). It sits here to use the
@@ -21,8 +29,11 @@ type TextCfg struct {
 	// TabSize sets the tab stop width in spaces (default 4).
 	TabSize uint32
 
+	// MinWidth is the least width of the text box.
 	MinWidth float32
-	Sizing   Sizing
+	// Sizing is the size mode. Unset is FitFit, or FillFit for a wrap
+	// mode.
+	Sizing Sizing
 
 	// Mode controls text wrapping and overflow behavior. See
 	// TextMode constants.
@@ -32,10 +43,17 @@ type TextCfg struct {
 	// of the lines inside it is TextStyle.Align.
 	Mode TextMode
 
-	Invisible  bool
-	Clip       bool
-	FocusSkip  bool
-	Disabled   bool
+	// Invisible takes no space and draws nothing.
+	Invisible bool
+	// Clip cuts the text at the edge of its box.
+	Clip bool
+	// FocusSkip keeps a Focusable text out of the Tab order. A click
+	// still focuses it.
+	FocusSkip bool
+	// Disabled draws the text in the theme's disabled text color.
+	Disabled bool
+	// IsPassword draws a bullet for each character, in place of the
+	// text.
 	IsPassword bool
 
 	// PlaceholderActive enables placeholder styling (dimmed).

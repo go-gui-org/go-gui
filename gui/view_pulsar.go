@@ -4,13 +4,25 @@ const pulsarAnimationID = "___pulsar_animation___"
 
 // PulsarCfg configures a blinking text indicator.
 type PulsarCfg struct {
+	// TextStyle styles the text. Zero is the theme's default text style.
+	// Color and Size below are applied on top of it.
 	TextStyle TextStyle
-	ID        string
-	Text1     string
-	Text2     string
-	Size      Opt[float32]
-	Width     float32
-	Color     Color
+	// ID names the wrapper column. It does not key the blink: all
+	// pulsars in a window blink together, on the input cursor's clock.
+	ID string
+	// Text1 shows while the cursor clock is on. Empty is "...".
+	Text1 string
+	// Text2 shows while the cursor clock is off. Empty is "..". The text
+	// swaps at once, with no fade.
+	Text2 string
+	// Size is the font size. Unset keeps the size of TextStyle.
+	Size Opt[float32]
+	// Width is the least width of the box. The box grows if the text is
+	// wider, so give it room for both Text1 and Text2 to keep the layout
+	// still when the text swaps. 0 or less measures Text1 only.
+	Width float32
+	// Color is the text color. Unset keeps the color of TextStyle.
+	Color Color
 }
 
 // Pulsar creates a blinking text view that toggles between

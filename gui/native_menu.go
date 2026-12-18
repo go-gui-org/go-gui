@@ -2,14 +2,28 @@ package gui
 
 // NativeMenuItemCfg defines a native OS menu item.
 type NativeMenuItemCfg struct {
-	ID        string
-	Text      string
-	CommandID string // resolve from command registry
-	Submenu   []NativeMenuItemCfg
-	Shortcut  Shortcut
+	// ID is what a click reports. If it names a registered command, that
+	// command runs (when it can execute) and OnAction is not called.
+	// NativeMenubarCfg.OnAction gets only the IDs with no registered
+	// command.
+	ID string
+	// Text is the label.
+	Text string
+	// CommandID is not read when the menubar is built. To run a
+	// registered command, give the item that command's ID as ID.
+	CommandID string
+	// Submenu holds nested items. An item with a submenu opens it and has
+	// no action of its own.
+	Submenu []NativeMenuItemCfg
+	// Shortcut is the key equivalent shown beside the item. Escape and
+	// function keys have none on macOS.
+	Shortcut Shortcut
+	// Separator makes the item a divider. The other fields are ignored.
 	Separator bool
-	Disabled  bool
-	Checked   bool
+	// Disabled draws the item gray and stops its click.
+	Disabled bool
+	// Checked puts a check mark beside the item.
+	Checked bool
 }
 
 // NativeMenuCfg defines a single top-level native menu.
