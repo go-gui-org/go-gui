@@ -57,6 +57,16 @@ gui.Select(gui.SelectCfg{
 Combobox. On a Select the icon sits between the check mark and the label; a
 Combobox row has no check mark. The closed field shows the label only.
 
+## Selection
+
+The select keeps no selection. `OnSelect` runs with the new list of selected
+`Value`s when the user picks an option, by click or by Enter on the highlighted
+row. A single select reports one value and closes the list. With
+`SelectMultiple`, a pick on a selected option removes it, a pick on another adds
+it, and the list stays open. Pass the result back as `Selected`. Without
+`OnSelect`, a pick does nothing. With `SelectMultiple` the field shows the
+selected labels joined with commas; `NoWrap` keeps them on one line.
+
 ## Type-Ahead
 
 With the select focused, type the first letters of an option to move the
@@ -86,40 +96,46 @@ option.
 
 ## Key Properties
 
-| Property       | Type           | Description                         |
-| -------------- | -------------- | ----------------------------------- |
-| Selected       | []string       | Values of the selected option(s)    |
-| Items          | []string       | Label==Value list ("---" = subhead) |
-| Options        | []SelectOption | Label/value choices; Items wins     |
-| Placeholder    | string         | Hint text when empty                |
-| SelectMultiple | bool           | Allow multi-select                  |
-| NoWrap         | bool           | Clip text in multi-select mode      |
-| MinWidth       | float32        | Minimum width                       |
-| MaxWidth       | float32        | Maximum width                       |
-| FloatZIndex    | int            | Z-order for dropdown overlay        |
-| Sizing         | Sizing         | Combined axis sizing mode           |
-| Disabled       | bool           | Disable interaction                 |
-| Invisible      | bool           | Hide without removing from layout   |
+| Property        | Type           | Description                         |
+| --------------- | -------------- | ----------------------------------- |
+| Selected        | []string       | Values of the selected option(s)    |
+| Items           | []string       | Label==Value list ("---" = subhead) |
+| Options         | []SelectOption | Label/value choices; Items wins     |
+| Placeholder     | string         | Hint text when empty                |
+| SelectMultiple  | bool           | Allow multi-select                  |
+| NoWrap          | bool           | Clip the field text to one line     |
+| NoMinWidthFloor | bool           | Drop the theme minimum field width  |
+| FocusDisabled   | bool           | Opt out of default-on focus         |
+| Label           | string         | Label above the field               |
+| Sound           | SoundCue       | Replaces the field and option cues  |
+| SoundDisabled   | bool           | Mute the field and option cues      |
+| MinWidth        | float32        | Minimum width (theme floor when 0)  |
+| MaxWidth        | float32        | Maximum width                       |
+| FloatZIndex     | int            | Z-order for dropdown overlay        |
+| Sizing          | Sizing         | Combined axis sizing mode           |
+| Disabled        | bool           | Disable interaction                 |
+| Invisible       | bool           | Takes no space and draws nothing    |
 
 ## Appearance
 
-| Property         | Type      | Description                                      |
-| ---------------- | --------- | ------------------------------------------------ |
-| Padding          | Padding   | Inner padding                                    |
-| Radius           | Radius    | Corner radius                                    |
-| SizeBorder       | Border    | Border width                                     |
-| Color            | Color     | Resting fill only; wins over Colors.Base         |
-| Colors           | ColorSet  | Per-state colors: fill, hover, focus, border ... |
-| ColorSelect      | Color     | Selected item highlight                          |
-| TextStyle        | TextStyle | Option text styling                              |
-| SubheadingStyle  | TextStyle | Subheading text styling                          |
-| PlaceholderStyle | TextStyle | Placeholder text styling                         |
+| Property          | Type      | Description                                                  |
+| ----------------- | --------- | ------------------------------------------------------------ |
+| Padding           | Padding   | Inner padding                                                |
+| Radius            | Radius    | Corner radius                                                |
+| SizeBorder        | Border    | Border width                                                 |
+| Color             | Color     | Resting fill only; wins over Colors.Base                     |
+| Colors            | ColorSet  | Per-state colors: fill, hover, focus, border ...             |
+| ColorSelect       | Color     | Fill of the highlighted row; set, it replaces the theme wash |
+| ColorSelectSubtle | Color     | Fill of the highlighted row; wins over ColorSelect           |
+| TextStyle         | TextStyle | Option text styling                                          |
+| SubheadingStyle   | TextStyle | Subheading text styling                                      |
+| PlaceholderStyle  | TextStyle | Placeholder text styling                                     |
 
 ## Events
 
 | Callback  | Signature                | Fired when                               |
 | --------- | ------------------------ | ---------------------------------------- |
-| OnSelect  | func([]string, EventCtx) | Selection changes; gets values           |
+| OnSelect  | func([]string, EventCtx) | An option is picked; gets the new values |
 | OnKeyDown | func(EventCtx)           | A key the select does not use is pressed |
 
 ## Accessibility

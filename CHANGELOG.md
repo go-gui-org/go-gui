@@ -280,6 +280,14 @@ and this project adheres to
 
 ### Changed
 
+- **The `SelectCfg` doc comments and guide are complete (#1534).** The comments
+  say that the select keeps no selection (`OnSelect` reports the new values, the
+  app passes them back as `Selected`), that a single select closes the list and
+  a multi-select keeps it open, that `ColorSelect` fills the highlighted row,
+  and that the `NoWrap` comment's "chips" were never drawn: a multi-select shows
+  its labels joined with commas. The guide gains a Selection section, the
+  `ColorSelectSubtle`, `NoMinWidthFloor`, `FocusDisabled`, `Label`, `Sound` and
+  `SoundDisabled` rows, and a fixed `Invisible` row. No behaviour change.
 - **The `MathSpinnerCfg` doc comments and guide are complete (#1534).** The
   comments say that `Speed` sets the orbit time to 5/`Speed` seconds, that
   `Speed` and `Rotate` are read when the spinner first shows (use another ID to
