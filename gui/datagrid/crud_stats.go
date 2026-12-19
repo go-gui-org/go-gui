@@ -5,8 +5,9 @@ import (
 )
 
 // CRUDStats is the save state of a grid with the CRUD toolbar (#1629).
-// New+Changed+Deleted above 0 means the grid has unsaved changes. The
-// toolbar's Dirty count also counts new rows; Changed does not.
+// Each unsaved row counts once, so New+Changed+Deleted above 0 means the
+// grid has unsaved changes. The toolbar counts a new row as dirty too: its
+// "Draft 1 Dirty 2 Delete 0" is New 1, New+Changed 2 and Deleted 0.
 type CRUDStats struct {
 	// Saving is true while a save runs.
 	Saving bool

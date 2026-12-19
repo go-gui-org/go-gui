@@ -852,9 +852,11 @@ zero.
 | Changed   | int    | Existing rows with unsaved changes, new rows not counted   |
 | Deleted   | int    | Deleted rows not saved yet                                 |
 
-`New`, `Changed` or `Deleted` above 0 means unsaved changes, for example to ask
-the user before the window closes. Read the values while your view builds, as
-the banner under "When saving fails" does: what you show then follows the grid.
+Each unsaved row counts once, so `New`, `Changed` or `Deleted` above 0 means
+unsaved changes, for example to ask the user before the window closes. The
+toolbar counts a new row as dirty too: its Draft, Dirty and Delete are `New`,
+`New` + `Changed` and `Deleted`. Read the values while your view builds, as the
+banner under "When saving fails" does: what you show then follows the grid.
 
 The callbacks tell you the moment something happens: `OnCRUDError` when a save
 fails, `OnRowsChange` when one works. Use them for a log, a sound or a message

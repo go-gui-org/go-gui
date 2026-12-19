@@ -43,6 +43,8 @@ func TestCRUDStatsCounts(t *testing.T) {
 	guideSelect(w, app, "640")
 	guideRetype(t, w, "R")
 	wantCRUDStats(t, w, "after an edit", datagrid.CRUDStats{New: 1, Changed: 1})
+	// The toolbar counts the new row as dirty too: Dirty is New+Changed.
+	guideWants(t, w, "the toolbar after an edit", "Draft 1 Dirty 2 Delete 0")
 
 	guideSelect(w, app, "18")
 	guideClick(t, w, "customers", "customers:crud_delete")
