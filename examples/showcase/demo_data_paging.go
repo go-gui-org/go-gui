@@ -253,12 +253,15 @@ func pagingOwnBar(w *gui.Window, d *pagingDemo) gui.View {
 	if d.ByCursor {
 		hasPrev, hasNext = stats.PrevCursor != "", stats.NextCursor != ""
 	}
+	// After a failed page, Page is the page asked for, not the one
+	// shown: a move from it would skip a page. Try again first.
+	wait := stats.Loading || stats.LoadError() != ""
 	controls := []gui.View{
-		pagingOwnButton("paging-own-prev", "Previous page", stats.Loading || !hasPrev, func(d *pagingDemo) {
+		pagingOwnButton("paging-own-prev", "Previous page", wait || !hasPrev, func(d *pagingDemo) {
 			d.Page--
 			d.Cursor = stats.PrevCursor
 		}),
-		pagingOwnButton("paging-own-next", "Next page", stats.Loading || !hasNext, func(d *pagingDemo) {
+		pagingOwnButton("paging-own-next", "Next page", wait || !hasNext, func(d *pagingDemo) {
 			d.Page++
 			d.Cursor = stats.NextCursor
 		}),

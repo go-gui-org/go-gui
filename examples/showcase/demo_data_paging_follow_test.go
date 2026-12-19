@@ -66,6 +66,13 @@ func TestDataPagingOwnBar(t *testing.T) {
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-own-next")
 	pagingWants(t, w, "a failed page", "The page did not load.")
+	// The page asked for failed; the one before is still shown. A
+	// Next from the page asked for would skip the page in between.
+	for _, id := range []string{"paging-own-next", "paging-own-prev"} {
+		if err := w.TestClick(gui.ScopeID(scrollDetail, id)); err == nil {
+			t.Errorf("a failed page: %s is enabled", id)
+		}
+	}
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-own-retry")
 	if msg := datagrid.GetSourceStats(w, gui.ScopeID(scrollDetail, pagingGridID)).LoadError(); msg != "" {

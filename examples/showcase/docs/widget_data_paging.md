@@ -158,6 +158,9 @@ could not be loaded. The Data Source page lists all values.
 Your app keeps the page in its own state:
 
 ```go
+// shopPageRows is the number of orders on a page.
+const shopPageRows = 50
+
 // shopApp keeps the page of its orders grid, so a button of its own
 // can show it or change it.
 type shopApp struct {
@@ -173,7 +176,7 @@ func shopOrders(w *gui.Window) gui.View {
 		Columns:        []datagrid.GridColumnCfg{{ID: "number", Title: "Order"}},
 		DataSource:     app.Orders,
 		PaginationKind: datagrid.GridPaginationOffset,
-		PageLimit:      50,
+		PageLimit:      shopPageRows,
 		// The grid tells each page it goes to. Change Page, and the
 		// grid goes there.
 		PageIndex: app.Page,
@@ -203,12 +206,20 @@ that failed again. These buttons go under the grid of the example above:
 // shopButtons are the shop's own page buttons, for an orders grid
 // with ShowPager: new(false).
 func shopButtons(w *gui.Window) gui.View {
+	page := gui.State[shopApp](w).Page
 	stats := datagrid.GetSourceStats(w, "orders")
+	hasNext := stats.HasMore()
+	if stats.RowCount != nil {
+		hasNext = (page+1)*shopPageRows < *stats.RowCount
+	}
+	// After a failed page, Page is the page asked for, not the one
+	// shown: Next waits for Try again.
+	wait := stats.Loading || stats.LoadError() != ""
 	buttons := []gui.View{
 		gui.Button(gui.ButtonCfg{
 			ID:       "orders-next",
 			Label:    "Next page",
-			Disabled: stats.Loading || !stats.HasMore(),
+			Disabled: wait || !hasNext,
 			OnClick: func(ctx gui.EventCtx) {
 				gui.State[shopApp](ctx.Window).Page++
 				ctx.Consume()
@@ -229,8 +240,12 @@ func shopButtons(w *gui.Window) gui.View {
 }
 ```
 
-`HasMore()` is what the source said about the rows after this page. With a known
-total, compare the page with `RowCount` instead.
+With a known total, Next compares the page with `RowCount`. Without one, it
+takes `HasMore()`: what the source said about the rows after this page.
+
+After a page fails, `Page` is the page asked for, while the grid still shows the
+one before. A move from there would skip a page, so the buttons wait for Try
+again.
 
 By cursor, your app does not count pages. `stats.NextCursor` and
 `stats.PrevCursor` are the markers of the pages next to the one shown, `""` if

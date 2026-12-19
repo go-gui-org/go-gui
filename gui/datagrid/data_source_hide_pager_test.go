@@ -167,10 +167,8 @@ func TestGuideSourceOwnBar(t *testing.T) {
 		if fail.Load() {
 			return datagrid.GridDataResult{}, errors.New("page fails")
 		}
-		r, err := fetch(req)
-		p := req.Page.(datagrid.GridOffsetPageReq)
-		r.HasMore = p.EndIndex < 120
-		return r, err
+		// RowCount, and no HasMore: Next follows the total.
+		return fetch(req)
 	}
 	app := &shopApp{Orders: src}
 	// shopOrders of the guide, with ShowPager: new(false).
@@ -185,7 +183,7 @@ func TestGuideSourceOwnBar(t *testing.T) {
 					Columns:        []datagrid.GridColumnCfg{{ID: "name", Title: "Name"}},
 					DataSource:     shop.Orders,
 					PaginationKind: datagrid.GridPaginationOffset,
-					PageLimit:      50,
+					PageLimit:      shopPageRows,
 					ShowPager:      new(false),
 					PageIndex:      shop.Page,
 					OnPageChange: func(page int, ctx gui.EventCtx) {
@@ -205,6 +203,9 @@ func TestGuideSourceOwnBar(t *testing.T) {
 	fail.Store(true)
 	guideClick(t, w, "orders", "orders-next")
 	guideWants(t, w, "a failed page", "Try again")
+	if !guideDisabled(t, w, "orders-next") {
+		t.Error("a failed page: Next page is enabled")
+	}
 	fail.Store(false)
 	guideClick(t, w, "orders", "orders-retry")
 	guideWants(t, w, "Try again", "no-101")
