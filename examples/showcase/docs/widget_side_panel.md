@@ -71,7 +71,7 @@ animation on the first frame.
 | Open      | bool      | Target state; app-owned                      |
 | Width     | float32   | Panel width (default 250)                    |
 | Content   | []View    | Panel body; clipped, dropped while closed    |
-| Sizing    | Sizing    | Combined axis sizing (default FixedFill)     |
+| Sizing    | Sizing    | Fixed width, set the height (FixedFill)      |
 | Side      | PanelSide | `PanelSideStart` (default) or `PanelSideEnd` |
 | Disabled  | bool      | Dims the panel and its content               |
 | Invisible | bool      | Takes no space and draws nothing             |

@@ -810,3 +810,24 @@ func TestSidePanelFillContentKeepsRestWidthWhileSliding(t *testing.T) {
 		}
 	}
 }
+
+// An open panel with no content keeps its padding, so a Fit height counts it:
+// 10 padding on each side plus the border.
+func TestSidePanelOpenWithoutContentKeepsPadding(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 200})
+	w.TestRender(func(*Window) View {
+		return Row(ContainerCfg{Sizing: FillFill, Padding: PaddingNone,
+			SizeBorder: NoBorder, Content: []View{
+				SidePanel(SidePanelCfg{ID: "sb", Open: true, Width: 200,
+					Sizing: FixedFit, Padding: PadAll(10)}),
+			}})
+	})
+	l, ok := w.layout.FindByID("sb")
+	if !ok {
+		t.Fatal("panel not found")
+	}
+	border := defaultContainerStyle.SizeBorder
+	if want := 20 + 2*border; !f32AreClose(l.Shape.Height, want) {
+		t.Errorf("height = %v, want %v (padding kept)", l.Shape.Height, want)
+	}
+}

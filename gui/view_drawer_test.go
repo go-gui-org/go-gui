@@ -445,3 +445,45 @@ func TestDrawerOpensScrolledToTop(t *testing.T) {
 		t.Errorf("scroll offset = %v, want 0", got)
 	}
 }
+
+// A replaced file browser reports last, and its callback may open drawer B.
+// The call that opened drawer A must then leave B's slide alone.
+func TestDrawerOpenedByReplacedBrowserCallbackStillSlidesIn(t *testing.T) {
+	w := alertTestWindow(t, func(w *Window) {
+		w.fileBrowser = &fileBrowserState{cfg: fileBrowserCfg{
+			onDone: func(_ NativeDialogResult, dw *Window) {
+				dw.Drawer(DrawerCfg{Size: 240})
+			},
+		}}
+		w.Drawer(DrawerCfg{Size: 200})
+	})
+	settleDrawer(w)
+	if w.dialogCfg.drawerSize != 240 {
+		t.Fatalf("drawer size = %v, want drawer B's 240", w.dialogCfg.drawerSize)
+	}
+	if w.dialogCfg.drawerHidden != 0 {
+		t.Errorf("drawer B hidden = %v after the slide, want 0", w.dialogCfg.drawerHidden)
+	}
+}
+
+// A wheel ease the last drawer left running must not write its offset back
+// over the reset when the next drawer opens.
+func TestDrawerOpensScrolledToTopDespiteRunningEase(t *testing.T) {
+	cfg := DrawerCfg{Size: 200, Content: func(*Window) View {
+		return Column(ContainerCfg{Sizing: FixedFixed, Width: 100, Height: 900,
+			Padding: NoPadding, SizeBorder: NoBorder})
+	}}
+	w := openDrawer(t, cfg)
+	w.ScrollVerticalToSmooth(drawerPanelScrollID, -300)
+	// The ease must be running: it moves the offset off 0 before the dismiss.
+	w.TestStep(50 * time.Millisecond)
+	if w.scrollY().GetOr(drawerPanelScrollID, 0) == 0 {
+		t.Fatal("the scroll ease did not start")
+	}
+	w.DialogDismiss()
+	w.Drawer(cfg)
+	settleDrawer(w)
+	if got := w.scrollY().GetOr(drawerPanelScrollID, 99); got != 0 {
+		t.Errorf("scroll offset = %v, want 0", got)
+	}
+}

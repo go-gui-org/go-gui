@@ -66,7 +66,9 @@ type SidePanelCfg struct {
 	// Color is the fill. Unset takes the theme's panel color.
 	Color Color
 	// Sizing is the size mode. Unset is FixedFill: Width wide, the
-	// parent's height.
+	// parent's height. The width is always Width, which the panel animates:
+	// a Fit or Fill width is not supported, and the content does not grow the
+	// panel. Choose the height with Sizing.Height.
 	Sizing Sizing
 	// Open is the target state. The app owns it. Change it to slide the
 	// panel; the panel starts in this state with no animation.
@@ -175,7 +177,9 @@ func (sv *sidebarView) GenerateLayout(w *Window) Layout {
 	// edge the content belongs to. The padding sits on the inner box, not the
 	// outer one, so it too keeps its rest size while the panel is narrow.
 	border := defaultContainerStyle.SizeBorder
-	if content != nil {
+	// An open panel gets the box even with no content, so its padding still
+	// counts toward a Fit height. A closed one stays childless (see above).
+	if animW > 0 {
 		inner := FixedFill
 		if cfg.Sizing.Height == SizingFit {
 			inner = FixedFit

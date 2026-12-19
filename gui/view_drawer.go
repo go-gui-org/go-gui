@@ -103,8 +103,17 @@ func (w *Window) Drawer(cfg DrawerCfg) {
 		}
 	}
 	w.Dialog(dc)
+	// Dialog reports a replaced file browser last, and its callback may open
+	// another drawer. That drawer then holds the slot and has its own slide:
+	// this call must not reset its scroll or replace its tween.
+	if dc.drawerSeq != 0 &&
+		(w.dialogCfg.DialogType != DialogDrawer || w.dialogCfg.drawerSeq != dc.drawerSeq) {
+		return
+	}
 	// The panel keeps one scroll ID for every drawer, so a new drawer would
-	// open at the offset the last one was left at.
+	// open at the offset the last one was left at. A wheel ease the last
+	// drawer left running would write the old offset back, so stop it first.
+	scrollSmoothCancel(w, drawerPanelScrollID, scrollAxisY)
 	w.scrollY().Set(drawerPanelScrollID, 0)
 	if dc.drawerHidden > 0 {
 		w.drawerSlide(dc.drawerSeq, 1, 0, EaseOutCubic, nil)
