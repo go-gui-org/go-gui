@@ -92,7 +92,7 @@ light.
 | 1   | 1. `OverlayCfg`, `Placement`, `DismissReason`, Popover (49) + tests | built       |
 |     | 2. MenuButton (46)                                                  | built       |
 |     | 3. Menu radio / checkbox items (26)                                 | built       |
-| 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | not started |
+| 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | built       |
 |     | 5. Drawer (50)                                                      | not started |
 
 Step 2 notes: the menu panel is the focus target (its ID is the popup ID the
@@ -101,6 +101,16 @@ borrows Popover's state, focus-loss close and focus save. `menu`'s `onEscape`
 hook closes it with focus restore. A pick closes first, then runs the app's
 `Action`, then `OnDismiss(DismissSelect)`. The trigger is a library-built
 Button, with Down opening through an unexported `ButtonCfg.onKeyDown`.
+
+Step 4 notes: the curtain is its own window-sized float layer injected just
+under the dialog in `layoutArrange`, so the dialog layer, `dialogLayerIndex` and
+`dialogRoute` are unchanged. It only paints. Alert is `DialogAlert` plus
+`w.Alert(AlertCfg)`, with `Level` as the existing `NativeAlertLevel` (info,
+warning, critical), because `AlertInfo` and `AlertWarning` already name those.
+The icon is hidden from the accessibility tree and the role stays dialog (no
+alert-dialog role exists). Rejected: a wrapper holding curtain and card (the
+dialog layer would no longer be the `reservedDialogID` layer, breaking focus and
+routing), a separate alert slot, a success level (the native levels are three).
 
 Step 3 notes: the shape changed from the plan. `MenuItemCfg.RadioGroup` is
 dropped: the app owns `Checked` (as with `Checkbox` and `Radio`), so a group

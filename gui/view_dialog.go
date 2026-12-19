@@ -9,6 +9,9 @@ const (
 	DialogConfirm
 	DialogPrompt
 	DialogCustom
+	// DialogAlert is a message dialog with a severity icon (AlertLevel)
+	// beside the title and one OK button. Window.Alert builds one.
+	DialogAlert
 )
 
 // DialogButton identifies which button of a confirm dialog receives
@@ -144,6 +147,16 @@ type DialogCfg struct {
 	// exportaudit:keep — caller-facing config (issue #909)
 	EscapeDisabled bool
 
+	// CurtainColor dims the window behind the dialog. Unset paints no
+	// curtain, which keeps every existing dialog as it was. Window.Alert
+	// sets the theme backdrop color. The curtain only paints: clicks
+	// outside the dialog stay blocked, as without it.
+	CurtainColor Color
+
+	// AlertLevel picks the icon and its color for a DialogAlert. The zero
+	// value is AlertInfo. Other dialog types ignore it.
+	AlertLevel NativeAlertLevel
+
 	// unexported
 	visible bool
 	// interactionCut is set once fixupInteractionLocked has ended the
@@ -167,8 +180,11 @@ func dialogViewGenerator(cfg DialogCfg) View {
 
 	var content []View
 
-	// Title.
-	if cfg.Title != "" {
+	// Title. An alert puts its severity icon in front of it.
+	switch {
+	case cfg.DialogType == DialogAlert:
+		content = append(content, alertHeader(cfg))
+	case cfg.Title != "":
 		content = append(content, Text(TextCfg{
 			Text:      cfg.Title,
 			TextStyle: cfg.TitleTextStyle,
@@ -186,7 +202,7 @@ func dialogViewGenerator(cfg DialogCfg) View {
 
 	// Type-specific content.
 	switch cfg.DialogType {
-	case DialogMessage:
+	case DialogMessage, DialogAlert:
 		content = append(content, messageView(cfg))
 	case DialogConfirm:
 		content = append(content, confirmView(cfg))

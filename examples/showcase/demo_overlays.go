@@ -108,6 +108,38 @@ func demoDialog(w *gui.Window) gui.View {
 							})
 						},
 					}),
+					gui.Button(gui.ButtonCfg{
+						ID: "btn-dialog-alert-warn",
+						Content: []gui.View{
+							gui.Text(gui.TextCfg{Text: "Alert", TextStyle: t.TextStyleBody}),
+						},
+						OnClick: func(ctx gui.EventCtx) {
+							ctx.Window.Alert(gui.AlertCfg{
+								Title: "Disk almost full",
+								Body:  "Free space before you save.",
+								Level: gui.AlertWarning,
+								OnDismiss: func(w *gui.Window) {
+									appState(w).DialogResult = "Alert closed"
+								},
+							})
+						},
+					}),
+					gui.Button(gui.ButtonCfg{
+						ID: "btn-dialog-alert-crit",
+						Content: []gui.View{
+							gui.Text(gui.TextCfg{Text: "Critical alert", TextStyle: t.TextStyleBody}),
+						},
+						OnClick: func(ctx gui.EventCtx) {
+							ctx.Window.Alert(gui.AlertCfg{
+								Title: "Disk almost full",
+								Body:  "The file could not be written.",
+								Level: gui.AlertCritical,
+								OnDismiss: func(w *gui.Window) {
+									appState(w).DialogResult = "Alert closed"
+								},
+							})
+						},
+					}),
 				},
 			}),
 			line(),

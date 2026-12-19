@@ -56,6 +56,16 @@ func goldenPopoverCases() []goldenCase {
 			focusID: "mb:popup",
 		},
 		{
+			// A warning alert over a dimmed window (#1575).
+			name:  "alert_warning",
+			build: alertCase(AlertWarning),
+		},
+		{
+			// A critical alert: the icon takes the error color.
+			name:  "alert_critical",
+			build: alertCase(AlertCritical),
+		},
+		{
 			// Open under its trigger, the default placement (#1575).
 			name:    "popover_open",
 			build:   panel("pop", PlacementBottomStart),
@@ -67,5 +77,16 @@ func goldenPopoverCases() []goldenCase {
 			build:   panel("pop", PlacementRightCenter),
 			focusID: "pop:popup",
 		},
+	}
+}
+
+// alertCase opens an alert on the first build. The harness has no event
+// loop to call w.Alert, so the build does it once.
+func alertCase(level NativeAlertLevel) func(*Window) View {
+	return func(w *Window) View {
+		if !w.DialogIsVisible() {
+			w.Alert(AlertCfg{Title: "Disk almost full", Body: "Free space before you save.", Level: level})
+		}
+		return Column(ContainerCfg{Padding: NoPadding, SizeBorder: NoBorder})
 	}
 }

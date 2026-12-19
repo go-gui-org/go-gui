@@ -1,0 +1,13 @@
+# go-gui-golden v1
+Rect xy=0.00,0.00 wh=320.00,240.00 color=#00000078 radius=6.00 fill
+Shadow xy=23.60,35.70 wh=272.80,168.60 color=#1018283c radius=6.00 blur=32.00 offset=0.00,0.00
+Rect xy=23.60,35.70 wh=272.80,168.60 color=#272729ff radius=6.00 fill
+StrokeRect xy=23.60,35.70 wh=272.80,168.60 color=#ffffff2c radius=6.00 thickness=1.00
+Text xy=46.60,58.70 wh=0.00,0.00 color=#d64545ff text="\uf18b" size=17.00
+Text xy=70.80,58.70 wh=0.00,0.00 color=#e6e8ebff text="Disk almost full" size=17.00
+Text xy=46.60,96.50 wh=226.80,0.00 color=#e6e8ebff text="Free space before you save." size=14.00
+Shadow xy=138.60,149.70 wh=42.80,31.60 color=#2f6fe03f radius=6.00 blur=2.00 offset=0.00,0.00
+Rect xy=138.60,149.70 wh=42.80,31.60 color=#e0e5ecff radius=6.00 fill
+StrokeRect xy=138.60,149.70 wh=42.80,31.60 color=#2f6fe0ff radius=6.00 thickness=1.00
+Text xy=151.60,156.32 wh=0.00,0.00 color=#1a1d21ff text="OK" size=14.00
+StrokeRect xy=140.60,151.70 wh=38.80,27.60 color=#1a1d21ff radius=4.00 thickness=1.00

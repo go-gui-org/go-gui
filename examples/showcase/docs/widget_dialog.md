@@ -47,6 +47,31 @@ w.Dialog(gui.DialogCfg{
 })
 ```
 
+## Alert
+
+`w.Alert` shows a modal alert: a severity icon beside the title, the body, one
+OK button and a dimmed window behind it. It is a `DialogAlert` dialog, so the
+one-dialog rule, Escape, focus trap and focus return are the dialog's own.
+
+```go
+w.Alert(gui.AlertCfg{
+    Title: "Disk almost full",
+    Body:  "Free space before you save.",
+    Level: gui.AlertWarning,
+    OnDismiss: func(w *gui.Window) {
+        // OK or Escape closed it
+    },
+})
+```
+
+| Field        | Type             | Description                                           |
+| ------------ | ---------------- | ----------------------------------------------------- |
+| Title        | string           | Heading, drawn beside the icon                        |
+| Body         | string           | Message text                                          |
+| Level        | NativeAlertLevel | AlertInfo (default), AlertWarning or AlertCritical    |
+| CurtainColor | Color            | Dims the window behind it. Unset takes the theme tone |
+| OnDismiss    | func(\*Window)   | Runs after OK or Escape closes the alert              |
+
 ## Behaviour
 
 - **One dialog.** `w.Dialog` replaces any dialog that is open. The window
@@ -71,6 +96,7 @@ w.Dialog(gui.DialogCfg{
 | Method                   | Description                |
 | ------------------------ | -------------------------- |
 | w.Dialog(cfg)            | Show modal dialog          |
+| w.Alert(cfg)             | Show modal alert           |
 | w.DialogDismiss()        | Close current dialog       |
 | w.DialogIsVisible() bool | Check if dialog is showing |
 
@@ -82,6 +108,7 @@ w.Dialog(gui.DialogCfg{
 | DialogConfirm | Yes / No                 |
 | DialogPrompt  | Text input + OK / Cancel |
 | DialogCustom  | User-provided CustomView |
+| DialogAlert   | Icon + OK (`w.Alert`)    |
 
 ## Key Properties
 
@@ -105,6 +132,8 @@ w.Dialog(gui.DialogCfg{
 | MaxWidth       | Opt[float32]       | Maximum width (theme default); ignored with Width               |
 | MaxHeight      | float32            | Maximum height                                                  |
 | EscapeDisabled | bool               | Block Escape close (progress dialogs)                           |
+| CurtainColor   | Color              | Dims the window behind the dialog. Unset paints none            |
+| AlertLevel     | NativeAlertLevel   | Icon of a DialogAlert (default AlertInfo)                       |
 
 ## Appearance
 

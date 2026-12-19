@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **Dialog curtain and `Window.Alert` (#1575).** `DialogCfg.CurtainColor` dims
+  the window behind a dialog. It is unset by default, so no existing dialog
+  changes. The curtain only paints: clicks outside the dialog stay blocked.
+  `w.Alert(AlertCfg{Title, Body, Level, CurtainColor, OnDismiss})` shows a new
+  `DialogAlert` dialog: a severity icon (`AlertInfo`, `AlertWarning` or
+  `AlertCritical`, the `NativeAlertLevel` values the native message dialog
+  already uses) beside the title, the body, one OK button and the theme backdrop
+  as curtain. Escape and OK both run `OnDismiss`. `DialogCfg.AlertLevel` picks
+  the icon for a `DialogAlert`. Additive, no migration.
 - **`Popover` and the shared `OverlayCfg` (#1575).** A new widget shows
   arbitrary content in a floating panel next to a trigger. `OverlayCfg` is the
   shape later overlays embed: `Placement` (twelve side and alignment values,
