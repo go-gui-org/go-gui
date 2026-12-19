@@ -5,6 +5,23 @@ const (
 	menuSeparatorID  = "__separator__"
 	menuSubtitleID   = "__subtitle__"
 	submenuIndicator = "  \u203A"
+
+	// The marks a check item draws in its gutter.
+	menuCheckMark = "\u2713"
+	menuRadioMark = "\u25CF"
+)
+
+// MenuCheckKind says whether a menu item is a checkbox or a radio item.
+type MenuCheckKind uint8
+
+// Menu item check kinds.
+const (
+	// MenuCheckNone is an ordinary item.
+	MenuCheckNone MenuCheckKind = iota
+	// MenuCheckCheckbox shows a check mark while MenuItemCfg.Checked is set.
+	MenuCheckCheckbox
+	// MenuCheckRadio shows a dot while MenuItemCfg.Checked is set.
+	MenuCheckRadio
 )
 
 // MenuItemCfg configures a single menu item. Items may be
@@ -25,6 +42,16 @@ type MenuItemCfg struct {
 	// It must be unique within the menu.
 	ID   string
 	Text string
+	// Check makes the item a checkbox or a radio item. A submenu's items
+	// then share a gutter for the mark, so all text labels line up. An item
+	// with a CustomView gets no gutter: the view is the app's to place. A
+	// top-level menubar item ignores Check.
+	Check MenuCheckKind
+	// Checked shows the mark of a Check item. The app owns it: a pick runs
+	// Action and the menu closes. When it builds the menu again, the app
+	// toggles a checkbox's Checked, and sets the chosen radio item and clears
+	// the other radio items. The widget never changes it.
+	Checked bool
 	// CommandID binds the item to a command registered on the window. The
 	// item takes the command's label (when Text is empty), shows its
 	// shortcut, and is disabled while CanExecute is false.
@@ -48,6 +75,12 @@ type MenuItemCfg struct {
 	sizing            Sizing
 	disabled          bool
 	selected          bool
+	// Internal — set by menuBuild when a sibling is a Check item, so this
+	// item reserves the gutter for the mark.
+	checkGutter bool
+	// checkGutterStyle is the menu's own text style, set by menuBuild. The gutter
+	// takes its size and face from it, never from the item's style.
+	checkGutterStyle TextStyle
 
 	// Separator draws a line. Use MenuSeparator, which also sets the ID.
 	Separator bool
@@ -58,6 +91,28 @@ func MenuItemText(id, text string) MenuItemCfg {
 	return MenuItemCfg{
 		ID:   id,
 		Text: text,
+	}
+}
+
+// MenuItemCheck creates a checkbox menu item. The app owns checked: toggle it
+// in the item's Action.
+func MenuItemCheck(id, text string, checked bool) MenuItemCfg {
+	return MenuItemCfg{
+		ID:      id,
+		Text:    text,
+		Check:   MenuCheckCheckbox,
+		Checked: checked,
+	}
+}
+
+// MenuItemRadio creates a radio menu item. The app owns checked: set it on
+// the chosen item and clear it on the others.
+func MenuItemRadio(id, text string, checked bool) MenuItemCfg {
+	return MenuItemCfg{
+		ID:      id,
+		Text:    text,
+		Check:   MenuCheckRadio,
+		Checked: checked,
 	}
 }
 
@@ -141,7 +196,8 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 		})
 		hasHint := itemCfg.shortcutText != ""
 		hasArrow := len(itemCfg.Submenu) > 0
-		if (hasHint || hasArrow) && itemCfg.level > 0 {
+		hasGutter := itemCfg.checkGutter && itemCfg.level > 0
+		if (hasHint || hasArrow || hasGutter) && itemCfg.level > 0 {
 			// The label and its trailing parts (shortcut hint, submenu
 			// arrow) are direct children of this row, so the optical
 			// correction goes here and reaches all of them — they must
@@ -151,6 +207,9 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 			opticalAmend = nil
 			// Exact capacity: label + spacer + at most two trailers.
 			n := 2
+			if hasGutter {
+				n++
+			}
 			if hasHint {
 				n++
 			}
@@ -183,6 +242,9 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 					AmendLayout: selectLabelAmend,
 					Content:     []View{label},
 				})
+			}
+			if hasGutter {
+				parts = append(parts, menuCheckGutter(itemCfg, textStyle))
 			}
 			parts = append(parts, first, Rectangle(RectangleCfg{
 				Sizing: FillFit,
@@ -268,9 +330,12 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 	itemContent = append(itemContent, content)
 	itemContent = append(itemContent, extra...)
 
+	role, state := menuItemA11y(itemCfg)
+
 	return Column(ContainerCfg{
 		ID:        itemCfg.ID,
-		A11YRole:  AccessRoleMenuItem,
+		A11YRole:  role,
+		A11YState: state,
 		A11YCfg:   A11YCfg{A11YLabel: a11yProseLabel("", itemCfg.Text)},
 		Color:     itemColor,
 		Sizing:    itemCfg.sizing,
@@ -288,6 +353,66 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 		AmendLayout: opticalAmend,
 		Content:     itemContent,
 	})
+}
+
+// menuItemA11y returns the role and state a menu item reports. The role is
+// always the menu item role: the checkbox and radio roles are form controls
+// and are not valid inside a menu. A check item adds the checked state. A
+// top-level bar item draws no mark, so it adds none.
+func menuItemA11y(itemCfg MenuItemCfg) (AccessRole, AccessState) {
+	if itemCfg.level > 0 && itemCfg.Check != MenuCheckNone && itemCfg.Checked {
+		return AccessRoleMenuItem, AccessStateChecked
+	}
+	return AccessRoleMenuItem, AccessStateNone
+}
+
+// menuCheckGutter is the mark column of a menu item in a menu that holds a
+// Check item. Every item's mark box is one em wide at least, and an item
+// with no mark, or an unchecked one, draws a space, so the labels line up
+// whichever mark each item draws. The mark is decoration: the item label
+// names the item, so the gutter is hidden from the accessibility tree.
+func menuCheckGutter(itemCfg MenuItemCfg, style TextStyle) View {
+	// Size and face come from the menu, not from this item's style: a
+	// subtitle has its own style, and its gutter must match the others.
+	menuStyle := itemCfg.checkGutterStyle
+	style.Size = menuStyle.Size
+	style.Family = menuStyle.Family
+	style.Typeface = menuStyle.Typeface
+
+	// An unchecked item draws a space, not a clear glyph: a disabled item
+	// would otherwise show the mark, because the disabled color replaces a
+	// clear one.
+	mark := " "
+	if itemCfg.Check != MenuCheckNone && itemCfg.Checked {
+		mark = menuCheckMark
+		if itemCfg.Check == MenuCheckRadio {
+			mark = menuRadioMark
+		}
+	}
+	// A fixed least width, one em: the check mark and the dot differ in
+	// width, and the column must not depend on which one an item draws.
+	size := style.Size
+	if size == 0 {
+		size = DefaultTextStyle.Size
+	}
+	return &menuGutterView{view: Text(TextCfg{
+		Text:      mark,
+		TextStyle: style,
+		Mode:      TextModeSingleLine,
+		MinWidth:  size,
+	})}
+}
+
+// menuGutterView builds the gutter text and drops it from the accessibility
+// tree. The width comes from MinWidth, which hideFromA11Y leaves alone.
+type menuGutterView struct{ view View }
+
+func (g *menuGutterView) Content() []View { return nil }
+
+func (g *menuGutterView) GenerateLayout(w *Window) Layout {
+	l := generateViewLayout(g.view, w)
+	hideFromA11Y(&l)
+	return l
 }
 
 // menuRowAmend is the trailing row's optical correction when the label sits

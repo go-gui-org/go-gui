@@ -23,6 +23,18 @@ and this project adheres to
   with `DismissOutside` and leaves focus where the user sent it. `PopoverShow`,
   `PopoverDismiss` and `PopoverIsOpen` take the effective ID. Closing the window
   does not close a popover. Additive, no migration.
+- **Check and radio menu items (#1575).** `MenuItemCfg` gains `Check`
+  (`MenuCheckNone`, `MenuCheckCheckbox`, `MenuCheckRadio`) and `Checked`, with
+  the constructors `MenuItemCheck(id, text, checked)` and
+  `MenuItemRadio(id, text, checked)`. A submenu, `MenuButton` or `ContextMenu`
+  that holds one gives every item a gutter, so labels line up, and draws a check
+  mark or a dot on a checked item. The app owns `Checked`: toggle a checkbox in
+  `Action`, and for a radio set the chosen item and clear the others, then build
+  the items from that state. A pick closes the menu, as for any leaf. A
+  top-level menubar item ignores `Check`. The item keeps the menu item role and
+  sets `AccessStateChecked` (the web backend exposes it as `aria-checked`; the
+  macOS and Windows backends do not map it yet). The native macOS menubar does
+  not show the mark yet. Additive, no migration.
 - **`MenuButton` (#1575).** A button that opens a menu of `MenuItemCfg` items. A
   click, Enter, Space or the Down key opens it with the first item selected.
   Choosing an item closes the menu and returns focus to the button, as Escape

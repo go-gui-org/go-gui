@@ -608,6 +608,28 @@ func demoMenuButton(w *gui.Window) gui.View {
 				},
 			}),
 			line(),
+			sectionLabel(t, "Check and radio items"),
+			gui.MenuButton(w, gui.MenuButtonCfg{
+				ID:    "mb-view",
+				Label: "View",
+				Items: menuViewItems(st),
+				Action: func(id string, ctx gui.EventCtx) {
+					// The app owns the marks: flip them here, and the menu
+					// shows the new state the next time it opens.
+					s := appState(ctx.Window)
+					switch id {
+					case "mb-wrap":
+						s.MenuViewWrap = !s.MenuViewWrap
+					case "mb-small", "mb-medium", "mb-large":
+						s.MenuViewSize = id
+					}
+				},
+			}),
+			gui.Text(gui.TextCfg{
+				Text:      menuViewSummary(st),
+				TextStyle: t.TextStyleBody,
+			}),
+			line(),
 			sectionLabel(t, "Placement Right, primary variant"),
 			gui.MenuButton(w, gui.MenuButtonCfg{
 				ID:         "mb-right",
@@ -619,4 +641,32 @@ func demoMenuButton(w *gui.Window) gui.View {
 			}),
 		},
 	})
+}
+
+// menuViewItems builds the View menu of the check and radio demo from the
+// app state. The widget keeps no mark of its own.
+func menuViewItems(st *ShowcaseApp) []gui.MenuItemCfg {
+	size := st.MenuViewSize
+	if size == "" {
+		size = "mb-medium"
+	}
+	return []gui.MenuItemCfg{
+		gui.MenuItemCheck("mb-wrap", "Word wrap", st.MenuViewWrap),
+		gui.MenuSeparator(),
+		gui.MenuItemRadio("mb-small", "Small", size == "mb-small"),
+		gui.MenuItemRadio("mb-medium", "Medium", size == "mb-medium"),
+		gui.MenuItemRadio("mb-large", "Large", size == "mb-large"),
+	}
+}
+
+func menuViewSummary(st *ShowcaseApp) string {
+	size := st.MenuViewSize
+	if size == "" {
+		size = "mb-medium"
+	}
+	wrap := "off"
+	if st.MenuViewWrap {
+		wrap = "on"
+	}
+	return "Word wrap " + wrap + ", size " + size[len("mb-"):] + "."
 }
