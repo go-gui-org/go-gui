@@ -12,6 +12,8 @@ const (
 	// DialogAlert is a message dialog with a severity icon (AlertLevel)
 	// beside the title and one OK button. Window.Alert builds one.
 	DialogAlert
+	// DialogDrawer is a panel on one window edge. Window.Drawer builds one.
+	DialogDrawer
 )
 
 // DialogButton identifies which button of a confirm dialog receives
@@ -159,6 +161,20 @@ type DialogCfg struct {
 
 	// unexported
 	visible bool
+	// drawer fields, set by Window.Drawer for a DialogDrawer.
+	drawerEdge     DrawerEdge
+	drawerSize     float32
+	curtainDismiss bool
+	onCurtain      func(*Window)
+	// drawerHidden is how far the panel is off its edge: 1 hidden, 0 at rest,
+	// which is the zero value. drawerSeq names this drawer, so a slide that
+	// outlives it cannot move or close a later dialog. drawerClosing is set
+	// while the exit slide runs. drawerStill marks a drawer with no slide
+	// (reduced motion): it closes at once.
+	drawerHidden  float32
+	drawerSeq     uint64
+	drawerClosing bool
+	drawerStill   bool
 	// interactionCut is set once fixupInteractionLocked has ended the
 	// gestures and popups begun under this dialog. Dialog stores a fresh
 	// cfg, so each dialog shown gets its own cut, and state started
@@ -173,6 +189,9 @@ type DialogCfg struct {
 // dialogViewGenerator builds the dialog overlay view from cfg.
 func dialogViewGenerator(cfg DialogCfg) View {
 	applyDialogDefaults(&cfg)
+	if cfg.DialogType == DialogDrawer {
+		return drawerView(cfg)
+	}
 	dn := &DefaultDialogStyle
 	sizeBorder := cfg.SizeBorder.Or(dn.SizeBorder)
 	radius := cfg.Radius.Or(dn.Radius)
@@ -408,8 +427,8 @@ func dialogKeyDown(cfg DialogCfg) func(EventCtx) {
 			if escapeDisabled {
 				return
 			}
-			ctx.Window.DialogDismiss()
-			if onCancelNo != nil {
+			// A drawer that is already sliding out has been told once.
+			if ctx.Window.dialogClose() && onCancelNo != nil {
 				onCancelNo(ctx.Window)
 			}
 			ctx.Consume()

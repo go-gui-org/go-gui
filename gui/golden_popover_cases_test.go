@@ -66,6 +66,16 @@ func goldenPopoverCases() []goldenCase {
 			build: alertCase(AlertCritical),
 		},
 		{
+			// A drawer on the start edge over a dimmed window (#1575).
+			name:  "drawer_start",
+			build: drawerCase(DrawerStart),
+		},
+		{
+			// A drawer on the bottom edge.
+			name:  "drawer_bottom",
+			build: drawerCase(DrawerBottom),
+		},
+		{
 			// Open under its trigger, the default placement (#1575).
 			name:    "popover_open",
 			build:   panel("pop", PlacementBottomStart),
@@ -86,6 +96,28 @@ func alertCase(level NativeAlertLevel) func(*Window) View {
 	return func(w *Window) View {
 		if !w.DialogIsVisible() {
 			w.Alert(AlertCfg{Title: "Disk almost full", Body: "Free space before you save.", Level: level})
+		}
+		return Column(ContainerCfg{Padding: NoPadding, SizeBorder: NoBorder})
+	}
+}
+
+// drawerCase opens a drawer on the first build, as alertCase does.
+func drawerCase(edge DrawerEdge) func(*Window) View {
+	return func(w *Window) View {
+		if !w.DialogIsVisible() {
+			w.Drawer(DrawerCfg{
+				Title: "Filters",
+				Edge:  edge,
+				Size:  200,
+				Content: func(*Window) View {
+					return Text(TextCfg{Text: "Pick a filter"})
+				},
+			})
+			// The slide-in is not stepped here: record the panel at rest.
+			w.dialogCfg.drawerHidden = 0
+			// The tween would otherwise tick on the animation goroutine and race
+			// the recorded frame.
+			w.AnimationRemove(drawerSlideAnimID)
 		}
 		return Column(ContainerCfg{Padding: NoPadding, SizeBorder: NoBorder})
 	}

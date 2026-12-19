@@ -15,7 +15,7 @@ func demoDialog(w *gui.Window) gui.View {
 		Spacing: gui.SpacingMedium,
 		Padding: gui.NoPadding,
 		Content: []gui.View{
-			gui.Row(gui.ContainerCfg{
+			gui.Wrap(gui.ContainerCfg{
 				Sizing:  gui.FillFit,
 				Spacing: gui.SpacingMedium,
 				Padding: gui.NoPadding,
@@ -136,6 +136,42 @@ func demoDialog(w *gui.Window) gui.View {
 								Level: gui.AlertCritical,
 								OnDismiss: func(w *gui.Window) {
 									appState(w).DialogResult = "Alert closed"
+								},
+							})
+						},
+					}),
+					gui.Button(gui.ButtonCfg{
+						ID: "btn-drawer-start",
+						Content: []gui.View{
+							gui.Text(gui.TextCfg{Text: "Drawer", TextStyle: t.TextStyleBody}),
+						},
+						OnClick: func(ctx gui.EventCtx) {
+							ctx.Window.Drawer(gui.DrawerCfg{
+								Title: "Filters",
+								Content: func(*gui.Window) gui.View {
+									return gui.Text(gui.TextCfg{
+										Text: "Click the dimmed window or press Escape to close.",
+										Mode: gui.TextModeWrap,
+									})
+								},
+								OnDismiss: func(_ gui.DismissReason, dw *gui.Window) {
+									appState(dw).DialogResult = "Drawer closed"
+								},
+							})
+						},
+					}),
+					gui.Button(gui.ButtonCfg{
+						ID: "btn-drawer-bottom",
+						Content: []gui.View{
+							gui.Text(gui.TextCfg{Text: "Bottom drawer", TextStyle: t.TextStyleBody}),
+						},
+						OnClick: func(ctx gui.EventCtx) {
+							ctx.Window.Drawer(gui.DrawerCfg{
+								Title: "Details",
+								Edge:  gui.DrawerBottom,
+								Size:  240,
+								Content: func(*gui.Window) gui.View {
+									return gui.Text(gui.TextCfg{Text: "A panel on the bottom edge."})
 								},
 							})
 						},

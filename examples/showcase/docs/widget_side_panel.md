@@ -13,6 +13,15 @@ gui.SidePanel(gui.SidePanelCfg{
 })
 ```
 
+## Content During the Slide
+
+The content is laid out once, at the open width, and the moving box only reveals
+it. A Fill-width child or a wrapped text keeps its rest size and line breaks
+while the panel opens or closes. Only the siblings of the panel move.
+
+A floating child (`Float: true`) anchors to the open-width box, not to the
+moving panel, so it is placed as if the panel were open.
+
 ## End-Side Panel
 
 Put the panel last in its `Row` and set `Side: gui.PanelSideEnd`. The parent
@@ -65,7 +74,7 @@ animation on the first frame.
 | Open      | bool      | Target state; app-owned                      |
 | Width     | float32   | Panel width (default 250)                    |
 | Content   | []View    | Panel body; clipped, dropped while closed    |
-| Sizing    | Sizing    | Combined axis sizing (default FixedFill)     |
+| Sizing    | Sizing    | Fixed width, set the height (FixedFill)      |
 | Side      | PanelSide | `PanelSideStart` (default) or `PanelSideEnd` |
 | Disabled  | bool      | Dims the panel and its content               |
 | Invisible | bool      | Takes no space and draws nothing             |

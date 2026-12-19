@@ -10,6 +10,21 @@ and this project adheres to
 
 ### Added
 
+- **`Window.Drawer` (#1575).**
+  `w.Drawer(DrawerCfg{Edge, Size, Title, Content, CurtainColor, ClickOutsideDisabled, EscapeDisabled, OnDismiss})`
+  shows a modal panel that fills one window edge (`DrawerStart`, `DrawerEnd`,
+  `DrawerTop`, `DrawerBottom`) with the window dimmed behind it. It uses the
+  dialog slot (`DialogDrawer`), so the one-dialog rule, Escape, focus trap and
+  focus return are the dialog's own. A click on the dimmed window closes it and
+  runs `OnDismiss(DismissOutside)`; Escape runs `OnDismiss(DismissEscape)`.
+  `ClickOutsideDisabled` keeps it open on a click. `Content` is called on every
+  frame, so it can read window state. `Size` is the panel width (left, right) or
+  height (top, bottom), 360 when zero, and never above the window. The panel
+  slides in from its edge and out again on Escape or a click outside, over 200
+  ms, while the curtain fades. The panel keeps its size during the slide, so the
+  content does not reflow. Content taller than the panel scrolls inside it.
+  `w.DialogDismiss()` closes it at once, and a window that asks for reduced
+  motion gets no slide. Additive, no migration.
 - **Dialog curtain and `Window.Alert` (#1575).** `DialogCfg.CurtainColor` dims
   the window behind a dialog. It is unset by default, so no existing dialog
   changes. The curtain only paints: clicks outside the dialog stay blocked.
@@ -396,6 +411,17 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Changed
 
+- **`SidePanel` keeps its content at the open width while it slides.** The
+  content used to sit in a box that grew from 0, so Fill-width children and
+  wrapped text were laid out again on every frame of the slide. The content is
+  now laid out once, at the open width, inside a clipped box, and the animated
+  panel only reveals it. Nothing reflows during the slide. At rest the layout is
+  the same as before, and `Side` still decides which edge the content stays at.
+  A neighbour in the `Row` still moves as the panel grows. The panel's shape now
+  has one child that holds the content, so code that walks a panel's layout by
+  index sees that extra level. The width is always `Width`; a Fit or Fill width
+  is not supported, and the docs now say so. A floating child anchors to the
+  open-width box, so it is placed as if the panel were open.
 - **BREAKING: without a total, a data grid's ▶ follows the source's `HasMore`
   alone (#1617).** By position, a source that sent no total (`RowCount: -1`)
   kept ▶ on after every full page, even when it said `HasMore: false`. On a full

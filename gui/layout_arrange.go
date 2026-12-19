@@ -67,9 +67,11 @@ func layoutArrange(layout *Layout, w *Window) []Layout {
 	var dialogLayer *Layout
 	dialogAboveIdx := -1
 	if w.dialogCfg.visible {
-		// The curtain goes in first, so it sits under the dialog. The
+		// The curtain goes in first, so it sits under the dialog. A drawer is
+		// its own curtain. The
 		// dialog layer index below counts it as one more layer under it.
-		if w.dialogCfg.CurtainColor.IsSet() {
+		if w.dialogCfg.CurtainColor.IsSet() &&
+			w.dialogCfg.DialogType != DialogDrawer {
 			injectFloatingLayer(dialogCurtainView(w.dialogCfg.CurtainColor), w, &floatingLayouts)
 		}
 		injectFloatingLayer(dialogViewGenerator(w.dialogCfg), w, &floatingLayouts)
