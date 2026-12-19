@@ -233,12 +233,12 @@ func shopButtons(w *gui.Window) gui.View {
 }
 ```
 
-Like ▶, `SourceNextPage` goes on from the rows on the screen, by position or by
-cursor, and the grid then tells your app the new page as usual. So it is right
-also where your app's page number is not: after a new page size, when the page
-need not start where a page of that size starts, and after a page that failed,
-when `Page` is the page asked for. While a page loads it does nothing, so a
-double click moves one page.
+Like ▶, `SourceNextPage` starts right after the rows on the screen, by position
+or by cursor, and the grid then tells your app the new page as usual. So it is
+right also where your app's page number is not: after a new page size, when the
+page need not start where a page of that size starts, and after a page that
+failed, when `Page` is the page asked for. While a page loads it does nothing,
+so a double click moves one page.
 
 Call `RetrySource` when the user asks for it. A view that calls it whenever
 there is an error asks again after each failure, without end.

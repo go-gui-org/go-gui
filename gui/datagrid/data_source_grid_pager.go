@@ -168,14 +168,15 @@ func dataGridSourceNextPage(gridID string, kind GridPaginationKind, pageLimit in
 			state.requestPage = state.shownPage + 1
 		}
 	} else {
-		state.OffsetStart = state.shownStart + max(1, pageLimit)
-		if state.RowCount != nil && pageLimit > 0 {
-			state.OffsetStart = min(state.OffsetStart, dataGridSourceLastStart(*state.RowCount, pageLimit))
-			// Never behind the rows shown: after a page size that
-			// failed they are of the old size, and the last page of
-			// the new size can start before them (81-90 of 100, then
-			// 50 a page: the last page starts at 51).
-			state.OffsetStart = max(state.OffsetStart, state.shownStart+state.ReceivedCount)
+		// Right after the rows shown, as by cursor. After a page size
+		// that failed they are of the old size: rows 1-10, then 50 a
+		// page, gives rows 11-60, and rows 81-90 of 100 gives 91-100.
+		state.OffsetStart = state.shownStart + state.ReceivedCount
+		if state.ReceivedCount == 0 {
+			state.OffsetStart = state.shownStart + max(1, pageLimit)
+			if state.RowCount != nil && pageLimit > 0 {
+				state.OffsetStart = min(state.OffsetStart, dataGridSourceLastStart(*state.RowCount, pageLimit))
+			}
 		}
 	}
 	state.RequestKey = ""

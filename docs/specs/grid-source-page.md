@@ -72,7 +72,10 @@ for any other. An app's own arithmetic on `PageIndex` gets that wrong: a new
 page size keeps the first row shown (rows 26-75 with 50 a page), which no
 `PageIndex` names; after a page that failed, `PageIndex` is the page asked for,
 not the one shown; and two clicks within one frame both move it. The steps also
-cover cursors, where the app knows no page after the one shown.
+cover cursors, where the app knows no page after the one shown. ▶ starts right
+after the rows shown, as by cursor. After a page size that failed to load, the
+rows shown are of the old size: rows 1-10, then 50 a page, gives rows 11-60.
+
 **`RetrySource(w, gridID)`** asks again for a page that failed, as the bar's
 `Retry` does. Without an error it does nothing, so it cannot drop rows or
 unsaved edits.
@@ -125,3 +128,7 @@ count as new), left to a separate issue.
 - **A new page size moves the start to a page boundary** (row 176 to 151 with 50
   a page), so that `PageIndex` fits again. It breaks "the page still starts with
   the same row", which the guide promises.
+- **▶ steps by the page size from the first row shown.** After a page size that
+  failed to load it skips rows (rows 1-10, then 50 a page, gave 51-100), or goes
+  back (rows 81-90 of 100 gave 51-100). By cursor the grid already goes on right
+  after the rows shown.
