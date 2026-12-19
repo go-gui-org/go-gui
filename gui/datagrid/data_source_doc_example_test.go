@@ -556,6 +556,8 @@ func capitalized(name string) bool {
 }
 
 // customersPage shows the text of a failed save in a banner above the grid.
+// Cancel throws the changes away without telling the app, so the banner
+// has a button that closes it.
 func customersPage(w *gui.Window) gui.View {
 	app := gui.State[customersApp](w)
 	theme := w.Theme()
@@ -572,6 +574,15 @@ func customersPage(w *gui.Window) gui.View {
 				Invisible: app.Message == "", // no banner after a save that worked
 				Content: []gui.View{
 					gui.Text(gui.TextCfg{Text: app.Message, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
+					gui.Button(gui.ButtonCfg{
+						ID:      "close-message",
+						A11YCfg: gui.A11YCfg{A11YLabel: "Close"},
+						Content: []gui.View{gui.Text(gui.TextCfg{Text: "×"})},
+						OnClick: func(ctx gui.EventCtx) {
+							gui.State[customersApp](ctx.Window).Message = ""
+							ctx.Consume()
+						},
+					}),
 				},
 			}),
 			customersGrid(w),

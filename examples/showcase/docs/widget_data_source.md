@@ -783,6 +783,8 @@ func capitalized(name string) bool {
 }
 
 // customersPage shows the text of a failed save in a banner above the grid.
+// Cancel throws the changes away without telling the app, so the banner
+// has a button that closes it.
 func customersPage(w *gui.Window) gui.View {
 	app := gui.State[customersApp](w)
 	theme := w.Theme()
@@ -799,6 +801,15 @@ func customersPage(w *gui.Window) gui.View {
 				Invisible: app.Message == "", // no banner after a save that worked
 				Content: []gui.View{
 					gui.Text(gui.TextCfg{Text: app.Message, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
+					gui.Button(gui.ButtonCfg{
+						ID:      "close-message",
+						A11YCfg: gui.A11YCfg{A11YLabel: "Close"},
+						Content: []gui.View{gui.Text(gui.TextCfg{Text: "×"})},
+						OnClick: func(ctx gui.EventCtx) {
+							gui.State[customersApp](ctx.Window).Message = ""
+							ctx.Consume()
+						},
+					}),
 				},
 			}),
 			customersGrid(w),
@@ -810,7 +821,8 @@ func customersPage(w *gui.Window) gui.View {
 If the user types `gus` in a new row and changes Dan to `dan`, the banner reads
 `Not saved. Start these names with a capital letter: "gus", "dan"`. After the
 user corrects both and presses Save, `OnRowsChange` clears the message and the
-banner goes away.
+banner goes away. Cancel throws the changes away but does not tell the app, so
+the user closes the banner with its × button.
 
 The text is yours to shape. If your app wants to do more than show it, for
 example mark the refused rows, put their IDs in a form it can read back, such as
