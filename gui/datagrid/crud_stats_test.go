@@ -163,3 +163,33 @@ func TestCRUDStatsBannerAboveGrid(t *testing.T) {
 	guideClick(t, w, "customers", "customers:crud_cancel")
 	guideWants(t, w, "after Cancel", "banner: ")
 }
+
+// A grid with Rows and the CRUD toolbar has a save state too.
+func TestCRUDStatsRowsGrid(t *testing.T) {
+	rows := []datagrid.GridRow{{ID: "1", Cells: map[string]string{"name": "Dan"}}}
+	sel := datagrid.GridSelection{ActiveRowID: "1", SelectedRowIDs: map[string]bool{"1": true}}
+	w := guideWindow(t, nil, func(w *gui.Window) gui.View {
+		return datagrid.New(w, datagrid.DataGridCfg{
+			ID: "g", Sizing: gui.FillFill, Rows: rows, ShowCRUDToolbar: true, Selection: sel,
+			Columns:      []datagrid.GridColumnCfg{{ID: "name", Title: "Name", Editable: true}},
+			OnRowsChange: func(saved []datagrid.GridRow, _ gui.EventCtx) { rows = saved },
+		})
+	}, "g")
+	editor := gui.ScopeIDN("g", "efocus", 0)
+	for _, err := range []error{
+		w.TestKey("g", gui.KeyF2, 0),
+		w.TestKey(editor, gui.KeyEnd, 0),
+		w.TestType(editor, "iel"),
+		w.TestKey(editor, gui.KeyEnter, 0),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	wantCRUDStatsOf(t, w, "g", "after an edit", datagrid.CRUDStats{Changed: 1})
+	guideSave(t, w, "g")
+	wantCRUDStatsOf(t, w, "g", "after the save", datagrid.CRUDStats{})
+	if rows[0].Cells["name"] != "Daniel" {
+		t.Errorf("stored %q", rows[0].Cells["name"])
+	}
+}

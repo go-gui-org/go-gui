@@ -836,4 +836,26 @@ values are zero.
 and `datagrid.RetrySource(w, gridID)` asks again for a page that failed to load.
 "Your own page bar" on the Data Grid Paging page shows them in use.
 
-A change that cannot be saved goes to the grid's `OnCRUDError`.
+A change that cannot be saved goes to the state of the save, below.
+
+## State of the save
+
+`datagrid.GetCRUDStats(w, gridID)` tells what the CRUD toolbar has not saved
+yet. It takes the same `gridID`. For an ID that is not a grid, all values are
+zero.
+
+| Value     | Type   | Description                                                |
+| --------- | ------ | ---------------------------------------------------------- |
+| Saving    | bool   | A save runs                                                |
+| SaveError | string | Why the last save failed, until Cancel, a change or a save |
+| New       | int    | Added rows not saved yet                                   |
+| Changed   | int    | Existing rows with unsaved changes, new rows not counted   |
+| Deleted   | int    | Deleted rows not saved yet                                 |
+
+`New`, `Changed` or `Deleted` above 0 means unsaved changes, for example to ask
+the user before the window closes. Read the values while your view builds, as
+the banner under "When saving fails" does: what you show then follows the grid.
+
+The callbacks tell you the moment something happens: `OnCRUDError` when a save
+fails, `OnRowsChange` when one works. Use them for a log, a sound or a message
+that shows once.

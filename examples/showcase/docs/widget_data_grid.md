@@ -306,7 +306,9 @@ column is edited from the left.
 | Focus leaves the row    | End the edit and keep the changes                                |
 
 Escape takes back only the cell it is pressed in. To drop every unsaved change
-of a CRUD grid, use its Cancel button.
+of a CRUD grid, use its Cancel button. `datagrid.GetCRUDStats` tells your app
+what is not saved yet, also for a grid with `Rows`: "State of the save" on the
+Data Source page lists its values.
 
 In a CRUD grid with a `DataSource`, unsaved changes stay when the user goes to
 another page, searches or sorts, and when a save fails. Cells, buttons and keys

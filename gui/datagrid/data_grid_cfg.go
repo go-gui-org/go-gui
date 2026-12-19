@@ -173,12 +173,16 @@ type DataGridCfg struct {
 	OnCellEdit func(GridCellEdit, gg.EventCtx)
 	// OnRowsChange runs after a CRUD save commits an add, edit or
 	// delete from the toolbar. It receives the full updated row
-	// set: store it as Rows. A failed save runs OnCRUDError
-	// instead; a cancelled save runs neither.
+	// set: store it as Rows, or the grid goes back to the old Rows.
+	// A grid with a DataSource has the rows in its source already.
+	// A failed save runs OnCRUDError instead; Cancel runs neither.
+	// GetCRUDStats tells at any time what is not saved (#1629).
 	// exportaudit:keep — caller-facing config (issue #372)
 	OnRowsChange func([]GridRow, gg.EventCtx)
-	// OnCRUDError runs when a CRUD save fails. It receives the
-	// error message. The event context has a nil Layout.
+	// OnCRUDError runs once when a CRUD save fails. It receives the
+	// error message. The event context has a nil Layout. To show the
+	// message until Cancel, the next change or a save, read
+	// GetCRUDStats(...).SaveError instead of keeping a copy (#1629).
 	OnCRUDError func(string, gg.EventCtx)
 	// OnLoadError runs when a page of the DataSource fails to load,
 	// once for each failed fetch: a retry that fails again with the
