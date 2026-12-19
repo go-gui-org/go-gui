@@ -46,7 +46,8 @@ gui.Menubar(w, gui.MenubarCfg{
   `Action`, set the chosen radio item and clear the other radio items, and build
   the menu from that state. A top-level bar item ignores `Check`. A checked item
   sets the checked state and its role stays menu item. The web backend exposes
-  the state; the macOS and Windows backends do not map it yet.
+  the state as `aria-checked` and Windows as the Toggle pattern. The macOS
+  backend does not map it yet. An unchecked item reads as a plain item.
 - **Sound.** A chosen item plays the theme's click cue. `Sound` replaces it and
   `SoundDisabled` mutes it.
 

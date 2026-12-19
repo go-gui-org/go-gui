@@ -156,7 +156,7 @@ func initUIAVtbls() {
 				out(pp, nil, 0)
 				return hr
 			}
-			if i, ok := uiaPatternIfaces[pattern]; ok && e.supports(i) {
+			if i, ok := uiaPatternIfaces[pattern]; ok && e.supportsPattern(i) {
 				return out(pp, e, i)
 			}
 			return out(pp, nil, 0)
@@ -456,8 +456,24 @@ func initUIAVtbls() {
 	)
 }
 
-// supports reports whether the element hands out an interface.
+// supports reports whether QueryInterface hands out an interface. It is
+// stable for the life of the element. supportsPattern is the state-
+// dependent answer of GetPatternProvider.
 func (e *uiaElement) supports(i int) bool {
+	return e.supportsWith(i, func(n *gui.A11yNode) bool {
+		return uiaQuerySupports(n.Role, i)
+	})
+}
+
+// supportsPattern reports whether GetPatternProvider hands out the
+// pattern of an interface. A checked menu item has Toggle.
+func (e *uiaElement) supportsPattern(i int) bool {
+	return e.supportsWith(i, func(n *gui.A11yNode) bool {
+		return uiaNodeSupports(n, i)
+	})
+}
+
+func (e *uiaElement) supportsWith(i int, has func(*gui.A11yNode) bool) bool {
 	switch i {
 	case ifaceSimple, ifaceFragment:
 		return true
@@ -465,7 +481,7 @@ func (e *uiaElement) supports(i int) bool {
 		return e == e.p.root
 	}
 	n, _, ok := e.p.node(e)
-	return ok && uiaSupports(n.Role, i)
+	return ok && has(&n)
 }
 
 // chosen returns the selected items whose Selection is e's.

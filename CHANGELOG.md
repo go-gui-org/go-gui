@@ -93,9 +93,10 @@ and this project adheres to
   `Action`, and for a radio set the chosen item and clear the others, then build
   the items from that state. A pick closes the menu, as for any leaf. A
   top-level menubar item ignores `Check`. The item keeps the menu item role and
-  sets `AccessStateChecked` (the web backend exposes it as `aria-checked`; the
-  macOS and Windows backends do not map it yet). The native macOS menubar does
-  not show the mark yet. Additive, no migration.
+  sets `AccessStateChecked`. The web backend exposes it as `aria-checked` and
+  Windows as the Toggle pattern, so Narrator says "checked" (#1622). The macOS
+  backend does not map it yet. An unchecked item reads as a plain item. The
+  native macOS menubar does not show the mark yet. Additive, no migration.
 - **`MenuButton` (#1575).** A button that opens a menu of `MenuItemCfg` items. A
   click, Enter, Space or the Down key opens it with the first item selected.
   Choosing an item closes the menu and returns focus to the button, as Escape
