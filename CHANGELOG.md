@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **Dialog curtain and `Window.Alert` (#1575).** `DialogCfg.CurtainColor` dims
+  the window behind a dialog. It is unset by default, so no existing dialog
+  changes. The curtain only paints: clicks outside the dialog stay blocked.
+  `w.Alert(AlertCfg{Title, Body, Level, CurtainColor, OnDismiss})` shows a new
+  `DialogAlert` dialog: a severity icon (`AlertInfo`, `AlertWarning` or
+  `AlertCritical`, the `NativeAlertLevel` values the native message dialog
+  already uses) beside the title, the body, one OK button and the theme backdrop
+  as curtain. Escape and OK both run `OnDismiss`. `DialogCfg.AlertLevel` picks
+  the icon for a `DialogAlert`. Additive, no migration. ||||||| 69a8fee8
 - **An app can read what a data grid has not saved yet (#1629).** The new
   `datagrid.GetCRUDStats(w, gridID)` returns `Saving`, `SaveError` and the
   counts of `New`, `Changed` and `Deleted` rows, for a grid with the CRUD
@@ -1226,6 +1235,11 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
+- **A dialog took its styles from the wrong window's theme (#1624).** `w.Dialog`
+  filled the fill, border, padding and text styles from `DefaultDialogStyle`,
+  which holds the theme of whichever window installed last. With two windows on
+  different themes, a dialog opened for one could keep the other's colors. It
+  now reads the target window's own theme. ||||||| 69a8fee8
 - **"Save failed" no longer hides a data grid's unsaved changes (#1630).** After
   a failed save the grid keeps every change, but its toolbar showed only
   `Save failed` in place of the counts, so the changes looked lost until the
