@@ -101,7 +101,9 @@ func shopButtons(w *gui.Window) gui.View {
 	stats := datagrid.GetSourceStats(w, "orders")
 	hasNext := stats.HasMore()
 	if stats.RowCount != nil {
-		hasNext = (page+1)*shopPageRows < *stats.RowCount
+		// Count the rows received: a source that does not page
+		// returns them all on the first page.
+		hasNext = page*shopPageRows+stats.ReceivedCount < *stats.RowCount
 	}
 	// After a failed page, Page is the page asked for, not the one
 	// shown: Next waits for Try again.
@@ -127,7 +129,7 @@ func shopButtons(w *gui.Window) gui.View {
 			},
 		}))
 	}
-	return gui.Row(gui.ContainerCfg{Content: buttons})
+	return gui.Row(gui.ContainerCfg{SizeBorder: gui.NoBorder, Content: buttons})
 }
 
 // doc:snippet-end source-own-bar

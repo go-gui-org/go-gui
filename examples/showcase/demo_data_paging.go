@@ -248,7 +248,7 @@ func pagingOwnBar(w *gui.Window, d *pagingDemo) gui.View {
 	stats := datagrid.GetSourceStats(w, gridID)
 	hasPrev, hasNext := d.Page > 0, stats.HasMore()
 	if stats.RowCount != nil {
-		hasNext = (d.Page+1)*d.PageLimit < *stats.RowCount
+		hasNext = d.Page*d.PageLimit+stats.ReceivedCount < *stats.RowCount
 	}
 	if d.ByCursor {
 		hasPrev, hasNext = stats.PrevCursor != "", stats.NextCursor != ""

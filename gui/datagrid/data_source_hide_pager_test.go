@@ -158,6 +158,31 @@ func TestHiddenPagerGivesRowsItsHeight(t *testing.T) {
 	}
 }
 
+// shopOwnBarView is shopOrders of the guide with ShowPager: new(false),
+// and shopButtons under it.
+func shopOwnBarView(w *gui.Window) gui.View {
+	shop := gui.State[shopApp](w)
+	return gui.Column(gui.ContainerCfg{
+		Sizing: gui.FillFill,
+		Content: []gui.View{
+			datagrid.New(w, datagrid.DataGridCfg{
+				ID:             "orders",
+				Sizing:         gui.FillFill,
+				Columns:        []datagrid.GridColumnCfg{{ID: "name", Title: "Name"}},
+				DataSource:     shop.Orders,
+				PaginationKind: datagrid.GridPaginationOffset,
+				PageLimit:      shopPageRows,
+				ShowPager:      new(false),
+				PageIndex:      shop.Page,
+				OnPageChange: func(page int, ctx gui.EventCtx) {
+					gui.State[shopApp](ctx.Window).Page = page
+				},
+			}),
+			shopButtons(w),
+		},
+	})
+}
+
 // The guide's own buttons under a grid without its page bar.
 func TestGuideSourceOwnBar(t *testing.T) {
 	var fail atomic.Bool
@@ -171,30 +196,7 @@ func TestGuideSourceOwnBar(t *testing.T) {
 		return fetch(req)
 	}
 	app := &shopApp{Orders: src}
-	// shopOrders of the guide, with ShowPager: new(false).
-	view := func(w *gui.Window) gui.View {
-		shop := gui.State[shopApp](w)
-		return gui.Column(gui.ContainerCfg{
-			Sizing: gui.FillFill,
-			Content: []gui.View{
-				datagrid.New(w, datagrid.DataGridCfg{
-					ID:             "orders",
-					Sizing:         gui.FillFill,
-					Columns:        []datagrid.GridColumnCfg{{ID: "name", Title: "Name"}},
-					DataSource:     shop.Orders,
-					PaginationKind: datagrid.GridPaginationOffset,
-					PageLimit:      shopPageRows,
-					ShowPager:      new(false),
-					PageIndex:      shop.Page,
-					OnPageChange: func(page int, ctx gui.EventCtx) {
-						gui.State[shopApp](ctx.Window).Page = page
-					},
-				}),
-				shopButtons(w),
-			},
-		})
-	}
-	w := guideWindow(t, app, view, "orders")
+	w := guideWindow(t, app, shopOwnBarView, "orders")
 	guideClick(t, w, "orders", "orders-next")
 	guideWants(t, w, "Next page", "no-51")
 	if app.Page != 1 {
@@ -211,5 +213,82 @@ func TestGuideSourceOwnBar(t *testing.T) {
 	guideWants(t, w, "Try again", "no-101")
 	if !guideDisabled(t, w, "orders-next") {
 		t.Error("last page: Next page is enabled")
+	}
+}
+
+// loadingApp shows "loading" above its grid while GetSourceStats says
+// so, as an app with its own page bar does.
+func loadingAppView(w *gui.Window) gui.View {
+	app := gui.State[pageApp](w)
+	status := "idle"
+	if datagrid.GetSourceStats(w, "g").Loading {
+		status = "loading"
+	}
+	return gui.Column(gui.ContainerCfg{
+		Sizing: gui.FillFill,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{Text: status}),
+			datagrid.New(w, datagrid.DataGridCfg{
+				ID:             "g",
+				Sizing:         gui.FillFill,
+				Columns:        []datagrid.GridColumnCfg{{ID: "name", Title: "Name"}},
+				DataSource:     app.Source,
+				PageLimit:      50,
+				PaginationKind: datagrid.GridPaginationOffset,
+				ShowPager:      new(false),
+				PageIndex:      app.Page,
+				OnPageChange: func(page int, ctx gui.EventCtx) {
+					gui.State[pageApp](ctx.Window).Page = page
+				},
+			}),
+		},
+	})
+}
+
+// The app's view reads the stats before the grid asks for the page,
+// so the grid asks for one more frame when a page starts to load: else
+// the app shows Loading only when the page has arrived. Driven by
+// FrameFn, as a backend does (see TestSourceReportRebuildsTheApp).
+func TestSourceLoadRebuildsTheApp(t *testing.T) {
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	src := pagedSource(300)
+	fetch := src.fetch
+	var block atomic.Bool
+	src.fetch = func(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+		if block.Load() {
+			<-release
+		}
+		return fetch(req)
+	}
+	app := &pageApp{Source: src}
+	w := guideWindow(t, app, loadingAppView, "g")
+	block.Store(true)
+	app.Page = 1 // the app's own Next page
+	w.InvalidateLayout()
+	w.FrameFn() // the view says idle, then the grid asks for page 2
+	if !datagrid.GetSourceStats(w, "g").Loading {
+		t.Fatal("the grid did not ask for page 2")
+	}
+	if !w.FrameFn() {
+		t.Error("page 2 loads, but no frame was built to show it")
+	}
+}
+
+// A source that does not page returns all rows at once: the guide's
+// Next has nothing to go to.
+func TestGuideSourceOwnBarAllRows(t *testing.T) {
+	src := &guideFake{
+		caps: datagrid.GridDataCapabilities{SupportsOffsetPagination: true, RowCountKnown: true},
+		fetch: func(datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+			return datagrid.GridDataResult{Rows: guideRows(120), RowCount: 120}, nil
+		},
+	}
+	w := guideWindow(t, &shopApp{Orders: src}, shopOwnBarView, "orders")
+	if n := datagrid.GetSourceStats(w, "orders").ReceivedCount; n != 120 {
+		t.Fatalf("all rows: %d rows received, want 120", n)
+	}
+	if !guideDisabled(t, w, "orders-next") {
+		t.Error("all rows shown: Next page is enabled")
 	}
 }

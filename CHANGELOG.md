@@ -1158,6 +1158,12 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
+- **An app sees at once that a data grid's page loads (#1603).** A view that
+  reads `GetSourceStats` before the grid, for example to show its own loading
+  text or to grey out its own page buttons, read `Loading` before the grid had
+  asked for the page. Nothing built another frame, so the app showed the load
+  only once the page had arrived, unless the pointer moved. The grid now asks
+  for one more frame when a page starts to load.
 - **Jump in a data source that returns all rows at once (#1607).** A source
   without pages returns all rows for every request, as the Data Source guide
   shows. Jump to row 120 asked for rows 101-150, got all 300 rows back, and

@@ -99,6 +99,10 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 	state.ActiveAbort = controller
 	state.RequestCount++
 	state.PaginationKind = kind
+	// The app's view may have read Loading and LoadError before this
+	// frame's grid asked; one more frame shows the load (#1603). From
+	// the queue: this frame's Update clears a request made now.
+	w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
 
 	gridID := cfg.ID
 	go func() {
