@@ -371,6 +371,59 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// ItemView rows (#1583): the list still paints the
+			// selected wash and the focus ring around the caller's
+			// icon block and two lines of text.
+			name:    "listbox_itemview_focused",
+			focusID: "lb",
+			build: func(_ *Window) View {
+				return Listbox(ListboxCfg{
+					ID: "lb",
+					Data: []ListboxOption{
+						NewListboxOption("one", "One", ""),
+						NewListboxOption("two", "Two", ""),
+						NewListboxOption("three", "Three", ""),
+					},
+					SelectedIDs: []string{"two"},
+					ItemView: func(opt ListboxOption,
+						_ ListboxRowState,
+					) View {
+						return Row(ContainerCfg{
+							Sizing:     FillFit,
+							SizeBorder: NoBorder,
+							Padding:    NoPadding,
+							Spacing:    SpacingMedium,
+							Content: []View{
+								Rectangle(RectangleCfg{
+									Color:  RGB(200, 80, 60),
+									Width:  24,
+									Height: 24,
+									Sizing: FixedFixed,
+								}),
+								Column(ContainerCfg{
+									Sizing:     FillFit,
+									SizeBorder: NoBorder,
+									Padding:    NoPadding,
+									Spacing:    NoSpacing,
+									Content: []View{
+										Text(TextCfg{
+											Text: opt.Name,
+											Mode: TextModeSingleLine,
+										}),
+										Text(TextCfg{
+											Text:      "detail",
+											Mode:      TextModeSingleLine,
+											TextStyle: guiTheme.TextStyleSecondary,
+										}),
+									},
+								}),
+							},
+						})
+					},
+				})
+			},
+		},
+		{
 			// Hovered unselected row takes the hover fill; the
 			// selected row keeps its resting wash until the
 			// pointer is over it (listbox_selected_hover).

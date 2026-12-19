@@ -1,0 +1,21 @@
+# go-gui-golden v1
+Shadow xy=15.00,15.00 wh=128.40,159.60 color=#2f6fe03f radius=6.00 blur=2.00 offset=0.00,0.00
+Rect xy=15.00,15.00 wh=128.40,159.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=15.00,15.00 wh=128.40,159.60 color=#2f6fe0ff radius=6.00 thickness=1.00
+Clip xy=30.00,30.00 wh=98.40,129.60
+StrokeRect xy=30.00,30.00 wh=98.40,43.20 color=#2f6fe0ff radius=6.00 thickness=1.00
+Rect xy=35.00,32.00 wh=24.00,24.00 color=#c8503cff fill
+Text xy=73.00,32.00 wh=0.00,0.00 color=#1a1d21ff text="One" size=14.00
+Text xy=73.00,51.60 wh=0.00,0.00 color=#1a1d21ae text="detail" size=14.00
+Rect xy=30.00,73.20 wh=98.40,43.20 color=#2f6fe01e radius=6.00 fill
+Rect xy=35.00,75.20 wh=24.00,24.00 color=#c8503cff fill
+Text xy=73.00,75.20 wh=0.00,0.00 color=#1a1d21ff text="Two" size=14.00
+Text xy=73.00,94.80 wh=0.00,0.00 color=#1a1d21ae text="detail" size=14.00
+Rect xy=35.00,118.40 wh=24.00,24.00 color=#c8503cff fill
+Text xy=73.00,118.40 wh=0.00,0.00 color=#1a1d21ff text="Three" size=14.00
+Text xy=73.00,138.00 wh=0.00,0.00 color=#1a1d21ae text="detail" size=14.00
+Clip xy=30.00,164.60 wh=98.40,7.00
+Clip xy=30.00,30.00 wh=98.40,129.60
+Clip xy=133.40,30.00 wh=7.00,129.60
+Clip xy=30.00,30.00 wh=98.40,129.60
+Clip xy=0.00,0.00 wh=320.00,240.00

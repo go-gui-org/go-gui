@@ -59,9 +59,62 @@ gui.Listbox(gui.ListboxCfg{
 })
 ```
 
-All rows of a `Listbox` have one height. For rows that your app builds, with
-heights that differ (cards, messages, log lines), use `VirtualList`. See the
-Virtual List page.
+Plain rows are one line of text, so they share one height. For rows that your
+app builds on its own, with no selection from the list, use `VirtualList`. See
+the Virtual List page.
+
+## Custom Rows
+
+`ItemView` builds the content of each selectable row. It can return any view: a
+`Row` with an icon, a title and a second line of text, for example.
+
+```go
+gui.Listbox(gui.ListboxCfg{
+    ID:          "folders",
+    MaxHeight:   260,
+    Data:        app.Folders,
+    SelectedIDs: app.Selected,
+    ItemView: func(opt gui.ListboxOption, st gui.ListboxRowState) gui.View {
+        t := gui.CurrentTheme()
+        return gui.Row(gui.ContainerCfg{
+            Sizing:     gui.FillFit,
+            Padding:    gui.NoPadding,
+            SizeBorder: gui.NoBorder,
+            Content: []gui.View{
+                gui.Text(gui.TextCfg{Text: gui.IconFolder, TextStyle: t.TextStyleIconMedium}),
+                gui.Column(gui.ContainerCfg{
+                    Sizing:     gui.FillFit,
+                    Padding:    gui.NoPadding,
+                    SizeBorder: gui.NoBorder,
+                    Content: []gui.View{
+                        gui.Text(gui.TextCfg{Text: opt.Name}),
+                        gui.Text(gui.TextCfg{Text: opt.Value, TextStyle: t.TextStyleSecondary}),
+                    },
+                }),
+            },
+        })
+    },
+    OnSelect: func(ids []string, ctx gui.EventCtx) {
+        gui.State[App](ctx.Window).Selected = ids
+    },
+})
+```
+
+- The list keeps the row: fill, hover, focus ring, padding, click, drag, keys
+  and the accessibility label (`ListboxOption.Name`). `ItemView` fills the
+  inside only.
+- Set no height. The list measures each row it builds, so rows may differ in
+  height and wrapped text is fine. The first frame uses an estimate and the list
+  then corrects the scroll position without a jump. An image that changes size
+  when it loads is measured again on the next frame. Give an `Image` a fixed
+  `Width` and `Height` to keep the height stable.
+- `ListboxRowState` tells the row if it is `Selected` or `Focused`, and its
+  `Index` in `Data` (subheadings count). Subheadings never call `ItemView`.
+- Keep the content non-interactive. Keyboard focus belongs to the list, and a
+  child that consumes a click stops the row from selecting.
+- An `ID` set inside the content must be unique in the window. Build it from the
+  option, for example `ScopeID(opt.ID, "detail")`.
+- `ItemView` runs once for each built row on each frame. Keep it cheap.
 
 ## Stdlib Data Binding
 
@@ -81,24 +134,25 @@ When `Items` is set, `Data` is ignored.
 
 ## Key Properties
 
-| Property      | Type            | Description                                                  |
-| ------------- | --------------- | ------------------------------------------------------------ |
-| SelectedIDs   | []string        | Selected item IDs; app-owned                                 |
-| Items         | []string        | Simple string list (alt. to Data)                            |
-| Data          | []ListboxOption | Rows (ID, Name, Value); NewListboxSubheading makes a caption |
-| Multiple      | bool            | Allow multi-select                                           |
-| Height        | float32         | Fixed height (activates virtualization)                      |
-| MinWidth      | float32         | Minimum width                                                |
-| MaxWidth      | float32         | Maximum width                                                |
-| MinHeight     | float32         | Minimum height                                               |
-| MaxHeight     | float32         | Maximum height                                               |
-| Reorderable   | bool            | Drag or Alt+arrow reorder; needs OnReorder                   |
-| Sizing        | Sizing          | Combined axis sizing mode                                    |
-| Disabled      | bool            | Disable interaction                                          |
-| Invisible     | bool            | Takes no space and draws nothing                             |
-| FocusDisabled | bool            | Opt out of default-on focus                                  |
-| Sound         | SoundCue        | Row-activation cue                                           |
-| SoundDisabled | bool            | Suppress row sounds                                          |
+| Property      | Type                                      | Description                                                  |
+| ------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| SelectedIDs   | []string                                  | Selected item IDs; app-owned                                 |
+| Items         | []string                                  | Simple string list (alt. to Data)                            |
+| Data          | []ListboxOption                           | Rows (ID, Name, Value); NewListboxSubheading makes a caption |
+| ItemView      | func(ListboxOption, ListboxRowState) View | Builds each selectable row's content; rows are measured      |
+| Multiple      | bool                                      | Allow multi-select                                           |
+| Height        | float32                                   | Fixed height (activates virtualization)                      |
+| MinWidth      | float32                                   | Minimum width                                                |
+| MaxWidth      | float32                                   | Maximum width                                                |
+| MinHeight     | float32                                   | Minimum height                                               |
+| MaxHeight     | float32                                   | Maximum height                                               |
+| Reorderable   | bool                                      | Drag or Alt+arrow reorder; needs OnReorder                   |
+| Sizing        | Sizing                                    | Combined axis sizing mode                                    |
+| Disabled      | bool                                      | Disable interaction                                          |
+| Invisible     | bool                                      | Takes no space and draws nothing                             |
+| FocusDisabled | bool                                      | Opt out of default-on focus                                  |
+| Sound         | SoundCue                                  | Row-activation cue                                           |
+| SoundDisabled | bool                                      | Suppress row sounds                                          |
 
 ## Appearance
 

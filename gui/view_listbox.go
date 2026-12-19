@@ -1,5 +1,7 @@
 package gui
 
+import "slices"
+
 var listboxItemPad = PaddingTwoFive
 
 type listboxView struct {
@@ -25,6 +27,10 @@ type listboxCache struct {
 	// hSeen records that AmendLayout has run at least once, so a
 	// persistent 0 can be distinguished from "not arranged yet".
 	hSeen bool
+	// modelHash is the dataHash the measured height model was last
+	// keyed against. A different hash with the same row count is a
+	// reorder, which the model's own count check cannot see.
+	modelHash uint64
 }
 
 // ListboxOption represents one row in a Listbox.
@@ -37,6 +43,21 @@ type ListboxOption struct {
 	// Value is for the app. The Listbox does not read it.
 	Value        string
 	isSubheading bool
+}
+
+// ListboxRowState is what a Listbox tells ItemView about the row it is
+// building.
+type ListboxRowState struct {
+	// Selected reports that the row's ID is in SelectedIDs.
+	Selected bool
+	// Focused reports that the row is the list's active row, the one the
+	// keyboard acts on. The focus ring paints on it only while the list
+	// holds window focus; the list decides that after layout, so it is
+	// not known here.
+	Focused bool
+	// Index is the row's position in Data. Subheadings count, so it is
+	// the index space of Window.ScrollToIndex.
+	Index int
 }
 
 // ListboxCfg configures a listbox view.
@@ -73,6 +94,33 @@ type ListboxCfg struct {
 	// Data are the rows, in order. NewListboxSubheading makes a caption
 	// row, which cannot be selected or focused.
 	Data []ListboxOption
+	// ItemView builds the content of one selectable row, in place of the
+	// row's Name as one line of text. It can return any View: a Row with
+	// an icon, a title and a second line of text, for example. Nil shows
+	// Name.
+	//
+	// The list still owns the row. It paints the fill, the hover and the
+	// focus ring, adds the row padding, handles click, drag and keys, and
+	// gives the row its accessibility label (ListboxOption.Name). Subheadings
+	// never call ItemView.
+	//
+	// No row height is needed. With ItemView the list measures each built
+	// row and keeps the heights, so rows may differ in height and wrapped
+	// text is fine. The first frame uses an estimate; the list then
+	// corrects the scroll position without a visible jump. A row whose
+	// content changes size later, such as an image that loads, is
+	// measured again on the next frame.
+	//
+	// The content gets the row's width. Keep it non-interactive: keyboard
+	// focus belongs to the list, and a child that consumes a click stops
+	// the row from selecting. ItemView runs for the built rows only, once
+	// per frame, so keep it cheap.
+	//
+	// An ID set inside the content must be unique in the window. Rows of
+	// a plain list have no ID scope of their own, so build the ID from
+	// the option, for example ScopeID(opt.ID, "detail"). Reorderable
+	// rows are already scoped by their option ID.
+	ItemView func(opt ListboxOption, state ListboxRowState) View
 	// Padding insets the rows from the list's border. Unset takes the
 	// theme default.
 	Padding Padding
@@ -182,7 +230,7 @@ func (lv *listboxView) GenerateLayout(w *Window) Layout {
 	cache := listboxEnsureCache(cfg, w)
 	selectedSet := listCoreSelectedSet(cfg.SelectedIDs)
 
-	first, last, virtualize, listH, rowH :=
+	first, last, virtualize, listH, rowH, measured :=
 		listboxVisibleRange(cfg, cache, w)
 
 	listboxID := cfg.ID
@@ -227,7 +275,7 @@ func (lv *listboxView) GenerateLayout(w *Window) Layout {
 		cfg, selectedSet, focusedID, dragIdxByRow,
 		itemIDs, itemLayoutIDs, midsOffset, scrollID,
 		canReorder, dragging, drag,
-		virtualize, first, last, rowH)
+		virtualize, first, last, rowH, measured)
 
 	if dragging && drag.currentIndex >= len(itemIDs) {
 		list = append(list,
@@ -248,7 +296,7 @@ func (lv *listboxView) GenerateLayout(w *Window) Layout {
 		Focusable:  !cfg.FocusDisabled,
 		Scrollable: true,
 		AmendLayout: amendAll(
-			listboxAmendLayout(cache),
+			listboxAmendLayout(cache, measured, dragging),
 			focusRingAmend(Color{}, cfg.Colors.BorderFocus)),
 		OnKeyDown: func(ctx EventCtx) {
 			if canReorder {
@@ -326,9 +374,16 @@ func listboxEnsureCache(cfg *ListboxCfg, w *Window) *listboxCache {
 // Cfg.Height, then MaxHeight, then the cache's resolvedH — the
 // height the layout engine allocated last frame, which is how Fill
 // sizing virtualizes.
+//
+// measured is the per-row height model when ItemView is set, else nil.
+// Plain rows are one line of text, so one rowH describes them all; a
+// custom row has a height only arrange knows, so the list measures it
+// (listboxMeasuredModel) and the range and spacers follow the model.
 func listboxVisibleRange(
 	cfg *ListboxCfg, cache *listboxCache, w *Window,
-) (first, last int, virtualize bool, listH, rowH float32) {
+) (first, last int, virtualize bool, listH, rowH float32,
+	measured *listHeightModel,
+) {
 	first = 0
 	last = len(cfg.Data) - 1
 	virtualize = true
@@ -340,44 +395,130 @@ func listboxVisibleRange(
 		listH = cache.resolvedH
 	}
 	rowH = listCoreRowHeightEstimate(cfg.TextStyle, listboxItemPad, w)
-	if virtualize && len(cfg.Data) > 0 {
+	if !virtualize || len(cfg.Data) == 0 {
+		return first, last, false, listH, rowH, nil
+	}
+	if cfg.ItemView != nil {
+		measured = listboxMeasuredModel(cfg, cache, w, rowH)
+	}
+	if measured == nil {
 		// Register the same rowH the spacers use, so ScrollToIndex
 		// agrees with the arithmetic already on screen. Index space:
 		// cfg.Data, subheadings included.
 		listHeightRegisterUniform(w, cfg.ID, len(cfg.Data), rowH, 0, 0)
-		if listH <= 0 {
-			// No height yet: Fill sizing before the first
-			// arrange. Build a bounded probe like VirtualList
-			// instead of every row once.
-			if cache.hSeen && DebugEnabled() {
-				// Arrange has run and still gave the list no
-				// height, so every frame rebuilds a probe
-				// window instead of the real viewport.
-				w.debugWarn(debugCheckListboxNoHeight, cfg.ID,
-					"scrollable listbox %q resolved to height 0, so it "+
-						"builds a %d-row probe every frame instead of "+
-						"virtualizing; set Height/MaxHeight or give it "+
-						"sizing that allocates height",
-					cfg.ID, virtualListProbeRows)
-			}
-			last = min(len(cfg.Data)-1, virtualListProbeRows-1)
+	}
+	if listH <= 0 {
+		// No height yet: Fill sizing before the first
+		// arrange. Build a bounded probe like VirtualList
+		// instead of every row once.
+		if cache.hSeen && DebugEnabled() {
+			// Arrange has run and still gave the list no
+			// height, so every frame rebuilds a probe
+			// window instead of the real viewport.
+			w.debugWarn(debugCheckListboxNoHeight, cfg.ID,
+				"scrollable listbox %q resolved to height 0, so it "+
+					"builds a %d-row probe every frame instead of "+
+					"virtualizing; set Height/MaxHeight or give it "+
+					"sizing that allocates height",
+				cfg.ID, virtualListProbeRows)
+		}
+		last = min(len(cfg.Data)-1, virtualListProbeRows-1)
+	} else {
+		// Default 0: absent entry means not scrolled.
+		scrollY := w.scrollY().GetOr(cfg.ID, 0)
+		if measured != nil {
+			first, last = listboxMeasuredRange(measured, listH, scrollY)
 		} else {
-			// Default 0: absent entry means not scrolled.
-			scrollY := w.scrollY().GetOr(cfg.ID, 0)
 			first, last = listCoreVisibleRange(
 				len(cfg.Data), rowH, listH, scrollY)
 		}
-	} else {
-		virtualize = false
 	}
-	return first, last, virtualize, listH, rowH
+	if measured != nil {
+		// What the write-back in listboxAmendLayout maps child
+		// positions with: the window built, and the lead spacer.
+		measured.builtFirst = first
+		measured.builtCount = max(last-first+1, 0)
+		measured.leadOffset = 0
+		if first > 0 {
+			measured.leadOffset = 1
+		}
+	}
+	return first, last, true, listH, rowH, measured
+}
+
+// listboxMeasuredModel returns the height model of a list with ItemView,
+// or nil when the list is too long for per-row heights
+// (listHeightMaxVariable) and falls back to the uniform path. Rows are
+// keyed by option ID, so a measured height follows its row across an
+// insert, a delete or a reorder.
+func listboxMeasuredModel(
+	cfg *ListboxCfg, cache *listboxCache, w *Window, rowH float32,
+) *listHeightModel {
+	// The width the heights were measured at is what the previous
+	// frame's arrange recorded; the first frame has none.
+	var width float32
+	prev, havePrev := listHeightLookup(w, cfg.ID)
+	if havePrev {
+		width = prev.measuredW
+	}
+	// A reorder keeps the row count, and the model re-seats from its
+	// keys only when the count moves. Note the anchor first: the rebuild
+	// changes the prefix sums, and the reader's place must not move.
+	reorder := havePrev && !prev.uniform && cache.modelHash != 0 &&
+		cache.modelHash != cache.dataHash && prev.Count() == len(cfg.Data)
+	var anchor listHeightAnchor
+	if reorder {
+		anchor = listHeightCaptureAnchor(prev,
+			w.scrollY().GetOr(cfg.ID, 0))
+	}
+	// One closure per list per frame, not per row.
+	data := cfg.Data
+	m := listHeightEnsureVariable(w, cfg.ID, listHeightSpec{
+		n:        len(data),
+		estimate: rowH,
+		width:    width,
+		keyAt:    func(i int) string { return data[i].ID },
+	})
+	if m == nil || m.uniform {
+		return nil
+	}
+	if reorder {
+		m.RebuildFromKeys(len(data))
+		if off, ok := listHeightRestoreAnchor(m, anchor); ok {
+			sy := w.scrollY()
+			scrollSmoothShiftY(w, cfg.ID, off-sy.GetOr(cfg.ID, 0))
+			sy.Set(cfg.ID, off)
+		}
+	}
+	cache.modelHash = cache.dataHash
+	return m
+}
+
+// listboxMeasuredRange is the row window to build for a measured list:
+// what is on screen plus half a viewport on each edge, like VirtualList.
+func listboxMeasuredRange(
+	m *listHeightModel, listH, scrollY float32,
+) (first, last int) {
+	if !f32IsFinite(scrollY) {
+		scrollY = 0
+	}
+	over := listH * virtualListOverscanFrac
+	first = m.IndexAt(-scrollY - over)
+	last = m.IndexAt(-scrollY + listH + over)
+	if last-first+1 > virtualListMaxBuiltRows {
+		last = first + virtualListMaxBuiltRows - 1
+	}
+	last = clampInt(last, first, m.Count()-1)
+	return first, last
 }
 
 // listboxAmendLayout captures the arranged height into the cache so
 // the next frame's view phase can virtualize against it. Runs after
 // sizing, when Shape.Height holds the resolved height — including
 // the Fill-allocated height the view phase cannot know.
-func listboxAmendLayout(cache *listboxCache) func(EventCtx) {
+func listboxAmendLayout(
+	cache *listboxCache, measured *listHeightModel, dragging bool,
+) func(EventCtx) {
 	return func(ctx EventCtx) {
 		if ctx.Layout == nil || ctx.Layout.Shape == nil {
 			return
@@ -389,6 +530,18 @@ func listboxAmendLayout(cache *listboxCache) func(EventCtx) {
 			cache.resolvedH = h
 		}
 		cache.hSeen = true
+		if measured == nil || ctx.Window == nil {
+			return
+		}
+		sh := ctx.Layout.Shape
+		if iw := sh.Width - sh.paddingWidth(); iw > 0 && f32IsFinite(iw) {
+			virtualListNoteWidth(ctx.Window, measured, sh.idKey(), iw)
+		}
+		// A drag adds a gap and a ghost among the children, so a child
+		// position no longer maps to a row. Heights stay as they were.
+		if !dragging {
+			virtualListWriteBack(ctx, measured)
+		}
 	}
 }
 
@@ -462,13 +615,34 @@ func listboxOnKeyDown(
 	lbf := StateMap[string, int](w, nsListboxFocus, capModerate)
 	// Default 0: bounds-checked before use; zero index handled.
 	curIdx := lbf.GetOr(listboxID, 0)
+	// A list with ItemView has a measured model; plain lists have the
+	// uniform one, and rowH describes them.
+	measured, _ := listHeightLookup(w, scrollID)
+	if measured != nil && measured.uniform {
+		measured = nil
+	}
 
 	if e.KeyCode == KeyPageUp || e.KeyCode == KeyPageDown {
 		// Paging stays Listbox-local: the shared navigator moves
 		// one row, and a viewport of rows is only known here,
 		// where rowH and listH are in scope.
 		page := 10
-		if rowH > 0 && listH > 0 {
+		switch {
+		case measured != nil && listH > 0:
+			// Rows differ in height: a viewport holds as many as
+			// the model puts between the top and the bottom edge.
+			// The model counts Data rows, subheadings included, but
+			// curIdx counts selectable rows. Translate both edges to
+			// selectable rows (the count of options before the edge),
+			// so a page is the options in view. With no subheadings
+			// this equals the Data row count.
+			top := -w.scrollY().GetOr(scrollID, 0)
+			lo, _ := slices.BinarySearch(itemDataIndices,
+				measured.IndexAt(top))
+			hi, _ := slices.BinarySearch(itemDataIndices,
+				measured.IndexAt(top+listH))
+			page = max(1, hi-lo)
+		case rowH > 0 && listH > 0:
 			page = max(1, int(listH/rowH))
 		}
 		next := curIdx - page
@@ -478,11 +652,8 @@ func listboxOnKeyDown(
 		next = clampInt(next, 0, len(itemIDs)-1)
 		if next != curIdx {
 			lbf.Set(listboxID, next)
-			if scrollID != "" && rowH > 0 {
-				scrollEnsureVisible(scrollID,
-					listboxDataIndex(itemDataIndices, next),
-					rowH, listH, w)
-			}
+			listboxScrollTo(w, scrollID, measured,
+				listboxDataIndex(itemDataIndices, next), rowH, listH)
 			w.InvalidateLayout()
 		}
 		return
@@ -505,11 +676,8 @@ func listboxOnKeyDown(
 	next, changed := listCoreApplyNav(action, curIdx, len(itemIDs))
 	if changed {
 		lbf.Set(listboxID, next)
-		if scrollID != "" && rowH > 0 {
-			scrollEnsureVisible(scrollID,
-				listboxDataIndex(itemDataIndices, next),
-				rowH, listH, w)
-		}
+		listboxScrollTo(w, scrollID, measured,
+			listboxDataIndex(itemDataIndices, next), rowH, listH)
 		w.InvalidateLayout()
 		return
 	}
@@ -517,6 +685,25 @@ func listboxOnKeyDown(
 	// decision — a held arrow key would machine-gun the cue — so the
 	// refusal is the only thing worth hearing (issue #468).
 	playSoundCue(cues.reject, w)
+}
+
+// listboxScrollTo brings the row at data index idx into view. A measured
+// list asks the height model, which knows the real row heights; a plain
+// one does the arithmetic with its single rowH.
+func listboxScrollTo(
+	w *Window, scrollID string, measured *listHeightModel,
+	idx int, rowH, listH float32,
+) {
+	if scrollID == "" {
+		return
+	}
+	if measured != nil {
+		w.ScrollIndexIntoView(scrollID, idx)
+		return
+	}
+	if rowH > 0 {
+		scrollEnsureVisible(scrollID, idx, rowH, listH, w)
+	}
 }
 
 func applyListboxDefaults(cfg *ListboxCfg) {

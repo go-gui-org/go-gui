@@ -167,6 +167,10 @@ type ShowcaseApp struct {
 	SelectValue      []string
 	SelectMultiValue []string
 	ListboxSelected  []string
+	// ListboxCards feeds the Listbox ItemView demo (#1583): rows with an
+	// icon and two lines of text, selectable and reorderable.
+	ListboxCards         []gui.ListboxOption
+	ListboxCardsSelected []string
 
 	// VirtualList demo. VLSeqs holds one sequence number per row; the
 	// row text derives from it, so 5,000 rows cost 5,000 ints.
@@ -434,6 +438,13 @@ func newShowcaseApp() *ShowcaseApp {
 		TreeLazyNodes:     make(map[string][]gui.TreeNodeCfg),
 		VLSeqs:            virtualListDemoSeqs(virtualListDemoRows),
 		VLNextSeq:         virtualListDemoRows,
+		ListboxCards: []gui.ListboxOption{
+			gui.NewListboxOption("inbox", "Inbox", "12 unread messages"),
+			gui.NewListboxOption("drafts", "Drafts", "3 unsent drafts"),
+			gui.NewListboxOption("sent", "Sent", "Last sent 2 hours ago"),
+			gui.NewListboxOption("archive", "Archive", "4,812 messages"),
+			gui.NewListboxOption("trash", "Trash", "Emptied after 30 days"),
+		},
 		DragListItems: []gui.ListboxOption{
 			gui.NewListboxOption("apple", "Apple", ""),
 			gui.NewListboxOption("banana", "Banana", ""),

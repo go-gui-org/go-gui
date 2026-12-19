@@ -13,7 +13,9 @@ view are built.
 
 `Listbox`, `Table` and `Tree` own the shape of their rows, so one row height
 describes all of them. Use `VirtualList` when the rows are your own views and
-their heights differ, for example because the text wraps.
+their heights differ, for example because the text wraps. `VirtualList` has no
+selection. If you need selection, keys and drag-reorder with custom rows, use
+`Listbox` with `ItemView`: the list measures the rows, so heights may differ.
 
 ## Usage
 

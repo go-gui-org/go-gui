@@ -362,7 +362,7 @@ func TestListboxVisibleRangeHeightPriority(t *testing.T) {
 				Data:      data,
 			}
 			cache := &listboxCache{resolvedH: tc.resolvedH, hSeen: true}
-			first, last, virtualize, listH, _ :=
+			first, last, virtualize, listH, _, _ :=
 				listboxVisibleRange(&cfg, cache, w)
 			if listH != tc.wantListH {
 				t.Errorf("listH = %v, want %v", listH, tc.wantListH)
@@ -618,6 +618,7 @@ func TestListboxReorderItemView(t *testing.T) {
 	cfg := ListboxCfg{ID: "lb"}
 	view := listboxReorderItemView(nil,
 		ListboxOption{ID: "a", Name: "Alpha"},
+		0,
 		cfg,
 		nil,
 		"",
@@ -643,6 +644,7 @@ func TestListboxReorderItemViewSelectedState(t *testing.T) {
 	cfg := ListboxCfg{ID: "lb", SelectedIDs: []string{"a"}}
 	view := listboxReorderItemView(nil,
 		ListboxOption{ID: "a", Name: "Alpha"},
+		0,
 		cfg,
 		listCoreSelectedSet(cfg.SelectedIDs),
 		"",
@@ -666,6 +668,7 @@ func TestListboxReorderItemViewClickArmsDrag(t *testing.T) {
 	cfg.OnSelect = func(ids []string, ctx EventCtx) { selected = ids }
 	view := listboxReorderItemView(nil,
 		ListboxOption{ID: "a", Name: "A"},
+		0,
 		cfg,
 		nil,
 		"",
@@ -775,6 +778,7 @@ func TestListboxReorderItemViewFocusRing(t *testing.T) {
 	applyListboxDefaults(&cfg)
 	view := listboxReorderItemView(nil,
 		ListboxOption{ID: "a", Name: "Alpha"},
+		0,
 		cfg,
 		nil,
 		"a", // this row holds the keyboard focus
@@ -856,7 +860,7 @@ func TestListboxItemViewIDLessRowsTakeNoRing(t *testing.T) {
 	applyListboxDefaults(&cfg)
 	w := newTestWindow()
 	for _, dat := range []ListboxOption{{Name: "one"}, {Name: "two"}} {
-		view := listboxItemView(w, dat, cfg, nil, "", nil)
+		view := listboxItemView(w, dat, 0, cfg, nil, "", nil)
 		layout := generateViewLayout(view, w)
 		if e := layout.Shape.events; e != nil && e.AmendLayout != nil {
 			t.Fatalf("ID-less row %q took a focus ring", dat.Name)
@@ -906,6 +910,7 @@ func TestListboxReorderClickMovesKeyboardFocus(t *testing.T) {
 	applyListboxDefaults(&cfg)
 	view := listboxReorderItemView(nil,
 		ListboxOption{ID: "b", Name: "Beta"},
+		0,
 		cfg, nil, "",
 		listboxTestReorderClick(&cfg, "b", 1,
 			[]string{"a", "b"},
@@ -1039,7 +1044,7 @@ func TestListboxNoHeightBuildsProbe(t *testing.T) {
 		Data: listboxTestData(500),
 	}
 	cache := &listboxCache{}
-	first, last, virtualize, listH, _ := listboxVisibleRange(cfg, cache, w)
+	first, last, virtualize, listH, _, _ := listboxVisibleRange(cfg, cache, w)
 	if !virtualize {
 		t.Error("heightless list must take the probe path")
 	}
@@ -1052,7 +1057,7 @@ func TestListboxNoHeightBuildsProbe(t *testing.T) {
 	}
 	// A short list builds every row: the probe covers it whole.
 	short := &ListboxCfg{ID: "lb-zero-short", Data: listboxTestData(2)}
-	first, last, _, _, _ = listboxVisibleRange(short, &listboxCache{}, w)
+	first, last, _, _, _, _ = listboxVisibleRange(short, &listboxCache{}, w)
 	if first != 0 || last != 1 {
 		t.Errorf("short range = (%d,%d), want (0,1)", first, last)
 	}
