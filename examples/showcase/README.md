@@ -22,6 +22,17 @@ visual style.
 
 See `main.go` for the implementation.
 
+## Open one component
+
+`-component NAME` opens the demo for one component. With `-screenshot FILE` it
+renders one frame to a PNG and exits, so a coding agent can check its work
+without driving the window. `-h` lists every valid name by group. An unknown
+name exits with status 2 and prints the same list.
+
+```sh
+go run ./examples/showcase -component button -screenshot /tmp/button.png
+```
+
 ## Narrow windows and phones
 
 Below 780 px wide the catalog leaves the side of the page. The page takes the

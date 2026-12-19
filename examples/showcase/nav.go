@@ -201,6 +201,12 @@ func toggleCatalog(w *gui.Window) {
 		app.CatalogCollapsed = !app.CatalogCollapsed
 	}
 	if app.CatalogDrawerOpen || catalogInline(w) {
+		if app.CatalogDrawerOpen {
+			// The list is built only while the drawer is open, and a
+			// scroll request made at launch has expired by now. Ask
+			// again so the drawer opens on the selected entry.
+			scrollCatalogToSelected(w)
+		}
 		w.SetFocus(gui.ScopeID(catalogScopeID, navToggleID))
 	} else {
 		w.SetFocus(navOpenID)
