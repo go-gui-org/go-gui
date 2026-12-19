@@ -4,6 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/datagrid"
@@ -518,3 +521,73 @@ func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.Gr
 }
 
 // doc:snippet-end source-save
+
+// doc:snippet-begin refused-save
+//
+// Quoted in widget_data_source.md under "When saving fails".
+
+// checkedTable saves like customerTable, but only names that start with a
+// capital letter.
+type checkedTable struct{ customerTable }
+
+func (s checkedTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	var refused []string
+	for _, row := range req.NewRows {
+		if !capitalized(row.Cells["name"]) {
+			refused = append(refused, strconv.Quote(row.Cells["name"]))
+		}
+	}
+	for _, edit := range req.Edits {
+		if edit.ColID == "name" && !capitalized(edit.Value) {
+			refused = append(refused, strconv.Quote(edit.Value))
+		}
+	}
+	if len(refused) > 0 {
+		// Save nothing. The grid passes this text to OnCRUDError.
+		return datagrid.GridMutationResult{}, fmt.Errorf(
+			"Not saved. Start these names with a capital letter: %s", strings.Join(refused, ", "))
+	}
+	return s.customerTable.MutateData(req)
+}
+
+func capitalized(name string) bool {
+	first, _ := utf8.DecodeRuneInString(name)
+	return unicode.IsUpper(first)
+}
+
+// customersPage shows the text of a failed save in a banner above the grid.
+// Cancel throws the changes away without telling the app, so the banner
+// has a button that closes it.
+func customersPage(w *gui.Window) gui.View {
+	app := gui.State[customersApp](w)
+	theme := w.Theme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFill,
+		Spacing:    gui.SpacingSmall,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Row(gui.ContainerCfg{
+				Sizing:    gui.FillFit,
+				Padding:   gui.PaddingMedium,
+				Radius:    gui.RadiusMedium,
+				Color:     theme.ColorErrorSubtle,
+				Invisible: app.Message == "", // no banner after a save that worked
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{Text: app.Message, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
+					gui.Button(gui.ButtonCfg{
+						ID:      "close-message",
+						A11YCfg: gui.A11YCfg{A11YLabel: "Close"},
+						Content: []gui.View{gui.Text(gui.TextCfg{Text: "×"})},
+						OnClick: func(ctx gui.EventCtx) {
+							gui.State[customersApp](ctx.Window).Message = ""
+							ctx.Consume()
+						},
+					}),
+				},
+			}),
+			customersGrid(w),
+		},
+	})
+}
+
+// doc:snippet-end refused-save
