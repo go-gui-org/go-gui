@@ -424,3 +424,23 @@ func TestMenuItemSubmenuLabelClipKeepsDescender(t *testing.T) {
 			"the descender is cut", bottom, txt.Y+txt.Height)
 	}
 }
+
+// A screen reader's activate holds no button, so no release follows it.
+// A leaf item runs on that press. A physical press only highlights the
+// item and waits for the release.
+func TestMenuItemClickA11yPressRunsLeaf(t *testing.T) {
+	run := func(ev *Event) int {
+		w := newTestWindow()
+		n := 0
+		item := MenuItemCfg{ID: "bold", Text: "Bold",
+			Action: func(*MenuItemCfg, EventCtx) { n++ }}
+		menuItemClick("m", nil, item)(EventCtx{Event: ev, Window: w})
+		return n
+	}
+	if n := run(&Event{Type: EventMouseDown, a11yPress: true}); n != 1 {
+		t.Errorf("a11y press ran the item %d times, want 1", n)
+	}
+	if n := run(&Event{Type: EventMouseDown}); n != 0 {
+		t.Errorf("physical press ran the item %d times, want 0", n)
+	}
+}

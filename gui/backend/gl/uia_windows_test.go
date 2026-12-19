@@ -546,3 +546,109 @@ func TestUIANameFromContent(t *testing.T) {
 		t.Fatalf("link past the end = %q", got)
 	}
 }
+
+// A checked menu item has the Toggle pattern (and Invoke); an
+// unchecked one has Invoke only (#1622).
+func TestUIAMenuItemTogglePattern(t *testing.T) {
+	on := gui.A11yNode{Role: gui.AccessRoleMenuItem, State: gui.AccessStateChecked}
+	off := gui.A11yNode{Role: gui.AccessRoleMenuItem}
+	btn := gui.A11yNode{Role: gui.AccessRoleButton, State: gui.AccessStateChecked}
+	if !uiaNodeSupports(&on, ifaceToggle) || !uiaNodeSupports(&on, ifaceInvoke) {
+		t.Error("checked menu item lacks Toggle or Invoke")
+	}
+	if uiaNodeSupports(&off, ifaceToggle) || !uiaNodeSupports(&off, ifaceInvoke) {
+		t.Error("unchecked menu item: want Invoke only")
+	}
+	if uiaNodeSupports(&btn, ifaceToggle) {
+		t.Error("checked button has Toggle")
+	}
+	if uiaToggleState(&on) != 1 || uiaToggleState(&off) != 0 {
+		t.Error("menu item toggle state does not follow the check")
+	}
+}
+
+// A kept menu item that flips checked queues one ToggleState change,
+// in both directions.
+func TestUIAMenuItemToggleEvent(t *testing.T) {
+	p := newUIAProvider(0, nil)
+	t.Cleanup(p.destroy)
+	item := func(st gui.AccessState) []gui.A11yNode {
+		return []gui.A11yNode{{Role: gui.AccessRoleMenuItem, Label: "Bold",
+			ParentIdx: -1, State: st}}
+	}
+	p.sync(item(0), -1, 1)
+	e := p.elems[0]
+	count := func(o, n gui.AccessState) int {
+		p.events = p.events[:0]
+		a, b := item(o), item(n)
+		p.diff(e, &a[0], &b[0])
+		c := 0
+		avail := 0
+		for _, ev := range p.events {
+			if ev.kind != uiaEvProperty {
+				continue
+			}
+			switch ev.id {
+			case uiaToggleStateProperty:
+				c++
+			case uiaIsTogglePatternAvailable:
+				avail++
+			}
+		}
+		if want := o != n; (avail == 1) != want {
+			t.Errorf("IsTogglePatternAvailable events = %d for %v -> %v", avail, o, n)
+		}
+		return c
+	}
+	if c := count(0, gui.AccessStateChecked); c != 1 {
+		t.Errorf("check queued %d ToggleState events, want 1", c)
+	}
+	if c := count(gui.AccessStateChecked, 0); c != 1 {
+		t.Errorf("uncheck queued %d ToggleState events, want 1", c)
+	}
+	if c := count(0, 0); c != 0 {
+		t.Errorf("no change queued %d ToggleState events, want 0", c)
+	}
+}
+
+// GetPatternProvider gives a menu item the Toggle pattern only while it
+// is checked. QueryInterface answers the same before and after, as COM
+// needs (#1622).
+func TestUIAMenuItemPatternFollowsCheck(t *testing.T) {
+	p := newUIAProvider(0, nil)
+	t.Cleanup(p.destroy)
+	item := func(st gui.AccessState) []gui.A11yNode {
+		return []gui.A11yNode{{Role: gui.AccessRoleMenuItem, Label: "Bold",
+			ParentIdx: -1, State: st}}
+	}
+	pattern := func() uintptr {
+		var pat uintptr
+		uiaCall(p.elems[0].ptr(ifaceSimple), slotGetPattern, 10015,
+			uintptr(unsafe.Pointer(&pat)))
+		if pat != 0 {
+			uiaCall(pat, slotRelease)
+		}
+		return pat
+	}
+	canQI := func() bool {
+		var out uintptr
+		iid := uiaIIDs[ifaceToggle]
+		hr := uiaCall(p.elems[0].ptr(ifaceSimple), slotQI,
+			uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&out)))
+		if out != 0 {
+			uiaCall(out, slotRelease)
+		}
+		return hr == sOK
+	}
+	p.sync(item(gui.AccessStateChecked), -1, 1)
+	if pattern() == 0 || !canQI() {
+		t.Fatal("checked menu item lacks the Toggle pattern or interface")
+	}
+	p.sync(item(0), -1, 1)
+	if pattern() != 0 {
+		t.Fatal("unchecked menu item has the Toggle pattern")
+	}
+	if !canQI() {
+		t.Fatal("QueryInterface for Toggle changed with the check")
+	}
+}
