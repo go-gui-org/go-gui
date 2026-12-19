@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -702,17 +703,23 @@ func TestListboxItemViewSettledFrameAllocs(t *testing.T) {
 		h := newLbHarness(t, lbOpts{n: n, itemView: itemView})
 		h.frames(4)
 		// Count ItemView calls inside the measured frames only. AllocsPerRun
-		// runs the function once to warm up, then runs it again 5 times.
+		// runs the function once to warm up, then runs it again 5 times; the loop below repeats that 5 times.
 		before := 0
 		for _, c := range h.itemCalls {
 			before += c
 		}
-		a := testing.AllocsPerRun(5, func() { virtualListFrame(h.w) })
+		// Other tests of the package can leave goroutines that allocate in
+		// the background, and AllocsPerRun counts them. Noise only adds, so
+		// the smallest of a few runs is the real cost.
+		a := math.MaxFloat64
+		for range 5 {
+			a = min(a, testing.AllocsPerRun(5, func() { virtualListFrame(h.w) }))
+		}
 		after := 0
 		for _, c := range h.itemCalls {
 			after += c
 		}
-		return a, (after - before) / 6
+		return a, (after - before) / 30
 	}
 	const n = 8
 	plain, _ := frameAllocs(n, nil)
@@ -734,6 +741,41 @@ func TestListboxItemViewSettledFrameAllocs(t *testing.T) {
 	if extra2 := withView2 - plain2; extra2 > extra+2 {
 		t.Errorf("extra allocs grew with rows: %.0f at n=%d, %.0f at n=%d",
 			extra, n, extra2, 2*n)
+	}
+}
+
+// Same as above, but every other row returns nil, so it shows the Name
+// at exactly the estimated height. Only the last row differs, so
+// measuring it changes no row above the anchor: the offset stays, and the
+// pending scroll still has to be re-applied on the next frame.
+func TestListboxItemViewEndKeyTallLastRowOnly(t *testing.T) {
+	last := func(opt ListboxOption, _ ListboxRowState) View {
+		if opt.ID != "id59" {
+			return nil
+		}
+		return Column(ContainerCfg{
+			Sizing: FillFit, SizeBorder: NoBorder, Padding: NoPadding,
+			Content: []View{Rectangle(RectangleCfg{
+				Color: RGB(1, 2, 3), Height: 60, Sizing: FillFixed})},
+		})
+	}
+	h := newLbHarness(t, lbOpts{n: 60, itemView: last, height: 150})
+	h.key(t, KeyEnd, 0)
+	h.w.settle()
+	row, ok := h.row("Name 59")
+	if !ok {
+		t.Fatal("last row not built")
+	}
+	list, _ := h.w.layout.FindByID(lbTestID)
+	bottom := row.Shape.Y + row.Shape.Height
+	listBottom := list.Shape.Y + list.Shape.Height
+	if !f32IsFinite(bottom) || !f32IsFinite(listBottom) {
+		t.Fatalf("non-finite geometry: row bottom %v, list bottom %v",
+			bottom, listBottom)
+	}
+	if bottom > listBottom+1 || row.Shape.Y < list.Shape.Y-1 {
+		t.Errorf("last row y=%v bottom=%v not inside list y=%v bottom=%v",
+			row.Shape.Y, bottom, list.Shape.Y, listBottom)
 	}
 }
 

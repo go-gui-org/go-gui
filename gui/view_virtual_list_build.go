@@ -234,6 +234,7 @@ func virtualListWriteBack(ctx EventCtx, m *listHeightModel) {
 	scrollY := sy.GetOr(scrollID, 0)
 	anchor := m.IndexAt(-scrollY)
 	before := m.Prefix(anchor)
+	changed := false
 
 	for k := range m.builtCount {
 		ci := m.leadOffset + k
@@ -250,12 +251,21 @@ func virtualListWriteBack(ctx EventCtx, m *listHeightModel) {
 		// allocation) per built row per frame. A first measurement
 		// inside the deadband stays unkeyed; a rebuild then seeds
 		// it from the estimate, off by under listHeightEps.
-		if delta := m.SetHeight(idx, child.Height); delta != 0 &&
-			m.keyAt != nil {
-			m.recordKey(m.keyAt(idx), child.Height)
+		delta := m.SetHeight(idx, child.Height)
+		if delta != 0 {
+			changed = true
+			if m.keyAt != nil {
+				m.recordKey(m.keyAt(idx), child.Height)
+			}
 		}
 	}
 
+	// A measured height can change a row at or below the anchor, which
+	// leaves the offset alone. A pending index scroll still needs its
+	// next frame then: the target moved even though the anchor did not.
+	if changed {
+		defer virtualListRefreshPending(ctx.Window, scrollID)
+	}
 	delta := m.Prefix(anchor) - before
 	if delta == 0 {
 		return
@@ -287,16 +297,20 @@ func virtualListWriteBack(ctx EventCtx, m *listHeightModel) {
 		scrollAnchorShiftY(&ly.Children[i], dy)
 	}
 	scrollSmoothShiftY(ctx.Window, scrollID, dy)
-	// An index scroll (End, PageDown, ScrollToIndex) that is still
-	// converging is kept for the next frame, but this write-back just
-	// moved the offset after the view phase ran, so the rows now in view
-	// are not built yet. Nothing else asks for that frame, and the list
-	// would show blank rows until the next event. Ask for it. A request
-	// lives at most virtualScrollMaxAge frames, which bounds the loop.
-	for i := range ctx.Window.virtualScrolls {
-		if ctx.Window.virtualScrolls[i].scrollID == scrollID {
-			ctx.Window.markLayoutRefresh(refreshScrollIndex)
-			break
+}
+
+// virtualListRefreshPending asks for one more frame when an index scroll
+// for scrollID is still converging. Write-back changes the model after
+// the view phase and the scroll pass ran, so the rows now in view are not
+// built yet, and nothing else asks for the frame that re-applies the
+// request: the list would show blank rows until the next event. A
+// request lives at most virtualScrollMaxAge frames, which bounds the
+// loop.
+func virtualListRefreshPending(w *Window, scrollID string) {
+	for i := range w.virtualScrolls {
+		if w.virtualScrolls[i].scrollID == scrollID {
+			w.markLayoutRefresh(refreshScrollIndex)
+			return
 		}
 	}
 }
