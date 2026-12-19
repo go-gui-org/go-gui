@@ -44,7 +44,7 @@ func TestGuideSaveRefused(t *testing.T) {
 
 	guideSave(t, w, "customers")
 	guideStored(t, store, "Eva Dan Ada")
-	guideWants(t, w, "after the refused save", banner, "Save failed", "gus", "dan")
+	guideWants(t, w, "after the refused save", banner, "Save failed | Draft 1 Dirty 2 Delete 0", "gus", "dan")
 	if app.Message != banner {
 		t.Errorf("message %q", app.Message)
 	}

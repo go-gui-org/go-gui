@@ -185,7 +185,7 @@ func TestGuideSaveFails(t *testing.T) {
 	if store.names() != "Eva Dan Ada" {
 		t.Errorf("a failed save stored %q", store.names())
 	}
-	guideWants(t, w, "after the failed save", "Save failed", "Gus", "Dan", "Ada")
+	guideWants(t, w, "after the failed save", "Save failed | Draft 1 Dirty 1 Delete 1", "Gus", "Dan", "Ada")
 	if slices.Contains(guideTexts(w), "Eva") {
 		t.Error("the deleted row is back")
 	}

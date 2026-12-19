@@ -744,9 +744,10 @@ list, which may be on another page.
 
 ### When saving fails
 
-Return an error. The grid shows `Save failed` and calls `OnCRUDError` with your
-text. All changes stay in the grid, so the user can correct them and press Save
-again.
+Return an error. The grid calls `OnCRUDError` with your text. All changes stay
+in the grid, so the user can correct them and press Save again. The toolbar
+shows both, for example `Save failed | Draft 0 Dirty 1 Delete 0`, until the next
+change.
 
 The grid cannot tell which rows were wrong, so say it in your text. This source
 saves only names that start with a capital letter, and lists the others. The app
