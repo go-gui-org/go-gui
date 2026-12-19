@@ -72,6 +72,11 @@ func TestSelectComponent(t *testing.T) {
 // off-screen where the first frame's estimated row height put it.
 func TestScreenshotShowsSelectedCatalogRow(t *testing.T) {
 	w := newShowcaseWindow("tree")
+	// NewWindow registers w in the global window set and the soft
+	// renderer gives it a text system. Free both on every exit, t.Fatal
+	// included.
+	t.Cleanup(w.WindowCleanup)
+	t.Cleanup(func() { soft.Release(w) })
 	for range screenshotWarmFrames {
 		if _, err := soft.RenderToImage(w, 2); err != nil {
 			t.Fatal(err)
