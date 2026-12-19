@@ -1215,6 +1215,12 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
+- **"Save failed" no longer hides a data grid's unsaved changes (#1630).** After
+  a failed save the grid keeps every change, but its toolbar showed only
+  `Save failed` in place of the counts, so the changes looked lost until the
+  next edit. It now shows both, for example
+  `Save failed | Draft 0 Dirty 1 Delete 0`. A failed save with nothing left to
+  save still shows `Save failed` alone.
 - **An app sees at once that a data grid's page loads (#1603).** A view that
   reads `GetSourceStats` before the grid, for example to show its own loading
   text or to grey out its own page buttons, read `Loading` before the grid had

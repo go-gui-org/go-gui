@@ -171,8 +171,6 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 	var status string
 	if state.Saving {
 		status = loc.StrSaving
-	} else if state.SaveError != "" {
-		status = loc.StrSaveFailed
 	} else if hasUnsaved {
 		status = fmt.Sprintf("%s %s %s %s %s %s",
 			loc.StrDraft, loc.FormatInt(draftCount),
@@ -181,6 +179,12 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 		if state.SourceChanged {
 			status += " | " + loc.StrSourceChanged
 		}
+		// A failed save keeps the changes, so say both (#1630).
+		if state.SaveError != "" {
+			status = loc.StrSaveFailed + " | " + status
+		}
+	} else if state.SaveError != "" {
+		status = loc.StrSaveFailed
 	} else {
 		status = loc.StrClean
 	}
