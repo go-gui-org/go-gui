@@ -4,6 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/datagrid"
@@ -518,3 +521,62 @@ func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.Gr
 }
 
 // doc:snippet-end source-save
+
+// doc:snippet-begin refused-save
+//
+// Quoted in widget_data_source.md under "When saving fails".
+
+// checkedTable saves like customerTable, but only names that start with a
+// capital letter.
+type checkedTable struct{ customerTable }
+
+func (s checkedTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	var refused []string
+	for _, row := range req.NewRows {
+		if !capitalized(row.Cells["name"]) {
+			refused = append(refused, strconv.Quote(row.Cells["name"]))
+		}
+	}
+	for _, edit := range req.Edits {
+		if edit.ColID == "name" && !capitalized(edit.Value) {
+			refused = append(refused, strconv.Quote(edit.Value))
+		}
+	}
+	if len(refused) > 0 {
+		// Save nothing. The grid passes this text to OnCRUDError.
+		return datagrid.GridMutationResult{}, fmt.Errorf(
+			"Not saved. Start these names with a capital letter: %s", strings.Join(refused, ", "))
+	}
+	return s.customerTable.MutateData(req)
+}
+
+func capitalized(name string) bool {
+	first, _ := utf8.DecodeRuneInString(name)
+	return unicode.IsUpper(first)
+}
+
+// customersPage shows the text of a failed save in a banner above the grid.
+func customersPage(w *gui.Window) gui.View {
+	app := gui.State[customersApp](w)
+	theme := w.Theme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFill,
+		Spacing:    gui.SpacingSmall,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Row(gui.ContainerCfg{
+				Sizing:    gui.FillFit,
+				Padding:   gui.PaddingMedium,
+				Radius:    gui.RadiusMedium,
+				Color:     theme.ColorErrorSubtle,
+				Invisible: app.Message == "", // no banner after a save that worked
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{Text: app.Message, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
+				},
+			}),
+			customersGrid(w),
+		},
+	})
+}
+
+// doc:snippet-end refused-save

@@ -746,8 +746,75 @@ list, which may be on another page.
 
 Return an error. The grid shows `Save failed` and calls `OnCRUDError` with your
 text. All changes stay in the grid, so the user can correct them and press Save
-again. The grid cannot tell which row was wrong, so say it in your text, for
-example `Row 2: the name is missing`.
+again.
+
+The grid cannot tell which rows were wrong, so say it in your text. This source
+saves only names that start with a capital letter, and lists the others. The app
+shows the text in a banner above the grid:
+
+```go
+// checkedTable saves like customerTable, but only names that start with a
+// capital letter.
+type checkedTable struct{ customerTable }
+
+func (s checkedTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	var refused []string
+	for _, row := range req.NewRows {
+		if !capitalized(row.Cells["name"]) {
+			refused = append(refused, strconv.Quote(row.Cells["name"]))
+		}
+	}
+	for _, edit := range req.Edits {
+		if edit.ColID == "name" && !capitalized(edit.Value) {
+			refused = append(refused, strconv.Quote(edit.Value))
+		}
+	}
+	if len(refused) > 0 {
+		// Save nothing. The grid passes this text to OnCRUDError.
+		return datagrid.GridMutationResult{}, fmt.Errorf(
+			"Not saved. Start these names with a capital letter: %s", strings.Join(refused, ", "))
+	}
+	return s.customerTable.MutateData(req)
+}
+
+func capitalized(name string) bool {
+	first, _ := utf8.DecodeRuneInString(name)
+	return unicode.IsUpper(first)
+}
+
+// customersPage shows the text of a failed save in a banner above the grid.
+func customersPage(w *gui.Window) gui.View {
+	app := gui.State[customersApp](w)
+	theme := w.Theme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFill,
+		Spacing:    gui.SpacingSmall,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Row(gui.ContainerCfg{
+				Sizing:    gui.FillFit,
+				Padding:   gui.PaddingMedium,
+				Radius:    gui.RadiusMedium,
+				Color:     theme.ColorErrorSubtle,
+				Invisible: app.Message == "", // no banner after a save that worked
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{Text: app.Message, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
+				},
+			}),
+			customersGrid(w),
+		},
+	})
+}
+```
+
+If the user types `gus` in a new row and changes Dan to `dan`, the banner reads
+`Not saved. Start these names with a capital letter: "gus", "dan"`. After the
+user corrects both and presses Save, `OnRowsChange` clears the message and the
+banner goes away.
+
+The text is yours to shape. If your app wants to do more than show it, for
+example mark the refused rows, put their IDs in a form it can read back, such as
+JSON. A new row has the grid's temporary ID from `NewRows`.
 
 ## State of the source
 
