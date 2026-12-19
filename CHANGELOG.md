@@ -16,7 +16,10 @@ and this project adheres to
   `PageCount` by cursor (`Page 2/8`). An app that hides the bar with
   `ShowPager: new(false)` can now show where the user is in its own words.
   Working it out from `PageIndex` gave wrong numbers after a new page size or a
-  page that failed to load.
+  page that failed to load. A total below the rows on the screen, from a source
+  that counts in a second query while rows are deleted, no longer turns the
+  range around: the bar showed `Rows 251-240/240` and now shows
+  `Rows 251-300/240`.
 
 - **A data grid tells the app when a page fails to load (#1619).** The new
   `DataGridCfg.OnLoadError(text, ctx)` runs once for each fetch of the

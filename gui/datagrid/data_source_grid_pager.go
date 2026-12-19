@@ -72,14 +72,16 @@ func dataGridSourceFormatRows(start, count int, total *int) string {
 }
 
 // dataGridSourceRowRange is the first and last row shown, from 1, as
-// the bar and SourceStats give them; the last stops at the total. Both
-// are 0 with no rows (#1623).
+// the bar and SourceStats give them; the last stops at a total inside
+// the page. A total below the first row, from a source that counted
+// while rows were deleted, does not turn the range around: the rows
+// shown stay as they are. Both are 0 with no rows (#1623).
 func dataGridSourceRowRange(start, count int, total *int) (first, last int) {
 	if count <= 0 {
 		return 0, 0
 	}
 	last = start + count
-	if total != nil && last > *total {
+	if total != nil && last > *total && *total > start {
 		last = *total
 	}
 	return start + 1, last

@@ -50,6 +50,22 @@ func TestSourceShownRowsStopAtTotal(t *testing.T) {
 	shownWants(t, w, "the last page", 251, 280, 0, 0)
 }
 
+// A total below the first row shown, as from a source that counts in a
+// second query while rows are deleted, does not turn the range around:
+// the rows on the screen stay what they are.
+func TestSourceShownRowsTotalBelowStart(t *testing.T) {
+	src := pagedSource(300)
+	fetch := src.fetch
+	src.fetch = func(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+		r, err := fetch(req)
+		r.RowCount = 240
+		return r, err
+	}
+	w := guideGrid(t, &datagrid.DataGridCfg{DataSource: src, PageLimit: 50, PageIndex: 5})
+	guideWants(t, w, "a total below the page", "Rows 251-300/240")
+	shownWants(t, w, "a total below the page", 251, 300, 0, 0)
+}
+
 func TestSourceShownRowsNoRows(t *testing.T) {
 	w := guideGrid(t, &datagrid.DataGridCfg{DataSource: pagedSource(0), PageLimit: 50})
 	shownWants(t, w, "no rows", 0, 0, 0, 0)
