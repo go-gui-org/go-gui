@@ -768,6 +768,10 @@ values are zero.
 | HasMore()      | bool   | The source's `HasMore` for the page shown       |
 | CanPrev        | bool   | ◀ of the page bar would move now                |
 | CanNext        | bool   | ▶ of the page bar would move now                |
+| FirstRow       | int    | First row on the screen by position, from 1     |
+| LastRow        | int    | Last row on the screen by position              |
+| Page           | int    | Page shown by cursor, or 0 if not known         |
+| PageCount      | int    | Pages by cursor, or 0 without a total           |
 
 `datagrid.SourcePrevPage(w, gridID)` and `SourceNextPage` do what ◀ and ▶ do,
 and `datagrid.RetrySource(w, gridID)` asks again for a page that failed to load.

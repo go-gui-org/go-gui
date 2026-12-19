@@ -20,6 +20,19 @@ type SourceStats struct {
 	// (#1603).
 	CanPrev bool
 	CanNext bool
+	// FirstRow and LastRow are the rows on the screen by position,
+	// counted from 1, as the page bar shows them: Rows 176-225/300.
+	// LastRow stops at RowCount. They stay while a page loads and
+	// after one that failed. Both are 0 with no rows and by cursor
+	// (#1623).
+	FirstRow int
+	LastRow  int
+	// Page and PageCount are what the page bar shows by cursor:
+	// Page 2/8. Page is 0 when the grid cannot count the page, for
+	// example when it starts at the app's Cursor; PageCount is 0
+	// without a total. Both are 0 by position (#1623).
+	Page      int
+	PageCount int
 }
 
 // GetSourceStats returns async stats for the named grid.
@@ -36,6 +49,12 @@ func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 		return SourceStats{}
 	}
 	canPrev, canNext := dataGridSourceSteps(state)
+	var first, last, page, pageCount int
+	if state.PaginationKind == GridPaginationCursor {
+		page, pageCount = state.shownPage, state.pageCount
+	} else {
+		first, last = dataGridSourceRowRange(state.shownStart, state.ReceivedCount, state.RowCount)
+	}
 	return SourceStats{
 		Loading:        state.Loading,
 		loadError:      state.LoadError,
@@ -47,6 +66,10 @@ func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 		RowCount:       state.RowCount,
 		CanPrev:        canPrev,
 		CanNext:        canNext,
+		FirstRow:       first,
+		LastRow:        last,
+		Page:           page,
+		PageCount:      pageCount,
 	}
 }
 

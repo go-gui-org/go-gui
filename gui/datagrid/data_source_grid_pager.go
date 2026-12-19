@@ -64,14 +64,27 @@ func dataGridSourceCountPage(state *dataGridSourceState) {
 
 func dataGridSourceFormatRows(start, count int, total *int) string {
 	loc := gg.CurrentLocale()
-	if count <= 0 {
+	first, last := dataGridSourceRowRange(start, count, total)
+	if first == 0 {
 		return loc.StrRows + " 0/" + dataGridTotalText(loc, total)
 	}
-	end := start + count
-	if total != nil && end > *total {
-		end = *total
+	return dataGridRowRangeText(loc, first, last, total)
+}
+
+// dataGridSourceRowRange is the first and last row shown, from 1, as
+// the bar and SourceStats give them; the last stops at a total inside
+// the page. A total below the first row, from a source that counted
+// while rows were deleted, does not turn the range around: the rows
+// shown stay as they are. Both are 0 with no rows (#1623).
+func dataGridSourceRowRange(start, count int, total *int) (first, last int) {
+	if count <= 0 {
+		return 0, 0
 	}
-	return dataGridRowRangeText(loc, start+1, end, total)
+	last = start + count
+	if total != nil && last > *total && *total > start {
+		last = *total
+	}
+	return start + 1, last
 }
 
 // dataGridRowRangeText is a pager's row range: "Rows 1-50/12,345".

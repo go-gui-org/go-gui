@@ -299,7 +299,7 @@ func TestGuideSourceMistakes(t *testing.T) {
 		button string
 	}{
 		{"no RowCount", datagrid.GridDataCapabilities{SupportsOffsetPagination: true},
-			datagrid.GridDataResult{Rows: rows, HasMore: true}, "Rows 1-0/0", "g:src_next"},
+			datagrid.GridDataResult{Rows: rows, HasMore: true}, "Rows 1-50/0", "g:src_next"},
 		{"no NextCursor", datagrid.GridDataCapabilities{SupportsCursorPagination: true},
 			datagrid.GridDataResult{Rows: rows, RowCount: 120, HasMore: true}, "Rows: 120", "g:src_next"},
 		{"no PrevCursor", datagrid.GridDataCapabilities{SupportsCursorPagination: true},
