@@ -420,7 +420,8 @@ complete ColorFieldsCfg comments (#1534))
   A neighbour in the `Row` still moves as the panel grows. The panel's shape now
   has one child that holds the content, so code that walks a panel's layout by
   index sees that extra level. The width is always `Width`; a Fit or Fill width
-  is not supported, and the docs now say so.
+  is not supported, and the docs now say so. A floating child anchors to the
+  open-width box, so it is placed as if the panel were open.
 - **BREAKING: without a total, a data grid's ▶ follows the source's `HasMore`
   alone (#1617).** By position, a source that sent no total (`RowCount: -1`)
   kept ▶ on after every full page, even when it said `HasMore: false`. On a full

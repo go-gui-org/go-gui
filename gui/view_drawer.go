@@ -87,9 +87,13 @@ func (w *Window) Drawer(cfg DrawerCfg) {
 	}
 	// The panel starts off its edge and slides in. A user who asks the system
 	// for less motion gets the drawer at rest at once.
-	if !w.prefersReducedMotion() {
-		w.drawerSeq++
-		dc.drawerSeq = w.drawerSeq
+	// Every drawer gets a number, with or without the slide, so a later call
+	// can tell whether this one still holds the slot.
+	w.drawerSeq++
+	dc.drawerSeq = w.drawerSeq
+	if w.prefersReducedMotion() {
+		dc.drawerStill = true
+	} else {
 		dc.drawerHidden = 1
 	}
 	if onDismiss != nil {
@@ -106,8 +110,7 @@ func (w *Window) Drawer(cfg DrawerCfg) {
 	// Dialog reports a replaced file browser last, and its callback may open
 	// another drawer. That drawer then holds the slot and has its own slide:
 	// this call must not reset its scroll or replace its tween.
-	if dc.drawerSeq != 0 &&
-		(w.dialogCfg.DialogType != DialogDrawer || w.dialogCfg.drawerSeq != dc.drawerSeq) {
+	if w.dialogCfg.DialogType != DialogDrawer || w.dialogCfg.drawerSeq != dc.drawerSeq {
 		return
 	}
 	// The panel keeps one scroll ID for every drawer, so a new drawer would
@@ -155,7 +158,7 @@ func (w *Window) drawerSlide(
 // drawer slides does not run the dismiss callback twice.
 func (w *Window) dialogClose() bool {
 	dc := &w.dialogCfg
-	if dc.DialogType != DialogDrawer || dc.drawerSeq == 0 {
+	if dc.DialogType != DialogDrawer || dc.drawerStill || dc.drawerSeq == 0 {
 		w.DialogDismiss()
 		return true
 	}

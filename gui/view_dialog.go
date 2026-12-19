@@ -169,10 +169,12 @@ type DialogCfg struct {
 	// drawerHidden is how far the panel is off its edge: 1 hidden, 0 at rest,
 	// which is the zero value. drawerSeq names this drawer, so a slide that
 	// outlives it cannot move or close a later dialog. drawerClosing is set
-	// while the exit slide runs.
+	// while the exit slide runs. drawerStill marks a drawer with no slide
+	// (reduced motion): it closes at once.
 	drawerHidden  float32
 	drawerSeq     uint64
 	drawerClosing bool
+	drawerStill   bool
 	// interactionCut is set once fixupInteractionLocked has ended the
 	// gestures and popups begun under this dialog. Dialog stores a fresh
 	// cfg, so each dialog shown gets its own cut, and state started

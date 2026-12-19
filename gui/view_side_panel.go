@@ -42,7 +42,9 @@ type SidePanelCfg struct {
 	// Accessibility
 	A11YCfg
 	// Content is the panel body. It is clipped to the panel's width and
-	// is dropped while the panel is fully closed.
+	// is dropped while the panel is fully closed. It sits in a box at the open
+	// width, so a child with Float set anchors to that box, not to the panel
+	// while it slides: it is placed for the open panel.
 	Content []View
 	// TweenDuration > 0 uses tween animation; 0 uses spring, but only if
 	// TweenEasing is set (see there). Unset with no TweenEasing is 300

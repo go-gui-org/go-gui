@@ -405,7 +405,7 @@ func TestDrawerTallContentIsClippedAndScrolls(t *testing.T) {
 }
 
 // Drawer A slides out; drawer B opens under reduced motion (no slide tween of
-// its own, drawerSeq 0). A's tween must not dismiss B when it ends.
+// its own, drawerStill). A's tween must not dismiss B when it ends.
 func TestDrawerExitDoesNotCloseAReducedMotionDrawer(t *testing.T) {
 	w := openDrawer(t, DrawerCfg{Size: 200})
 	e := Event{Type: EventKeyDown, KeyCode: KeyEscape}
@@ -485,5 +485,47 @@ func TestDrawerOpensScrolledToTopDespiteRunningEase(t *testing.T) {
 	settleDrawer(w)
 	if got := w.scrollY().GetOr(drawerPanelScrollID, 99); got != 0 {
 		t.Errorf("scroll offset = %v, want 0", got)
+	}
+}
+
+// Under reduced motion a replaced file browser's callback may open drawer B and
+// set its scroll. The call that opened drawer A must leave that offset alone.
+func TestDrawerReducedMotionOpenedByBrowserCallbackKeepsScroll(t *testing.T) {
+	w := alertTestWindow(t, func(w *Window) {
+		w.nativePlatform = flipReducedMotionPlatform{}
+		w.fileBrowser = &fileBrowserState{cfg: fileBrowserCfg{
+			onDone: func(_ NativeDialogResult, dw *Window) {
+				dw.Drawer(DrawerCfg{Size: 240, Content: tallDrawerContent})
+				dw.scrollY().Set(drawerPanelScrollID, -40)
+			},
+		}}
+		w.Drawer(DrawerCfg{Size: 200})
+	})
+	if w.dialogCfg.drawerSize != 240 {
+		t.Fatalf("drawer size = %v, want drawer B's 240", w.dialogCfg.drawerSize)
+	}
+	if got := w.scrollY().GetOr(drawerPanelScrollID, 0); got != -40 {
+		t.Errorf("scroll offset = %v, want drawer B's -40", got)
+	}
+}
+
+// tallDrawerContent is taller than any test drawer, so the panel scrolls and
+// a stored offset survives the layout clamp.
+func tallDrawerContent(*Window) View {
+	return Column(ContainerCfg{Sizing: FixedFixed, Width: 100, Height: 900,
+		Padding: NoPadding, SizeBorder: NoBorder})
+}
+
+// DialogDrawer is exported, so an app can pass its own DialogCfg to w.Dialog.
+// That drawer has no sequence number and no slide: Escape closes it at once.
+func TestDrawerBuiltByAppClosesAtOnce(t *testing.T) {
+	w := alertTestWindow(t, func(w *Window) {
+		w.Dialog(DialogCfg{DialogType: DialogDrawer, Title: "mine"})
+	})
+	e := Event{Type: EventKeyDown, KeyCode: KeyEscape}
+	w.EventFn(&e)
+	w.TestRender(nil)
+	if w.DialogIsVisible() {
+		t.Error("Escape left an app-built drawer open")
 	}
 }
