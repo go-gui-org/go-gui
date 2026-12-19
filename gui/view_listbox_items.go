@@ -43,7 +43,7 @@ func listboxBuildItems(
 	canReorder, dragging bool,
 	drag dragReorderState,
 	virtualize bool, first, last int,
-	rowH float32,
+	rowH float32, measured *listHeightModel,
 ) ([]View, View) {
 	listCap := len(cfg.Data)
 	if virtualize && last >= first {
@@ -73,10 +73,16 @@ func listboxBuildItems(
 			midsOffset, scrollID)
 	}
 
+	// A measured list (ItemView) sizes the spacers from the model's
+	// per-row heights; a plain one from the single rowH.
 	if virtualize && first > 0 {
+		lead := float32(first) * rowH
+		if measured != nil {
+			lead = measured.Prefix(first)
+		}
 		list = append(list, Rectangle(RectangleCfg{
 			Color:  ColorTransparent,
-			Height: float32(first) * rowH,
+			Height: lead,
 			Sizing: FillFixed,
 		}))
 	}
@@ -99,7 +105,8 @@ func listboxBuildItems(
 		}
 
 		if dragging && isDraggable && di == drag.sourceIndex {
-			ghostContent = listboxItemContent(cfg.Data[idx], *cfg)
+			ghostContent = listboxRowContent(cfg.Data[idx], *cfg,
+				listboxRowState(cfg, selectedSet, focusedID, idx))
 			continue
 		}
 
@@ -107,7 +114,7 @@ func listboxBuildItems(
 			click := addRowClick(&clicks, rowClick{
 				owner: reorder, id: cfg.Data[idx].ID, index: di})
 			list = append(list, listboxReorderItemView(w,
-				cfg.Data[idx], *cfg, selectedSet, focusedID, click,
+				cfg.Data[idx], idx, *cfg, selectedSet, focusedID, click,
 				listboxReorderLayoutID(cfg, itemLayoutIDs, midsOffset,
 					di, cfg.Data[idx].ID)))
 		} else {
@@ -118,16 +125,19 @@ func listboxBuildItems(
 			}
 			list = append(list,
 				listboxItemView(w,
-					cfg.Data[idx], *cfg, selectedSet,
+					cfg.Data[idx], idx, *cfg, selectedSet,
 					focusedID, click))
 		}
 	}
 
 	if virtualize && last < len(cfg.Data)-1 {
-		remaining := len(cfg.Data) - 1 - last
+		trail := float32(len(cfg.Data)-1-last) * rowH
+		if measured != nil {
+			trail = measured.Total() - measured.Prefix(last+1)
+		}
 		list = append(list, Rectangle(RectangleCfg{
 			Color:  ColorTransparent,
-			Height: float32(remaining) * rowH,
+			Height: trail,
 			Sizing: FillFixed,
 		}))
 	}
@@ -227,6 +237,7 @@ func (l *listboxReorderClick) rowClick(rc *rowClick, ctx EventCtx) {
 func listboxItemView(
 	w *Window,
 	dat ListboxOption,
+	idx int,
 	cfg ListboxCfg,
 	selectedSet map[string]struct{},
 	focusedID string,
@@ -241,7 +252,8 @@ func listboxItemView(
 	// cursors were indistinguishable (visual-refresh §4.3).
 	bg, bgHover := rowFill(cfg.Colors, ColorTransparent, selected,
 		false)
-	content := listboxItemContent(dat, cfg)
+	content := listboxRowContent(dat, cfg, ListboxRowState{
+		Selected: selected, Focused: isFocusRow, Index: idx})
 
 	// A row answers a click only when it has a click target: a
 	// subheading is a caption, not a choice, and a list with no
@@ -319,6 +331,7 @@ func listboxReorderLayoutID(
 func listboxReorderItemView(
 	w *Window,
 	dat ListboxOption,
+	idx int,
 	cfg ListboxCfg,
 	selectedSet map[string]struct{},
 	focusedID string,
@@ -333,7 +346,8 @@ func listboxReorderItemView(
 	// hovers one OKLCH step lighter (#744).
 	bg, bgHover := rowFill(cfg.Colors, ColorTransparent, selected,
 		false)
-	content := listboxItemContent(dat, cfg)
+	content := listboxRowContent(dat, cfg, ListboxRowState{
+		Selected: selected, Focused: isFocusRow, Index: idx})
 
 	a11yState := AccessStateNone
 	if selected {
@@ -419,6 +433,36 @@ func listboxItemContent(dat ListboxOption, cfg ListboxCfg) View {
 		Mode:      TextModeSingleLine,
 		TextStyle: cfg.TextStyle,
 	})
+}
+
+// listboxRowState is the ItemView state of the row at data index idx.
+func listboxRowState(
+	cfg *ListboxCfg, selectedSet map[string]struct{}, focusedID string,
+	idx int,
+) ListboxRowState {
+	dat := cfg.Data[idx]
+	return ListboxRowState{
+		Selected: listCoreContainsSelected(selectedSet, cfg.SelectedIDs, dat.ID),
+		Focused:  listboxIsFocusRow(dat, focusedID),
+		Index:    idx,
+	}
+}
+
+// listboxRowContent is the content of one row: cfg.ItemView's view for a
+// selectable row when set, else the built-in label or subheading.
+func listboxRowContent(
+	dat ListboxOption, cfg ListboxCfg, state ListboxRowState,
+) View {
+	if cfg.ItemView == nil || dat.isSubheading {
+		return listboxItemContent(dat, cfg)
+	}
+	if v := cfg.ItemView(dat, state); v != nil {
+		return v
+	}
+	// Keep the child positions aligned with the rows: the measurement
+	// maps a child back to its row by position, and generation skips a
+	// nil View.
+	return Text(TextCfg{})
 }
 
 // listboxDataIndex maps an itemIDs index to the full data index

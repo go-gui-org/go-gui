@@ -391,6 +391,74 @@ func demoListbox(w *gui.Window) gui.View {
 					appState(ctx.Window).ListboxSelected = ids
 				},
 			}),
+			gui.Text(gui.TextCfg{
+				Text:      "Custom rows (ItemView)",
+				TextStyle: t.TextStyleTitleSmall,
+			}),
+			gui.Text(gui.TextCfg{
+				Text: "The list keeps selection, keys and drag. " +
+					"The rows are measured, so no height is set.",
+				TextStyle: t.TextStyleSecondary,
+			}),
+			gui.Listbox(gui.ListboxCfg{
+				ID:          "listbox-cards",
+				Sizing:      gui.FillFit,
+				MaxHeight:   260,
+				Multiple:    true,
+				Reorderable: true,
+				SelectedIDs: app.ListboxCardsSelected,
+				Data:        app.ListboxCards,
+				ItemView:    listboxCardRow,
+				OnSelect: func(ids []string, ctx gui.EventCtx) {
+					appState(ctx.Window).ListboxCardsSelected = ids
+				},
+				OnReorder: func(movedID, beforeID string, ctx gui.EventCtx) {
+					a := appState(ctx.Window)
+					from, to := gui.ReorderIndices(
+						dragListIDs(a.ListboxCards), movedID, beforeID)
+					if from >= 0 {
+						dragSliceMove(&a.ListboxCards, from, to)
+					}
+				},
+			}),
+		},
+	})
+}
+
+// listboxCardRow is the ItemView of the custom-row Listbox demo: an icon,
+// a title and a second line in the secondary text role. The list draws the
+// fill, hover and focus ring around it.
+func listboxCardRow(opt gui.ListboxOption, _ gui.ListboxRowState) gui.View {
+	t := gui.CurrentTheme()
+	return gui.Row(gui.ContainerCfg{
+		Sizing:     gui.FillFit,
+		Padding:    gui.NoPadding,
+		SizeBorder: gui.NoBorder,
+		Spacing:    gui.SpacingMedium,
+		VAlign:     gui.VAlignMiddle,
+		Content: []gui.View{
+			gui.Text(gui.TextCfg{
+				Text:      gui.IconFolder,
+				TextStyle: t.TextStyleIconMedium,
+			}),
+			gui.Column(gui.ContainerCfg{
+				Sizing:     gui.FillFit,
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+				Spacing:    gui.NoSpacing,
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{
+						Text:      opt.Name,
+						Mode:      gui.TextModeSingleLine,
+						TextStyle: t.TextStyleBody,
+					}),
+					gui.Text(gui.TextCfg{
+						Text:      opt.Value,
+						Mode:      gui.TextModeSingleLine,
+						TextStyle: t.TextStyleSecondary,
+					}),
+				},
+			}),
 		},
 	})
 }

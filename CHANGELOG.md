@@ -10,6 +10,20 @@ and this project adheres to
 
 ### Added
 
+- **`ListboxCfg.ItemView`: custom row content (#1583).**
+  `ItemView func(opt ListboxOption, state ListboxRowState) View` builds the
+  content of each selectable row, so a row can hold an icon, a title and a
+  second line of text instead of one line of `Name`. `ListboxRowState` gives
+  `Selected`, `Focused` and `Index` (the position in `Data`, subheadings
+  counted). The list still paints the fill, hover and focus ring, and still
+  handles click, drag, keys and accessibility. You do not set a row height: with
+  `ItemView` the list measures each built row, so rows may differ in height and
+  wrapped text works. The first frame uses an estimate, and the list corrects
+  the scroll position without a visible jump. Subheadings never call `ItemView`.
+  Keep the content non-interactive: a child that consumes a click stops the row
+  from selecting. `VirtualList` gets no selection; use this when you need it.
+  See `examples/showcase` (Listbox page).
+
 - **Showcase `-component NAME` flag (#1634).** The showcase opens at the named
   component's demo. With `-screenshot FILE` it renders that demo to a PNG and
   exits, so a coding agent can check a widget change. `-h` lists every valid

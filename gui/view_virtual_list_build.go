@@ -212,70 +212,81 @@ func virtualListMeasure(m *listHeightModel) func(EventCtx) {
 			m.viewportH = ih
 		}
 		m.hSeen = true
-		if m.heightFn != nil || m.builtCount == 0 || m.uniform {
-			return // the caller computes heights; nothing to measure
-		}
-
-		scrollID := sh.idKey()
-		sy := ctx.Window.scrollY()
-		// Default 0: absent entry means the list has not been scrolled.
-		scrollY := sy.GetOr(scrollID, 0)
-		anchor := m.IndexAt(-scrollY)
-		before := m.Prefix(anchor)
-
-		for k := range m.builtCount {
-			ci := m.leadOffset + k
-			if ci >= len(ly.Children) {
-				break
-			}
-			child := ly.Children[ci].Shape
-			if child == nil {
-				continue
-			}
-			idx := m.builtFirst + k
-			// The keyed write is gated on the tree actually changing,
-			// so a settled list stops paying keyAt (typically a string
-			// allocation) per built row per frame. A first measurement
-			// inside the deadband stays unkeyed; a rebuild then seeds
-			// it from the estimate, off by under listHeightEps.
-			if delta := m.SetHeight(idx, child.Height); delta != 0 &&
-				m.keyAt != nil {
-				m.recordKey(m.keyAt(idx), child.Height)
-			}
-		}
-
-		delta := m.Prefix(anchor) - before
-		if delta == 0 {
-			return
-		}
-		// Negative-down offsets: growing the content above the anchor
-		// by delta means scrolling delta further to stay put. The top
-		// clamp is applied here; the bottom one needs next frame's
-		// content height, and layoutAdjustScrollOffsets applies it.
-		next := f32Min(scrollY-delta, 0)
-		if !f32IsFinite(next) || next == scrollY {
-			return
-		}
-		sy.Set(scrollID, next)
-		// Positions are absolute after the position pass, so moving the
-		// scrollable would not move its children (see scrollAnchor).
-		dy := next - scrollY
-		for i := range ly.Children {
-			// The scrollbars are OverDraw children that place
-			// themselves against the parent in their own amend hook,
-			// and layoutAmend runs children-first — so by the time
-			// this loop runs they are already where they belong.
-			// Shifting them again drags the bar off its track. The
-			// other two scrollAnchorShiftY callers run in the position
-			// passes, ahead of layoutAmend, so the bar re-derives
-			// after them and they need no such guard.
-			if skipLayoutChild(ly.Children[i].Shape) {
-				continue
-			}
-			scrollAnchorShiftY(&ly.Children[i], dy)
-		}
-		scrollSmoothShiftY(ctx.Window, scrollID, dy)
+		virtualListWriteBack(ctx, m)
 	}
+}
+
+// virtualListWriteBack is the measuring half of virtualListMeasure,
+// shared with Listbox's ItemView rows: the built rows' arranged heights
+// go into the model and the scroll offset is re-anchored. ctx.Layout is
+// the scroll container, whose children are the lead spacer, the rows
+// and the trailing spacer, in that order.
+func virtualListWriteBack(ctx EventCtx, m *listHeightModel) {
+	ly := ctx.Layout
+	sh := ly.Shape
+	if m.heightFn != nil || m.builtCount == 0 || m.uniform {
+		return // the caller computes heights; nothing to measure
+	}
+
+	scrollID := sh.idKey()
+	sy := ctx.Window.scrollY()
+	// Default 0: absent entry means the list has not been scrolled.
+	scrollY := sy.GetOr(scrollID, 0)
+	anchor := m.IndexAt(-scrollY)
+	before := m.Prefix(anchor)
+
+	for k := range m.builtCount {
+		ci := m.leadOffset + k
+		if ci >= len(ly.Children) {
+			break
+		}
+		child := ly.Children[ci].Shape
+		if child == nil {
+			continue
+		}
+		idx := m.builtFirst + k
+		// The keyed write is gated on the tree actually changing,
+		// so a settled list stops paying keyAt (typically a string
+		// allocation) per built row per frame. A first measurement
+		// inside the deadband stays unkeyed; a rebuild then seeds
+		// it from the estimate, off by under listHeightEps.
+		if delta := m.SetHeight(idx, child.Height); delta != 0 &&
+			m.keyAt != nil {
+			m.recordKey(m.keyAt(idx), child.Height)
+		}
+	}
+
+	delta := m.Prefix(anchor) - before
+	if delta == 0 {
+		return
+	}
+	// Negative-down offsets: growing the content above the anchor
+	// by delta means scrolling delta further to stay put. The top
+	// clamp is applied here; the bottom one needs next frame's
+	// content height, and layoutAdjustScrollOffsets applies it.
+	next := f32Min(scrollY-delta, 0)
+	if !f32IsFinite(next) || next == scrollY {
+		return
+	}
+	sy.Set(scrollID, next)
+	// Positions are absolute after the position pass, so moving the
+	// scrollable would not move its children (see scrollAnchor).
+	dy := next - scrollY
+	for i := range ly.Children {
+		// The scrollbars are OverDraw children that place
+		// themselves against the parent in their own amend hook,
+		// and layoutAmend runs children-first — so by the time
+		// this loop runs they are already where they belong.
+		// Shifting them again drags the bar off its track. The
+		// other two scrollAnchorShiftY callers run in the position
+		// passes, ahead of layoutAmend, so the bar re-derives
+		// after them and they need no such guard.
+		if skipLayoutChild(ly.Children[i].Shape) {
+			continue
+		}
+		scrollAnchorShiftY(&ly.Children[i], dy)
+	}
+	scrollSmoothShiftY(ctx.Window, scrollID, dy)
 }
 
 // VirtualListFocusedIndex returns the row index a virtual list's
