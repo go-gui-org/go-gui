@@ -180,6 +180,15 @@ type DataGridCfg struct {
 	// OnCRUDError runs when a CRUD save fails. It receives the
 	// error message. The event context has a nil Layout.
 	OnCRUDError func(string, gg.EventCtx)
+	// OnLoadError runs when a page of the DataSource fails to load,
+	// once for each failed fetch: a retry that fails again with the
+	// same text runs it again. A fetch the grid cancelled, or one a
+	// newer fetch replaced, does not run it. It receives the error
+	// text, which may name tables or servers: fit for a log, not for
+	// the screen. The event context has a nil Layout. A callback that
+	// calls RetrySource asks again after each failure, without end
+	// (#1619).
+	OnLoadError func(string, gg.EventCtx)
 	// CellFormat decides a cell's background and text colors. It
 	// receives the row, the column index, the column's config, the
 	// stored cell value and the window. Return a zero

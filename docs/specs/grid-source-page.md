@@ -89,8 +89,8 @@ The steps are not design C of step 1: they set no page beside `PageIndex`. They
 press ▶ or ◀, and the grid reports where that took it.
 
 A fetch that fails calls nothing in the app; the app reads `LoadError()`. A
-callback for that is a question of its own (when does a retry that fails again
-count as new), left to a separate issue.
+callback for that was a question of its own (when does a retry that fails again
+count as new), left to #1619: `OnLoadError` runs once for each failed fetch.
 
 ## Rejected approaches
 
