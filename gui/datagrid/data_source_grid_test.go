@@ -220,10 +220,11 @@ func TestDataGridSourceCanNextOffset(t *testing.T) {
 	if dataGridSourceCanNext(GridPaginationOffset, state, 10) {
 		t.Fatal("expected false with received < pageLimit")
 	}
-	// Unknown row count, no HasMore, received >= pageLimit.
+	// Unknown row count, no HasMore, a full page: only the source
+	// knows whether rows follow, and it says no (#1617).
 	state = dataGridSourceState{ReceivedCount: 10}
-	if !dataGridSourceCanNext(GridPaginationOffset, state, 10) {
-		t.Fatal("expected true with received >= pageLimit")
+	if dataGridSourceCanNext(GridPaginationOffset, state, 10) {
+		t.Fatal("expected false with a full page and no HasMore")
 	}
 }
 

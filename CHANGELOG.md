@@ -356,6 +356,22 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Changed
 
+- **BREAKING: without a total, a data grid's ▶ follows the source's `HasMore`
+  alone (#1617).** By position, a source that sent no total (`RowCount: -1`)
+  kept ▶ on after every full page, even when it said `HasMore: false`. On a full
+  last page, ▶ then loaded an empty page, `Rows 0/?`. Only the source knows
+  whether rows follow, so the grid no longer guesses: ▶ is on while `HasMore` is
+  true, from the first page on. A source that sends no total and never sets
+  `HasMore` now stops at the first page. Set `HasMore` to true whenever a next
+  page exists, as the Data Source guide already asked, or return the total.
+  Paging by cursor is unchanged: ▶ follows `NextCursor`.
+- **A data grid with a `DataSource` ignores `DataGridCfg.RowCount` (#1617).**
+  The field said it gave the total for a source that sends none, but the page
+  bar never used it; only the search band's match count and the screen-reader
+  text did. The total now comes from the source alone, so two places can no
+  longer disagree. `RowCount` stays for a grid with `Rows` that holds only part
+  of them. To show a total the source does not send, return it in
+  `GridDataResult.RowCount`.
 - **BREAKING: `OnHover` and `OnMouseLeave` coordinates are shape-local
   (#1602).** `Event.MouseX` and `MouseY` were window coordinates in these two
   callbacks, and shape-local in the other shape-dispatched pointer callbacks.

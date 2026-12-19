@@ -99,8 +99,8 @@ func TestSourceStepAfterPageSize(t *testing.T) {
 	canStep(t, w, "rows 276-300, 50 a page", true, false)
 }
 
-// A source that tells no total and no HasMore: a full page may have
-// one after it, as the bar's ▶ says.
+// A source that tells no total: ▶ follows its HasMore, as the bar's ▶
+// does (#1617).
 func TestSourceStepUnknownTotal(t *testing.T) {
 	src := pagedSource(120)
 	src.caps.RowCountKnown = false
@@ -108,6 +108,7 @@ func TestSourceStepUnknownTotal(t *testing.T) {
 	src.fetch = func(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
 		r, err := fetch(req)
 		r.RowCount = -1
+		r.HasMore = req.Page.(datagrid.GridOffsetPageReq).EndIndex < 120
 		return r, err
 	}
 	w := guideGrid(t, &datagrid.DataGridCfg{
