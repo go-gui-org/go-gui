@@ -45,7 +45,8 @@ func TestDataPagingOwnBar(t *testing.T) {
 	}
 	pagingClick(t, w, app, "paging-own-next")
 	pagingClick(t, w, app, "paging-own-next")
-	pagingWants(t, w, "Next page twice", "Alan 51")
+	// The app shows the rows on the screen in its own words (#1623).
+	pagingWants(t, w, "Next page twice", "Alan 51", "51 - 75 / 200")
 	if app.Paging.Page != 2 {
 		t.Errorf("Next page twice: Page %d, want 2", app.Paging.Page)
 	}
@@ -58,7 +59,7 @@ func TestDataPagingOwnBar(t *testing.T) {
 	w.TestRender(nil)
 	dataPageLoad(t, w, pagingGridID)
 	pagingClick(t, w, app, "paging-own-next")
-	pagingWants(t, w, "Next page by cursor", "Grace 26")
+	pagingWants(t, w, "Next page by cursor", "Grace 26", "page 2 of 8")
 	if app.Paging.Cursor != "i:25" {
 		t.Errorf("Next page by cursor: Cursor %q, want i:25", app.Paging.Cursor)
 	}

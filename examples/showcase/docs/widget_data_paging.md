@@ -218,6 +218,8 @@ func shopButtons(w *gui.Window) gui.View {
 				ctx.Consume()
 			},
 		}),
+		// The rows on the screen, as the grid's bar counts them.
+		gui.Text(gui.TextCfg{Text: fmt.Sprintf("%d - %d", stats.FirstRow, stats.LastRow)}),
 	}
 	if stats.LoadError() != "" {
 		buttons = append(buttons, gui.Button(gui.ButtonCfg{
@@ -239,6 +241,13 @@ right also where your app's page number is not: after a new page size, when the
 page need not start where a page of that size starts, and after a page that
 failed, when `Page` is the page asked for. While a page loads it does nothing,
 so a double click moves one page.
+
+To show where the user is, read the numbers of the grid's bar from the stats. By
+position, `stats.FirstRow` and `stats.LastRow` are the rows on the screen,
+counted from 1, and `stats.RowCount` is the total: `176 - 225 / 300` in your own
+words. By cursor, `stats.Page` and `stats.PageCount` are what the bar shows as
+`Page 2/8`; each is 0 when the grid does not know it. They stay those of the
+rows on the screen while a page loads and after one that failed.
 
 Call `RetrySource` when the user asks for it. A view that calls it whenever
 there is an error asks again after each failure, without end, and so does an
@@ -329,8 +338,9 @@ Play with the first grid on this page:
   grid counts the calls of `OnLoadError`; each `Retry` that fails adds one.
   Switch it off again and press `Retry`: the page loads.
 - Switch **Your own page bar** on. The grid's bar goes away, and the buttons
-  under the grid page it, by position and by cursor. With **Next page fails to
-  load**, they show `Try again`.
+  under the grid page it, by position and by cursor. Beside them the app shows
+  the rows on the screen in its own words, `26 - 50 / 200` or `page 2 of 8`.
+  With **Next page fails to load**, they show `Try again`.
 - Switch **Total not known** on. This makes a new source, so the grid starts
   over on the first page. The bar shows `?` instead of the total, and Jump is
   greyed out.

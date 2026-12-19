@@ -64,14 +64,25 @@ func dataGridSourceCountPage(state *dataGridSourceState) {
 
 func dataGridSourceFormatRows(start, count int, total *int) string {
 	loc := gg.CurrentLocale()
-	if count <= 0 {
+	first, last := dataGridSourceRowRange(start, count, total)
+	if first == 0 {
 		return loc.StrRows + " 0/" + dataGridTotalText(loc, total)
 	}
-	end := start + count
-	if total != nil && end > *total {
-		end = *total
+	return dataGridRowRangeText(loc, first, last, total)
+}
+
+// dataGridSourceRowRange is the first and last row shown, from 1, as
+// the bar and SourceStats give them; the last stops at the total. Both
+// are 0 with no rows (#1623).
+func dataGridSourceRowRange(start, count int, total *int) (first, last int) {
+	if count <= 0 {
+		return 0, 0
 	}
-	return dataGridRowRangeText(loc, start+1, end, total)
+	last = start + count
+	if total != nil && last > *total {
+		last = *total
+	}
+	return start + 1, last
 }
 
 // dataGridRowRangeText is a pager's row range: "Rows 1-50/12,345".

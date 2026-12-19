@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **An app's own page bar can show the rows on the screen (#1623).**
+  `SourceStats` has the numbers of the grid's page bar: `FirstRow` and `LastRow`
+  by position (`Rows 176-225/300`, with `RowCount` as the total), and `Page` and
+  `PageCount` by cursor (`Page 2/8`). An app that hides the bar with
+  `ShowPager: new(false)` can now show where the user is in its own words.
+  Working it out from `PageIndex` gave wrong numbers after a new page size or a
+  page that failed to load.
+
 - **A data grid tells the app when a page fails to load (#1619).** The new
   `DataGridCfg.OnLoadError(text, ctx)` runs once for each fetch of the
   `DataSource` that fails, beside `OnCRUDError` for a failed save. Before, an

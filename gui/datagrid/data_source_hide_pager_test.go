@@ -167,17 +167,19 @@ func TestGuideSourceOwnBar(t *testing.T) {
 	}
 	app := &shopApp{Orders: src}
 	w := guideWindow(t, app, shopOwnBarView, "orders")
+	guideWants(t, w, "first page", "1 - 50")
 	guideClick(t, w, "orders", "orders-next")
-	guideWants(t, w, "Next page", "no-51")
+	guideWants(t, w, "Next page", "no-51", "51 - 100")
 	if app.Page != 1 {
 		t.Fatalf("Next page: Page %d, want 1", app.Page)
 	}
 	fail.Store(true)
 	guideClick(t, w, "orders", "orders-next")
-	guideWants(t, w, "a failed page", "Try again")
+	// The rows on the screen stay those of the page before.
+	guideWants(t, w, "a failed page", "Try again", "51 - 100")
 	fail.Store(false)
 	guideClick(t, w, "orders", "orders-retry")
-	guideWants(t, w, "Try again", "no-101")
+	guideWants(t, w, "Try again", "no-101", "101 - 120")
 	if !guideDisabled(t, w, "orders-next") {
 		t.Error("last page: Next page is enabled")
 	}

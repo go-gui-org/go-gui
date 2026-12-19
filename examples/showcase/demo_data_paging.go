@@ -255,6 +255,7 @@ func pagingOwnBar(w *gui.Window, d *pagingDemo) gui.View {
 	controls := []gui.View{
 		pagingOwnButton("paging-own-prev", "Previous page", gridID, stats.CanPrev, datagrid.SourcePrevPage),
 		pagingOwnButton("paging-own-next", "Next page", gridID, stats.CanNext, datagrid.SourceNextPage),
+		gui.Text(gui.TextCfg{Text: pagingOwnRows(stats)}),
 	}
 	switch {
 	case stats.Loading:
@@ -272,6 +273,25 @@ func pagingOwnBar(w *gui.Window, d *pagingDemo) gui.View {
 			}))
 	}
 	return pagingControlRow(controls...)
+}
+
+// pagingOwnRows shows the rows on the screen in the app's own words,
+// from the numbers of the grid's bar (#1623).
+func pagingOwnRows(stats datagrid.SourceStats) string {
+	total := "?"
+	if stats.RowCount != nil {
+		total = strconv.Itoa(*stats.RowCount)
+	}
+	switch {
+	case stats.FirstRow > 0:
+		return fmt.Sprintf("%d - %d / %s", stats.FirstRow, stats.LastRow, total)
+	case stats.Page > 0 && stats.PageCount > 0:
+		return fmt.Sprintf("page %d of %d", stats.Page, stats.PageCount)
+	case stats.Page > 0:
+		return fmt.Sprintf("page %d", stats.Page)
+	default:
+		return total + " rows"
+	}
 }
 
 // pagingOwnButton does what ◀ or ▶ of the grid's bar does. The grid

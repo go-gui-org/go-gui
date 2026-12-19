@@ -107,6 +107,8 @@ func shopButtons(w *gui.Window) gui.View {
 				ctx.Consume()
 			},
 		}),
+		// The rows on the screen, as the grid's bar counts them.
+		gui.Text(gui.TextCfg{Text: fmt.Sprintf("%d - %d", stats.FirstRow, stats.LastRow)}),
 	}
 	if stats.LoadError() != "" {
 		buttons = append(buttons, gui.Button(gui.ButtonCfg{
