@@ -314,7 +314,8 @@ focus:
 | Alt+End        | last page   |
 
 On macOS, use Cmd instead of Ctrl. The keys work with a data source too. By
-cursor, Alt+End does nothing: the grid has no marker for the last page.
+cursor, and by position when the source sends no total, Alt+End does nothing:
+the grid does not know where the last page is.
 
 ## Try it
 
