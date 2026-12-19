@@ -28,7 +28,8 @@ type SourceStats struct {
 // gg.SetFocus take: a grid with cfg.ID "catalog" inside a panel with ID
 // "detail" answers to "detail:catalog". Compose it with gg.ScopeID. An
 // unknown ID reads as a grid with no source, so a stale bare leaf
-// returns a zero SourceStats rather than an error (issue #519).
+// returns a zero SourceStats rather than an error (issue #519). A grid
+// that is gone, or now shows Rows, reads as it last was.
 func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 	state, ok := dataGridSourceStateOf(w, gridID)
 	if !ok {
@@ -72,9 +73,11 @@ func dataGridSourceSteps(state dataGridSourceState) (canPrev, canNext bool) {
 // SourceNextPage goes to the next page, as ▶ of the page bar does:
 // from the rows shown, by position or by cursor, and the grid reports
 // the move to OnPageChange or OnCursorChange. While a page loads, at
-// the end, and for an ID that is no grid with a data source, it does
-// nothing (see SourceStats.CanNext). gridID is the effective ID, as
-// for GetSourceStats. Call it when the user asks (#1603).
+// the end, and for an ID no grid with a data source has had, it does
+// nothing (see SourceStats.CanNext). A grid that is gone, or now shows
+// Rows, keeps the page state it last had, and this moves it: the grid
+// loads that page when the source comes back. gridID is the effective
+// ID, as for GetSourceStats. Call it when the user asks (#1603).
 func SourceNextPage(w *gg.Window, gridID string) {
 	state, ok := dataGridSourceStateOf(w, gridID)
 	if _, canNext := dataGridSourceSteps(state); ok && canNext {
