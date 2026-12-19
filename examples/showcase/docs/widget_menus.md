@@ -42,10 +42,11 @@ gui.Menubar(w, gui.MenubarCfg{
 - **Check and radio items.** `MenuItemCheck` and `MenuItemRadio` draw a check
   mark or a dot in a gutter while `Checked` is set. A menu that holds one gives
   every item the gutter, so the labels line up. A pick runs the actions and
-  closes the menu like any leaf. The app owns `Checked`: flip it in `Action`
-  (and clear the other radio items), and build the menu from that state. A
-  top-level bar item ignores `Check`. A checked item reports the checked state
-  to a screen reader; its role stays menu item.
+  closes the menu like any leaf. The app owns `Checked`: toggle a checkbox in
+  `Action`, set the chosen radio item and clear the other radio items, and build
+  the menu from that state. A top-level bar item ignores `Check`. A checked item
+  sets the checked state and its role stays menu item. The web backend exposes
+  the state; the macOS and Windows backends do not map it yet.
 - **Sound.** A chosen item plays the theme's click cue. `Sound` replaces it and
   `SoundDisabled` mutes it.
 

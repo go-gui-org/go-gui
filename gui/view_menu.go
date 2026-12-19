@@ -207,13 +207,6 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 		}
 	}
 
-	// The gutter is one em of the menu's own text size, the same for every item. A
-	// subtitle has a smaller style, but its gutter must still match the others.
-	gutterWidth := cfg.TextStyle.Size
-	if gutterWidth == 0 {
-		gutterWidth = DefaultTextStyle.Size
-	}
-
 	views := make([]View, 0, len(items))
 	for _, item := range items {
 		// Determine padding.
@@ -245,7 +238,7 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 		configured.spacing = cfg.SpacingSubmenu.Or(defaultMenubarStyle.spacingSubmenu)
 		configured.level = level
 		configured.checkGutter = gutter
-		configured.checkGutterWidth = gutterWidth
+		configured.checkGutterStyle = cfg.TextStyle
 		configured.textStyle = ts
 
 		// Resolve CommandID from registered commands.

@@ -126,8 +126,14 @@ func TestMenuItemCheckGutterAndAlignment(t *testing.T) {
 		t.Errorf("checked radio: want a visible %q, got %+v", menuRadioMark, m)
 	}
 	for _, id := range []string{"pane:mc:ruler", "pane:mc:small"} {
-		if m := mark(id); m == nil || m.TC.TextStyle.Color.A != 0 {
-			t.Errorf("%s unchecked: want an invisible mark, got %+v", id, m)
+		if m := mark(id); m == nil || m.TC.Text != " " {
+			t.Errorf("%s unchecked: want a blank gutter, got %+v", id, m)
+		}
+	}
+	// The mark is decoration: no gutter shape is in the accessibility tree.
+	for _, id := range []string{"pane:mc:wrap", "pane:mc:large", "pane:mc:ruler", "pane:mc:plain"} {
+		if m := mark(id); m == nil || m.A11YRole != AccessRoleNone {
+			t.Errorf("%s: gutter must have no a11y role, got %+v", id, m)
 		}
 	}
 }
@@ -168,6 +174,14 @@ func TestMenuItemCheckGutterWidthMatchesSubtitle(t *testing.T) {
 	}
 	if st[0].Width != it[0].Width {
 		t.Errorf("subtitle gutter %v, item gutter %v", st[0].Width, it[0].Width)
+	}
+	// A disabled item swaps a clear glyph for the disabled color, so a mark
+	// would show on it. Its gutter must hold a space, not a hidden glyph.
+	if !st[0].Disabled {
+		t.Fatalf("subtitle gutter is not disabled: the test would prove nothing")
+	}
+	if st[0].TC.Text != " " {
+		t.Errorf("disabled gutter text %q, want a space", st[0].TC.Text)
 	}
 }
 

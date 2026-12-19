@@ -48,9 +48,9 @@ type MenuItemCfg struct {
 	// top-level menubar item ignores Check.
 	Check MenuCheckKind
 	// Checked shows the mark of a Check item. The app owns it: a pick runs
-	// Action and the menu closes, and the app flips Checked (and clears the
-	// other radio items) when it builds the menu again. The widget never
-	// changes it.
+	// Action and the menu closes. When it builds the menu again, the app
+	// toggles a checkbox's Checked, and sets the chosen radio item and clears
+	// the other radio items. The widget never changes it.
 	Checked bool
 	// CommandID binds the item to a command registered on the window. The
 	// item takes the command's label (when Text is empty), shows its
@@ -78,8 +78,9 @@ type MenuItemCfg struct {
 	// Internal — set by menuBuild when a sibling is a Check item, so this
 	// item reserves the gutter for the mark.
 	checkGutter bool
-	// checkGutterWidth is the one-em width of the gutter, set by menuBuild.
-	checkGutterWidth float32
+	// checkGutterStyle is the menu's own text style, set by menuBuild. The gutter
+	// takes its size and face from it, never from the item's style.
+	checkGutterStyle TextStyle
 
 	// Separator draws a line. Use MenuSeparator, which also sets the ID.
 	Separator bool
@@ -93,7 +94,7 @@ func MenuItemText(id, text string) MenuItemCfg {
 	}
 }
 
-// MenuItemCheck creates a checkbox menu item. The app owns checked: flip it
+// MenuItemCheck creates a checkbox menu item. The app owns checked: toggle it
 // in the item's Action.
 func MenuItemCheck(id, text string, checked bool) MenuItemCfg {
 	return MenuItemCfg{
@@ -367,27 +368,51 @@ func menuItemA11y(itemCfg MenuItemCfg) (AccessRole, AccessState) {
 
 // menuCheckGutter is the mark column of a menu item in a menu that holds a
 // Check item. Every item's mark box is one em wide at least, and an item
-// with no mark, or an unchecked one, draws a glyph in a clear color, so the
-// labels line up whichever mark each item draws.
+// with no mark, or an unchecked one, draws a space, so the labels line up
+// whichever mark each item draws. The mark is decoration: the item label
+// names the item, so the gutter is hidden from the accessibility tree.
 func menuCheckGutter(itemCfg MenuItemCfg, style TextStyle) View {
-	mark := menuCheckMark
-	if itemCfg.Check == MenuCheckRadio {
-		mark = menuRadioMark
-	}
-	if itemCfg.Check == MenuCheckNone || !itemCfg.Checked {
-		style.Color = ColorTransparent
+	// Size and face come from the menu, not from this item's style: a
+	// subtitle has its own style, and its gutter must match the others.
+	menuStyle := itemCfg.checkGutterStyle
+	style.Size = menuStyle.Size
+	style.Family = menuStyle.Family
+	style.Typeface = menuStyle.Typeface
+
+	// An unchecked item draws a space, not a clear glyph: a disabled item
+	// would otherwise show the mark, because the disabled color replaces a
+	// clear one.
+	mark := " "
+	if itemCfg.Check != MenuCheckNone && itemCfg.Checked {
+		mark = menuCheckMark
+		if itemCfg.Check == MenuCheckRadio {
+			mark = menuRadioMark
+		}
 	}
 	// A fixed least width, one em: the check mark and the dot differ in
 	// width, and the column must not depend on which one an item draws.
-	// The width comes from the menu, not from this item's style: a subtitle has
-	// a smaller style, and its gutter must still match the others.
-	size := itemCfg.checkGutterWidth
-	return Text(TextCfg{
+	size := style.Size
+	if size == 0 {
+		size = DefaultTextStyle.Size
+	}
+	return &menuGutterView{view: Text(TextCfg{
 		Text:      mark,
 		TextStyle: style,
 		Mode:      TextModeSingleLine,
 		MinWidth:  size,
-	})
+	})}
+}
+
+// menuGutterView builds the gutter text and drops it from the accessibility
+// tree. The width comes from MinWidth, which hideFromA11Y leaves alone.
+type menuGutterView struct{ view View }
+
+func (g *menuGutterView) Content() []View { return nil }
+
+func (g *menuGutterView) GenerateLayout(w *Window) Layout {
+	l := generateViewLayout(g.view, w)
+	hideFromA11Y(&l)
+	return l
 }
 
 // menuRowAmend is the trailing row's optical correction when the label sits

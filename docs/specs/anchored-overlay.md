@@ -106,13 +106,15 @@ Step 3 notes: the shape changed from the plan. `MenuItemCfg.RadioGroup` is
 dropped: the app owns `Checked` (as with `Checkbox` and `Radio`), so a group
 name would do nothing. `Check` (`MenuCheckKind`) and `Checked` stay, with
 `MenuItemCheck` and `MenuItemRadio`. `menuBuild` sets a gutter on every item of
-a submenu level that holds a check item; an unchecked item draws the glyph in a
-clear color to keep the width. The a11y role stays menu item (the checkbox and
-radio roles are form controls and not valid inside a menu) and a checked item
-adds `AccessStateChecked`, so no backend change. A pick closes the menu. The
-native macOS menubar (`NativeMenuItemCfg.Checked`) is not mapped yet. Rejected:
-library-owned check state (two sources of truth), a new `menuitemcheckbox` role
-(a mapping in every backend).
+a submenu level that holds a check item; an unchecked item draws a space to keep
+the width, and the gutter is hidden from the accessibility tree. The a11y role
+stays menu item (the checkbox and radio roles are form controls and not valid
+inside a menu) and a checked item adds `AccessStateChecked`. The web backend
+maps it to `aria-checked`; the macOS and Windows backends do not map it for a
+menu item yet (follow-up). A pick closes the menu. The native macOS menubar
+(`NativeMenuItemCfg.Checked`) is not mapped yet. Rejected: library-owned check
+state (two sources of truth), a new `menuitemcheckbox` role (a mapping in every
+backend).
 
 Step 1 tests: Escape closes, a focus-moving outside press closes, focus loss
 closes, focus returns to the trigger.

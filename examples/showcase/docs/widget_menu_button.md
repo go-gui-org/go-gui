@@ -37,8 +37,8 @@ An item with a submenu opens it and keeps the menu open. `Action` also runs for
 that item.
 
 Items can be check or radio items (`MenuItemCheck`, `MenuItemRadio`). The app
-owns the marks: flip them in `Action`, and build `Items` from that state. See
-the Menus guide.
+owns the marks: toggle a checkbox, or set the chosen radio item and clear the
+others, in `Action`, and build `Items` from that state. See the Menus guide.
 
 ## MenuButtonCfg Properties
 
