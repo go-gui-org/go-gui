@@ -144,3 +144,27 @@ func TestCRUDStatsNewSourceRebuildsTheApp(t *testing.T) {
 		t.Error("the grid dropped the save state, but no frame was built to show it")
 	}
 }
+
+// A new source that pages neither way starts no fetch, so its fetch
+// cannot ask for the frame: dropping the save state must (#1629 review).
+func TestCRUDStatsSourceWithoutPagesRebuildsTheApp(t *testing.T) {
+	store := &guideStore{rows: []customer{{18, "Eva"}, {640, "Dan"}}}
+	app := &crudFrameApp{Source: checkedTable{customerTable{customerSource{Query: store.query}, store.inTx}}}
+	w := guideWindow(t, app, crudFrameView, "g")
+	crudFrameRetype(t, w, app, "640", "d")
+	guideSave(t, w, "g")
+	if datagrid.GetCRUDStats(w, "g").SaveError == "" {
+		t.Fatal("the save was not refused")
+	}
+
+	app.Source = &guideFake{}                // pages neither way
+	app.Selection = datagrid.GridSelection{} // else clearing it queues a frame
+	w.InvalidateLayout()
+	w.FrameFn() // the view reads the old error, then the grid drops it
+	if got := datagrid.GetCRUDStats(w, "g"); got != (datagrid.CRUDStats{}) {
+		t.Fatalf("after another source: stats %+v, want none", got)
+	}
+	if !w.FrameFn() {
+		t.Error("the grid dropped the save state, but no frame was built to show it")
+	}
+}

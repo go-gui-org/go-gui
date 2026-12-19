@@ -32,7 +32,8 @@ type CRUDStats struct {
 //
 // gridID is the grid's effective ID, as for GetSourceStats. An unknown
 // ID reads as a grid with nothing to save. A grid that is gone reads as
-// it last was.
+// it last was, until the window has shown 50 other grids since; then it
+// reads as unknown.
 func GetCRUDStats(w *gg.Window, gridID string) CRUDStats {
 	dgCrud := gg.StateMapRead[string, dataGridCrudState](w, nsDgCrud)
 	if dgCrud == nil {
