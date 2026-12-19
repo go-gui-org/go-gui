@@ -339,6 +339,9 @@ func demoSidePanel(w *gui.Window) gui.View {
 						ID:    "demo-sidebar",
 						Open:  app.SidePanelOpen,
 						Width: 200,
+						// The content column carries the padding. Left at the
+						// default, the panel adds a second inset (double margin).
+						Padding: gui.NoPadding,
 						Content: []gui.View{
 							gui.Column(gui.ContainerCfg{
 								Sizing:  gui.FillFill,
@@ -348,6 +351,7 @@ func demoSidePanel(w *gui.Window) gui.View {
 									gui.Text(gui.TextCfg{Text: "Side Panel", TextStyle: t.TextStyleBodySmall.Bold()}),
 									gui.Text(gui.TextCfg{
 										Text:      "Slide-out panel content.",
+										Mode:      gui.TextModeWrap,
 										TextStyle: t.TextStyleBody,
 									}),
 								},
@@ -385,7 +389,10 @@ func demoSidePanel(w *gui.Window) gui.View {
 								Content: []gui.View{
 									gui.Text(gui.TextCfg{Text: "End Panel", TextStyle: t.TextStyleBodySmall.Bold()}),
 									gui.Text(gui.TextCfg{
-										Text:      "Slides in from the end edge.",
+										Text: "Slides in from the end edge.",
+										// Wrap: an unwrapped line wider than the panel
+										// is cut at the start edge (wider Linux font).
+										Mode:      gui.TextModeWrap,
 										TextStyle: t.TextStyleBody,
 									}),
 								},
