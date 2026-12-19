@@ -132,3 +132,31 @@ func TestAlertIconWithoutTitle(t *testing.T) {
 		t.Error("an alert with no title must still draw its icon")
 	}
 }
+
+// TestDialogDefaultsComeFromTargetWindowTheme is the regression test for the
+// review on #1624: Dialog (and so Alert) took its fill and text styles from
+// DefaultDialogStyle, the mirror of whichever window installed last. A window
+// pinned to its own theme must get that theme's styles.
+func TestDialogDefaultsComeFromTargetWindowTheme(t *testing.T) {
+	saved := DefaultDialogStyle
+	t.Cleanup(func() { DefaultDialogStyle = saved })
+
+	w := NewTestWindow(t, WindowCfg{})
+	w.SetTheme(ThemeLight)
+	want := w.Theme().dialogStyle.Colors.Base
+	// Another window's frame left its theme in the mirror.
+	foreign := RGB(1, 2, 3)
+	DefaultDialogStyle.Colors.Base = foreign
+	if want == foreign {
+		t.Fatal("test needs distinct colors")
+	}
+
+	w.Alert(AlertCfg{Title: "t"})
+	if got := w.dialogCfg.Color; got != want {
+		t.Errorf("alert fill = %v, want the window theme's %v", got, want)
+	}
+	w.Dialog(DialogCfg{Title: "t"})
+	if got := w.dialogCfg.Color; got != want {
+		t.Errorf("dialog fill = %v, want the window theme's %v", got, want)
+	}
+}

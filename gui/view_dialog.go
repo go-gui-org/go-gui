@@ -425,7 +425,14 @@ func dialogKeyDown(cfg DialogCfg) func(EventCtx) {
 }
 
 func applyDialogDefaults(cfg *DialogCfg) {
-	d := &DefaultDialogStyle
+	applyDialogDefaultsFrom(cfg, &DefaultDialogStyle)
+}
+
+// applyDialogDefaultsFrom fills the unset fields of cfg from d. Dialog runs
+// outside generation, so it passes the target window's own dialog style:
+// DefaultDialogStyle holds whichever window's theme was installed last, and
+// a dialog opened for another window would store that window's colors.
+func applyDialogDefaultsFrom(cfg *DialogCfg, d *DialogStyle) {
 	if !cfg.Color.IsSet() {
 		cfg.Color = d.Colors.Base
 	}
@@ -480,7 +487,7 @@ func (w *Window) Dialog(cfg DialogCfg) {
 	// than being overwritten by it.
 	replaced := w.fileBrowser
 	w.fileBrowser = nil
-	applyDialogDefaults(&cfg)
+	applyDialogDefaultsFrom(&cfg, &w.themeRef().dialogStyle)
 	cfg.visible = true
 	// A new dialog always gets its own interaction cut, even when cfg
 	// was copied from w.dialogCfg of a dialog already shown.

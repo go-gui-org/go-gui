@@ -1180,6 +1180,11 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
+- **A dialog took its styles from the wrong window's theme (#1624).** `w.Dialog`
+  filled the fill, border, padding and text styles from `DefaultDialogStyle`,
+  which holds the theme of whichever window installed last. With two windows on
+  different themes, a dialog opened for one could keep the other's colors. It
+  now reads the target window's own theme.
 - **Jump in a data source that returns all rows at once (#1607).** A source
   without pages returns all rows for every request, as the Data Source guide
   shows. Jump to row 120 asked for rows 101-150, got all 300 rows back, and
