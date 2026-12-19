@@ -690,7 +690,9 @@ func TestSidePanelEndChildKinds(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		content []View
-		// wantW is the child's width; -1 means the panel's inner width.
+		// wantW is the child's width; -1 means the inner width the panel has
+		// when fully open (200 here), not the width it has mid-slide: the
+		// content is laid out at rest and only revealed.
 		// 0 means no child is expected.
 		wantW float32
 		// fillH means the child is Fill on the height axis, so it must
@@ -708,10 +710,10 @@ func TestSidePanelEndChildKinds(t *testing.T) {
 				Height: 20, Padding: PaddingNone, SizeBorder: NoBorder})}})}, 200, false},
 		{"fill", []View{Column(ContainerCfg{ID: "c", Sizing: FillFixed, Height: 20,
 			Padding: PaddingNone, SizeBorder: NoBorder})}, -1, false},
-		// A Fill child stops shrinking at its MinWidth, so during the
-		// slide it is wider than the panel and pins to the end edge.
+		// A Fill child takes the rest width whatever its MinWidth, so it
+		// does not shrink, or re-wrap, during the slide.
 		{"fill with min width", []View{Column(ContainerCfg{ID: "c", Sizing: FillFill,
-			MinWidth: 160, Padding: PaddingNone, SizeBorder: NoBorder})}, 160, true},
+			MinWidth: 160, Padding: PaddingNone, SizeBorder: NoBorder})}, -1, true},
 		{"fixed wider, fill height", []View{Column(ContainerCfg{ID: "c",
 			Sizing: FixedFill, Width: 200, Padding: PaddingNone,
 			SizeBorder: NoBorder})}, 200, true},
@@ -741,8 +743,8 @@ func TestSidePanelEndChildKinds(t *testing.T) {
 			}
 			wantW := tc.wantW
 			if wantW < 0 {
-				// A Fill child takes the panel's inner width.
-				wantW = panel.Shape.Width - panel.Shape.paddingWidth()
+				// A Fill child takes the open panel's inner width.
+				wantW = 200 - panel.Shape.paddingWidth()
 			}
 			if !f32AreClose(child.Shape.Width, wantW) {
 				t.Fatalf("child width = %v, want %v", child.Shape.Width, wantW)
@@ -785,5 +787,26 @@ func TestOverflowToAlignCentersWideChild(t *testing.T) {
 	}
 	if want := p.Shape.X - 50; !f32AreClose(c.Shape.X, want) {
 		t.Fatalf("child X = %v, want %v", c.Shape.X, want)
+	}
+}
+
+// Content that fills the panel's width keeps the width it has at rest while
+// the panel slides, so wrapped text does not re-wrap on every frame. Half-way
+// through the slide the panel is 100px wide and the content is still 198px
+// (the open width less the two border pixels).
+func TestSidePanelFillContentKeepsRestWidthWhileSliding(t *testing.T) {
+	for _, side := range []PanelSide{PanelSideStart, PanelSideEnd} {
+		l := halfOpenSidePanelWith(t, side, TextDirLTR, []View{
+			Column(ContainerCfg{ID: "c", Sizing: FillFixed, Height: 20,
+				Padding: PaddingNone, SizeBorder: NoBorder}),
+		})
+		child, ok := l.FindByID(ScopeID("sb", "c"))
+		if !ok {
+			t.Fatalf("side %v: child not found", side)
+		}
+		if !f32AreClose(child.Shape.Width, 198) {
+			t.Errorf("side %v: content width = %v mid-slide, want its 198px rest width",
+				side, child.Shape.Width)
+		}
 	}
 }

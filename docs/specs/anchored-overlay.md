@@ -87,13 +87,13 @@ Two PRs. Each PR carries its own `CHANGELOG.md` entry, showcase entry,
 `TestAutoIDEveryWidgetTwiceHasNoDuplicates` row, and golden cases in dark and
 light.
 
-| PR  | Steps                                                               | Status      |
-| --- | ------------------------------------------------------------------- | ----------- |
-| 1   | 1. `OverlayCfg`, `Placement`, `DismissReason`, Popover (49) + tests | built       |
-|     | 2. MenuButton (46)                                                  | built       |
-|     | 3. Menu radio / checkbox items (26)                                 | built       |
-| 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | built       |
-|     | 5. Drawer (50)                                                      | not started |
+| PR  | Steps                                                               | Status |
+| --- | ------------------------------------------------------------------- | ------ |
+| 1   | 1. `OverlayCfg`, `Placement`, `DismissReason`, Popover (49) + tests | built  |
+|     | 2. MenuButton (46)                                                  | built  |
+|     | 3. Menu radio / checkbox items (26)                                 | built  |
+| 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | built  |
+|     | 5. Drawer (50)                                                      | built  |
 
 Step 2 notes: the menu panel is the focus target (its ID is the popup ID the
 popover state watches), so `menu()` keeps its own keyboard handling. The widget
@@ -101,6 +101,32 @@ borrows Popover's state, focus-loss close and focus save. `menu`'s `onEscape`
 hook closes it with focus restore. A pick closes first, then runs the app's
 `Action`, then `OnDismiss(DismissSelect)`. The trigger is a library-built
 Button, with Down opening through an unexported `ButtonCfg.onKeyDown`.
+
+Step 5 notes: `w.Drawer(DrawerCfg)` fills a `DialogCfg` of type `DialogDrawer`.
+The layer root (the `reservedDialogID` shape) is the curtain: a window-sized
+float with the curtain color and the click-outside handler. The panel is an
+in-flow child of it, pushed to one edge by the root's alignment. A first build
+made the panel a float that lifted to its own layer; review showed the dialog's
+focus walk and Escape bubbling assume the content sits in the root's subtree, so
+a lifted panel got neither. `dialogLayerIndex`, `dialogRoute` and the focus code
+are unchanged. The root and panel are built in a `ViewFunc` that reads the
+window size, as the palette backdrop does. The panel consumes its own clicks, so
+a click inside never reaches the curtain. The `DialogCfg` fields for edge, size
+and curtain click are unexported: apps use `w.Drawer`. Rejected: a second drawer
+slot with its own routing, an inline non-modal drawer (Tab, hover and clicks
+would reach the app), dismiss on curtain click for every dialog (it would change
+existing dialogs). The slide animation was first left out, then added: see the
+slide note below.
+
+Step 5 slide note: the panel is laid out at rest on every frame, and a tween
+(`hidden`, 1 to 0 on open, 0 to 1 on close) shifts the finished boxes in the
+panel's `AmendLayout` with `shiftLayoutXY`. Nothing is resized, so wrapped text
+and fill children do not reflow while it slides. The curtain fades with it. A
+slide is not a size change: animating the width would re-wrap the content on
+every frame, which is what the user asked to avoid. Escape and a curtain click
+slide out and then close (`dialogClose`); `DialogDismiss` from the app closes at
+once. A drawer number (`drawerSeq`) keeps a late slide from closing a later
+dialog. A window that asks for reduced motion gets no slide.
 
 Step 4 notes: the curtain is its own window-sized float layer injected just
 under the dialog in `layoutArrange`, so the dialog layer, `dialogLayerIndex` and

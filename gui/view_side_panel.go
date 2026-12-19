@@ -145,12 +145,6 @@ func (sv *sidebarView) GenerateLayout(w *Window) Layout {
 	cfg.ID = w.EffID(cfg.ID)
 
 	animW := sidebarAnimatedWidth(w, cfg)
-	p := cfg.Padding.Or(PaddingNone)
-	padW := p.Left + p.Right
-	pad := cfg.Padding
-	if animW <= padW {
-		pad = PaddingNone
-	}
 
 	// A Fixed-width box with Width 0 degrades to content sizing in
 	// layoutWidths (issue #94), so a fully closed sidebar that kept
@@ -171,15 +165,46 @@ func (sv *sidebarView) GenerateLayout(w *Window) Layout {
 		hAlign = HAlignEnd
 	}
 
+	// The content is laid out once, at the width the panel has when open, and
+	// the animated outer box only reveals it. Without this the content lives
+	// in a box that grows from 0, so Fill-width children and wrapped text are
+	// re-laid out on every frame of the slide. The inner box is the open
+	// panel's whole inside, padding included, so at rest it is exactly where
+	// the content used to sit. Until the slide ends it is wider than the outer
+	// box: the outer clip hides the excess and overflowToAlign pins it to the
+	// edge the content belongs to. The padding sits on the inner box, not the
+	// outer one, so it too keeps its rest size while the panel is narrow.
+	border := defaultContainerStyle.SizeBorder
+	if content != nil {
+		inner := FixedFill
+		if cfg.Sizing.Height == SizingFit {
+			inner = FixedFit
+		}
+		content = []View{Column(ContainerCfg{
+			Sizing:     inner,
+			Width:      f32Max(0, cfg.Width-2*border),
+			HAlign:     hAlign,
+			Padding:    cfg.Padding,
+			SizeBorder: NoBorder,
+			// A child wider than the content area is hidden here, as the
+			// outer box hid it before.
+			Clip:            true,
+			Content:         content,
+			overflowToAlign: cfg.Side == PanelSideEnd,
+		})}
+	}
+
 	return generateViewLayout(Column(ContainerCfg{
 		ID:      cfg.ID,
 		HAlign:  hAlign,
 		Sizing:  cfg.Sizing,
 		Width:   animW,
-		Padding: pad,
-		Color:   cfg.Color,
-		Shadow:  cfg.Shadow,
-		Radius:  RadiusPx(cfg.Radius),
+		Padding: PaddingNone,
+		// Pinned to the value the inner box's width subtracts.
+		SizeBorder: BorderPx(border),
+		Color:      cfg.Color,
+		Shadow:     cfg.Shadow,
+		Radius:     RadiusPx(cfg.Radius),
 		// A sidebar animates its width from 0, so its content must
 		// always clip: unclipped content sticks out for the whole
 		// slide, not only at rest (issue #641).

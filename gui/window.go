@@ -189,6 +189,8 @@ type Window struct {
 
 	// Dialog state.
 	dialogCfg DialogCfg
+	// drawerSeq numbers the drawers shown, so a slide can tell its own drawer.
+	drawerSeq uint64
 
 	// nativeDialogVisible is true while a native (OS) modal dialog is
 	// showing. Native dialogs block in runModal and never touch

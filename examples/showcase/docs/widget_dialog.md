@@ -72,6 +72,40 @@ w.Alert(gui.AlertCfg{
 | CurtainColor | Color            | Dims the window behind it. Unset takes the theme tone |
 | OnDismiss    | func(\*Window)   | Runs after OK or Escape closes the alert              |
 
+## Drawer
+
+`w.Drawer` shows a modal panel that fills one window edge, with the window
+dimmed behind it. It is a `DialogDrawer` dialog, so the one-dialog rule, Escape,
+focus trap and focus return are the dialog's own. A click on the dimmed window
+closes it. The panel slides in from its edge and slides out when it closes. It
+keeps its size while it moves, so the content does not reflow. Content taller
+than the panel scrolls inside it.
+
+```go
+w.Drawer(gui.DrawerCfg{
+    Title: "Filters",
+    Edge:  gui.DrawerEnd,
+    Size:  320,
+    Content: func(w *gui.Window) gui.View {
+        return gui.Text(gui.TextCfg{Text: "Pick a filter"})
+    },
+    OnDismiss: func(r gui.DismissReason, w *gui.Window) {
+        // gui.DismissEscape or gui.DismissOutside
+    },
+})
+```
+
+| Field                | Type                          | Description                                                                                                                 |
+| -------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Edge                 | DrawerEdge                    | DrawerStart (default, left), DrawerEnd, DrawerTop, DrawerBottom                                                             |
+| Size                 | float32                       | Panel width (left, right) or height (top, bottom). 360 when zero. Never above the window                                    |
+| Title                | string                        | Heading                                                                                                                     |
+| Content              | func(\*Window) View           | Body. Called on every frame, so it can read window state                                                                    |
+| CurtainColor         | Color                         | Dims the window behind it. Unset takes the theme tone                                                                       |
+| ClickOutsideDisabled | bool                          | A click on the dimmed window no longer closes it                                                                            |
+| EscapeDisabled       | bool                          | Escape no longer closes it                                                                                                  |
+| OnDismiss            | func(DismissReason, \*Window) | Runs when Escape (DismissEscape) or a click outside (DismissOutside) starts to close it. Not called for `w.DialogDismiss()` |
+
 ## Behaviour
 
 - **One dialog.** `w.Dialog` replaces any dialog that is open. The window
@@ -97,6 +131,7 @@ w.Alert(gui.AlertCfg{
 | ------------------------ | -------------------------- |
 | w.Dialog(cfg)            | Show modal dialog          |
 | w.Alert(cfg)             | Show modal alert           |
+| w.Drawer(cfg)            | Show modal edge drawer     |
 | w.DialogDismiss()        | Close current dialog       |
 | w.DialogIsVisible() bool | Check if dialog is showing |
 
@@ -109,6 +144,7 @@ w.Alert(gui.AlertCfg{
 | DialogPrompt  | Text input + OK / Cancel |
 | DialogCustom  | User-provided CustomView |
 | DialogAlert   | Icon + OK (`w.Alert`)    |
+| DialogDrawer  | Edge panel (`w.Drawer`)  |
 
 ## Key Properties
 
