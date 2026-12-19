@@ -385,7 +385,10 @@ first page on: a source that leaves it false stops at the first page.
 
 If a page cannot be loaded, return an error. The grid shows `Error` and a
 `Retry` button, but not the text of your error, because it may name tables or
-servers. You can read that text with `GetSourceStats`, described below.
+servers. You can read that text with `GetSourceStats`, described below. To log
+or report each failure once, set the grid's `OnLoadError`: it runs once for each
+fetch that fails, also when a retry fails with the same text, and not for a
+fetch that a newer one replaced.
 
 ### Pages by position
 

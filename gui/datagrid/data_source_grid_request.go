@@ -58,6 +58,9 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		state.LoadError = dataGridSourcePagesNeitherWay
 		state.RequestKey = requestKey
 		state.ActiveAbort = nil
+		if onLoadError := cfg.OnLoadError; onLoadError != nil {
+			dataGridQueueAppCallback(w, func(ctx gg.EventCtx) { onLoadError(dataGridSourcePagesNeitherWay, ctx) })
+		}
 		return
 	}
 	limit := dataGridPageLimit(&cfg)
@@ -105,6 +108,7 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 	w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
 
 	gridID := cfg.ID
+	onLoadError := cfg.OnLoadError
 	go func() {
 		if req.Signal.IsAborted() {
 			return
@@ -116,7 +120,7 @@ func dataGridSourceStartRequest(cfg DataGridCfg, caps GridDataCapabilities, kind
 		if err != nil {
 			errMsg := err.Error()
 			w.QueueCommand(func(w *gg.Window) {
-				dataGridSourceApplyError(gridID, nextRequestID, controller, errMsg, w)
+				dataGridSourceApplyError(gridID, nextRequestID, controller, errMsg, onLoadError, w)
 			})
 			return
 		}
@@ -237,7 +241,9 @@ func dataGridSourceSyntheticRowID(kind GridPaginationKind, state dataGridSourceS
 	}
 }
 
-func dataGridSourceApplyError(gridID string, requestID uint64, run *gg.GridAbortController, errMsg string, w *gg.Window) {
+// dataGridSourceApplyError shows a failed fetch, and tells the app
+// through onLoadError, the OnLoadError of the cfg that asked (#1619).
+func dataGridSourceApplyError(gridID string, requestID uint64, run *gg.GridAbortController, errMsg string, onLoadError func(string, gg.EventCtx), w *gg.Window) {
 	dgSrc := gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate)
 	state, ok := dgSrc.Get(gridID)
 	if !ok {
@@ -251,4 +257,7 @@ func dataGridSourceApplyError(gridID string, requestID uint64, run *gg.GridAbort
 	state.ActiveAbort = nil
 	dgSrc.Set(gridID, state)
 	w.InvalidateLayout()
+	if onLoadError != nil {
+		onLoadError(errMsg, gg.EventCtx{Layout: nil, Event: &gg.Event{}, Window: w})
+	}
 }

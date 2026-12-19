@@ -241,7 +241,9 @@ failed, when `Page` is the page asked for. While a page loads it does nothing,
 so a double click moves one page.
 
 Call `RetrySource` when the user asks for it. A view that calls it whenever
-there is an error asks again after each failure, without end.
+there is an error asks again after each failure, without end, and so does an
+`OnLoadError` that calls it. `OnLoadError` is for a log or a notice: it runs
+once for each page that fails to load.
 
 ## Pages of rows in your app's memory
 
@@ -323,8 +325,9 @@ Play with the first grid on this page:
 
 - Switch **Slow source** on and press ▶. The bar shows `Loading...`.
 - Switch **Next page fails to load** on and press ▶. The bar shows `Error` and
-  `Retry`, and the rows and numbers of the page before stay. Switch it off again
-  and press `Retry`: the page loads.
+  `Retry`, and the rows and numbers of the page before stay. The line under the
+  grid counts the calls of `OnLoadError`; each `Retry` that fails adds one.
+  Switch it off again and press `Retry`: the page loads.
 - Switch **Your own page bar** on. The grid's bar goes away, and the buttons
   under the grid page it, by position and by cursor. With **Next page fails to
   load**, they show `Try again`.

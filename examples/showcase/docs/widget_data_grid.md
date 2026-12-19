@@ -282,6 +282,7 @@ The app stores the new value and sets it as `Pin` on the next frame.
 | OnCellEdit             | func(GridCellEdit, EventCtx)                                      | Inline cell edit committed                           |
 | OnRowsChange           | func([]GridRow, EventCtx)                                         | Toolbar save commits; receives the full updated rows |
 | OnCRUDError            | func(string, EventCtx)                                            | Toolbar save failed; receives the error message      |
+| OnLoadError            | func(string, EventCtx)                                            | A source page failed; once per failed fetch          |
 | CellFormat             | func(GridRow, int, GridColumnCfg, string, *Window) GridCellFormat | Custom cell formatting                               |
 | DetailRowView          | func(GridRow, *Window) View                                       | Render detail row content                            |
 | OnCopyRows             | func([]GridRow, EventCtx) (string, bool)                          | Copy selected rows                                   |

@@ -44,6 +44,8 @@ type pagingDemo struct {
 	// OwnBar hides the grid's page bar and shows the app's own
 	// buttons in its place (#1603).
 	OwnBar bool
+	// LoadErrors counts the calls of the grid's OnLoadError (#1619).
+	LoadErrors int
 }
 
 func newPagingDemo() *pagingDemo {
@@ -231,6 +233,10 @@ func pagingSourceGrid(w *gui.Window, d *pagingDemo) gui.View {
 		OnCursorChange: func(cursor string, ctx gui.EventCtx) {
 			appState(ctx.Window).Paging.Cursor = cursor
 		},
+		OnLoadError: func(_ string, ctx gui.EventCtx) {
+			// An app would log the text; the demo counts the calls.
+			appState(ctx.Window).Paging.LoadErrors++
+		},
 		Selection: d.Selection,
 		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
 			appState(ctx.Window).Paging.Selection = sel
@@ -289,6 +295,9 @@ func pagingStats(w *gui.Window, d *pagingDemo) gui.View {
 		stats.RequestCount, stats.CancelledCount, stats.Loading)
 	if msg := stats.LoadError(); msg != "" {
 		text += fmt.Sprintf(", LoadError %q", msg)
+	}
+	if d.LoadErrors > 0 {
+		text += fmt.Sprintf(". OnLoadError ran %d times", d.LoadErrors)
 	}
 	if d.ByCursor {
 		text += fmt.Sprintf(". The app was told Cursor %q", d.Cursor)

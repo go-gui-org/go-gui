@@ -82,6 +82,10 @@ func TestDataPagingOwnBarAfterFailure(t *testing.T) {
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-own-next")
 	pagingWants(t, w, "a failed page", "The page did not load.")
+	// The grid told the app of the failure once (#1619).
+	if app.Paging.LoadErrors != 1 {
+		t.Errorf("a failed page: OnLoadError ran %d times, want 1", app.Paging.LoadErrors)
+	}
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-own-next")
 	pagingWants(t, w, "Next page after a failure", "Grace 26")

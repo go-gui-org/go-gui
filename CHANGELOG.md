@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **A data grid tells the app when a page fails to load (#1619).** The new
+  `DataGridCfg.OnLoadError(text, ctx)` runs once for each fetch of the
+  `DataSource` that fails, beside `OnCRUDError` for a failed save. Before, an
+  app had to compare `GetSourceStats(...).LoadError()` between frames to log a
+  failure or show a notice, and a retry that failed again with the same text
+  looked like no new failure. A retry that fails again now runs it again; a
+  fetch that a newer one replaced does not. A source that pages neither by
+  position nor by cursor runs it once with that message.
+
 - **`Popover` and the shared `OverlayCfg` (#1575).** A new widget shows
   arbitrary content in a floating panel next to a trigger. `OverlayCfg` is the
   shape later overlays embed: `Placement` (twelve side and alignment values,
