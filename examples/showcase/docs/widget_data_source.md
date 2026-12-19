@@ -605,7 +605,6 @@ change a column:
 type customersApp struct {
 	Source    datagrid.DataGridDataSource
 	Selection datagrid.GridSelection
-	Message   string
 }
 
 func customersGrid(w *gui.Window) gui.View {
@@ -623,14 +622,6 @@ func customersGrid(w *gui.Window) gui.View {
 		// The Delete button deletes the selected rows.
 		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
 			gui.State[customersApp](ctx.Window).Selection = sel
-		},
-		// The grid only says "Save failed". Tell the user why.
-		OnCRUDError: func(msg string, ctx gui.EventCtx) {
-			gui.State[customersApp](ctx.Window).Message = msg
-		},
-		// Called after a save that worked.
-		OnRowsChange: func(_ []datagrid.GridRow, ctx gui.EventCtx) {
-			gui.State[customersApp](ctx.Window).Message = ""
 		},
 	})
 }
@@ -744,14 +735,14 @@ list, which may be on another page.
 
 ### When saving fails
 
-Return an error. The grid calls `OnCRUDError` with your text. All changes stay
-in the grid, so the user can correct them and press Save again. The toolbar
-shows both, for example `Save failed | Draft 0 Dirty 1 Delete 0`, until the next
-change.
+Return an error. The grid keeps your text in `GetCRUDStats` and calls
+`OnCRUDError` with it, for a log or a sound. All changes stay in the grid, so
+the user can correct them and press Save again. The toolbar shows both, for
+example `Save failed | Draft 0 Dirty 1 Delete 0`, until the next change.
 
 The grid cannot tell which rows were wrong, so say it in your text. This source
 saves only names that start with a capital letter, and lists the others. The app
-shows the text in a banner above the grid:
+reads the text from `GetCRUDStats` and shows it in a banner above the grid:
 
 ```go
 // checkedTable saves like customerTable, but only names that start with a
@@ -771,7 +762,7 @@ func (s checkedTable) MutateData(req datagrid.GridMutationRequest) (datagrid.Gri
 		}
 	}
 	if len(refused) > 0 {
-		// Save nothing. The grid passes this text to OnCRUDError.
+		// Save nothing. The grid keeps this text in GetCRUDStats.
 		return datagrid.GridMutationResult{}, fmt.Errorf(
 			"Not saved. Start these names with a capital letter: %s", strings.Join(refused, ", "))
 	}
@@ -784,10 +775,8 @@ func capitalized(name string) bool {
 }
 
 // customersPage shows the text of a failed save in a banner above the grid.
-// Cancel throws the changes away without telling the app, so the banner
-// has a button that closes it.
 func customersPage(w *gui.Window) gui.View {
-	app := gui.State[customersApp](w)
+	stats := datagrid.GetCRUDStats(w, "customers")
 	theme := w.Theme()
 	return gui.Column(gui.ContainerCfg{
 		Sizing:     gui.FillFill,
@@ -799,18 +788,9 @@ func customersPage(w *gui.Window) gui.View {
 				Padding:   gui.PaddingMedium,
 				Radius:    gui.RadiusMedium,
 				Color:     theme.ColorErrorSubtle,
-				Invisible: app.Message == "", // no banner after a save that worked
+				Invisible: stats.SaveError == "", // the grid clears it on Cancel, a change or a save
 				Content: []gui.View{
-					gui.Text(gui.TextCfg{Text: app.Message, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
-					gui.Button(gui.ButtonCfg{
-						ID:      "close-message",
-						A11YCfg: gui.A11YCfg{A11YLabel: "Close"},
-						Content: []gui.View{gui.Text(gui.TextCfg{Text: "×"})},
-						OnClick: func(ctx gui.EventCtx) {
-							gui.State[customersApp](ctx.Window).Message = ""
-							ctx.Consume()
-						},
-					}),
+					gui.Text(gui.TextCfg{Text: stats.SaveError, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
 				},
 			}),
 			customersGrid(w),
@@ -820,10 +800,9 @@ func customersPage(w *gui.Window) gui.View {
 ```
 
 If the user types `gus` in a new row and changes Dan to `dan`, the banner reads
-`Not saved. Start these names with a capital letter: "gus", "dan"`. After the
-user corrects both and presses Save, `OnRowsChange` clears the message and the
-banner goes away. Cancel throws the changes away but does not tell the app, so
-the user closes the banner with its × button.
+`Not saved. Start these names with a capital letter: "gus", "dan"`. The grid
+keeps the text until the user presses Cancel, changes something or saves again,
+and the banner goes with it.
 
 The text is yours to shape. If your app wants to do more than show it, for
 example mark the refused rows, put their IDs in a form it can read back, such as
