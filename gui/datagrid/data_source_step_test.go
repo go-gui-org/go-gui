@@ -2,6 +2,7 @@ package datagrid_test
 
 import (
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -158,5 +159,46 @@ func TestSourceStepAfterFailure(t *testing.T) {
 	guideWants(t, w, "SourceNextPage after a failure", "no-51")
 	if err := datagrid.GetSourceStats(w, "g").LoadError(); err != "" {
 		t.Errorf("after the step: error %q", err)
+	}
+}
+
+// A page size that failed to load leaves the rows of the old size on
+// screen. The step goes on from them, and the clamp to the last page of
+// the new size does not take it back: rows 81-90 of 100, then 50 a page
+// that fails, gives rows 91-100, not 51-100. ▶ of the bar shares it.
+func TestSourceStepAfterFailedPageSize(t *testing.T) {
+	for _, bar := range []bool{false, true} {
+		var fail atomic.Bool
+		src := pagedSource(100)
+		fetch := src.fetch
+		src.fetch = func(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+			if fail.Load() {
+				return datagrid.GridDataResult{}, errors.New("page fails")
+			}
+			return fetch(req)
+		}
+		cfg := &datagrid.DataGridCfg{
+			DataSource: src, PageLimit: 10, PageIndex: 8,
+			PaginationKind: datagrid.GridPaginationOffset, ShowPager: new(bar),
+		}
+		w := guideGrid(t, cfg)
+		guideWants(t, w, "page 9", "no-81")
+		fail.Store(true)
+		cfg.PageLimit = 50
+		renderAgain(t, w)
+		if datagrid.GetSourceStats(w, "g").LoadError() == "" {
+			t.Fatal("the failed page size shows no error")
+		}
+		fail.Store(false)
+		if bar {
+			guideClick(t, w, "g", "g:src_next")
+			renderAgain(t, w)
+		} else {
+			stepNext(t, w)
+		}
+		guideWants(t, w, "step after the failed page size", "no-91", "no-100")
+		if slices.Contains(guideTexts(w), "no-51") {
+			t.Errorf("bar %t: the step went back to row 51", bar)
+		}
 	}
 }
