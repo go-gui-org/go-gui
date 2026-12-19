@@ -96,8 +96,16 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 	sourceChanged := state.SourceSignature != 0 && state.SourceSignature != signature
 	if cfg.DataSource != nil && hasUnsaved {
 		if !state.PageShown || state.SourceSignature != signature {
+			changed := len(state.DirtyRowIDs)
 			dataGridCrudShowPage(&state, cfg.Rows)
 			state.SourceSignature = signature
+			if len(state.DirtyRowIDs) != changed {
+				// The page ended a change. The app's view may have read
+				// GetCRUDStats before this grid; one more frame shows it
+				// (#1629). From the queue: this frame's Update clears a
+				// request made now.
+				w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
+			}
 		}
 	} else if (!hasUnsaved && (sourceChanged ||
 		len(state.WorkingRows) != len(cfg.Rows))) ||

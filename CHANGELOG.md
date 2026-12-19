@@ -10,6 +10,17 @@ and this project adheres to
 
 ### Added
 
+- **An app can read what a data grid has not saved yet (#1629).** The new
+  `datagrid.GetCRUDStats(w, gridID)` returns `Saving`, `SaveError` and the
+  counts of `New`, `Changed` and `Deleted` rows, for a grid with the CRUD
+  toolbar, with `Rows` or a `DataSource`. Before, an app learned of a failed
+  save only from `OnCRUDError` and kept a copy of the text. Cancel calls no app
+  callback, so a banner showing that copy stayed after Cancel had thrown the
+  changes away. A view that reads `SaveError` while it builds shows the text
+  until Cancel, the next change or a save, and the counts tell whether to ask
+  before the window closes. The Data Source guide's banner example now reads it,
+  and the guide has a "State of the save" table.
+
 - **An app's own page bar can show the rows on the screen (#1623).**
   `SourceStats` has the numbers of the grid's page bar: `FirstRow` and `LastRow`
   by position (`Rows 176-225/300`, with `RowCount` as the total), and `Page` and

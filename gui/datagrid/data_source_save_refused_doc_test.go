@@ -5,11 +5,12 @@ import (
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/datagrid"
 )
 
 // This test runs the block under "When saving fails" in the guide
 // widget_data_source.md: the text of the source's error reaches the
-// app's banner through OnCRUDError (#1605).
+// app's banner through GetCRUDStats (#1605, #1629).
 
 // guideRetype opens the editor of the selected row and changes the first
 // letter of its name to first.
@@ -45,8 +46,8 @@ func TestGuideSaveRefused(t *testing.T) {
 	guideSave(t, w, "customers")
 	guideStored(t, store, "Eva Dan Ada")
 	guideWants(t, w, "after the refused save", banner, "Save failed | Draft 1 Dirty 2 Delete 0", "gus", "dan")
-	if app.Message != banner {
-		t.Errorf("message %q", app.Message)
+	if msg := datagrid.GetCRUDStats(w, "customers").SaveError; msg != banner {
+		t.Errorf("save error %q", msg)
 	}
 
 	guideSelect(w, app, added)
@@ -62,8 +63,8 @@ func TestGuideSaveRefused(t *testing.T) {
 	}
 }
 
-// Cancel throws the refused changes away but does not tell the app, so
-// the banner stays until the user closes it.
+// Cancel throws the refused changes away, and the grid's error with
+// them, so the banner goes too.
 func TestGuideSaveRefusedCancel(t *testing.T) {
 	store := &guideStore{rows: []customer{{18, "Eva"}, {640, "Dan"}, {1007, "Ada"}}}
 	app := &customersApp{Source: checkedTable{customerTable{customerSource{Query: store.query}, store.inTx}}}
@@ -75,19 +76,13 @@ func TestGuideSaveRefusedCancel(t *testing.T) {
 	guideSave(t, w, "customers")
 	guideClick(t, w, "customers", "customers:crud_cancel")
 	guideLoad(t, w, "customers")
-	guideWants(t, w, "after Cancel", banner, "Clean", "Eva", "Dan", "Ada")
-	if slices.Contains(guideTexts(w), "gus") {
+	guideWants(t, w, "after Cancel", "Clean", "Eva", "Dan", "Ada")
+	texts := guideTexts(w)
+	if slices.Contains(texts, "gus") {
 		t.Error("the refused row is still there after Cancel")
 	}
-
-	if err := w.TestClick("close-message"); err != nil {
-		t.Fatal(err)
-	}
-	if slices.Contains(guideTexts(w), banner) {
-		t.Error("the banner stays after its close button")
-	}
-	if app.Message != "" {
-		t.Errorf("message %q", app.Message)
+	if slices.Contains(texts, banner) {
+		t.Error("the banner stays after Cancel")
 	}
 	guideStored(t, store, "Eva Dan Ada")
 }

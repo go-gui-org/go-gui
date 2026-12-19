@@ -42,7 +42,8 @@ type SourceStats struct {
 // "detail" answers to "detail:catalog". Compose it with gg.ScopeID. An
 // unknown ID reads as a grid with no source, so a stale bare leaf
 // returns a zero SourceStats rather than an error (issue #519). A grid
-// that is gone, or now shows Rows, reads as it last was.
+// that is gone, or now shows Rows, reads as it last was, until the window
+// has shown 50 other grids since; then it reads as unknown.
 func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 	state, ok := dataGridSourceStateOf(w, gridID)
 	if !ok {
@@ -99,8 +100,10 @@ func dataGridSourceSteps(state dataGridSourceState) (canPrev, canNext bool) {
 // the end, and for an ID no grid with a data source has had, it does
 // nothing (see SourceStats.CanNext). A grid that is gone, or now shows
 // Rows, keeps the page state it last had, and this moves it: the grid
-// loads that page when the source comes back. gridID is the effective
-// ID, as for GetSourceStats. Call it when the user asks (#1603).
+// loads that page when the source comes back. After the window has
+// shown 50 other grids, that state is gone and this does nothing.
+// gridID is the effective ID, as for GetSourceStats. Call it when the
+// user asks (#1603).
 func SourceNextPage(w *gg.Window, gridID string) {
 	state, ok := dataGridSourceStateOf(w, gridID)
 	if _, canNext := dataGridSourceSteps(state); ok && canNext {
@@ -339,7 +342,14 @@ func dataGridSourceReplacedState(cfg *DataGridCfg, old dataGridSourceState, caps
 func dataGridSourceForget(cfg *DataGridCfg, old dataGridSourceState, w *gg.Window) {
 	dataGridSourceCancelActive(&old)
 	gg.StateMap[string, dataGridSourceState](w, nsDgSource, capModerate).Delete(cfg.ID)
-	gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate).Delete(cfg.ID)
+	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
+	if crud, ok := dgCrud.Get(cfg.ID); ok && (crud.Saving || crud.SaveError != "" || dataGridCrudHasUnsaved(crud)) {
+		// The app's view may have read GetCRUDStats before this grid;
+		// one more frame shows the dropped state (#1629). From the
+		// queue: this frame's Update clears a request made now.
+		w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
+	}
+	dgCrud.Delete(cfg.ID)
 	gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate).Delete(cfg.ID)
 	// The range anchor is part of the selection (#1606).
 	gg.StateMap[string, dataGridRangeState](w, nsDgRange, capModerate).Delete(cfg.ID)
