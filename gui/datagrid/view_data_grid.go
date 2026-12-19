@@ -308,8 +308,9 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 	pageIndices := dataGridPageRowIndicesShared(pageStart, pageEnd, w)
 	frozenTopIndices, bodyPageIndices := dataGridSplitFrozenTopIndices(&resolvedCfg, pageIndices)
 	frozenTopIDs := dataGridFrozenTopIDSet(&resolvedCfg)
-	pagerEnabled := dataGridPagerEnabled(&resolvedCfg, pageCount)
-	sourcePagerEnabled := hasSource
+	showPager := boolDefault(resolvedCfg.ShowPager, true)
+	pagerEnabled := showPager && dataGridPagerEnabled(&resolvedCfg, pageCount)
+	sourcePagerEnabled := showPager && hasSource
 	// gridHeight is the scroll body's viewport, not the whole grid:
 	// keyboard scroll-into-view, jump scroll and virtualization all
 	// measure against it. This figure comes from Height or MaxHeight.

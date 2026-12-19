@@ -96,8 +96,16 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 	sourceChanged := state.SourceSignature != 0 && state.SourceSignature != signature
 	if cfg.DataSource != nil && hasUnsaved {
 		if !state.PageShown || state.SourceSignature != signature {
+			changed := len(state.DirtyRowIDs)
 			dataGridCrudShowPage(&state, cfg.Rows)
 			state.SourceSignature = signature
+			if len(state.DirtyRowIDs) != changed {
+				// The page ended a change. The app's view may have read
+				// GetCRUDStats before this grid; one more frame shows it
+				// (#1629). From the queue: this frame's Update clears a
+				// request made now.
+				w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
+			}
 		}
 	} else if (!hasUnsaved && (sourceChanged ||
 		len(state.WorkingRows) != len(cfg.Rows))) ||
@@ -171,8 +179,6 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 	var status string
 	if state.Saving {
 		status = loc.StrSaving
-	} else if state.SaveError != "" {
-		status = loc.StrSaveFailed
 	} else if hasUnsaved {
 		status = fmt.Sprintf("%s %s %s %s %s %s",
 			loc.StrDraft, loc.FormatInt(draftCount),
@@ -181,6 +187,12 @@ func dataGridCrudGroup(cfg *DataGridCfg, state dataGridCrudState, caps GridDataC
 		if state.SourceChanged {
 			status += " | " + loc.StrSourceChanged
 		}
+		// A failed save keeps the changes, so say both (#1630).
+		if state.SaveError != "" {
+			status = loc.StrSaveFailed + " | " + status
+		}
+	} else if state.SaveError != "" {
+		status = loc.StrSaveFailed
 	} else {
 		status = loc.StrClean
 	}

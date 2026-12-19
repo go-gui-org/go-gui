@@ -160,8 +160,8 @@ func TestGuideSave(t *testing.T) {
 		"UPDATE customers SET name = Daniel WHERE id = 640",
 		"DELETE FROM customers WHERE id = 18")
 	guideWants(t, w, "after the save", "Daniel", "Ada", "Gus")
-	if app.Message != "" {
-		t.Errorf("message %q", app.Message)
+	if msg := datagrid.GetCRUDStats(w, "customers").SaveError; msg != "" {
+		t.Errorf("save error %q", msg)
 	}
 	if store.saves != 1 {
 		t.Errorf("one Save took %d transactions", store.saves)
@@ -185,12 +185,12 @@ func TestGuideSaveFails(t *testing.T) {
 	if store.names() != "Eva Dan Ada" {
 		t.Errorf("a failed save stored %q", store.names())
 	}
-	guideWants(t, w, "after the failed save", "Save failed", "Gus", "Dan", "Ada")
+	guideWants(t, w, "after the failed save", "Save failed | Draft 1 Dirty 1 Delete 1", "Gus", "Dan", "Ada")
 	if slices.Contains(guideTexts(w), "Eva") {
 		t.Error("the deleted row is back")
 	}
-	if app.Message != "the database says no" {
-		t.Errorf("message %q", app.Message)
+	if msg := datagrid.GetCRUDStats(w, "customers").SaveError; msg != "the database says no" {
+		t.Errorf("save error %q", msg)
 	}
 
 	store.fail, store.asked = "", nil
@@ -198,8 +198,8 @@ func TestGuideSaveFails(t *testing.T) {
 	guideStored(t, store, "Dan Ada Gus",
 		"INSERT INTO customers (name) VALUES (Gus)", "DELETE FROM customers WHERE id = 18")
 	guideWants(t, w, "after the second save", "Clean", "Dan", "Ada", "Gus")
-	if app.Message != "" {
-		t.Errorf("the message %q stays after a save that worked", app.Message)
+	if msg := datagrid.GetCRUDStats(w, "customers").SaveError; msg != "" {
+		t.Errorf("the save error %q stays after a save that worked", msg)
 	}
 }
 
@@ -227,8 +227,8 @@ func TestGuideSaveWithoutCreated(t *testing.T) {
 	if store.names() != "Eva Dan Ada Gus" {
 		t.Errorf("stored %q", store.names())
 	}
-	if app.Message == "" {
-		t.Error("no message")
+	if datagrid.GetCRUDStats(w, "customers").SaveError == "" {
+		t.Error("no save error")
 	}
 }
 
@@ -367,7 +367,7 @@ func TestGuideSaveOrm(t *testing.T) {
 		"UPDATE customers SET name = Daniel WHERE id = 640",
 		"DELETE FROM customers WHERE id = 18")
 	guideWants(t, w, "after the save", "Rows 1-2/2", "Daniel", "Gus")
-	if app.Message != "" {
-		t.Errorf("message %q", app.Message)
+	if msg := datagrid.GetCRUDStats(w, "customers").SaveError; msg != "" {
+		t.Errorf("save error %q", msg)
 	}
 }

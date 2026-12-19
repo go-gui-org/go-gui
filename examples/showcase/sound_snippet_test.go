@@ -403,6 +403,7 @@ var gridSourceGuideSnippets = [][4]string{
 	{"source-paging", "DataSource:     app.Source,", "## Pages from a data source", "docs/widget_data_paging.md"},
 	{"rows-paging", "PageIndex: app.Page,", "## Pages of rows in your app's memory", "docs/widget_data_paging.md"},
 	{"source-follow-page", "OnPageChange: func(page int, ctx gui.EventCtx) {", "### Following the page", "docs/widget_data_paging.md"},
+	{"source-own-bar", `datagrid.RetrySource(ctx.Window, "orders")`, "### Your own page bar", "docs/widget_data_paging.md"},
 	{"source-paging", "DataSource:     app.Source,", "## Usage", "docs/widget_data_source.md"},
 	{"source-paging", "DataSource:     app.Source,", "## With DataSource", "docs/widget_data_grid.md"},
 	{"source-capabilities", "SupportsOffsetPagination: true,", "### Capabilities", "docs/widget_data_source.md"},
@@ -410,6 +411,7 @@ var gridSourceGuideSnippets = [][4]string{
 	{"source-by-cursor", "req.Page.(datagrid.GridCursorPageReq)", "### A complete example", "docs/widget_data_source.md"},
 	{"source-editable-grid", "ShowCRUDToolbar: true,", "### The grid", "docs/widget_data_source.md"},
 	{"source-save", "range req.NewRows", "### MutateData", "docs/widget_data_source.md"},
+	{"refused-save", "stats := datagrid.GetCRUDStats(w, \"customers\")", "### When saving fails", "docs/widget_data_source.md"},
 	{"source-orm-position", "FetchByPosition: p.fetch,", "### SQL pages by position", "docs/widget_data_source.md"},
 	{"source-orm-cursor", "FetchByCursor: p.fetch,", "### SQL pages by cursor", "docs/widget_data_source.md"},
 }

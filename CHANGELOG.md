@@ -18,7 +18,38 @@ and this project adheres to
   `AlertCritical`, the `NativeAlertLevel` values the native message dialog
   already uses) beside the title, the body, one OK button and the theme backdrop
   as curtain. Escape and OK both run `OnDismiss`. `DialogCfg.AlertLevel` picks
-  the icon for a `DialogAlert`. Additive, no migration.
+  the icon for a `DialogAlert`. Additive, no migration. ||||||| 69a8fee8
+- **An app can read what a data grid has not saved yet (#1629).** The new
+  `datagrid.GetCRUDStats(w, gridID)` returns `Saving`, `SaveError` and the
+  counts of `New`, `Changed` and `Deleted` rows, for a grid with the CRUD
+  toolbar, with `Rows` or a `DataSource`. Before, an app learned of a failed
+  save only from `OnCRUDError` and kept a copy of the text. Cancel calls no app
+  callback, so a banner showing that copy stayed after Cancel had thrown the
+  changes away. A view that reads `SaveError` while it builds shows the text
+  until Cancel, the next change or a save, and the counts tell whether to ask
+  before the window closes. The Data Source guide's banner example now reads it,
+  and the guide has a "State of the save" table.
+
+- **An app's own page bar can show the rows on the screen (#1623).**
+  `SourceStats` has the numbers of the grid's page bar: `FirstRow` and `LastRow`
+  by position (`Rows 176-225/300`, with `RowCount` as the total), and `Page` and
+  `PageCount` by cursor (`Page 2/8`). An app that hides the bar with
+  `ShowPager: new(false)` can now show where the user is in its own words.
+  Working it out from `PageIndex` gave wrong numbers after a new page size or a
+  page that failed to load. A total below the rows on the screen, from a source
+  that counts in a second query while rows are deleted, no longer turns the
+  range around: the bar showed `Rows 251-240/240` and now shows
+  `Rows 251-300/240`.
+
+- **A data grid tells the app when a page fails to load (#1619).** The new
+  `DataGridCfg.OnLoadError(text, ctx)` runs once for each fetch of the
+  `DataSource` that fails, beside `OnCRUDError` for a failed save. Before, an
+  app had to compare `GetSourceStats(...).LoadError()` between frames to log a
+  failure or show a notice, and a retry that failed again with the same text
+  looked like no new failure. A retry that fails again now runs it again; a
+  fetch that a newer one replaced does not. A source that pages neither by
+  position nor by cursor runs it once with that message.
+
 - **`Popover` and the shared `OverlayCfg` (#1575).** A new widget shows
   arbitrary content in a floating panel next to a trigger. `OverlayCfg` is the
   shape later overlays embed: `Placement` (twelve side and alignment values,
@@ -84,6 +115,14 @@ and this project adheres to
   know the page, and setting `PageIndex` again after the user had moved on did
   nothing. Ctrl+Page Up/Down and Alt+Home/End now page a source grid too; by
   cursor, Alt+End does nothing, as the grid has no cursor of the last page.
+- **A data grid's page bar can be hidden, for an app with its own page buttons
+  (#1603).** `ShowPager: new(false)` hides it, with `Rows` or a `DataSource`;
+  the grid still pages, and the rows get the bar's height. The app shows the
+  state from `GetSourceStats`; the new `SourceNextPage` and `SourcePrevPage`
+  step the grid as ▶ and ◀ do, from the rows shown, and `RetrySource` asks again
+  for a page that failed, as the bar's Retry does. The new `SourceStats.CanNext`
+  and `CanPrev` say whether a step would move the grid now. Before, the bar
+  always showed, so such an app had two sets of buttons.
 - **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
   show a data grid's rows in pages: from a `DataSource`, which the grid asks for
   one page at a time, and from `Rows` the app holds. Switches try out pages by
@@ -357,6 +396,22 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Changed
 
+- **BREAKING: without a total, a data grid's ▶ follows the source's `HasMore`
+  alone (#1617).** By position, a source that sent no total (`RowCount: -1`)
+  kept ▶ on after every full page, even when it said `HasMore: false`. On a full
+  last page, ▶ then loaded an empty page, `Rows 0/?`. Only the source knows
+  whether rows follow, so the grid no longer guesses: ▶ is on while `HasMore` is
+  true, from the first page on. A source that sends no total and never sets
+  `HasMore` now stops at the first page. Set `HasMore` to true whenever a next
+  page exists, as the Data Source guide already asked, or return the total.
+  Paging by cursor is unchanged: ▶ follows `NextCursor`.
+- **A data grid with a `DataSource` ignores `DataGridCfg.RowCount` (#1617).**
+  The field said it gave the total for a source that sends none, but the page
+  bar never used it; only the search band's match count and the screen-reader
+  text did. The total now comes from the source alone, so two places can no
+  longer disagree. `RowCount` stays for a grid with `Rows` that holds only part
+  of them. To show a total the source does not send, return it in
+  `GridDataResult.RowCount`.
 - **BREAKING: `OnHover` and `OnMouseLeave` coordinates are shape-local
   (#1602).** `Event.MouseX` and `MouseY` were window coordinates in these two
   callbacks, and shape-local in the other shape-dispatched pointer callbacks.
@@ -1184,7 +1239,19 @@ complete ColorFieldsCfg comments (#1534))
   filled the fill, border, padding and text styles from `DefaultDialogStyle`,
   which holds the theme of whichever window installed last. With two windows on
   different themes, a dialog opened for one could keep the other's colors. It
-  now reads the target window's own theme.
+  now reads the target window's own theme. ||||||| 69a8fee8
+- **"Save failed" no longer hides a data grid's unsaved changes (#1630).** After
+  a failed save the grid keeps every change, but its toolbar showed only
+  `Save failed` in place of the counts, so the changes looked lost until the
+  next edit. It now shows both, for example
+  `Save failed | Draft 0 Dirty 1 Delete 0`. A failed save with nothing left to
+  save still shows `Save failed` alone.
+- **An app sees at once that a data grid's page loads (#1603).** A view that
+  reads `GetSourceStats` before the grid, for example to show its own loading
+  text or to grey out its own page buttons, read `Loading` before the grid had
+  asked for the page. Nothing built another frame, so the app showed the load
+  only once the page had arrived, unless the pointer moved. The grid now asks
+  for one more frame when a page starts to load.
 - **Jump in a data source that returns all rows at once (#1607).** A source
   without pages returns all rows for every request, as the Data Source guide
   shows. Jump to row 120 asked for rows 101-150, got all 300 rows back, and

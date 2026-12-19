@@ -374,16 +374,21 @@ search or filter, all rows that match it. The page bar needs it for
 `Rows 51-100/4,200` by position and `Page 2/84` by cursor. If you do not know
 it, return `-1`, and the bar shows `Rows 51-100/?` or `Page 2`. Do not leave it
 out: Go's default value is 0, and then the grid thinks that there are no more
-rows. By position, the user could not go past the first page.
+rows. By position, the user could not go past the first page. The grid takes the
+total only from here: `RowCount` in the grid's settings is for `Rows`.
 
 `NextCursor` and `PrevCursor` are only for pages by cursor, explained below.
 
 `HasMore` is only for pages by position with a total you do not know. Set it to
-true if there is a next page.
+true if there is a next page. Without a total, ▶ goes by it alone, from the
+first page on: a source that leaves it false stops at the first page.
 
 If a page cannot be loaded, return an error. The grid shows `Error` and a
 `Retry` button, but not the text of your error, because it may name tables or
-servers. You can read that text with `GetSourceStats`, described below.
+servers. You can read that text with `GetSourceStats`, described below. To log
+or report each failure once, set the grid's `OnLoadError`: it runs once for each
+fetch that fails, also when a retry fails with the same text, and not for a
+fetch that a newer one replaced.
 
 ### Pages by position
 
@@ -600,7 +605,6 @@ change a column:
 type customersApp struct {
 	Source    datagrid.DataGridDataSource
 	Selection datagrid.GridSelection
-	Message   string
 }
 
 func customersGrid(w *gui.Window) gui.View {
@@ -618,14 +622,6 @@ func customersGrid(w *gui.Window) gui.View {
 		// The Delete button deletes the selected rows.
 		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
 			gui.State[customersApp](ctx.Window).Selection = sel
-		},
-		// The grid only says "Save failed". Tell the user why.
-		OnCRUDError: func(msg string, ctx gui.EventCtx) {
-			gui.State[customersApp](ctx.Window).Message = msg
-		},
-		// Called after a save that worked.
-		OnRowsChange: func(_ []datagrid.GridRow, ctx gui.EventCtx) {
-			gui.State[customersApp](ctx.Window).Message = ""
 		},
 	})
 }
@@ -739,10 +735,78 @@ list, which may be on another page.
 
 ### When saving fails
 
-Return an error. The grid shows `Save failed` and calls `OnCRUDError` with your
-text. All changes stay in the grid, so the user can correct them and press Save
-again. The grid cannot tell which row was wrong, so say it in your text, for
-example `Row 2: the name is missing`.
+Return an error. The grid keeps your text in `GetCRUDStats` and calls
+`OnCRUDError` with it, for a log or a sound. All changes stay in the grid, so
+the user can correct them and press Save again. The toolbar shows both, for
+example `Save failed | Draft 0 Dirty 1 Delete 0`, until the next change.
+
+The grid cannot tell which rows were wrong, so say it in your text. This source
+saves only names that start with a capital letter, and lists the others. The app
+reads the text from `GetCRUDStats` and shows it in a banner above the grid:
+
+```go
+// checkedTable saves like customerTable, but only names that start with a
+// capital letter.
+type checkedTable struct{ customerTable }
+
+func (s checkedTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	var refused []string
+	for _, row := range req.NewRows {
+		if !capitalized(row.Cells["name"]) {
+			refused = append(refused, strconv.Quote(row.Cells["name"]))
+		}
+	}
+	for _, edit := range req.Edits {
+		if edit.ColID == "name" && !capitalized(edit.Value) {
+			refused = append(refused, strconv.Quote(edit.Value))
+		}
+	}
+	if len(refused) > 0 {
+		// Save nothing. The grid keeps this text in GetCRUDStats.
+		return datagrid.GridMutationResult{}, fmt.Errorf(
+			"Not saved. Start these names with a capital letter: %s", strings.Join(refused, ", "))
+	}
+	return s.customerTable.MutateData(req)
+}
+
+func capitalized(name string) bool {
+	first, _ := utf8.DecodeRuneInString(name)
+	return unicode.IsUpper(first)
+}
+
+// customersPage shows the text of a failed save in a banner above the grid.
+func customersPage(w *gui.Window) gui.View {
+	stats := datagrid.GetCRUDStats(w, "customers")
+	theme := w.Theme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFill,
+		Spacing:    gui.SpacingSmall,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Row(gui.ContainerCfg{
+				Sizing:    gui.FillFit,
+				Padding:   gui.PaddingMedium,
+				Radius:    gui.RadiusMedium,
+				Color:     theme.ColorErrorSubtle,
+				Invisible: stats.SaveError == "", // the grid clears it on Cancel, a change or a save
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{Text: stats.SaveError, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
+				},
+			}),
+			customersGrid(w),
+		},
+	})
+}
+```
+
+If the user types `gus` in a new row and changes Dan to `dan`, the banner reads
+`Not saved. Start these names with a capital letter: "gus", "dan"`. The grid
+keeps the text until the user presses Cancel, changes something or saves again,
+and the banner goes with it.
+
+The text is yours to shape. If your app wants to do more than show it, for
+example mark the refused rows, put their IDs in a form it can read back, such as
+JSON. A new row has the grid's temporary ID from `NewRows`.
 
 ## State of the source
 
@@ -761,5 +825,39 @@ values are zero.
 | StaleDropCount | int    | Late answers the grid dropped                   |
 | LoadError()    | string | Why the last page could not be loaded, or empty |
 | HasMore()      | bool   | The source's `HasMore` for the page shown       |
+| CanPrev        | bool   | ◀ of the page bar would move now                |
+| CanNext        | bool   | ▶ of the page bar would move now                |
+| FirstRow       | int    | First row on the screen by position, from 1     |
+| LastRow        | int    | Last row on the screen by position              |
+| Page           | int    | Page shown by cursor, or 0 if not known         |
+| PageCount      | int    | Pages by cursor, or 0 without a total           |
 
-A change that cannot be saved goes to the grid's `OnCRUDError`.
+`datagrid.SourcePrevPage(w, gridID)` and `SourceNextPage` do what ◀ and ▶ do,
+and `datagrid.RetrySource(w, gridID)` asks again for a page that failed to load.
+"Your own page bar" on the Data Grid Paging page shows them in use.
+
+A change that cannot be saved goes to the state of the save, below.
+
+## State of the save
+
+`datagrid.GetCRUDStats(w, gridID)` tells what the CRUD toolbar has not saved
+yet. It takes the same `gridID`. For an ID that is not a grid, all values are
+zero.
+
+| Value     | Type   | Description                                                |
+| --------- | ------ | ---------------------------------------------------------- |
+| Saving    | bool   | A save runs                                                |
+| SaveError | string | Why the last save failed, until Cancel, a change or a save |
+| New       | int    | Added rows not saved yet                                   |
+| Changed   | int    | Existing rows with unsaved changes, new rows not counted   |
+| Deleted   | int    | Deleted rows not saved yet                                 |
+
+Each unsaved row counts once, so `New`, `Changed` or `Deleted` above 0 means
+unsaved changes, for example to ask the user before the window closes. The
+toolbar counts a new row as dirty too: its Draft, Dirty and Delete are `New`,
+`New` + `Changed` and `Deleted`. Read the values while your view builds, as the
+banner under "When saving fails" does: what you show then follows the grid.
+
+The callbacks tell you the moment something happens: `OnCRUDError` when a save
+fails, `OnRowsChange` when one works. Use them for a log, a sound or a message
+that shows once.

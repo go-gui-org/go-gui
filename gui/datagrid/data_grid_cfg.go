@@ -74,9 +74,10 @@ type DataGridCfg struct {
 	// compare a struct that holds a function or a map, and the grid
 	// then does not notice another one (#1604).
 	DataSource DataGridDataSource
-	// RowCount is the total row count for the pager, for a source
-	// that does not report one. Nil means unknown; a count the
-	// source reports wins over this one.
+	// RowCount is the total row count for the pager of a grid with
+	// Rows, when the app holds only some of them. Nil counts the Rows.
+	// A grid with a DataSource ignores it: the source reports its
+	// total in GridDataResult.RowCount (#1617).
 	RowCount *int
 	// Tri-state flags: nil takes the documented default, so a zero
 	// DataGridCfg is usable. Pointer (not Opt) is the long-standing
@@ -102,6 +103,13 @@ type DataGridCfg struct {
 	// ShowHeader shows the column header row. Unset is true.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ShowHeader *bool
+	// ShowPager shows the page bar under the rows: the page buttons,
+	// the rows shown and Jump, and with a DataSource its load state
+	// and Retry. Unset is true. A hidden bar leaves paging on: the
+	// page keys, PageIndex and Cursor still move the grid. An app
+	// that hides it shows its own buttons, reads the load state
+	// with GetSourceStats and retries with RetrySource (#1603).
+	ShowPager *bool
 	// ShowGroupCounts shows the row count in group headers. Unset
 	// is true; only visible while GroupBy groups the rows.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -165,13 +173,26 @@ type DataGridCfg struct {
 	OnCellEdit func(GridCellEdit, gg.EventCtx)
 	// OnRowsChange runs after a CRUD save commits an add, edit or
 	// delete from the toolbar. It receives the full updated row
-	// set: store it as Rows. A failed save runs OnCRUDError
-	// instead; a cancelled save runs neither.
+	// set: store it as Rows, or the grid goes back to the old Rows.
+	// A grid with a DataSource has the rows in its source already.
+	// A failed save runs OnCRUDError instead; Cancel runs neither.
+	// GetCRUDStats tells at any time what is not saved (#1629).
 	// exportaudit:keep — caller-facing config (issue #372)
 	OnRowsChange func([]GridRow, gg.EventCtx)
-	// OnCRUDError runs when a CRUD save fails. It receives the
-	// error message. The event context has a nil Layout.
+	// OnCRUDError runs once when a CRUD save fails. It receives the
+	// error message. The event context has a nil Layout. To show the
+	// message until Cancel, the next change or a save, read
+	// GetCRUDStats(...).SaveError instead of keeping a copy (#1629).
 	OnCRUDError func(string, gg.EventCtx)
+	// OnLoadError runs when a page of the DataSource fails to load,
+	// once for each failed fetch: a retry that fails again with the
+	// same text runs it again. A fetch the grid cancelled, or one a
+	// newer fetch replaced, does not run it. It receives the error
+	// text, which may name tables or servers: fit for a log, not for
+	// the screen. The event context has a nil Layout. A callback that
+	// calls RetrySource asks again after each failure, without end
+	// (#1619).
+	OnLoadError func(string, gg.EventCtx)
 	// CellFormat decides a cell's background and text colors. It
 	// receives the row, the column index, the column's config, the
 	// stored cell value and the window. Return a zero

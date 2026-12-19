@@ -64,14 +64,27 @@ func dataGridSourceCountPage(state *dataGridSourceState) {
 
 func dataGridSourceFormatRows(start, count int, total *int) string {
 	loc := gg.CurrentLocale()
-	if count <= 0 {
+	first, last := dataGridSourceRowRange(start, count, total)
+	if first == 0 {
 		return loc.StrRows + " 0/" + dataGridTotalText(loc, total)
 	}
-	end := start + count
-	if total != nil && end > *total {
-		end = *total
+	return dataGridRowRangeText(loc, first, last, total)
+}
+
+// dataGridSourceRowRange is the first and last row shown, from 1, as
+// the bar and SourceStats give them; the last stops at a total inside
+// the page. A total below the first row, from a source that counted
+// while rows were deleted, does not turn the range around: the rows
+// shown stay as they are. Both are 0 with no rows (#1623).
+func dataGridSourceRowRange(start, count int, total *int) (first, last int) {
+	if count <= 0 {
+		return 0, 0
 	}
-	return dataGridRowRangeText(loc, start+1, end, total)
+	last = start + count
+	if total != nil && last > *total && *total > start {
+		last = *total
+	}
+	return start + 1, last
 }
 
 // dataGridRowRangeText is a pager's row range: "Rows 1-50/12,345".
@@ -101,15 +114,9 @@ func dataGridSourceCanNext(kind GridPaginationKind, state dataGridSourceState, p
 	if state.RowCount != nil {
 		return state.shownStart+state.ReceivedCount < *state.RowCount
 	}
-	if state.hasMore {
-		return true
-	}
-	// A full page may have one after it. A page with more rows than
-	// asked for has them all: the source does not page (#1604).
-	if state.shownLimit > 0 {
-		pageLimit = state.shownLimit
-	}
-	return state.ReceivedCount == max(1, pageLimit)
+	// Without a total only the source knows whether rows follow; the
+	// grid does not guess from a full page (#1617).
+	return state.hasMore
 }
 
 func dataGridSourcePrevPage(gridID string, kind GridPaginationKind, pageLimit int, w *gg.Window) {
@@ -168,9 +175,15 @@ func dataGridSourceNextPage(gridID string, kind GridPaginationKind, pageLimit in
 			state.requestPage = state.shownPage + 1
 		}
 	} else {
-		state.OffsetStart = state.shownStart + max(1, pageLimit)
-		if state.RowCount != nil && pageLimit > 0 {
-			state.OffsetStart = min(state.OffsetStart, dataGridSourceLastStart(*state.RowCount, pageLimit))
+		// Right after the rows shown, as by cursor. After a page size
+		// that failed they are of the old size: rows 1-10, then 50 a
+		// page, gives rows 11-60, and rows 81-90 of 100 gives 91-100.
+		state.OffsetStart = state.shownStart + state.ReceivedCount
+		if state.ReceivedCount == 0 {
+			state.OffsetStart = state.shownStart + max(1, pageLimit)
+			if state.RowCount != nil && pageLimit > 0 {
+				state.OffsetStart = min(state.OffsetStart, dataGridSourceLastStart(*state.RowCount, pageLimit))
+			}
 		}
 	}
 	state.RequestKey = ""

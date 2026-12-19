@@ -4,6 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/datagrid"
@@ -86,6 +89,44 @@ func shopOrders(w *gui.Window) gui.View {
 }
 
 // doc:snippet-end source-follow-page
+
+// doc:snippet-begin source-own-bar
+//
+// Quoted in widget_data_paging.md under "Your own page bar".
+
+// shopButtons are the shop's own page buttons, for an orders grid
+// with ShowPager: new(false).
+func shopButtons(w *gui.Window) gui.View {
+	stats := datagrid.GetSourceStats(w, "orders")
+	buttons := []gui.View{
+		gui.Button(gui.ButtonCfg{
+			ID:       "orders-next",
+			Label:    "Next page",
+			Disabled: !stats.CanNext,
+			OnClick: func(ctx gui.EventCtx) {
+				// As ▶ of the grid's bar: the grid tells
+				// OnPageChange the new page.
+				datagrid.SourceNextPage(ctx.Window, "orders")
+				ctx.Consume()
+			},
+		}),
+		// The rows on the screen, as the grid's bar counts them.
+		gui.Text(gui.TextCfg{Text: fmt.Sprintf("%d - %d", stats.FirstRow, stats.LastRow)}),
+	}
+	if stats.LoadError() != "" {
+		buttons = append(buttons, gui.Button(gui.ButtonCfg{
+			ID:    "orders-retry",
+			Label: "Try again",
+			OnClick: func(ctx gui.EventCtx) {
+				datagrid.RetrySource(ctx.Window, "orders")
+				ctx.Consume()
+			},
+		}))
+	}
+	return gui.Row(gui.ContainerCfg{SizeBorder: gui.NoBorder, Content: buttons})
+}
+
+// doc:snippet-end source-own-bar
 
 // doc:snippet-begin rows-paging
 //
@@ -390,7 +431,6 @@ func (p *peopleByCursor) fetch(spec datagrid.GridOrmCursorSpec, _ *gui.GridAbort
 type customersApp struct {
 	Source    datagrid.DataGridDataSource
 	Selection datagrid.GridSelection
-	Message   string
 }
 
 func customersGrid(w *gui.Window) gui.View {
@@ -408,14 +448,6 @@ func customersGrid(w *gui.Window) gui.View {
 		// The Delete button deletes the selected rows.
 		OnSelectionChange: func(sel datagrid.GridSelection, ctx gui.EventCtx) {
 			gui.State[customersApp](ctx.Window).Selection = sel
-		},
-		// The grid only says "Save failed". Tell the user why.
-		OnCRUDError: func(msg string, ctx gui.EventCtx) {
-			gui.State[customersApp](ctx.Window).Message = msg
-		},
-		// Called after a save that worked.
-		OnRowsChange: func(_ []datagrid.GridRow, ctx gui.EventCtx) {
-			gui.State[customersApp](ctx.Window).Message = ""
 		},
 	})
 }
@@ -480,3 +512,62 @@ func (s customerTable) MutateData(req datagrid.GridMutationRequest) (datagrid.Gr
 }
 
 // doc:snippet-end source-save
+
+// doc:snippet-begin refused-save
+//
+// Quoted in widget_data_source.md under "When saving fails".
+
+// checkedTable saves like customerTable, but only names that start with a
+// capital letter.
+type checkedTable struct{ customerTable }
+
+func (s checkedTable) MutateData(req datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	var refused []string
+	for _, row := range req.NewRows {
+		if !capitalized(row.Cells["name"]) {
+			refused = append(refused, strconv.Quote(row.Cells["name"]))
+		}
+	}
+	for _, edit := range req.Edits {
+		if edit.ColID == "name" && !capitalized(edit.Value) {
+			refused = append(refused, strconv.Quote(edit.Value))
+		}
+	}
+	if len(refused) > 0 {
+		// Save nothing. The grid keeps this text in GetCRUDStats.
+		return datagrid.GridMutationResult{}, fmt.Errorf(
+			"Not saved. Start these names with a capital letter: %s", strings.Join(refused, ", "))
+	}
+	return s.customerTable.MutateData(req)
+}
+
+func capitalized(name string) bool {
+	first, _ := utf8.DecodeRuneInString(name)
+	return unicode.IsUpper(first)
+}
+
+// customersPage shows the text of a failed save in a banner above the grid.
+func customersPage(w *gui.Window) gui.View {
+	stats := datagrid.GetCRUDStats(w, "customers")
+	theme := w.Theme()
+	return gui.Column(gui.ContainerCfg{
+		Sizing:     gui.FillFill,
+		Spacing:    gui.SpacingSmall,
+		SizeBorder: gui.NoBorder,
+		Content: []gui.View{
+			gui.Row(gui.ContainerCfg{
+				Sizing:    gui.FillFit,
+				Padding:   gui.PaddingMedium,
+				Radius:    gui.RadiusMedium,
+				Color:     theme.ColorErrorSubtle,
+				Invisible: stats.SaveError == "", // the grid clears it on Cancel, a change or a save
+				Content: []gui.View{
+					gui.Text(gui.TextCfg{Text: stats.SaveError, TextStyle: theme.TextStyleError, Mode: gui.TextModeWrap}),
+				},
+			}),
+			customersGrid(w),
+		},
+	})
+}
+
+// doc:snippet-end refused-save

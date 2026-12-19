@@ -63,8 +63,9 @@ Pages load in the background, so the window does not freeze.
 
 ### The page bar
 
-A grid with a `DataSource` always has a page bar. You cannot hide it. This is
-what the user sees there, from left to right:
+A grid with a `DataSource` has a page bar under the rows. To show buttons of
+your own instead, hide it, as "Your own page bar" below explains. This is what
+the user sees in the bar, from left to right:
 
 | In the bar        | What it means                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------ |
@@ -188,6 +189,71 @@ with its number. Your app stores it in `Page`. A button of your app that sets
 `Page` to 0 takes the grid back to the first page. By cursor, it works the same
 way with `Cursor` and `OnCursorChange`.
 
+### Your own page bar
+
+`ShowPager: new(false)` hides the grid's page bar. The grid still pages: the
+keys work, and it goes where `PageIndex` or `Cursor` says. The rows get the
+height of the bar.
+
+Your app then shows what the bar showed. `datagrid.SourceNextPage` and
+`datagrid.SourcePrevPage` do what ▶ and ◀ do, and `datagrid.RetrySource` what
+`Retry` does. `datagrid.GetSourceStats` tells your app whether a page is loading
+or failed, and in `CanNext` and `CanPrev` whether ▶ and ◀ would move now. These
+buttons go under the grid of the example above:
+
+```go
+// shopButtons are the shop's own page buttons, for an orders grid
+// with ShowPager: new(false).
+func shopButtons(w *gui.Window) gui.View {
+	stats := datagrid.GetSourceStats(w, "orders")
+	buttons := []gui.View{
+		gui.Button(gui.ButtonCfg{
+			ID:       "orders-next",
+			Label:    "Next page",
+			Disabled: !stats.CanNext,
+			OnClick: func(ctx gui.EventCtx) {
+				// As ▶ of the grid's bar: the grid tells
+				// OnPageChange the new page.
+				datagrid.SourceNextPage(ctx.Window, "orders")
+				ctx.Consume()
+			},
+		}),
+		// The rows on the screen, as the grid's bar counts them.
+		gui.Text(gui.TextCfg{Text: fmt.Sprintf("%d - %d", stats.FirstRow, stats.LastRow)}),
+	}
+	if stats.LoadError() != "" {
+		buttons = append(buttons, gui.Button(gui.ButtonCfg{
+			ID:    "orders-retry",
+			Label: "Try again",
+			OnClick: func(ctx gui.EventCtx) {
+				datagrid.RetrySource(ctx.Window, "orders")
+				ctx.Consume()
+			},
+		}))
+	}
+	return gui.Row(gui.ContainerCfg{SizeBorder: gui.NoBorder, Content: buttons})
+}
+```
+
+Like ▶, `SourceNextPage` starts right after the rows on the screen, by position
+or by cursor, and the grid then tells your app the new page as usual. So it is
+right also where your app's page number is not: after a new page size, when the
+page need not start where a page of that size starts, and after a page that
+failed, when `Page` is the page asked for. While a page loads it does nothing,
+so a double click moves one page.
+
+To show where the user is, read the numbers of the grid's bar from the stats. By
+position, `stats.FirstRow` and `stats.LastRow` are the rows on the screen,
+counted from 1, and `stats.RowCount` is the total: `176 - 225 / 300` in your own
+words. By cursor, `stats.Page` and `stats.PageCount` are what the bar shows as
+`Page 2/8`; each is 0 when the grid does not know it. They stay those of the
+rows on the screen while a page loads and after one that failed.
+
+Call `RetrySource` when the user asks for it. A view that calls it whenever
+there is an error asks again after each failure, without end, and so does an
+`OnLoadError` that calls it. `OnLoadError` is for a log or a notice: it runs
+once for each page that fails to load.
+
 ## Pages of rows in your app's memory
 
 If your app has all the rows anyway, you do not need a data source. Give the
@@ -245,7 +311,8 @@ the "Last page" button in the example.
 
 The bar shows both the page and the rows, such as `Page 1/5` and `Rows 1-20/95`.
 If everything fits on one page, there is no bar. Jump needs an
-`OnSelectionChange` here too.
+`OnSelectionChange` here too. `ShowPager: new(false)` hides the bar, as with a
+data source.
 
 The user can also change the page with the keyboard while the grid has the
 focus:
@@ -258,7 +325,8 @@ focus:
 | Alt+End        | last page   |
 
 On macOS, use Cmd instead of Ctrl. The keys work with a data source too. By
-cursor, Alt+End does nothing: the grid has no marker for the last page.
+cursor, and by position when the source sends no total, Alt+End does nothing:
+the grid does not know where the last page is.
 
 ## Try it
 
@@ -266,8 +334,13 @@ Play with the first grid on this page:
 
 - Switch **Slow source** on and press ▶. The bar shows `Loading...`.
 - Switch **Next page fails to load** on and press ▶. The bar shows `Error` and
-  `Retry`, and the rows and numbers of the page before stay. Switch it off again
-  and press `Retry`: the page loads.
+  `Retry`, and the rows and numbers of the page before stay. The line under the
+  grid counts the calls of `OnLoadError`; each `Retry` that fails adds one.
+  Switch it off again and press `Retry`: the page loads.
+- Switch **Your own page bar** on. The grid's bar goes away, and the buttons
+  under the grid page it, by position and by cursor. Beside them the app shows
+  the rows on the screen in its own words, `26 - 50 / 200` or `page 2 of 8`.
+  With **Next page fails to load**, they show `Try again`.
 - Switch **Total not known** on. This makes a new source, so the grid starts
   over on the first page. The bar shows `?` instead of the total, and Jump is
   greyed out.

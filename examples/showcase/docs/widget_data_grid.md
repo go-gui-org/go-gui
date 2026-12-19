@@ -165,7 +165,7 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | PageSize               | int                 | Rows per page of Rows (0: all on one page)                                             |
 | PageLimit              | int                 | Rows per page of a data source (0: PageSize, else 100)                                 |
 | PageIndex              | int                 | The page shown, from 0                                                                 |
-| RowCount               | *int                | Total rows for the pager when the source reports none (source's count wins)            |
+| RowCount               | *int                | Total rows for the pager of Rows the app holds only part of; not for a data source     |
 | Cursor                 | string              | Initial cursor for cursor paging; changing it resets pagination                        |
 | Query                  | GridQueryState      | Active sorts, filters, search                                                          |
 | Selection              | GridSelection       | Current row selection state                                                            |
@@ -185,6 +185,7 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | MultiSelect            | *bool               | Allow multi-row selection                                                              |
 | RangeSelect            | *bool               | Allow shift-click range select                                                         |
 | ShowHeader             | *bool               | Show/hide header row (default true)                                                    |
+| ShowPager              | *bool               | Show/hide the page bar; paging still works (default true)                              |
 | ShowGroupCounts        | *bool               | Row count in group headers (default true)                                              |
 | HiddenColumnIDs        | map[string]bool     | Columns hidden by ID                                                                   |
 | FrozenTopRowIDs        | []string            | Row IDs pinned to top                                                                  |
@@ -281,6 +282,7 @@ The app stores the new value and sets it as `Pin` on the next frame.
 | OnCellEdit             | func(GridCellEdit, EventCtx)                                      | Inline cell edit committed                           |
 | OnRowsChange           | func([]GridRow, EventCtx)                                         | Toolbar save commits; receives the full updated rows |
 | OnCRUDError            | func(string, EventCtx)                                            | Toolbar save failed; receives the error message      |
+| OnLoadError            | func(string, EventCtx)                                            | A source page failed; once per failed fetch          |
 | CellFormat             | func(GridRow, int, GridColumnCfg, string, *Window) GridCellFormat | Custom cell formatting                               |
 | DetailRowView          | func(GridRow, *Window) View                                       | Render detail row content                            |
 | OnCopyRows             | func([]GridRow, EventCtx) (string, bool)                          | Copy selected rows                                   |
@@ -304,7 +306,9 @@ column is edited from the left.
 | Focus leaves the row    | End the edit and keep the changes                                |
 
 Escape takes back only the cell it is pressed in. To drop every unsaved change
-of a CRUD grid, use its Cancel button.
+of a CRUD grid, use its Cancel button. `datagrid.GetCRUDStats` tells your app
+what is not saved yet, also for a grid with `Rows`: "State of the save" on the
+Data Source page lists its values.
 
 In a CRUD grid with a `DataSource`, unsaved changes stay when the user goes to
 another page, searches or sorts, and when a save fails. Cells, buttons and keys
