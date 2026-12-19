@@ -160,3 +160,29 @@ func TestDialogDefaultsComeFromTargetWindowTheme(t *testing.T) {
 		t.Errorf("dialog fill = %v, want the window theme's %v", got, want)
 	}
 }
+
+// Escape closes an alert and puts focus back on what held it when the alert
+// opened (#1575). Dialog saves the ID and DialogDismiss restores it.
+func TestAlertEscapeRestoresFocus(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{ID: "root", Content: []View{
+			Button(ButtonCfg{ID: "opener"}),
+		}})
+	})
+	w.SetFocus(ScopeID("root", "opener"))
+	w.Alert(AlertCfg{Title: "Disk full", Body: "b"})
+	w.TestRender(nil)
+	if w.FocusID() == ScopeID("root", "opener") {
+		t.Fatal("alert did not take focus")
+	}
+	e := Event{Type: EventKeyDown, KeyCode: KeyEscape}
+	w.EventFn(&e)
+	w.TestRender(nil)
+	if w.DialogIsVisible() {
+		t.Fatal("alert still visible after Escape")
+	}
+	if got := w.FocusID(); got != ScopeID("root", "opener") {
+		t.Errorf("focus = %q, want %q", got, ScopeID("root", "opener"))
+	}
+}
