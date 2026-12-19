@@ -196,6 +196,17 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 	selectedID := StateReadOr(
 		w, nsMenu, cfg.ID, "")
 
+	// A submenu with a Check item gives every item a gutter for the mark.
+	gutter := false
+	if level > 0 {
+		for i := range items {
+			if items[i].Check != MenuCheckNone {
+				gutter = true
+				break
+			}
+		}
+	}
+
 	views := make([]View, 0, len(items))
 	for _, item := range items {
 		// Determine padding.
@@ -226,6 +237,8 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 		configured.radius = cfg.RadiusMenuItem.Or(defaultMenubarStyle.radiusMenuItem)
 		configured.spacing = cfg.SpacingSubmenu.Or(defaultMenubarStyle.spacingSubmenu)
 		configured.level = level
+		configured.checkGutter = gutter
+		configured.checkGutterStyle = cfg.TextStyle
 		configured.textStyle = ts
 
 		// Resolve CommandID from registered commands.

@@ -1,0 +1,18 @@
+# go-gui-golden v1
+Rect xy=15.00,15.00 wh=80.64,31.60 color=#333335ff radius=6.00 fill
+StrokeRect xy=15.00,15.00 wh=80.64,31.60 color=#ffffff2c radius=6.00 thickness=1.00
+Text xy=28.00,21.62 wh=0.00,0.00 color=#e6e8ebff text="View" size=14.00
+Text xy=76.60,25.76 wh=0.00,0.00 color=#e6e8ebff text="▲" size=8.40
+Shadow xy=15.00,46.60 wh=143.60,129.40 color=#0000008c radius=4.00 blur=12.00 offset=0.00,0.00
+Rect xy=15.00,46.60 wh=143.60,129.40 color=#333335ff radius=4.00 fill
+StrokeRect xy=15.00,46.60 wh=143.60,129.40 color=#ffffff2c radius=4.00 thickness=1.00
+Rect xy=22.00,53.60 wh=129.60,25.60 color=#4d82f0ff radius=4.00 fill
+Text xy=28.00,57.22 wh=0.00,0.00 color=#ffffffff text="✓" size=14.00
+Text xy=56.00,57.22 wh=75.60,0.00 color=#ffffffff text="Word wrap" size=14.00
+Text xy=28.00,84.82 wh=0.00,0.00 color=#e6e8ebff text=" " size=14.00
+Text xy=56.00,84.82 wh=42.00,0.00 color=#e6e8ebff text="Ruler" size=14.00
+Rect xy=22.00,110.80 wh=129.60,1.00 color=#ffffff2c fill
+Text xy=28.00,119.42 wh=0.00,0.00 color=#e6e8ebff text=" " size=14.00
+Text xy=56.00,119.42 wh=42.00,0.00 color=#e6e8ebff text="Small" size=14.00
+Text xy=28.00,147.02 wh=0.00,0.00 color=#e6e8ebff text="●" size=14.00
+Text xy=56.00,147.02 wh=42.00,0.00 color=#e6e8ebff text="Large" size=14.00

@@ -39,21 +39,31 @@ gui.Menubar(w, gui.MenubarCfg{
   Subtitles cannot be selected. Disabled items are skipped by the keyboard.
 - **Commands.** With a `CommandID` the item takes the command's label (if `Text`
   is empty) and shortcut, and runs `Execute` when it has no `Action`.
+- **Check and radio items.** `MenuItemCheck` and `MenuItemRadio` draw a check
+  mark or a dot in a gutter while `Checked` is set. A menu that holds one gives
+  every item the gutter, so the labels line up. A pick runs the actions and
+  closes the menu like any leaf. The app owns `Checked`: toggle a checkbox in
+  `Action`, set the chosen radio item and clear the other radio items, and build
+  the menu from that state. A top-level bar item ignores `Check`. A checked item
+  sets the checked state and its role stays menu item. The web backend exposes
+  the state; the macOS and Windows backends do not map it yet.
 - **Sound.** A chosen item plays the theme's click cue. `Sound` replaces it and
   `SoundDisabled` mutes it.
 
 ## MenuItemCfg
 
-| Property   | Type                         | Description                                    |
-| ---------- | ---------------------------- | ---------------------------------------------- |
-| ID         | string                       | Action identifier                              |
-| Text       | string                       | Display label                                  |
-| Submenu    | []MenuItemCfg                | Nested submenu items                           |
-| CustomView | View                         | Custom rendered content                        |
-| Separator  | bool                         | Render as separator line                       |
-| CommandID  | string                       | Registered command: label, shortcut and action |
-| Padding    | Padding                      | Overrides the menu's item padding              |
-| Action     | func(*MenuItemCfg, EventCtx) | Runs when the item is chosen, before the bar's |
+| Property   | Type                         | Description                                     |
+| ---------- | ---------------------------- | ----------------------------------------------- |
+| ID         | string                       | Action identifier                               |
+| Text       | string                       | Display label                                   |
+| Submenu    | []MenuItemCfg                | Nested submenu items                            |
+| CustomView | View                         | Custom rendered content                         |
+| Separator  | bool                         | Render as separator line                        |
+| CommandID  | string                       | Registered command: label, shortcut and action  |
+| Check      | MenuCheckKind                | `MenuCheckCheckbox` or `MenuCheckRadio` item    |
+| Checked    | bool                         | Shows the mark of a check item; the app owns it |
+| Padding    | Padding                      | Overrides the menu's item padding               |
+| Action     | func(*MenuItemCfg, EventCtx) | Runs when the item is chosen, before the bar's  |
 
 | Helper                               | Result                                   |
 | ------------------------------------ | ---------------------------------------- |
@@ -61,6 +71,8 @@ gui.Menubar(w, gui.MenubarCfg{
 | MenuSeparator()                      | A separator line                         |
 | MenuSubtitle(text)                   | A section heading. It cannot be selected |
 | MenuSubmenu(id, text, []MenuItemCfg) | An item that opens `Submenu`             |
+| MenuItemCheck(id, text, checked)     | A checkbox item                          |
+| MenuItemRadio(id, text, checked)     | A radio item                             |
 
 ## MenubarCfg Key Properties
 

@@ -141,6 +141,8 @@ type ShowcaseApp struct {
 	ContextMenuResult string
 	PopoverName       string
 	MenuButtonPick    string
+	MenuViewWrap      bool
+	MenuViewSize      string
 
 	MenuSearchText string
 

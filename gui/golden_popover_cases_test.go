@@ -28,7 +28,27 @@ func goldenPopoverCases() []goldenCase {
 			},
 		}))
 	}
+	menuChecks := func(w *Window) View {
+		MenuButtonShow("mc", w)
+		return goldenWideColumn(MenuButton(w, MenuButtonCfg{
+			ID:    "mc",
+			Label: "View",
+			Items: []MenuItemCfg{
+				MenuItemCheck("wrap", "Word wrap", true),
+				MenuItemCheck("ruler", "Ruler", false),
+				MenuSeparator(),
+				MenuItemRadio("small", "Small", false),
+				MenuItemRadio("large", "Large", true),
+			},
+		}))
+	}
 	return []goldenCase{
+		{
+			// Check and radio items in a menu (#1575).
+			name:    "menu_check_items",
+			build:   menuChecks,
+			focusID: "mc:popup",
+		},
 		{
 			// A menu button with its menu open (#1575).
 			name:    "menu_button_open",
