@@ -91,7 +91,7 @@ light.
 | --- | ------------------------------------------------------------------- | ----------- |
 | 1   | 1. `OverlayCfg`, `Placement`, `DismissReason`, Popover (49) + tests | built       |
 |     | 2. MenuButton (46)                                                  | built       |
-|     | 3. Menu radio / checkbox items (26)                                 | not started |
+|     | 3. Menu radio / checkbox items (26)                                 | built       |
 | 2   | 4. `DialogCfg.CurtainColor`, `DialogAlert`, `w.Alert` (45)          | not started |
 |     | 5. Drawer (50)                                                      | not started |
 
@@ -101,6 +101,18 @@ borrows Popover's state, focus-loss close and focus save. `menu`'s `onEscape`
 hook closes it with focus restore. A pick closes first, then runs the app's
 `Action`, then `OnDismiss(DismissSelect)`. The trigger is a library-built
 Button, with Down opening through an unexported `ButtonCfg.onKeyDown`.
+
+Step 3 notes: the shape changed from the plan. `MenuItemCfg.RadioGroup` is
+dropped: the app owns `Checked` (as with `Checkbox` and `Radio`), so a group
+name would do nothing. `Check` (`MenuCheckKind`) and `Checked` stay, with
+`MenuItemCheck` and `MenuItemRadio`. `menuBuild` sets a gutter on every item of
+a submenu level that holds a check item; an unchecked item draws the glyph in a
+clear color to keep the width. The a11y role stays menu item (the checkbox and
+radio roles are form controls and not valid inside a menu) and a checked item
+adds `AccessStateChecked`, so no backend change. A pick closes the menu. The
+native macOS menubar (`NativeMenuItemCfg.Checked`) is not mapped yet. Rejected:
+library-owned check state (two sources of truth), a new `menuitemcheckbox` role
+(a mapping in every backend).
 
 Step 1 tests: Escape closes, a focus-moving outside press closes, focus loss
 closes, focus returns to the trigger.

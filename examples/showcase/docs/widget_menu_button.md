@@ -36,6 +36,10 @@ closes the menu. After a choice or Escape, focus returns to the button. After
 An item with a submenu opens it and keeps the menu open. `Action` also runs for
 that item.
 
+Items can be check or radio items (`MenuItemCheck`, `MenuItemRadio`). The app
+owns the marks: flip them in `Action`, and build `Items` from that state. See
+the Menus guide.
+
 ## MenuButtonCfg Properties
 
 | Property   | Type                   | Description                                    |
