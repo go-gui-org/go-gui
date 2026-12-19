@@ -96,6 +96,7 @@ const (
 	uiaExpandCollapseStateProp    = 30070
 	uiaSelectionItemIsSelected    = 30079
 	uiaToggleStateProperty        = 30086
+	uiaIsTogglePatternAvailable   = 30041
 	uiaIsDataValidForFormProperty = 30103
 	uiaLiveSettingProperty        = 30135
 	uiaFullDescriptionProperty    = 30159
@@ -454,7 +455,12 @@ func (p *uiaProvider) diff(e *uiaElement, o, n *gui.A11yNode) {
 		prop(uiaIsEnabledProperty, uiaBoolVal(!od), uiaBoolVal(!nd))
 	}
 	r := n.Role
-	if uiaSupports(r, ifaceToggle) {
+	// Either node: a menu item has Toggle only while checked, so the
+	// uncheck must still raise the change.
+	if before, after := uiaNodeSupports(o, ifaceToggle), uiaNodeSupports(n, ifaceToggle); before != after {
+		prop(uiaIsTogglePatternAvailable, uiaBoolVal(before), uiaBoolVal(after))
+	}
+	if uiaNodeSupports(o, ifaceToggle) || uiaNodeSupports(n, ifaceToggle) {
 		if before, after := uiaToggleState(o), uiaToggleState(n); before != after {
 			prop(uiaToggleStateProperty, uiaVal{vt: vtI4, i: before}, uiaVal{vt: vtI4, i: after})
 		}

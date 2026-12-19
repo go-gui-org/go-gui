@@ -466,7 +466,10 @@ func menuItemClick(menuID string, menuAction func(string, EventCtx),
 		// closed the menu with the button still down, and the widget
 		// under the menu then took the held button for its own press.
 		// An item with a submenu opens it on the press.
-		if len(itemCfg.Submenu) == 0 {
+		// An assistive technology's activate (a screen reader's Invoke
+		// or Toggle) holds no button, so no release follows it. It runs
+		// the item here.
+		if len(itemCfg.Submenu) == 0 && (ctx.Event == nil || !ctx.Event.a11yPress) {
 			ctx.Consume()
 			return
 		}

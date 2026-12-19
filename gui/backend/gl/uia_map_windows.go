@@ -196,6 +196,28 @@ func uiaSupports(r gui.AccessRole, iface int) bool {
 	return false
 }
 
+// uiaNodeSupports reports whether a node implements a control pattern.
+// It is uiaSupports plus the state-dependent case: UIA Core-AAM maps a
+// menuitemcheckbox or menuitemradio to a MenuItem with the Toggle
+// pattern. gui has no "checkable" bit, so a menu item has Toggle only
+// while it is checked. An unchecked check item reads as a plain item.
+func uiaNodeSupports(n *gui.A11yNode, iface int) bool {
+	if uiaSupports(n.Role, iface) {
+		return true
+	}
+	return iface == ifaceToggle && n.Role == gui.AccessRoleMenuItem &&
+		n.State.Has(gui.AccessStateChecked)
+}
+
+// uiaQuerySupports reports whether QueryInterface hands out an
+// interface. COM needs the interface set of an object to stay the same
+// for its life, so a menu item answers Toggle here whether or not it is
+// checked. Only the pattern (uiaNodeSupports) follows the check.
+func uiaQuerySupports(r gui.AccessRole, iface int) bool {
+	return uiaSupports(r, iface) ||
+		(iface == ifaceToggle && r == gui.AccessRoleMenuItem)
+}
+
 // uiaSelectionContainer reports whether a role holds the Selection its
 // SelectionItem descendants belong to.
 func uiaSelectionContainer(r gui.AccessRole) bool {
