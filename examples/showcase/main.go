@@ -4,6 +4,7 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"time"
@@ -25,9 +26,21 @@ const (
 
 const catalogWidth float32 = 300
 
+// screenshotWarmFrames is how many frames -screenshot renders and drops
+// before the one it saves. The catalog scroll converges within
+// virtualScrollMaxAge (4) frames of the first.
+const screenshotWarmFrames = 5
+
 func main() {
 	screenshot := flag.String("screenshot", "", "write screenshot and exit")
+	component := flag.String("component", "",
+		"open the demo for this component (see -h for names)")
+	flag.Usage = func() { writeUsage(flag.CommandLine.Output()) }
 	flag.Parse()
+	if err := checkComponent(*component); err != nil {
+		fmt.Fprintln(os.Stderr, "showcase:", err)
+		os.Exit(2)
+	}
 
 	gui.SetTheme(gui.ThemeDark)
 	gui.SetMarkdownExternalAPIsEnabled(true)
@@ -35,9 +48,19 @@ func main() {
 	app := gui.NewApp()
 	app.ExitMode = gui.ExitOnMainClose
 
-	w := gui.NewWindow(showcaseWindowCfg())
+	w := newShowcaseWindow(*component)
 
 	if *screenshot != "" {
+		// A virtual list places its rows from an estimated height on the
+		// first frame and corrects as it measures them. A one-frame
+		// capture would show the catalog scroll at the estimate, so
+		// render a few throwaway frames to let it settle. OnInit runs in
+		// the first one.
+		for range screenshotWarmFrames {
+			if _, err := soft.RenderToImage(w, 2); err != nil {
+				log.Fatalf("screenshot: %v", err)
+			}
+		}
 		if err := soft.RenderToPNG(w, 2, *screenshot); err != nil {
 			log.Fatalf("screenshot: %v", err)
 		}
@@ -87,4 +110,20 @@ func showcaseWindowCfg() gui.WindowCfg {
 			w.SetView(mainView)
 		},
 	}
+}
+
+// newShowcaseWindow builds the showcase window. A non-empty component
+// opens on that demo, with the catalog scrolled to its row.
+func newShowcaseWindow(component string) *gui.Window {
+	cfg := showcaseWindowCfg()
+	if component != "" {
+		// showcaseWindowCfg's State is always a *ShowcaseApp.
+		selectComponent(cfg.State.(*ShowcaseApp), component)
+		init := cfg.OnInit
+		cfg.OnInit = func(w *gui.Window) {
+			init(w)
+			scrollCatalogToSelected(w)
+		}
+	}
+	return gui.NewWindow(cfg)
 }

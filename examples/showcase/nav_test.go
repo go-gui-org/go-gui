@@ -223,3 +223,43 @@ func TestNavDrawerKeepsTabInside(t *testing.T) {
 		}
 	}
 }
+
+// The drawer opens on the selected entry, not at the top of the list.
+func TestNavNarrowDrawerScrollsToSelection(t *testing.T) {
+	app := newShowcaseApp()
+	app.SelectedComponent = "tree"
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 390, Height: 800})
+	w.TestRender(mainView)
+	w.TestRender(nil)
+	if err := w.TestClick(navOpenID); err != nil {
+		t.Fatal(err)
+	}
+	for range 6 {
+		w.TestRender(nil)
+	}
+	_, y, err := w.TestScrollOffset(gui.ScopeID(catalogScopeID, scrollCatalog))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if y >= 0 {
+		t.Fatalf("drawer scroll offset = %v, want it scrolled down to the selection", y)
+	}
+	// Moved is not enough: a wrong index also moves the list. The tree
+	// row must sit inside the list's visible bounds.
+	assertRowVisible(t, w.TestRender(nil), "tree")
+}
+
+// assertRowVisible fails unless the catalog row for id is laid out inside
+// the catalog list's own rect.
+func assertRowVisible(t *testing.T, root *gui.Layout, id string) {
+	t.Helper()
+	list := findShape(root, gui.ScopeID(catalogScopeID, scrollCatalog))
+	row := findShape(root, gui.ScopeID("showcase", "cat", id))
+	if list == nil || row == nil {
+		t.Fatalf("list found %v, row %q found %v", list != nil, id, row != nil)
+	}
+	if row.Y < list.Y || row.Y+row.Height > list.Y+list.Height {
+		t.Fatalf("row %q at y=%v h=%v is outside the list y=%v h=%v",
+			id, row.Y, row.Height, list.Y, list.Height)
+	}
+}

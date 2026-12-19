@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Added
 
+- **Showcase `-component NAME` flag (#1634).** The showcase opens at the named
+  component's demo. With `-screenshot FILE` it renders that demo to a PNG and
+  exits, so a coding agent can check a widget change. `-h` lists every valid
+  name by group. An unknown name prints the list, grouped, and exits with
+  status 2. The catalog list scrolls to the chosen entry.
+
 - **`Window.Drawer` (#1575).**
   `w.Drawer(DrawerCfg{Edge, Size, Title, Content, CurtainColor, ClickOutsideDisabled, EscapeDisabled, OnDismiss})`
   shows a modal panel that fills one window edge (`DrawerStart`, `DrawerEnd`,
