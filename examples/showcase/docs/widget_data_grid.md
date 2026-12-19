@@ -165,7 +165,7 @@ The grid is controlled, so an app can build its own toolbar from `Query` and
 | PageSize               | int                 | Rows per page of Rows (0: all on one page)                                             |
 | PageLimit              | int                 | Rows per page of a data source (0: PageSize, else 100)                                 |
 | PageIndex              | int                 | The page shown, from 0                                                                 |
-| RowCount               | *int                | Total rows for the pager when the source reports none (source's count wins)            |
+| RowCount               | *int                | Total rows for the pager of Rows the app holds only part of; not for a data source     |
 | Cursor                 | string              | Initial cursor for cursor paging; changing it resets pagination                        |
 | Query                  | GridQueryState      | Active sorts, filters, search                                                          |
 | Selection              | GridSelection       | Current row selection state                                                            |

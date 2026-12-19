@@ -374,12 +374,14 @@ search or filter, all rows that match it. The page bar needs it for
 `Rows 51-100/4,200` by position and `Page 2/84` by cursor. If you do not know
 it, return `-1`, and the bar shows `Rows 51-100/?` or `Page 2`. Do not leave it
 out: Go's default value is 0, and then the grid thinks that there are no more
-rows. By position, the user could not go past the first page.
+rows. By position, the user could not go past the first page. The grid takes the
+total only from here: `RowCount` in the grid's settings is for `Rows`.
 
 `NextCursor` and `PrevCursor` are only for pages by cursor, explained below.
 
 `HasMore` is only for pages by position with a total you do not know. Set it to
-true if there is a next page.
+true if there is a next page. Without a total, ▶ goes by it alone, from the
+first page on: a source that leaves it false stops at the first page.
 
 If a page cannot be loaded, return an error. The grid shows `Error` and a
 `Retry` button, but not the text of your error, because it may name tables or

@@ -28,7 +28,7 @@ func TestSourceThatPagesNeitherWay(t *testing.T) {
 }
 
 // A source that does not page returns all rows at once. Without a total
-// too, ▶ is off: a page with more rows than asked for has them all.
+// too, ▶ is off: without a total ▶ follows HasMore alone (#1617).
 func TestSourceReturnsAllRows(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -39,7 +39,8 @@ func TestSourceReturnsAllRows(t *testing.T) {
 		{"all rows, total", datagrid.GridDataResult{Rows: guideRows(300), RowCount: 300}, false, "Rows 1-300/300"},
 		{"all rows, no total", datagrid.GridDataResult{Rows: guideRows(300), RowCount: -1}, false, "Rows 1-300/?"},
 		{"all rows, HasMore", datagrid.GridDataResult{Rows: guideRows(300), RowCount: -1, HasMore: true}, true, "Rows 1-300/?"},
-		{"a full page, no total", datagrid.GridDataResult{Rows: guideRows(50), RowCount: -1}, true, "Rows 1-50/?"},
+		{"a full page, no total", datagrid.GridDataResult{Rows: guideRows(50), RowCount: -1}, false, "Rows 1-50/?"},
+		{"a full page, HasMore", datagrid.GridDataResult{Rows: guideRows(50), RowCount: -1, HasMore: true}, true, "Rows 1-50/?"},
 		{"a short page, no total", datagrid.GridDataResult{Rows: guideRows(20), RowCount: -1}, false, "Rows 1-20/?"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

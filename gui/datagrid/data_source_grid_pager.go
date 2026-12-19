@@ -101,15 +101,9 @@ func dataGridSourceCanNext(kind GridPaginationKind, state dataGridSourceState, p
 	if state.RowCount != nil {
 		return state.shownStart+state.ReceivedCount < *state.RowCount
 	}
-	if state.hasMore {
-		return true
-	}
-	// A full page may have one after it. A page with more rows than
-	// asked for has them all: the source does not page (#1604).
-	if state.shownLimit > 0 {
-		pageLimit = state.shownLimit
-	}
-	return state.ReceivedCount == max(1, pageLimit)
+	// Without a total only the source knows whether rows follow; the
+	// grid does not guess from a full page (#1617).
+	return state.hasMore
 }
 
 func dataGridSourcePrevPage(gridID string, kind GridPaginationKind, pageLimit int, w *gg.Window) {

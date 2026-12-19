@@ -199,7 +199,8 @@ func dataGridResolveSourceCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataG
 	wasDirty := existing.RowsDirty
 	state := dataGridSourceResolveState(cfg, caps, dgSrc, w)
 
-	rowCount := cfg.RowCount
+	// The total is the source's: cfg.RowCount is for Rows (#1617).
+	var rowCount *int
 	if state.RowCount != nil {
 		rc := *state.RowCount
 		rowCount = &rc

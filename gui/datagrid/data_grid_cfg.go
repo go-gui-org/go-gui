@@ -74,9 +74,10 @@ type DataGridCfg struct {
 	// compare a struct that holds a function or a map, and the grid
 	// then does not notice another one (#1604).
 	DataSource DataGridDataSource
-	// RowCount is the total row count for the pager, for a source
-	// that does not report one. Nil means unknown; a count the
-	// source reports wins over this one.
+	// RowCount is the total row count for the pager of a grid with
+	// Rows, when the app holds only some of them. Nil counts the Rows.
+	// A grid with a DataSource ignores it: the source reports its
+	// total in GridDataResult.RowCount (#1617).
 	RowCount *int
 	// Tri-state flags: nil takes the documented default, so a zero
 	// DataGridCfg is usable. Pointer (not Opt) is the long-standing
