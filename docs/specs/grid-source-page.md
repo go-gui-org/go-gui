@@ -64,14 +64,26 @@ grid still pages, and the rows get the bar's height. An app that hides the bar
 shows the paging state itself: `GetSourceStats` already gave it `Loading`,
 `LoadError()`, `RowCount` and `HasMore()`.
 
-Two things were missing for that. **`RetrySource(w, gridID)`** asks again for a
-page that failed, as the bar's `Retry` does. Without an error it does nothing,
-so it cannot drop rows or unsaved edits. **`SourceStats.NextCursor` and
-`PrevCursor`** are the cursors the source returned for the page shown. By
-position an app's own ▶ adds 1 to `PageIndex`; by cursor it needs the next
-page's cursor, which only the grid had. The app sets `Cursor` to it, and the
-grid follows as for any new `Cursor`. It does not know that page's number then,
-which a hidden bar does not show.
+What was missing was the bar's own steps. **`SourceNextPage(w, gridID)` and
+`SourcePrevPage`** do what ▶ and ◀ do, and **`SourceStats.CanNext` and
+`CanPrev`** say whether they would move the grid now. They call the grid's code
+for ▶ and ◀, which counts from the rows shown, and the grid reports the move as
+for any other. An app's own arithmetic on `PageIndex` gets that wrong: a new
+page size keeps the first row shown (rows 26-75 with 50 a page), which no
+`PageIndex` names; after a page that failed, `PageIndex` is the page asked for,
+not the one shown; and two clicks within one frame both move it. The steps also
+cover cursors, where the app knows no page after the one shown.
+**`RetrySource(w, gridID)`** asks again for a page that failed, as the bar's
+`Retry` does. Without an error it does nothing, so it cannot drop rows or
+unsaved edits.
+
+When a page starts to load, the grid asks for one more frame. An app's view that
+reads `GetSourceStats` before the grid would otherwise show the load only once
+the page has arrived. The request goes through the command queue: this frame's
+`Update` clears a request made while the view is built.
+
+The steps are not design C of step 1: they set no page beside `PageIndex`. They
+press ▶ or ◀, and the grid reports where that took it.
 
 A fetch that fails calls nothing in the app; the app reads `LoadError()`. A
 callback for that is a question of its own (when does a retry that fails again
@@ -105,3 +117,11 @@ count as new), left to a separate issue.
   change does nothing.
 - **A general `ReloadSource`.** A reload while there are unsaved edits needs
   rules of its own; a retry has only a failed page to load.
+- **`SourceStats.NextCursor` and `PrevCursor`, for an app's own buttons to set
+  `Cursor`.** Built first, then dropped for the steps: a second way to do what
+  `SourceNextPage` does, and no help by position.
+- **`SourceStats.ShownStart`, so that the app can count.** The app still could
+  not ask for rows 76-125 with 50 a page: no `PageIndex` names them.
+- **A new page size moves the start to a page boundary** (row 176 to 151 with 50
+  a page), so that `PageIndex` fits again. It breaks "the page still starts with
+  the same row", which the guide promises.

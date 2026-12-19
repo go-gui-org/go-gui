@@ -107,36 +107,6 @@ func TestRetrySource(t *testing.T) {
 	datagrid.RetrySource(w, "nothere")
 }
 
-// By cursor, the app's own ▶ and ◀ set Cursor to NextCursor and
-// PrevCursor.
-func TestSourceStatsCursors(t *testing.T) {
-	w, cfg, told := followGrid(t, datagrid.GridPaginationCursor)
-	hidden := false
-	cfg.ShowPager = &hidden
-	renderAgain(t, w)
-	stats := datagrid.GetSourceStats(w, "g")
-	if stats.PrevCursor != "" || stats.NextCursor == "" {
-		t.Fatalf("first page: PrevCursor %q, NextCursor %q", stats.PrevCursor, stats.NextCursor)
-	}
-	cfg.Cursor = stats.NextCursor
-	renderAgain(t, w)
-	guideWants(t, w, "Cursor = NextCursor", "no-51")
-	stats = datagrid.GetSourceStats(w, "g")
-	if stats.PrevCursor == "" {
-		t.Fatal("second page: no PrevCursor")
-	}
-	cfg.Cursor = stats.PrevCursor
-	renderAgain(t, w)
-	guideWants(t, w, "Cursor = PrevCursor", "no-1")
-	// The app moved the grid itself: nothing to tell it.
-	followWants(t, "app's own buttons", told)
-	// By position there are no cursors.
-	w, _, _ = followGrid(t, datagrid.GridPaginationOffset)
-	if stats = datagrid.GetSourceStats(w, "g"); stats.NextCursor != "" || stats.PrevCursor != "" {
-		t.Errorf("by position: NextCursor %q, PrevCursor %q", stats.NextCursor, stats.PrevCursor)
-	}
-}
-
 // The rows get the height of the hidden bar.
 func TestHiddenPagerGivesRowsItsHeight(t *testing.T) {
 	bodyHeight := func(show bool) float32 {
@@ -171,7 +141,7 @@ func shopOwnBarView(w *gui.Window) gui.View {
 				Columns:        []datagrid.GridColumnCfg{{ID: "name", Title: "Name"}},
 				DataSource:     shop.Orders,
 				PaginationKind: datagrid.GridPaginationOffset,
-				PageLimit:      shopPageRows,
+				PageLimit:      50,
 				ShowPager:      new(false),
 				PageIndex:      shop.Page,
 				OnPageChange: func(page int, ctx gui.EventCtx) {
@@ -205,9 +175,6 @@ func TestGuideSourceOwnBar(t *testing.T) {
 	fail.Store(true)
 	guideClick(t, w, "orders", "orders-next")
 	guideWants(t, w, "a failed page", "Try again")
-	if !guideDisabled(t, w, "orders-next") {
-		t.Error("a failed page: Next page is enabled")
-	}
 	fail.Store(false)
 	guideClick(t, w, "orders", "orders-retry")
 	guideWants(t, w, "Try again", "no-101")

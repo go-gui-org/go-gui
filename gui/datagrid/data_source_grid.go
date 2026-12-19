@@ -6,12 +6,7 @@ import (
 
 // SourceStats provides runtime stats for a data-source-backed grid.
 type SourceStats struct {
-	RowCount *int
-	// NextCursor and PrevCursor are what the source returned for the
-	// page shown: the cursors of the pages after and before it, ""
-	// for none. Set Cursor to one to go there, as ▶ and ◀ do (#1603).
-	NextCursor     string
-	PrevCursor     string
+	RowCount       *int
 	loadError      string
 	RequestCount   int
 	CancelledCount int
@@ -19,6 +14,12 @@ type SourceStats struct {
 	ReceivedCount  int
 	Loading        bool
 	hasMore        bool
+	// CanPrev and CanNext tell whether SourcePrevPage and
+	// SourceNextPage would move the grid now, as ◀ and ▶ of its
+	// page bar would: false while a page loads and at the ends
+	// (#1603).
+	CanPrev bool
+	CanNext bool
 }
 
 // GetSourceStats returns async stats for the named grid.
@@ -29,14 +30,11 @@ type SourceStats struct {
 // unknown ID reads as a grid with no source, so a stale bare leaf
 // returns a zero SourceStats rather than an error (issue #519).
 func GetSourceStats(w *gg.Window, gridID string) SourceStats {
-	dgSrc := gg.StateMapRead[string, dataGridSourceState](w, nsDgSource)
-	if dgSrc == nil {
-		return SourceStats{}
-	}
-	state, ok := dgSrc.Get(gridID)
+	state, ok := dataGridSourceStateOf(w, gridID)
 	if !ok {
 		return SourceStats{}
 	}
+	canPrev, canNext := dataGridSourceSteps(state)
 	return SourceStats{
 		Loading:        state.Loading,
 		loadError:      state.LoadError,
@@ -46,8 +44,50 @@ func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 		hasMore:        state.hasMore,
 		ReceivedCount:  state.ReceivedCount,
 		RowCount:       state.RowCount,
-		NextCursor:     state.nextCursor,
-		PrevCursor:     state.prevCursor,
+		CanPrev:        canPrev,
+		CanNext:        canNext,
+	}
+}
+
+// dataGridSourceStateOf reads the source state of a grid, without
+// making one for an unknown ID.
+func dataGridSourceStateOf(w *gg.Window, gridID string) (dataGridSourceState, bool) {
+	dgSrc := gg.StateMapRead[string, dataGridSourceState](w, nsDgSource)
+	if dgSrc == nil {
+		return dataGridSourceState{}, false
+	}
+	return dgSrc.Get(gridID)
+}
+
+// dataGridSourceSteps is what ◀ and ▶ of the page bar can do now. The
+// page size is that of the last request, which ▶ steps by.
+func dataGridSourceSteps(state dataGridSourceState) (canPrev, canNext bool) {
+	if state.Loading {
+		return false, false
+	}
+	kind, limit := state.PaginationKind, state.requestLimit
+	return dataGridSourceCanPrev(kind, state, limit), dataGridSourceCanNext(kind, state, limit)
+}
+
+// SourceNextPage goes to the next page, as ▶ of the page bar does:
+// from the rows shown, by position or by cursor, and the grid reports
+// the move to OnPageChange or OnCursorChange. While a page loads, at
+// the end, and for an ID that is no grid with a data source, it does
+// nothing (see SourceStats.CanNext). gridID is the effective ID, as
+// for GetSourceStats. Call it when the user asks (#1603).
+func SourceNextPage(w *gg.Window, gridID string) {
+	state, ok := dataGridSourceStateOf(w, gridID)
+	if _, canNext := dataGridSourceSteps(state); ok && canNext {
+		dataGridSourceNextPage(gridID, state.PaginationKind, state.requestLimit, w)
+	}
+}
+
+// SourcePrevPage goes to the page before, as ◀ of the page bar does;
+// see SourceNextPage (#1603).
+func SourcePrevPage(w *gg.Window, gridID string) {
+	state, ok := dataGridSourceStateOf(w, gridID)
+	if canPrev, _ := dataGridSourceSteps(state); ok && canPrev {
+		dataGridSourcePrevPage(gridID, state.PaginationKind, state.requestLimit, w)
 	}
 }
 
@@ -58,11 +98,7 @@ func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 // asks: a view that calls it whenever LoadError is set asks again
 // after each failure, without end (#1603).
 func RetrySource(w *gg.Window, gridID string) {
-	dgSrc := gg.StateMapRead[string, dataGridSourceState](w, nsDgSource)
-	if dgSrc == nil {
-		return
-	}
-	if state, ok := dgSrc.Get(gridID); ok && state.LoadError != "" {
+	if state, ok := dataGridSourceStateOf(w, gridID); ok && state.LoadError != "" {
 		dataGridSourceRetry(gridID, w)
 	}
 }

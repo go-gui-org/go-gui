@@ -239,32 +239,16 @@ func pagingSourceGrid(w *gui.Window, d *pagingDemo) gui.View {
 }
 
 // pagingOwnBar is the app's own page bar, in place of the grid's: it
-// reads GetSourceStats and moves the grid through Page and Cursor.
+// reads GetSourceStats and steps the grid as the grid's bar does.
 func pagingOwnBar(w *gui.Window, d *pagingDemo) gui.View {
 	if !d.OwnBar {
 		return nil
 	}
 	gridID := gui.ScopeID(scrollDetail, pagingGridID)
 	stats := datagrid.GetSourceStats(w, gridID)
-	hasPrev, hasNext := d.Page > 0, stats.HasMore()
-	if stats.RowCount != nil {
-		hasNext = d.Page*d.PageLimit+stats.ReceivedCount < *stats.RowCount
-	}
-	if d.ByCursor {
-		hasPrev, hasNext = stats.PrevCursor != "", stats.NextCursor != ""
-	}
-	// After a failed page, Page is the page asked for, not the one
-	// shown: a move from it would skip a page. Try again first.
-	wait := stats.Loading || stats.LoadError() != ""
 	controls := []gui.View{
-		pagingOwnButton("paging-own-prev", "Previous page", wait || !hasPrev, func(d *pagingDemo) {
-			d.Page--
-			d.Cursor = stats.PrevCursor
-		}),
-		pagingOwnButton("paging-own-next", "Next page", wait || !hasNext, func(d *pagingDemo) {
-			d.Page++
-			d.Cursor = stats.NextCursor
-		}),
+		pagingOwnButton("paging-own-prev", "Previous page", gridID, stats.CanPrev, datagrid.SourcePrevPage),
+		pagingOwnButton("paging-own-next", "Next page", gridID, stats.CanNext, datagrid.SourceNextPage),
 	}
 	switch {
 	case stats.Loading:
@@ -284,15 +268,15 @@ func pagingOwnBar(w *gui.Window, d *pagingDemo) gui.View {
 	return pagingControlRow(controls...)
 }
 
-// pagingOwnButton changes the page the app gives the grid. Only one of
-// Page and Cursor counts: the one of the grid's PaginationKind.
-func pagingOwnButton(id, label string, disabled bool, move func(*pagingDemo)) gui.View {
+// pagingOwnButton does what ◀ or ▶ of the grid's bar does. The grid
+// then tells the app the new page or cursor, as for its own bar.
+func pagingOwnButton(id, label, gridID string, enabled bool, step func(*gui.Window, string)) gui.View {
 	return gui.Button(gui.ButtonCfg{
 		ID:       id,
 		Label:    label,
-		Disabled: disabled,
+		Disabled: !enabled,
 		OnClick: func(ctx gui.EventCtx) {
-			move(appState(ctx.Window).Paging)
+			step(ctx.Window, gridID)
 			ctx.Consume()
 		},
 	})

@@ -66,10 +66,10 @@ and this project adheres to
 - **A data grid's page bar can be hidden, for an app with its own page buttons
   (#1603).** `ShowPager: new(false)` hides it, with `Rows` or a `DataSource`;
   the grid still pages, and the rows get the bar's height. The app shows the
-  state from `GetSourceStats`, and the new `RetrySource(w, gridID)` asks again
-  for a page that failed, as the bar's Retry does. By cursor, the new
-  `SourceStats.NextCursor` and `PrevCursor` give the cursors of the pages next
-  to the one shown, so the app's own ▶ sets `Cursor` to one. Before, the bar
+  state from `GetSourceStats`; the new `SourceNextPage` and `SourcePrevPage`
+  step the grid as ▶ and ◀ do, from the rows shown, and `RetrySource` asks again
+  for a page that failed, as the bar's Retry does. The new `SourceStats.CanNext`
+  and `CanPrev` say whether a step would move the grid now. Before, the bar
   always showed, so such an app had two sets of buttons.
 - **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
   show a data grid's rows in pages: from a `DataSource`, which the grid asks for

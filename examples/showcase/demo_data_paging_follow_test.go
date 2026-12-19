@@ -66,17 +66,27 @@ func TestDataPagingOwnBar(t *testing.T) {
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-own-next")
 	pagingWants(t, w, "a failed page", "The page did not load.")
-	// The page asked for failed; the one before is still shown. A
-	// Next from the page asked for would skip the page in between.
-	for _, id := range []string{"paging-own-next", "paging-own-prev"} {
-		if err := w.TestClick(gui.ScopeID(scrollDetail, id)); err == nil {
-			t.Errorf("a failed page: %s is enabled", id)
-		}
-	}
 	pagingClick(t, w, app, "paging-fail")
 	pagingClick(t, w, app, "paging-own-retry")
 	if msg := datagrid.GetSourceStats(w, gui.ScopeID(scrollDetail, pagingGridID)).LoadError(); msg != "" {
 		t.Errorf("Try again: error %q", msg)
 	}
 	pagingWants(t, w, "Try again", "Alan 51")
+}
+
+// After a failed page, the own Next goes on from the rows shown, as ▶
+// does: it asks for the page that failed, and skips none (#1603).
+func TestDataPagingOwnBarAfterFailure(t *testing.T) {
+	w, app := dataPageWindow(t, "data_paging", "paging-source")
+	pagingClick(t, w, app, "paging-own-bar")
+	pagingClick(t, w, app, "paging-fail")
+	pagingClick(t, w, app, "paging-own-next")
+	pagingWants(t, w, "a failed page", "The page did not load.")
+	pagingClick(t, w, app, "paging-fail")
+	pagingClick(t, w, app, "paging-own-next")
+	pagingWants(t, w, "Next page after a failure", "Grace 26")
+	w.TestRender(nil)
+	if app.Paging.Page != 1 {
+		t.Errorf("Next page after a failure: the app was told page %d, want 1", app.Paging.Page)
+	}
 }

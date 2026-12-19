@@ -158,9 +158,6 @@ could not be loaded. The Data Source page lists all values.
 Your app keeps the page in its own state:
 
 ```go
-// shopPageRows is the number of orders on a page.
-const shopPageRows = 50
-
 // shopApp keeps the page of its orders grid, so a button of its own
 // can show it or change it.
 type shopApp struct {
@@ -176,7 +173,7 @@ func shopOrders(w *gui.Window) gui.View {
 		Columns:        []datagrid.GridColumnCfg{{ID: "number", Title: "Order"}},
 		DataSource:     app.Orders,
 		PaginationKind: datagrid.GridPaginationOffset,
-		PageLimit:      shopPageRows,
+		PageLimit:      50,
 		// The grid tells each page it goes to. Change Page, and the
 		// grid goes there.
 		PageIndex: app.Page,
@@ -198,32 +195,26 @@ way with `Cursor` and `OnCursorChange`.
 keys work, and it goes where `PageIndex` or `Cursor` says. The rows get the
 height of the bar.
 
-Your app then shows what the bar showed. `datagrid.GetSourceStats` tells it
-whether a page is loading or failed, and `datagrid.RetrySource` asks for a page
-that failed again. These buttons go under the grid of the example above:
+Your app then shows what the bar showed. `datagrid.SourceNextPage` and
+`datagrid.SourcePrevPage` do what ▶ and ◀ do, and `datagrid.RetrySource` what
+`Retry` does. `datagrid.GetSourceStats` tells your app whether a page is loading
+or failed, and in `CanNext` and `CanPrev` whether ▶ and ◀ would move now. These
+buttons go under the grid of the example above:
 
 ```go
 // shopButtons are the shop's own page buttons, for an orders grid
 // with ShowPager: new(false).
 func shopButtons(w *gui.Window) gui.View {
-	page := gui.State[shopApp](w).Page
 	stats := datagrid.GetSourceStats(w, "orders")
-	hasNext := stats.HasMore()
-	if stats.RowCount != nil {
-		// Count the rows received: a source that does not page
-		// returns them all on the first page.
-		hasNext = page*shopPageRows+stats.ReceivedCount < *stats.RowCount
-	}
-	// After a failed page, Page is the page asked for, not the one
-	// shown: Next waits for Try again.
-	wait := stats.Loading || stats.LoadError() != ""
 	buttons := []gui.View{
 		gui.Button(gui.ButtonCfg{
 			ID:       "orders-next",
 			Label:    "Next page",
-			Disabled: wait || !hasNext,
+			Disabled: !stats.CanNext,
 			OnClick: func(ctx gui.EventCtx) {
-				gui.State[shopApp](ctx.Window).Page++
+				// As ▶ of the grid's bar: the grid tells
+				// OnPageChange the new page.
+				datagrid.SourceNextPage(ctx.Window, "orders")
 				ctx.Consume()
 			},
 		}),
@@ -242,17 +233,12 @@ func shopButtons(w *gui.Window) gui.View {
 }
 ```
 
-With a known total, Next counts the rows before this page and on it, and
-compares them with `RowCount`. Without one, it takes `HasMore()`: what the
-source said about the rows after this page.
-
-After a page fails, `Page` is the page asked for, while the grid still shows the
-one before. A move from there would skip a page, so the buttons wait for Try
-again.
-
-By cursor, your app does not count pages. `stats.NextCursor` and
-`stats.PrevCursor` are the markers of the pages next to the one shown, `""` if
-there is none. A "Next page" button sets `Cursor` to `stats.NextCursor`.
+Like ▶, `SourceNextPage` goes on from the rows on the screen, by position or by
+cursor, and the grid then tells your app the new page as usual. So it is right
+also where your app's page number is not: after a new page size, when the page
+need not start where a page of that size starts, and after a page that failed,
+when `Page` is the page asked for. While a page loads it does nothing, so a
+double click moves one page.
 
 Call `RetrySource` when the user asks for it. A view that calls it whenever
 there is an error asks again after each failure, without end.
