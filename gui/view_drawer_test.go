@@ -529,3 +529,30 @@ func TestDrawerBuiltByAppClosesAtOnce(t *testing.T) {
 		t.Error("Escape left an app-built drawer open")
 	}
 }
+
+// Escape closes a drawer and puts focus back on what held it when the drawer
+// opened (#1575).
+func TestDrawerEscapeRestoresFocus(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{ID: "root", Content: []View{
+			Button(ButtonCfg{ID: "opener"}),
+		}})
+	})
+	w.SetFocus(ScopeID("root", "opener"))
+	w.Drawer(DrawerCfg{Title: "t"})
+	w.TestRender(nil)
+	settleDrawer(w)
+	if w.FocusID() == ScopeID("root", "opener") {
+		t.Fatal("drawer did not take focus")
+	}
+	e := Event{Type: EventKeyDown, KeyCode: KeyEscape}
+	w.EventFn(&e)
+	settleDrawer(w)
+	if w.DialogIsVisible() {
+		t.Fatal("drawer still visible after Escape")
+	}
+	if got := w.FocusID(); got != ScopeID("root", "opener") {
+		t.Errorf("focus = %q, want %q", got, ScopeID("root", "opener"))
+	}
+}
