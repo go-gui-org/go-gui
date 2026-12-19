@@ -1268,6 +1268,10 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
+- **A screen reader could not run a menu item (#1622).** Invoke and Toggle on a
+  leaf menu item sent a press that only highlighted the item, because the item
+  runs on the mouse release and an assistive press has none. The press now runs
+  the item. A physical press still waits for the release.
 - **A dialog took its styles from the wrong window's theme (#1624).** `w.Dialog`
   filled the fill, border, padding and text styles from `DefaultDialogStyle`,
   which holds the theme of whichever window installed last. With two windows on
