@@ -287,6 +287,18 @@ func virtualListWriteBack(ctx EventCtx, m *listHeightModel) {
 		scrollAnchorShiftY(&ly.Children[i], dy)
 	}
 	scrollSmoothShiftY(ctx.Window, scrollID, dy)
+	// An index scroll (End, PageDown, ScrollToIndex) that is still
+	// converging is kept for the next frame, but this write-back just
+	// moved the offset after the view phase ran, so the rows now in view
+	// are not built yet. Nothing else asks for that frame, and the list
+	// would show blank rows until the next event. Ask for it. A request
+	// lives at most virtualScrollMaxAge frames, which bounds the loop.
+	for i := range ctx.Window.virtualScrolls {
+		if ctx.Window.virtualScrolls[i].scrollID == scrollID {
+			ctx.Window.markLayoutRefresh(refreshScrollIndex)
+			break
+		}
+	}
 }
 
 // VirtualListFocusedIndex returns the row index a virtual list's

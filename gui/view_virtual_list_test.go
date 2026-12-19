@@ -361,9 +361,26 @@ func TestVirtualListFocusedIndexNavigates(t *testing.T) {
 	m, _ := listHeightLookup(w, "vl-focus")
 	// Default 0: absent entry means unscrolled.
 	off := w.scrollY().GetOr("vl-focus", 0)
-	if -off > m.Prefix(60) || -off+m.viewportH < m.Prefix(60) {
-		t.Fatalf("row 60 not in view: offset %v, row top %v, viewport %v",
-			off, m.Prefix(60), m.viewportH)
+	// Row 60 is taller than the viewport, so it can only show in part,
+	// and the converging scroll may leave the top or the bottom of it
+	// in view. Any overlap with the viewport counts.
+	if -off > m.Prefix(60)+m.Height(60) || -off+m.viewportH < m.Prefix(60) {
+		t.Fatalf("row 60 not in view: offset %v, row top %v, height %v, "+
+			"viewport %v", off, m.Prefix(60), m.Height(60), m.viewportH)
+	}
+}
+
+// A jump to an index lands without another event. The jump first uses
+// the estimated heights; write-back then corrects the offset after the
+// view phase ran, and the rows now in view must still get built.
+func TestVirtualListIndexScrollBuildsRowsWithoutEvent(t *testing.T) {
+	cfg := virtualListCfg("vl-jump", 100, 200)
+	w := virtualListWindow(t, cfg)
+	virtualListFrame(w)
+	w.ScrollIndexIntoView("vl-jump", 99)
+	w.settle()
+	if _, ok := w.layout.FindByID(ScopeIDN("vl-jump", "row", 99)); !ok {
+		t.Fatal("row 99 is not built after the jump settled")
 	}
 }
 

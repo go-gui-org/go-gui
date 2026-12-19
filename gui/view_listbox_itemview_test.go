@@ -392,9 +392,52 @@ func TestListboxItemViewNilKeepsRows(t *testing.T) {
 			return nil
 		}})
 	for _, name := range []string{"Name 0", "Name 1", "Name 2"} {
-		if _, ok := h.row(name); !ok {
+		row, ok := h.row(name)
+		if !ok {
 			t.Fatalf("nil content dropped row %q", name)
 		}
+		// A nil result shows the option's Name, as the doc says.
+		if len(row.Children) == 0 || row.Children[0].Shape.TC == nil ||
+			row.Children[0].Shape.TC.Text != name {
+			t.Errorf("row %q: nil content did not show the Name", name)
+		}
+	}
+}
+
+// End moves to the last row. When that row is taller than the estimate,
+// the first scroll lands on the estimated height and the measured
+// height corrects it. The row must end up fully visible without
+// another event.
+func TestListboxItemViewEndKeyShowsTallLastRow(t *testing.T) {
+	tall := func(opt ListboxOption, st ListboxRowState) View {
+		if opt.ID != "id59" {
+			return lbCustomRow(opt, st)
+		}
+		return Column(ContainerCfg{
+			Sizing: FillFit, SizeBorder: NoBorder, Padding: NoPadding,
+			A11YCfg: A11YCfg{A11YLabel: "Name 59"},
+			Content: []View{Rectangle(RectangleCfg{
+				Color: RGB(1, 2, 3), Height: 120, Sizing: FillFixed})},
+		})
+	}
+	h := newLbHarness(t, lbOpts{n: 60, itemView: tall, height: 150})
+	h.key(t, KeyEnd, 0)
+	h.w.settle()
+	row, ok := h.row("Name 59")
+	if !ok {
+		t.Fatal("last row not built")
+	}
+	list, _ := h.w.layout.FindByID(lbTestID)
+	bottom := row.Shape.Y + row.Shape.Height
+	listBottom := list.Shape.Y + list.Shape.Height
+	// Finite first: a NaN would make every comparison below false.
+	if !f32IsFinite(bottom) || !f32IsFinite(listBottom) {
+		t.Fatalf("non-finite geometry: row bottom %v, list bottom %v",
+			bottom, listBottom)
+	}
+	if bottom > listBottom+1 || row.Shape.Y < list.Shape.Y-1 {
+		t.Errorf("last row y=%v bottom=%v not inside list y=%v bottom=%v",
+			row.Shape.Y, bottom, list.Shape.Y, listBottom)
 	}
 }
 

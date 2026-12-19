@@ -459,10 +459,10 @@ func listboxRowContent(
 	if v := cfg.ItemView(dat, state); v != nil {
 		return v
 	}
-	// Keep the child positions aligned with the rows: the measurement
-	// maps a child back to its row by position, and generation skips a
-	// nil View.
-	return Text(TextCfg{})
+	// A nil result shows the option's Name, as the ItemView doc says. It
+	// also keeps one child per row: the measurement maps a child back to
+	// its row by position, and generation skips a nil View.
+	return listboxItemContent(dat, cfg)
 }
 
 // listboxDataIndex maps an itemIDs index to the full data index

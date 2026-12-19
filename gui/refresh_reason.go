@@ -56,12 +56,15 @@ const (
 	// refreshReveal: the focus repair moved focus while the soft keyboard
 	// is up, and the next frame scrolls the new field above it (#1109).
 	refreshReveal
+	// refreshScrollIndex: write-back moved the offset of a list with an
+	// index scroll still converging, so the next frame re-applies it.
+	refreshScrollIndex
 )
 
 // Render-only reasons: the next frame rebuilds render commands only.
 const (
 	// refreshRender: a public InvalidateRender call.
-	refreshRender refreshReason = 1 << (16 + iota)
+	refreshRender refreshReason = 1 << (17 + iota)
 	// refreshRenderAnimation: an animation tick asked for a render-only
 	// refresh.
 	refreshRenderAnimation
@@ -70,7 +73,7 @@ const (
 )
 
 const (
-	refreshLayoutMask refreshReason = 1<<16 - 1
+	refreshLayoutMask refreshReason = 1<<17 - 1
 	refreshRenderMask               = ^refreshLayoutMask
 )
 
@@ -95,6 +98,7 @@ var refreshReasonNames = [...]struct {
 	{refreshWindowState, "window-state"},
 	{refreshSafeArea, "safe-area"},
 	{refreshReveal, "reveal"},
+	{refreshScrollIndex, "scroll-index"},
 	{refreshRender, "render"},
 	{refreshRenderAnimation, "render-animation"},
 	{refreshRenderSvg, "svg"},
