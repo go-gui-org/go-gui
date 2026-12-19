@@ -75,6 +75,14 @@ and this project adheres to
   know the page, and setting `PageIndex` again after the user had moved on did
   nothing. Ctrl+Page Up/Down and Alt+Home/End now page a source grid too; by
   cursor, Alt+End does nothing, as the grid has no cursor of the last page.
+- **A data grid's page bar can be hidden, for an app with its own page buttons
+  (#1603).** `ShowPager: new(false)` hides it, with `Rows` or a `DataSource`;
+  the grid still pages, and the rows get the bar's height. The app shows the
+  state from `GetSourceStats`; the new `SourceNextPage` and `SourcePrevPage`
+  step the grid as ▶ and ◀ do, from the rows shown, and `RetrySource` asks again
+  for a page that failed, as the bar's Retry does. The new `SourceStats.CanNext`
+  and `CanPrev` say whether a step would move the grid now. Before, the bar
+  always showed, so such an app had two sets of buttons.
 - **A Data Grid Paging page in the showcase (#1578).** It shows the two ways to
   show a data grid's rows in pages: from a `DataSource`, which the grid asks for
   one page at a time, and from `Rows` the app holds. Switches try out pages by
@@ -1171,6 +1179,12 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
+- **An app sees at once that a data grid's page loads (#1603).** A view that
+  reads `GetSourceStats` before the grid, for example to show its own loading
+  text or to grey out its own page buttons, read `Loading` before the grid had
+  asked for the page. Nothing built another frame, so the app showed the load
+  only once the page had arrived, unless the pointer moved. The grid now asks
+  for one more frame when a page starts to load.
 - **Jump in a data source that returns all rows at once (#1607).** A source
   without pages returns all rows for every request, as the Data Source guide
   shows. Jump to row 120 asked for rows 101-150, got all 300 rows back, and

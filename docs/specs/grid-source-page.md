@@ -1,7 +1,7 @@
 # Data grid: the page of a source grid
 
-Issue #1603. Status: **step 1 implemented**; step 2 (hiding the page bar) not
-built.
+Issue #1603. Status: **implemented** (step 1: following the page; step 2: hiding
+the page bar).
 
 ## Problem
 
@@ -58,9 +58,39 @@ search must not land there. By position it already went to the first page.
 nothing: going to the last page needs that page's cursor, which only the source
 can make.
 
-**Step 2, its own PR:** hiding the page bar, so an app with its own page buttons
-does not show two sets. With the bar hidden, a failed page shows no `Error` and
-no `Retry`, so that step also needs a way to retry. Names are decided then.
+**Step 2: `ShowPager: new(false)` hides the page bar**, so an app with its own
+page buttons does not show two sets. It hides the bar of a `Rows` grid too. The
+grid still pages, and the rows get the bar's height. An app that hides the bar
+shows the paging state itself: `GetSourceStats` already gave it `Loading`,
+`LoadError()`, `RowCount` and `HasMore()`.
+
+What was missing was the bar's own steps. **`SourceNextPage(w, gridID)` and
+`SourcePrevPage`** do what ▶ and ◀ do, and **`SourceStats.CanNext` and
+`CanPrev`** say whether they would move the grid now. They call the grid's code
+for ▶ and ◀, which counts from the rows shown, and the grid reports the move as
+for any other. An app's own arithmetic on `PageIndex` gets that wrong: a new
+page size keeps the first row shown (rows 26-75 with 50 a page), which no
+`PageIndex` names; after a page that failed, `PageIndex` is the page asked for,
+not the one shown; and two clicks within one frame both move it. The steps also
+cover cursors, where the app knows no page after the one shown. ▶ starts right
+after the rows shown, as by cursor. After a page size that failed to load, the
+rows shown are of the old size: rows 1-10, then 50 a page, gives rows 11-60.
+
+**`RetrySource(w, gridID)`** asks again for a page that failed, as the bar's
+`Retry` does. Without an error it does nothing, so it cannot drop rows or
+unsaved edits.
+
+When a page starts to load, the grid asks for one more frame. An app's view that
+reads `GetSourceStats` before the grid would otherwise show the load only once
+the page has arrived. The request goes through the command queue: this frame's
+`Update` clears a request made while the view is built.
+
+The steps are not design C of step 1: they set no page beside `PageIndex`. They
+press ▶ or ◀, and the grid reports where that took it.
+
+A fetch that fails calls nothing in the app; the app reads `LoadError()`. A
+callback for that is a question of its own (when does a retry that fails again
+count as new), left to a separate issue.
 
 ## Rejected approaches
 
@@ -79,3 +109,26 @@ no `Retry`, so that step also needs a way to retry. Names are decided then.
   cases (the guide lists them).
 - **A standalone pagination widget.** It needs this first: before, there was
   nothing to connect it to.
+- **`HidePager bool`** for step 2. Shorter, but a negative flag, and the only
+  `Hide*` among the grid's `Show*` fields.
+- **A `PagerMode` enum** (shown, hidden, …). Room for modes no one has asked
+  for.
+- **The grid's own error band with `Retry` while the bar is hidden.** No new
+  API, but an app with its own bar would then show its errors in two places.
+- **A Cfg counter to retry, such as `RetryToken int`.** It keeps to "the app
+  gives values", but as a command it is awkward, and a value that does not
+  change does nothing.
+- **A general `ReloadSource`.** A reload while there are unsaved edits needs
+  rules of its own; a retry has only a failed page to load.
+- **`SourceStats.NextCursor` and `PrevCursor`, for an app's own buttons to set
+  `Cursor`.** Built first, then dropped for the steps: a second way to do what
+  `SourceNextPage` does, and no help by position.
+- **`SourceStats.ShownStart`, so that the app can count.** The app still could
+  not ask for rows 76-125 with 50 a page: no `PageIndex` names them.
+- **A new page size moves the start to a page boundary** (row 176 to 151 with 50
+  a page), so that `PageIndex` fits again. It breaks "the page still starts with
+  the same row", which the guide promises.
+- **▶ steps by the page size from the first row shown.** After a page size that
+  failed to load it skips rows (rows 1-10, then 50 a page, gave 51-100), or goes
+  back (rows 81-90 of 100 gave 51-100). By cursor the grid already goes on right
+  after the rows shown.

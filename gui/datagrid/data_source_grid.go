@@ -14,6 +14,12 @@ type SourceStats struct {
 	ReceivedCount  int
 	Loading        bool
 	hasMore        bool
+	// CanPrev and CanNext tell whether SourcePrevPage and
+	// SourceNextPage would move the grid now, as ◀ and ▶ of its
+	// page bar would: false while a page loads and at the ends
+	// (#1603).
+	CanPrev bool
+	CanNext bool
 }
 
 // GetSourceStats returns async stats for the named grid.
@@ -22,16 +28,14 @@ type SourceStats struct {
 // gg.SetFocus take: a grid with cfg.ID "catalog" inside a panel with ID
 // "detail" answers to "detail:catalog". Compose it with gg.ScopeID. An
 // unknown ID reads as a grid with no source, so a stale bare leaf
-// returns a zero SourceStats rather than an error (issue #519).
+// returns a zero SourceStats rather than an error (issue #519). A grid
+// that is gone, or now shows Rows, reads as it last was.
 func GetSourceStats(w *gg.Window, gridID string) SourceStats {
-	dgSrc := gg.StateMapRead[string, dataGridSourceState](w, nsDgSource)
-	if dgSrc == nil {
-		return SourceStats{}
-	}
-	state, ok := dgSrc.Get(gridID)
+	state, ok := dataGridSourceStateOf(w, gridID)
 	if !ok {
 		return SourceStats{}
 	}
+	canPrev, canNext := dataGridSourceSteps(state)
 	return SourceStats{
 		Loading:        state.Loading,
 		loadError:      state.LoadError,
@@ -41,6 +45,64 @@ func GetSourceStats(w *gg.Window, gridID string) SourceStats {
 		hasMore:        state.hasMore,
 		ReceivedCount:  state.ReceivedCount,
 		RowCount:       state.RowCount,
+		CanPrev:        canPrev,
+		CanNext:        canNext,
+	}
+}
+
+// dataGridSourceStateOf reads the source state of a grid, without
+// making one for an unknown ID.
+func dataGridSourceStateOf(w *gg.Window, gridID string) (dataGridSourceState, bool) {
+	dgSrc := gg.StateMapRead[string, dataGridSourceState](w, nsDgSource)
+	if dgSrc == nil {
+		return dataGridSourceState{}, false
+	}
+	return dgSrc.Get(gridID)
+}
+
+// dataGridSourceSteps is what ◀ and ▶ of the page bar can do now. The
+// page size is that of the last request, which ▶ steps by.
+func dataGridSourceSteps(state dataGridSourceState) (canPrev, canNext bool) {
+	if state.Loading {
+		return false, false
+	}
+	kind, limit := state.PaginationKind, state.requestLimit
+	return dataGridSourceCanPrev(kind, state, limit), dataGridSourceCanNext(kind, state, limit)
+}
+
+// SourceNextPage goes to the next page, as ▶ of the page bar does:
+// from the rows shown, by position or by cursor, and the grid reports
+// the move to OnPageChange or OnCursorChange. While a page loads, at
+// the end, and for an ID no grid with a data source has had, it does
+// nothing (see SourceStats.CanNext). A grid that is gone, or now shows
+// Rows, keeps the page state it last had, and this moves it: the grid
+// loads that page when the source comes back. gridID is the effective
+// ID, as for GetSourceStats. Call it when the user asks (#1603).
+func SourceNextPage(w *gg.Window, gridID string) {
+	state, ok := dataGridSourceStateOf(w, gridID)
+	if _, canNext := dataGridSourceSteps(state); ok && canNext {
+		dataGridSourceNextPage(gridID, state.PaginationKind, state.requestLimit, w)
+	}
+}
+
+// SourcePrevPage goes to the page before, as ◀ of the page bar does;
+// see SourceNextPage (#1603).
+func SourcePrevPage(w *gg.Window, gridID string) {
+	state, ok := dataGridSourceStateOf(w, gridID)
+	if canPrev, _ := dataGridSourceSteps(state); ok && canPrev {
+		dataGridSourcePrevPage(gridID, state.PaginationKind, state.requestLimit, w)
+	}
+}
+
+// RetrySource asks again for the page that failed to load, as the
+// Retry button of the page bar does. Without a load error it does
+// nothing, so it never drops rows or edits the grid has. gridID is
+// the effective ID, as for GetSourceStats. Call it when the user
+// asks: a view that calls it whenever LoadError is set asks again
+// after each failure, without end (#1603).
+func RetrySource(w *gg.Window, gridID string) {
+	if state, ok := dataGridSourceStateOf(w, gridID); ok && state.LoadError != "" {
+		dataGridSourceRetry(gridID, w)
 	}
 }
 

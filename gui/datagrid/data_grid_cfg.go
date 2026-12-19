@@ -102,6 +102,13 @@ type DataGridCfg struct {
 	// ShowHeader shows the column header row. Unset is true.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ShowHeader *bool
+	// ShowPager shows the page bar under the rows: the page buttons,
+	// the rows shown and Jump, and with a DataSource its load state
+	// and Retry. Unset is true. A hidden bar leaves paging on: the
+	// page keys, PageIndex and Cursor still move the grid. An app
+	// that hides it shows its own buttons, reads the load state
+	// with GetSourceStats and retries with RetrySource (#1603).
+	ShowPager *bool
 	// ShowGroupCounts shows the row count in group headers. Unset
 	// is true; only visible while GroupBy groups the rows.
 	// exportaudit:keep — caller-facing config (issue #372)
