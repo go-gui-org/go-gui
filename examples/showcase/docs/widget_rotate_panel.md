@@ -41,3 +41,8 @@ gui.RotatePanel(gui.RotatePanelCfg{
 
 Content is clipped to the rotated bounds. Sizing is always FitFit — the rotated
 box measures to its child size (swapping width/height for odd quarter turns).
+
+The layout sizes the content of a turned panel first, then swaps the panel. The
+rows, columns, grids and text around the panel are sized once, with the size the
+panel keeps. A turned panel takes no Fill space, and a Fit grid track or a Fit
+parent shrinks to it.

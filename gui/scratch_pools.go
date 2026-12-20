@@ -293,9 +293,6 @@ type scratchPools struct {
 	// so each node starts from an empty slice.
 	fillCandidates scratchSlice[int]
 	fillBufs       fillBuffers // bundles the candidate slice for fill pipeline
-	// refillRoots lists the nodes whose children layoutRotationSwap deals
-	// again after a swap (#1641).
-	refillRoots scratchSlice[*Layout]
 
 	// View-phase pool: reuse Shape allocations across frames.
 	// Reset before generateViewLayout; valid through buildRenderers.
@@ -390,7 +387,6 @@ func newScratchPools() scratchPools {
 		svgAnimTriangles:       scratchSlice[TessellatedPath]{retainMax: 1024, shrinkTo: 64},
 		svgAnimContribs:        scratchSlice[animContrib]{retainMax: 1024, shrinkTo: 64},
 		fillCandidates:         scratchSlice[int]{retainMax: 256, shrinkTo: 32},
-		refillRoots:            scratchSlice[*Layout]{retainMax: 256, shrinkTo: 16},
 		viewShapes:             scratchObjPool[Shape]{shrinkTo: 1024},
 		buttonColors:           scratchObjPool[shapeButtonColors]{shrinkTo: 32},
 		viewEvents:             scratchObjPool[eventHandlers]{shrinkTo: 256},

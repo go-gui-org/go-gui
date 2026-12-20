@@ -259,8 +259,11 @@ type Shape struct {
 	// Overflow allows content to extend beyond this element's
 	// bounds. When false (default), content is clipped. When
 	// true, scrollbars may appear if Scrollable is set.
-	Overflow    bool
-	refillState uint8 // refill-root batch mark (layoutRotationSwap); 0 outside it
+	Overflow bool
+	// rigid marks a turned node whose frame is sized and swapped
+	// (layoutRotationSwap). The sizing passes treat it as a leaf of the size it
+	// has: they do not go into it, and no pass deals it space.
+	rigid bool
 	// tab selects layoutTabOverflow for a TabBar strip; nil for all others.
 	// A pointer, so that Shape stays in its size class.
 	tab *tabOverflowState

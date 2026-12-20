@@ -66,6 +66,22 @@ func TestRotationSwapQuarterTurn2NoOp(t *testing.T) {
 	}
 }
 
+// A tree that goes through the pass twice keeps its swap: a turned node is
+// rigid after the first run, and a second swap would turn it back.
+func TestRotationSwapRunsOncePerNode(t *testing.T) {
+	shape := &Shape{Width: 100, Height: 50, QuarterTurns: 1}
+	layout := &Layout{Shape: shape}
+	layoutRotationSwap(layout, nil)
+	layoutRotationSwap(layout, nil)
+
+	if shape.Width != 50 || shape.Height != 100 {
+		t.Errorf("W/H = %f/%f, want 50/100 (one swap)", shape.Width, shape.Height)
+	}
+	if !shape.rigid {
+		t.Error("a swapped node must be rigid")
+	}
+}
+
 func TestRotationSwapRecursive(t *testing.T) {
 	child := &Shape{
 		Width: 60, Height: 30,
@@ -381,17 +397,17 @@ func rotationCacheTree(root *Layout) {
 	var pools scratchPools
 	pools.beginFillPass()
 	layoutParents(root, nil)
+	layoutRotationSwap(root, nil)
 	layoutWidths(root)
 	layoutFillWidths(root, &pools)
 	layoutHeights(root)
 	layoutFillHeights(root, &pools)
-	layoutRotationSwap(root, nil)
 }
 
 // A rotated child under a Fixed scrolling parent changes that parent's
-// content extent without changing its size. reaccumulateAncestors stops at
-// the Fixed node, so without a cache refresh the scroll clamp and the
-// scrollbar thumb read the pre-swap content sum.
+// content extent without changing its size. The swap runs before the fill
+// passes, so the caches they record already hold the turned sum, and the
+// scroll clamp and the scrollbar thumb read it.
 func TestRotationSwapRefreshesFixedParentContentCache(t *testing.T) {
 	root := &Layout{
 		Shape: &Shape{
@@ -406,16 +422,16 @@ func TestRotationSwapRefreshesFixedParentContentCache(t *testing.T) {
 	rotationCacheTree(root)
 
 	if got := contentHeight(root); !f32AreClose(got, 80) {
-		t.Errorf("contentHeight = %f, want 80 (stale pre-swap cache)", got)
+		t.Errorf("contentHeight = %f, want 80 (turned sum)", got)
 	}
 	if got := contentWidth(root); !f32AreClose(got, 20) {
-		t.Errorf("contentWidth = %f, want 20 (stale pre-swap cache)", got)
+		t.Errorf("contentWidth = %f, want 20 (turned sum)", got)
 	}
 }
 
-// Every ancestor reaccumulateAncestors visits gets its cache refreshed: the
-// Fit row it re-fits, and the Fixed row it stops at. A stale Fit-row cache
-// offsets HAlignCenter children by half the pre-swap difference.
+// The Fit row and the Fixed row above a turned child take its turned size
+// and cache the turned content sum. A stale Fit-row cache would offset
+// HAlignCenter children by half the pre-swap difference.
 func TestRotationSwapRefreshesFitAncestorContentCache(t *testing.T) {
 	root := &Layout{
 		Shape: &Shape{
@@ -437,7 +453,7 @@ func TestRotationSwapRefreshesFitAncestorContentCache(t *testing.T) {
 
 	fit := &root.Children[0]
 	if !f32AreClose(fit.Shape.Width, 20) {
-		t.Fatalf("fit row Width = %f, want 20 (re-fit)", fit.Shape.Width)
+		t.Fatalf("fit row Width = %f, want 20 (fit)", fit.Shape.Width)
 	}
 	if got := contentWidth(fit); !f32AreClose(got, 20) {
 		t.Errorf("fit row contentWidth = %f, want 20", got)

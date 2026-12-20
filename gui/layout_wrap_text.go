@@ -1,10 +1,8 @@
 package gui
 
-import "slices"
-
 // layoutWrapTextNode wraps one text or RTF shape. It does not go into
-// the children. refill is set for the wrap after a rotation re-deal.
-func layoutWrapTextNode(layout *Layout, w *Window, refill bool) {
+// the children.
+func layoutWrapTextNode(layout *Layout, w *Window) {
 	shape := layout.Shape
 	tc := shape.TC
 	if tc == nil {
@@ -57,18 +55,7 @@ func layoutWrapTextNode(layout *Layout, w *Window, refill bool) {
 		// measure (layoutPlainText), so it has nothing to anchor.
 		if tc.block != nil && plainTextStyleNeedsGlyphLayout(tc, style) &&
 			tc.block.hasEstimates() {
-			// The first wrap may have queued this text already. A re-wrap
-			// after a rotation (#1641) must not queue it a second time.
-			if !refill || !textAnchorQueued(layout, w) {
-				queueTextAnchor(layout, w)
-			}
+			queueTextAnchor(layout, w)
 		}
 	}
-}
-
-// textAnchorQueued reports whether layout is already in the anchor queue.
-// Only the re-wrap after a rotation asks: it is rare, and a scan on every
-// wrap would be quadratic in the number of texts.
-func textAnchorQueued(layout *Layout, w *Window) bool {
-	return slices.Contains(w.scratch.textAnchors, layout)
 }

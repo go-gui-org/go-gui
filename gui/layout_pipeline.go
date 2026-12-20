@@ -78,6 +78,17 @@ func layoutPipeline(layout *Layout, w *Window) {
 // pipeline runs it on the whole tree and a layoutSizer on each child it
 // pins, so the two run the same passes.
 func layoutSizes(layout *Layout, w *Window) {
+	// A turned node is a frame of its own: its children are sized in its
+	// un-turned shape. Each frame is sized and swapped first, so the passes
+	// below see the size it keeps and run once (#1643).
+	layoutRotationSwap(layout, w)
+	layoutFrameSizes(layout, w)
+}
+
+// layoutFrameSizes runs the sizing passes on one frame: the tree root, or
+// the subtree of one turned node. A turned node below the root is already
+// sized and swapped, and the passes leave it as it is.
+func layoutFrameSizes(layout *Layout, w *Window) {
 	// Width passes.
 	layoutWidths(layout)
 	w.scratch.beginFillPass()
@@ -89,7 +100,6 @@ func layoutSizes(layout *Layout, w *Window) {
 	// Height passes.
 	layoutHeights(layout)
 	layoutFillHeights(layout, &w.scratch)
-	layoutRotationSwap(layout, w)
 }
 
 // layoutResolveTransforms resolves each view transform against its
@@ -311,7 +321,8 @@ func layoutWrapTextWalk(layout *Layout, w *Window) {
 }
 
 func layoutWrapTextWalkDepth(layout *Layout, w *Window, depth int) {
-	if overMaxDepth(depth) {
+	// A turned node was wrapped as a frame of its own (#1643).
+	if overMaxDepth(depth) || layout.Shape.rigid {
 		return
 	}
 	// A layoutSizer's subtree has no widths until sizeChildren gives them,
@@ -322,7 +333,7 @@ func layoutWrapTextWalkDepth(layout *Layout, w *Window, depth int) {
 			layoutWrapTextWalkDepth(&layout.Children[i], w, depth+1)
 		}
 	}
-	layoutWrapTextNode(layout, w, false)
+	layoutWrapTextNode(layout, w)
 }
 
 // propagateInkOverflow tells the ancestors of an overflowing text shape
