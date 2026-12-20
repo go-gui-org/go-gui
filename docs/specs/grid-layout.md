@@ -184,7 +184,8 @@ Details settled while building, where the rules above leave a choice:
 - A rotation that changes a cell of a Grid recomputes the Fit size of the grid
   and its ancestors, then deals the Fill sizes below them again (#1641). The
   tracks follow the turned cell, as they do for a Row or Column, so the cell
-  does not overlap the next column.
+  does not overlap the next column when its track can grow. A Fixed track keeps
+  its size, and a turned cell wider than it still sticks out past it.
 - `gui.Debug` reports the repairs under `DebugSizing`: `Wrap` or `Overflow` set,
   no columns, a cell moved into range, cells that share a cell, a `GridCell` in
   a `UniformGrid`, a child with no cell.

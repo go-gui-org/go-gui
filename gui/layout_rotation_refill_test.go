@@ -386,3 +386,57 @@ func TestRotationRefillTextBlockKeepsFinalWidth(t *testing.T) {
 		}
 	}
 }
+
+const refillWords = "word word word word word word word word word word word word " +
+	"word word word word word word word word word word word word word word word " +
+	"word word word word word word word word word word word word word word word"
+
+// A re-wrap that grows the refill root's height gives that growth to the
+// ancestors too, not only to the root. Here the root is a row whose height
+// is already current from the swap walk when the text grows.
+func TestRotationRefillTextGrowthReachesAncestors(t *testing.T) {
+	build := func(rotated bool) View {
+		return Column(ContainerCfg{
+			ID: "col", Sizing: FitFit, Clip: true, Padding: NoPadding,
+			SizeBorder: NoBorder, Spacing: NoSpacing,
+			Content: []View{
+				Row(ContainerCfg{
+					ID: "row", Sizing: FixedFit, Width: 400, Padding: NoPadding,
+					SizeBorder: NoBorder, Spacing: NoSpacing,
+					Content: []View{
+						refillTurned(rotated, "lbl", 20, 100),
+						refillBox("s", 20, 100),
+						Column(ContainerCfg{
+							ID: "txt", Sizing: FillFit, Padding: NoPadding,
+							SizeBorder: NoBorder,
+							Content: []View{Text(TextCfg{
+								ID: "t", Text: refillWords, Mode: TextModeWrap,
+							})},
+						}),
+					},
+				}),
+				refillBox("foot", 50, 10),
+			},
+		})
+	}
+	assertRefillMatchesTurned(t, build, "col", "row", "txt", "foot")
+}
+
+// A wrapped text with a Fixed height keeps its one-line height when the
+// re-deal narrows it.
+func TestRotationRefillKeepsFixedTextHeight(t *testing.T) {
+	build := func(rotated bool) View {
+		return Row(ContainerCfg{
+			ID: "row", Sizing: FixedFixed, Width: 400, Height: 200,
+			Padding: NoPadding, SizeBorder: NoBorder, Spacing: NoSpacing,
+			Content: []View{
+				refillTurned(rotated, "lbl", 20, 100),
+				Text(TextCfg{
+					ID: "t", Text: refillWords, Mode: TextModeWrap,
+					Sizing: FillFixed,
+				}),
+			},
+		})
+	}
+	assertRefillMatchesTurned(t, build, "row", "t")
+}

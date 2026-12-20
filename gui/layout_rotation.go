@@ -168,6 +168,9 @@ func refillSubtree(root *Layout, w *Window) {
 		fb.fillGen = p.fillGen
 		fb.candidates = p.fillCandidates.take(0)
 	}
+	// The swap walk left root's own Fit size current. The text wrap below
+	// can change it again, and then the ancestors need it too.
+	rootW, rootH := root.Shape.Width, root.Shape.Height
 	fb.refill = true
 	layoutFillWidthsImplDepth(root, fb, 0)
 	if w != nil {
@@ -180,6 +183,12 @@ func refillSubtree(root *Layout, w *Window) {
 	}
 	// Text height or a Fill size may have moved root's own Fit size.
 	reaccumulateFrom(root, nil, true)
+	// A rotated root is a frame of its own: its swap walks up from its
+	// parent later.
+	if (root.Shape.Width != rootW || root.Shape.Height != rootH) &&
+		!root.Shape.quarterTurned() {
+		reaccumulateFrom(root.Parent, nil, true)
+	}
 }
 
 // refillWrapText wraps the text below layout again at the widths the
@@ -211,6 +220,9 @@ func refillWrapText(layout, root *Layout, w *Window, depth int) {
 	}
 	before := layout.Shape.Height
 	layoutWrapTextNode(layout, w, true)
+	// layoutHeights clamps after the first wrap. A Fixed-height text keeps
+	// its one line here too.
+	clampMinMax(layout.Shape, distributeVertical)
 	if layout.Shape.Height != before && layout != root {
 		reaccumulateFrom(layout.Parent, root, true)
 	}
