@@ -40,3 +40,14 @@ func (a A11YCfg) a11yInfo(w *Window, fallback string) *accessInfo {
 	}
 	return w.allocAccessInfo(accessInfo{Label: label, Description: a.A11YDescription})
 }
+
+// a11yProseLabel returns label if set, otherwise falls back to text
+// unchanged. The fallback is display prose (a Label, Placeholder, or
+// other text the user reads), not an ID path, so a colon in it
+// ("Price: USD") is part of the name and must survive.
+func a11yProseLabel(label, text string) string {
+	if label != "" {
+		return label
+	}
+	return text
+}

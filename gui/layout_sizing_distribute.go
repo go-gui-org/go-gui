@@ -36,6 +36,10 @@ func collectDistributionCandidates(layout *Layout, axis distributeAxis, fb *fill
 		if skipLayoutChild(layout.Children[i].Shape) {
 			continue
 		}
+		// A rotated node keeps the size its swap gave it (#1641).
+		if fb.refill && layout.Children[i].Shape.quarterTurned() {
+			continue
+		}
 		if getSizing(layout.Children[i].Shape, axis) == SizingFill {
 			fb.candidates = append(fb.candidates, i)
 		}
@@ -264,11 +268,12 @@ func distributeSpace(layout *Layout, remainingIn float32, mode distributeMode, a
 // lives in its own layer and is sized against its anchor, OverDraw
 // children (scrollbars) size themselves, and a slider Look's parts keep
 // their fit size, so none of them changes here.
-func fillOutOfFlowMain(layout *Layout, axis distributeAxis) {
+func fillOutOfFlowMain(layout *Layout, axis distributeAxis, refill bool) {
 	content := f32Max(0, getSize(layout.Shape, axis)-getPadding(layout.Shape, axis))
 	for i := range layout.Children {
 		c := layout.Children[i].Shape
-		if c == nil || !c.outOfFlow || !c.fillOutOfFlow || getSizing(c, axis) != SizingFill {
+		if c == nil || !c.outOfFlow || !c.fillOutOfFlow || getSizing(c, axis) != SizingFill ||
+			(refill && c.quarterTurned()) {
 			continue
 		}
 		setSize(c, axis, content)

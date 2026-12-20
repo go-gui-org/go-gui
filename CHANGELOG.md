@@ -1308,6 +1308,17 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
+- **Rotation re-deals Fill sizes (#1641).** A `RotatePanel` turned by a quarter
+  swaps its width and height after the sizing passes, and the Fill siblings and
+  Fill descendants kept the sizes dealt for the un-turned panel. A Fill panel
+  beside a turned label left an empty strip, a Fill child of a Fit column stayed
+  narrower than the column, and a `Grid` cell could overlap the next column.
+  After all the swaps of a frame, the Fill sizes below the changed node are
+  dealt again, and text in them wraps again. A rotated node keeps the size its
+  swap gave it. A `Wrap` or `Overflow` row inside the changed subtree is not
+  laid out again, and a Fit parent does not shrink below the size its Fill child
+  held.
+
 - **A screen reader could not run a menu item (#1622).** Invoke and Toggle on a
   leaf menu item sent a press that only highlighted the item, because the item
   runs on the mouse release and an assistive press has none. The press now runs

@@ -259,7 +259,8 @@ type Shape struct {
 	// Overflow allows content to extend beyond this element's
 	// bounds. When false (default), content is clipped. When
 	// true, scrollbars may appear if Scrollable is set.
-	Overflow bool
+	Overflow    bool
+	refillState uint8 // refill-root batch mark (layoutRotationSwap); 0 outside it
 	// tab selects layoutTabOverflow for a TabBar strip; nil for all others.
 	// A pointer, so that Shape stays in its size class.
 	tab *tabOverflowState
@@ -784,17 +785,6 @@ func a11yLabel(label, text string) string {
 	if i := strings.LastIndex(text, IDSep); i >= 0 &&
 		i+len(IDSep) < len(text) {
 		return text[i+len(IDSep):]
-	}
-	return text
-}
-
-// a11yProseLabel returns label if set, otherwise falls back to text
-// unchanged. The fallback is display prose (a Label, Placeholder, or
-// other text the user reads), not an ID path, so a colon in it
-// ("Price: USD") is part of the name and must survive.
-func a11yProseLabel(label, text string) string {
-	if label != "" {
-		return label
 	}
 	return text
 }

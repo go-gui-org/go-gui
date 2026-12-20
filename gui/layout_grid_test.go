@@ -456,20 +456,28 @@ func TestGridOversizedChildPinsAtStart(t *testing.T) {
 	}
 }
 
-// Known gap (#1641): after a rotation changes a cell, the Fit grid is sized
-// from the new cell, but its tracks keep their old sizes. This pins both, so
-// a change to either shows up here.
-func TestGridRotationRecomputesFitSizeKeepsTracks(t *testing.T) {
+// A rotation changes a cell after the first deal. The Fit grid takes its size
+// from the turned cell, and its tracks are dealt again from it (#1641): the
+// tracks hold the turned sizes, so no cell overlaps the next column.
+func TestGridRotationDealsTracksAgain(t *testing.T) {
+	rotated := RotatePanel(RotatePanelCfg{
+		QuarterTurns: 1,
+		Content: Column(ContainerCfg{
+			ID: "a", Width: 20, Height: 50, Sizing: FixedFixed,
+			Padding: PaddingNone, SizeBorder: NoBorder,
+		}),
+	})
 	l := gridRender(t, 400, 300, Grid(gridCfg(ContainerCfg{Sizing: FitFit},
-		[]GridTrack{TrackFit(), TrackFit()}, nil, gbox("a", 20, 20), gbox("b", 10, 20))))
+		[]GridTrack{TrackFit(), TrackFit()}, nil, rotated, gbox("b", 10, 20))))
 	g, _ := l.FindByID("g")
-	gshape(t, l, "a").Width = 50
-	reaccumulateAncestors(g)
 	if g.Shape.Width != 60 {
 		t.Errorf("grid width = %v, want 60", g.Shape.Width)
 	}
 	sz := g.Shape.gridState().ax[distributeHorizontal].size
-	if sz[0] != 20 || sz[1] != 10 {
-		t.Errorf("tracks = %v, want the old [20 10] (known gap #1641)", sz)
+	if sz[0] != 50 || sz[1] != 10 {
+		t.Errorf("tracks = %v, want the turned [50 10]", sz)
+	}
+	if gotB := gshape(t, l, "b"); gotB.X < g.Shape.X+50-0.5 {
+		t.Errorf("b.X = %v overlaps the turned first column", gotB.X)
 	}
 }

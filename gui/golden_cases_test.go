@@ -27,6 +27,31 @@ var goldenHSLA = HSLA{H: 210, S: 0.6, L: 0.5, A: 1}
 
 func goldenCases() []goldenCase {
 	cases := []goldenCase{
+		// A rotated label beside a Fill panel (#1641). The panel takes the
+		// width the turn left over, so the two boxes meet with no gap.
+		{
+			name: "rotate_panel_fill_row",
+			build: func(w *Window) View {
+				return Row(ContainerCfg{
+					Sizing: FixedFixed, Width: 300, Height: 120,
+					Padding: NoPadding, SizeBorder: NoBorder, Spacing: NoSpacing,
+					Content: []View{
+						RotatePanel(RotatePanelCfg{
+							QuarterTurns: 1,
+							Content: Column(ContainerCfg{
+								Sizing: FixedFixed, Width: 100, Height: 20,
+								Color:   RGB(200, 60, 60),
+								Padding: NoPadding, SizeBorder: NoBorder,
+							}),
+						}),
+						Column(ContainerCfg{
+							Sizing: FillFill, Color: RGB(60, 120, 200),
+							Padding: NoPadding, SizeBorder: NoBorder,
+						}),
+					},
+				})
+			},
+		},
 		// The text animations, each pinned at one point in its cycle.
 		// build seeds the progress so the recording is deterministic:
 		// a live animation would record whatever frame the clock
