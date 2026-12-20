@@ -57,6 +57,7 @@ type wlDisplay struct {
 	fracMgr      wl.WpFractionalScaleManagerV1         // fractional scale
 	textInputMgr wl.ZwpTextInputManagerV3              // input methods
 	keepAwake    wlKeepAwake                           // idle inhibit (wayland_keep_awake_linux.go)
+	activation   wl.XdgActivationV1                    // raise a window (wayland_activation_linux.go)
 	// decor is the libdecor instance, made by the first window that
 	// needs a frame drawn (wayland_shell_linux.go); decorTried records
 	// that it was tried, so a failure is not retried per window.
@@ -142,7 +143,7 @@ func openWaylandDisplay() (d *wlDisplay, err error) {
 				"zwp_primary_selection_device_manager_v1",
 				"zxdg_decoration_manager_v1", "wp_viewporter",
 				"wp_fractional_scale_manager_v1", "zwp_text_input_manager_v3",
-				"zwp_idle_inhibit_manager_v1":
+				"zwp_idle_inhibit_manager_v1", "xdg_activation_v1":
 				if _, seen := globals[iface]; !seen {
 					globals[strings.Clone(iface)] = wlGlobal{name, version}
 				}
@@ -182,6 +183,8 @@ func openWaylandDisplay() (d *wlDisplay, err error) {
 		&wl.ZwpTextInputManagerV3Interface, "zwp_text_input_manager_v3")}
 	d.keepAwake.mgr = wl.ZwpIdleInhibitManagerV1{Proxy: bind(
 		&wl.ZwpIdleInhibitManagerV1Interface, "zwp_idle_inhibit_manager_v1")}
+	d.activation = wl.XdgActivationV1{Proxy: bind(
+		&wl.XdgActivationV1Interface, "xdg_activation_v1")}
 	if d.seat != nil {
 		// The seat was bound during the round trip, before the managers
 		// its selection devices come from.
@@ -323,40 +326,6 @@ func (d *wlDisplay) release() {
 	if wlShared == d {
 		wlShared = nil
 	}
-}
-
-// destroyOptionalGlobals frees the phase 6 globals, with the destructor
-// request each has, so the compositor frees its side too.
-func (d *wlDisplay) destroyOptionalGlobals() {
-	if d.shm.Valid() {
-		if d.shm.Version() >= 2 {
-			d.shm.Release()
-		} else {
-			d.shm.DestroyProxy()
-		}
-	}
-	if d.cursorShape.Valid() {
-		d.cursorShape.Destroy()
-	}
-	if d.dataMgr.Valid() {
-		d.dataMgr.DestroyProxy() // the interface has no destructor
-	}
-	if d.primaryMgr.Valid() {
-		d.primaryMgr.Destroy()
-	}
-	if d.decoMgr.Valid() {
-		d.decoMgr.Destroy()
-	}
-	if d.viewporter.Valid() {
-		d.viewporter.Destroy()
-	}
-	if d.fracMgr.Valid() {
-		d.fracMgr.Destroy()
-	}
-	if d.textInputMgr.Valid() {
-		d.textInputMgr.Destroy()
-	}
-	d.keepAwake.destroy()
 }
 
 // wlWindow is the Wayland state of one window: the surface, its xdg-shell

@@ -90,6 +90,12 @@ func (n *nativePlatform) TitlebarDark(dark bool) {
 // (issue #779). MapWindow alone can leave the window under its old
 // position in the stacking order, so a ConfigureWindow raise follows.
 func (n *nativePlatform) ShowWindow() {
+	if n.b != nil && n.b.plat.wl != nil {
+		// Wayland: a window is never unmapped (CanHideWindow), so
+		// showing it means bringing it to the front.
+		n.b.plat.wl.activate()
+		return
+	}
 	if n.b == nil || n.b.plat.conn == nil || n.b.plat.window == 0 {
 		return
 	}
