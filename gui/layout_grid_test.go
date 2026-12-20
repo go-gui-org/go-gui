@@ -479,3 +479,39 @@ func TestGridReaccumulateRedealsTracks(t *testing.T) {
 		t.Errorf("b width = %v, want 150", bw)
 	}
 }
+
+// A cell that changed size in a Fixed-width grid moves its Fit column, so
+// the next column starts after it (no overlap, no gap).
+func TestGridReaccumulateRedealsFixedWidthGrid(t *testing.T) {
+	l := gridRender(t, 400, 300, Grid(gridCfg(
+		ContainerCfg{Sizing: FixedFixed, Width: 300, Height: 50},
+		[]GridTrack{TrackFit(), TrackFill()}, nil,
+		gbox("a", 20, 20), gfill("b", 10))))
+	g, _ := l.FindByID("g")
+	gshape(t, l, "a").Width = 50
+	reaccumulateAncestors(g)
+	sz := g.Shape.gridState().ax[distributeHorizontal].size
+	if sz[0] != 50 || sz[1] != 250 {
+		t.Errorf("tracks = %v, want [50 250]", sz)
+	}
+	if bw := gshape(t, l, "b").Width; bw != 250 {
+		t.Errorf("b width = %v, want 250", bw)
+	}
+	if g.Shape.contentW != 300 {
+		t.Errorf("contentW = %v, want 300", g.Shape.contentW)
+	}
+}
+
+// The content caches follow the re-dealt tracks, not the old ones.
+func TestGridReaccumulateRefreshesContentCache(t *testing.T) {
+	l := gridRender(t, 400, 300, Grid(gridCfg(
+		ContainerCfg{Sizing: FixedFixed, Width: 300, Height: 50},
+		[]GridTrack{TrackFit(), TrackFit()}, nil,
+		gbox("a", 20, 20), gbox("b", 10, 20))))
+	g, _ := l.FindByID("g")
+	gshape(t, l, "a").Width = 50
+	reaccumulateAncestors(g)
+	if g.Shape.contentW != 60 {
+		t.Errorf("contentW = %v, want 60", g.Shape.contentW)
+	}
+}
