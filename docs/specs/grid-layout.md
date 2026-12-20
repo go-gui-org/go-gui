@@ -181,6 +181,9 @@ Details settled while building, where the rules above leave a choice:
 - `UniformGrid` with both counts 0 has as many rows as columns (WPF), so five
   children make 3 x 3. Children past the last cell get `shapeType = shapeNone`,
   the way `Overflow` hides row children.
+- After a rotation changes a cell of a Fit grid, the tracks are dealt again and
+  the direct cells are resized. The descendants of a Fill cell keep their old
+  size, as they do in a Row or Column (#1641).
 - `gui.Debug` reports the repairs under `DebugSizing`: `Wrap` or `Overflow` set,
   no columns, a cell moved into range, cells that share a cell, a `GridCell` in
   a `UniformGrid`, a child with no cell.
