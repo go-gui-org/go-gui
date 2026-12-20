@@ -165,14 +165,14 @@ func TestLayoutRotationSwapStopsAtDepthCap(t *testing.T) {
 	}
 
 	shallow := swapChain(100)
-	layoutRotationSwap(shallow)
+	layoutRotationSwap(shallow, nil)
 	if !f32AreClose(leafOf(shallow).Shape.Width, 20) {
 		t.Errorf("width at depth 100: got %f, want 20 (swapped)",
 			leafOf(shallow).Shape.Width)
 	}
 
 	deep := swapChain(maxEventDepth + 50)
-	layoutRotationSwap(deep)
+	layoutRotationSwap(deep, nil)
 	if !f32AreClose(leafOf(deep).Shape.Width, 50) {
 		t.Errorf("width past maxEventDepth: got %f, want 50 (walk must "+
 			"stop descending)", leafOf(deep).Shape.Width)

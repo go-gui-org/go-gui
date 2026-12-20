@@ -10,7 +10,7 @@ func TestRotationSwapQuarterTurn1(t *testing.T) {
 		QuarterTurns: 1,
 	}
 	layout := &Layout{Shape: shape}
-	layoutRotationSwap(layout)
+	layoutRotationSwap(layout, nil)
 
 	if shape.Width != 50 || shape.Height != 100 {
 		t.Errorf("W/H = %f/%f, want 50/100", shape.Width, shape.Height)
@@ -31,7 +31,7 @@ func TestRotationSwapQuarterTurn3(t *testing.T) {
 		QuarterTurns: 3,
 	}
 	layout := &Layout{Shape: shape}
-	layoutRotationSwap(layout)
+	layoutRotationSwap(layout, nil)
 
 	if shape.Width != 50 || shape.Height != 100 {
 		t.Errorf("W/H = %f/%f, want 50/100", shape.Width, shape.Height)
@@ -44,7 +44,7 @@ func TestRotationSwapQuarterTurn0NoOp(t *testing.T) {
 		QuarterTurns: 0,
 	}
 	layout := &Layout{Shape: shape}
-	layoutRotationSwap(layout)
+	layoutRotationSwap(layout, nil)
 
 	if shape.Width != 100 || shape.Height != 50 {
 		t.Errorf("W/H = %f/%f, want 100/50 (no swap)",
@@ -58,7 +58,7 @@ func TestRotationSwapQuarterTurn2NoOp(t *testing.T) {
 		QuarterTurns: 2,
 	}
 	layout := &Layout{Shape: shape}
-	layoutRotationSwap(layout)
+	layoutRotationSwap(layout, nil)
 
 	if shape.Width != 100 || shape.Height != 50 {
 		t.Errorf("W/H = %f/%f, want 100/50 (no swap for turn=2)",
@@ -80,7 +80,7 @@ func TestRotationSwapRecursive(t *testing.T) {
 		Children: []Layout{{Shape: child}},
 	}
 	layoutParents(layout, nil)
-	layoutRotationSwap(layout)
+	layoutRotationSwap(layout, nil)
 
 	// Child should be swapped.
 	if child.Width != 30 || child.Height != 60 {
@@ -385,7 +385,7 @@ func rotationCacheTree(root *Layout) {
 	layoutFillWidths(root, &pools)
 	layoutHeights(root)
 	layoutFillHeights(root, &pools)
-	layoutRotationSwap(root)
+	layoutRotationSwap(root, nil)
 }
 
 // A rotated child under a Fixed scrolling parent changes that parent's

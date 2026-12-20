@@ -319,7 +319,7 @@ func TestRotationRefitHonorsAxisNoneChildOffset(t *testing.T) {
 	layoutParents(root, nil)
 	layoutWidths(root)
 	layoutHeights(root)
-	layoutRotationSwap(root)
+	layoutRotationSwap(root, nil)
 	if got := root.Shape.Width; got < 250-f32Tolerance {
 		t.Errorf("width after rotation re-fit: got %f, want >= 250", got)
 	}
@@ -499,7 +499,7 @@ func TestRotationRefitAxisNoneSkipsNaNChildX(t *testing.T) {
 	layoutParents(root, nil)
 	layoutWidths(root)
 	layoutHeights(root)
-	layoutRotationSwap(root)
+	layoutRotationSwap(root, nil)
 	if got := root.Shape.Width; !f32IsFinite(got) || got < 30-f32Tolerance {
 		t.Errorf("width after re-fit: got %f, want finite >= 30", got)
 	}

@@ -18,7 +18,7 @@ func TestRotatePanelDimensionSwap(t *testing.T) {
 	layoutParents(&layout, nil)
 	layoutWidths(&layout)
 	layoutHeights(&layout)
-	layoutRotationSwap(&layout)
+	layoutRotationSwap(&layout, nil)
 	if layout.Shape.Width != 16 {
 		t.Errorf("width = %f, want 16", layout.Shape.Width)
 	}
@@ -66,7 +66,7 @@ func TestRotatePanel180SameDimensions(t *testing.T) {
 	layoutParents(&layout, nil)
 	layoutWidths(&layout)
 	layoutHeights(&layout)
-	layoutRotationSwap(&layout)
+	layoutRotationSwap(&layout, nil)
 	// 180° does not swap dimensions.
 	if layout.Shape.Width != 50 {
 		t.Errorf("width = %f, want 50", layout.Shape.Width)
@@ -140,7 +140,7 @@ func TestRotatePanelParentReaccumulation(t *testing.T) {
 	layoutParents(&layout, nil)
 	layoutWidths(&layout)
 	layoutHeights(&layout)
-	layoutRotationSwap(&layout)
+	layoutRotationSwap(&layout, nil)
 	// Column should reflect swapped child: 16 wide, 50 tall.
 	if layout.Shape.Height != 50 {
 		t.Errorf("column height = %f, want 50", layout.Shape.Height)
@@ -171,7 +171,7 @@ func TestRotatePanelNegativeTurns(t *testing.T) {
 	layoutParents(&layout, nil)
 	layoutWidths(&layout)
 	layoutHeights(&layout)
-	layoutRotationSwap(&layout)
+	layoutRotationSwap(&layout, nil)
 	// 270° swaps dimensions.
 	if layout.Shape.Width != 16 {
 		t.Errorf("width = %f, want 16", layout.Shape.Width)

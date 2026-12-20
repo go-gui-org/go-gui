@@ -6,6 +6,10 @@ package gui
 type fillBuffers struct {
 	candidates []int
 	fillGen    uint32 // generation counter for fill-pass cache invalidation
+	// refill marks the second deal that follows a rotation swap (#1641).
+	// A rotated node is frozen then: it is no candidate, no cross-axis
+	// child, and the pass does not go into its un-rotated frame.
+	refill bool
 }
 
 // distributeAxis selects the dimension.
@@ -179,7 +183,10 @@ func clampMinMax(shape *Shape, axis distributeAxis) {
 // containers to fit parent's remaining space, clamps to min/max, and
 // propagates fill size to children.
 func layoutFillCrossAxis(layout *Layout, axis distributeAxis, fb *fillBuffers) {
+	// On a re-deal the root may itself be rotated: its size belongs to the
+	// frame above and is not set from its parent here (#1641).
 	if layout.Shape.Scrollable && getSizing(layout.Shape, axis) == SizingFill &&
+		(!fb.refill || !layout.Shape.quarterTurned()) &&
 		!scrollExcludesAxis(layout.Shape.ScrollMode, axis) &&
 		layout.Parent != nil && layout.Parent.Shape.Axis == mainAxisOf(axis) {
 		// Use cached sibling sum from parent Shape to avoid O(n²)
@@ -233,7 +240,8 @@ func layoutFillCrossAxis(layout *Layout, axis distributeAxis, fb *fillBuffers) {
 	clampMinMax(layout.Shape, axis)
 	remaining := getSize(layout.Shape, axis) - getPadding(layout.Shape, axis)
 	for i := range layout.Children {
-		if getSizing(layout.Children[i].Shape, axis) == SizingFill {
+		if getSizing(layout.Children[i].Shape, axis) == SizingFill &&
+			(!fb.refill || !layout.Children[i].Shape.quarterTurned()) {
 			setSize(layout.Children[i].Shape, axis, remaining)
 			clampMinMax(layout.Children[i].Shape, axis)
 		}
@@ -582,15 +590,19 @@ func layoutFillWidthsImplDepth(layout *Layout, fb *fillBuffers, depth int) {
 		if remainingWidth < -f32Tolerance && !layout.Shape.Wrap && !layout.Shape.Overflow {
 			distributeSpace(layout, remainingWidth, distributeShrink, distributeHorizontal, fb)
 		}
-		fillOutOfFlowMain(layout, distributeHorizontal)
+		fillOutOfFlowMain(layout, distributeHorizontal, fb.refill)
 	case axisTopToBottom, axisStack:
 		// A Stack has no main axis: each Fill child takes the content box.
 		layoutFillCrossAxis(layout, distributeHorizontal, fb)
 	case axisGrid:
-		gridFillAxis(layout, distributeHorizontal)
+		gridFillAxis(layout, distributeHorizontal, fb.refill)
 	}
 
 	for i := range layout.Children {
+		// A rotated node is a frame of its own on a re-deal (#1641).
+		if fb.refill && layout.Children[i].Shape.quarterTurned() {
+			continue
+		}
 		layoutFillWidthsImplDepth(&layout.Children[i], fb, depth+1)
 	}
 
@@ -639,14 +651,18 @@ func layoutFillHeightsImplDepth(layout *Layout, fb *fillBuffers, depth int) {
 		if remainingHeight < -f32Tolerance {
 			distributeSpace(layout, remainingHeight, distributeShrink, distributeVertical, fb)
 		}
-		fillOutOfFlowMain(layout, distributeVertical)
+		fillOutOfFlowMain(layout, distributeVertical, fb.refill)
 	case axisLeftToRight, axisStack:
 		layoutFillCrossAxis(layout, distributeVertical, fb)
 	case axisGrid:
-		gridFillAxis(layout, distributeVertical)
+		gridFillAxis(layout, distributeVertical, fb.refill)
 	}
 
 	for i := range layout.Children {
+		// A rotated node is a frame of its own on a re-deal (#1641).
+		if fb.refill && layout.Children[i].Shape.quarterTurned() {
+			continue
+		}
 		layoutFillHeightsImplDepth(&layout.Children[i], fb, depth+1)
 	}
 

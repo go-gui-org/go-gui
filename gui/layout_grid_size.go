@@ -287,8 +287,9 @@ func gridWaterFill(gi *gridInfo, ax distributeAxis, kind gridTrackKind, grow boo
 // takes the shortfall from them, then from the Fit tracks, down to their
 // floors), then gives each cell its size: a Fill cell takes its whole
 // span, a Fit cell wider than its span shrinks to it but not below its
-// own minimum, and a Fixed cell keeps its size.
-func gridFillAxis(layout *Layout, ax distributeAxis) {
+// own minimum, and a Fixed cell keeps its size. refill is the re-deal after a
+// rotation swap: a rotated cell is left as it is.
+func gridFillAxis(layout *Layout, ax distributeAxis, refill bool) {
 	s := layout.Shape
 	gi := s.gridState()
 	if gi == nil {
@@ -337,6 +338,11 @@ func gridFillAxis(layout *Layout, ax distributeAxis) {
 		}
 		idx, span := p.along(ax)
 		cell := layout.Children[ci].Shape
+		// On a re-deal a rotated cell keeps the size its swap gave it: its
+		// children were sized in the un-rotated frame (#1641).
+		if refill && cell.quarterTurned() {
+			continue
+		}
 		sz := gridSpan(a.size, gap, idx, span)
 		switch getSizing(cell, ax) {
 		case SizingFill:
