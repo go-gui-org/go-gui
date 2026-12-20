@@ -64,6 +64,10 @@ func assertRefillMatchesTurned(t *testing.T, build func(rotated bool) View, ids 
 	want := refillSizes(t, build, ids, false)
 	got := refillSizes(t, build, ids, true)
 	for i, id := range ids {
+		// nearF passes a NaN, so check for a finite size first.
+		if !f32IsFinite(got[i][0]) || !f32IsFinite(got[i][1]) {
+			t.Fatalf("%s size = %v, want finite", id, got[i])
+		}
 		nearF(t, id+" width", got[i][0], want[i][0], 0.01)
 		nearF(t, id+" height", got[i][1], want[i][1], 0.01)
 	}
@@ -439,4 +443,17 @@ func TestRotationRefillKeepsFixedTextHeight(t *testing.T) {
 		})
 	}
 	assertRefillMatchesTurned(t, build, "row", "t")
+	// Parity alone passes when both trees lose the clamp, so check the
+	// one line itself.
+	win := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	l := win.TestRender(func(*Window) View { return build(true) })
+	n, ok := l.FindByID(win.ResolveID("t")[0])
+	if !ok {
+		t.Fatal("text not found")
+	}
+	if !f32IsFinite(n.Shape.Height) {
+		t.Fatalf("text height = %v, want finite", n.Shape.Height)
+	}
+	nearF(t, "text height", n.Shape.Height,
+		fallbackLineHeight(textStyleOrDefault(n.Shape)), 0.01)
 }
