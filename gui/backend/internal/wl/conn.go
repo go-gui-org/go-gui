@@ -80,7 +80,7 @@ func (c *Conn) Wake() {
 	_, _ = unix.Write(c.wakeFd, wakeOne[:])
 }
 
-// TestHookClose, when a test sets it, gets the number of proxies that
+// TestHookClose is set by tests only. It gets the number of proxies that
 // still have handlers just before Close disconnects. Each one is a leak:
 // wl_display_disconnect does not free them.
 var TestHookClose func(live int)
