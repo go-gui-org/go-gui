@@ -19,9 +19,11 @@ import "github.com/go-gui-org/go-gui/gui/backend/internal/wl"
 // activate asks the compositor to focus ww. Main thread.
 func (ww *wlWindow) activate() {
 	d := ww.d
-	if d == nil || !d.activation.Valid() || !ww.open() {
+	if d == nil || !d.activation.Valid() || !ww.surface.Valid() {
 		return
 	}
+	// A second Show replaces the request still waiting for its token.
+	ww.dropToken()
 	tok := d.activation.GetActivationToken()
 	if s := d.seat; s != nil {
 		if s.serial != 0 {
@@ -32,23 +34,21 @@ func (ww *wlWindow) activate() {
 			tok.SetSurface(f.plat.wl.surface)
 		}
 	}
+	ww.token = tok
 	tok.SetHandlers(wl.XdgActivationTokenV1Handlers{
 		Done: func(token string) {
-			// The window may have closed while the token was on its way.
-			if ww.open() {
-				d.activation.Activate(token, ww.surface)
-			}
-			tok.Destroy()
+			// ww is open: closing it destroys the token (dropToken).
+			d.activation.Activate(token, ww.surface)
+			ww.dropToken()
 		},
 	})
 	tok.Commit()
 }
 
-// open reports whether ww is still in the window table. surface.Valid is
-// not enough: the surface's proxy is freed when the window closes, but the
-// Proxy value keeps its address, and a request on it is a use after free
-// in libwayland.
-func (ww *wlWindow) open() bool {
-	b, ok := ww.d.wins[ww.surface.Ptr()]
-	return ok && b.plat.wl == ww
+// dropToken destroys the token still waiting for its done event, if any.
+func (ww *wlWindow) dropToken() {
+	if ww.token.Valid() {
+		ww.token.Destroy()
+		ww.token = wl.XdgActivationTokenV1{}
+	}
 }

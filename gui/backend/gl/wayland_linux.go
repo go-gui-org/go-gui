@@ -391,6 +391,7 @@ type wlWindow struct {
 	throttle  bool
 	stalled   bool
 	frameCb   wl.Callback
+	token     wl.XdgActivationTokenV1 // pending Show request (wayland_activation_linux.go)
 	frameAt   time.Time
 	frameDone wl.CallbackDispatcher
 
@@ -754,6 +755,7 @@ func (p *platformState) destroyWayland() {
 	if ww.frameCb.Valid() {
 		ww.frameCb.DestroyProxy()
 	}
+	ww.dropToken()
 	if ww.fracScale.Valid() {
 		ww.fracScale.Destroy()
 	}

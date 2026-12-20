@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/wl"
 )
 
 // TestActivateWithoutProtocol checks that activate does nothing without a
@@ -17,8 +18,8 @@ func TestActivateWithoutProtocol(_ *testing.T) {
 
 // TestWaylandShowWindowActivates runs ShowWindow against a compositor: the
 // token request, its done event and the activate request must not raise a
-// protocol error, and a window that closes before its token arrives must
-// not be activated. Whether the window really comes to the front is the
+// protocol error, also when a window closes before its token arrives.
+// Whether the window really comes to the front is the
 // compositor's decision, so the test does not check it.
 func TestWaylandShowWindowActivates(t *testing.T) {
 	first := newWaylandTestBackend(t, gui.WindowCfg{Width: 200, Height: 150})
@@ -48,15 +49,40 @@ func TestWaylandShowWindowActivates(t *testing.T) {
 	(&nativePlatform{b: first}).ShowWindow()
 	roundtrips()
 
-	ww := second.plat.wl
-	if !ww.open() {
-		t.Fatal("open window reported closed")
-	}
 	(&nativePlatform{b: second}).ShowWindow()
 	second.Destroy()
 	closed = true
-	if ww.open() {
-		t.Error("closed window reported open")
-	}
 	roundtrips()
+}
+
+// TestWaylandPendingTokenFreed closes the only window while its token is on
+// the way. The done event never comes, so closing must destroy the token,
+// and a second Show must destroy the one it replaces.
+func TestWaylandPendingTokenFreed(t *testing.T) {
+	b := newWaylandTestBackend(t, gui.WindowCfg{Width: 200, Height: 150})
+	closed := false
+	defer func() {
+		if !closed {
+			b.Destroy()
+		}
+	}()
+	settleWindow(t, b)
+	if !b.plat.wl.d.activation.Valid() {
+		t.Skip("compositor has no xdg_activation_v1")
+	}
+	live := -1
+	wl.TestHookClose = func(n int) { live = n }
+	defer func() { wl.TestHookClose = nil }()
+
+	n := &nativePlatform{b: b}
+	n.ShowWindow()
+	n.ShowWindow()
+	if !b.plat.wl.token.Valid() {
+		t.Fatal("no pending token after Show")
+	}
+	b.Destroy()
+	closed = true
+	if live != 0 {
+		t.Errorf("%d proxies with handlers left at disconnect, want 0", live)
+	}
 }
