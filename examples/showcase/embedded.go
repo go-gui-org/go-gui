@@ -198,6 +198,7 @@ var relatedExampleMap = map[string][]string{
 	"row":                 {"examples/showcase/demo_layout.go"},
 	"column_demo":         {"examples/showcase/demo_layout.go"},
 	"stack":               {"examples/showcase/demo_stack.go", "examples/stack/main.go"},
+	"grid":                {"examples/showcase/demo_grid.go", "examples/grid/main.go"},
 	"wrap":                {"examples/showcase/demo_layout.go"},
 	"overflow_panel":      {"examples/showcase/demo_overflow.go"},
 	"side_panel":          {"examples/showcase/demo_layout.go"},

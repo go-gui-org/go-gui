@@ -384,6 +384,12 @@ func layoutWidthsDepth(layout *Layout, depth int) {
 		layout.Shape.MinWidth = effectiveMinSize(layout.Shape.MinWidth, layout.Shape.MaxWidth)
 		layout.Shape.Width = clampSize(layout.Shape.Width, layout.Shape.MinWidth, layout.Shape.MaxWidth)
 		scrollFillResetMin(layout.Shape, distributeHorizontal)
+	} else if layout.Shape.Axis == axisGrid {
+		// A grid sizes its tracks from its measured cells (layout_grid.go).
+		for i := range layout.Children {
+			layoutWidthsDepth(&layout.Children[i], depth+1)
+		}
+		gridMeasureAxis(layout, distributeHorizontal)
 	} else {
 		// axisNone: children are not arranged; each sits at its own X. A
 		// Fit width still encloses them (fitAxisNoneWidth, issue #584).
@@ -498,6 +504,11 @@ func layoutHeightsDepth(layout *Layout, depth int) {
 		layout.Shape.MinHeight = effectiveMinSize(layout.Shape.MinHeight, layout.Shape.MaxHeight)
 		layout.Shape.Height = clampSize(layout.Shape.Height, layout.Shape.MinHeight, layout.Shape.MaxHeight)
 		scrollFillResetMin(layout.Shape, distributeVertical)
+	} else if layout.Shape.Axis == axisGrid {
+		for i := range layout.Children {
+			layoutHeightsDepth(&layout.Children[i], depth+1)
+		}
+		gridMeasureAxis(layout, distributeVertical)
 	} else {
 		// axisNone: mirror layoutWidths. A Fit height encloses the
 		// children at their own Y (fitAxisNoneHeight, issue #584); Fixed
@@ -575,6 +586,8 @@ func layoutFillWidthsImplDepth(layout *Layout, fb *fillBuffers, depth int) {
 	case axisTopToBottom, axisStack:
 		// A Stack has no main axis: each Fill child takes the content box.
 		layoutFillCrossAxis(layout, distributeHorizontal, fb)
+	case axisGrid:
+		gridFillAxis(layout, distributeHorizontal)
 	}
 
 	for i := range layout.Children {
@@ -629,6 +642,8 @@ func layoutFillHeightsImplDepth(layout *Layout, fb *fillBuffers, depth int) {
 		fillOutOfFlowMain(layout, distributeVertical)
 	case axisLeftToRight, axisStack:
 		layoutFillCrossAxis(layout, distributeVertical, fb)
+	case axisGrid:
+		gridFillAxis(layout, distributeVertical)
 	}
 
 	for i := range layout.Children {

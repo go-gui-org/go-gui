@@ -95,3 +95,88 @@ func FuzzLayoutPipelineDimensions(f *testing.F) {
 		walkLayoutAssertInvariants(t, &layout)
 	})
 }
+
+// fuzzGridView builds a Grid or UniformGrid from fuzz inputs: tracks of
+// every kind, cells of every sizing, and explicit or spanning placement.
+// Every value is bounded, so a failure is the layout's and not the
+// generator's.
+func fuzzGridView(cols, rows, n uint8, seed uint32, uniform bool) View {
+	next := func(mod uint32) uint32 {
+		seed = seed*1664525 + 1013904223
+		return (seed >> 8) % mod
+	}
+	nc, nr := int(cols%6)+1, int(rows%5)
+	tracks := func(count int) []GridTrack {
+		out := make([]GridTrack, count)
+		for i := range out {
+			switch next(3) {
+			case 0:
+				out[i] = TrackFixed(float32(next(80)))
+			case 1:
+				out[i] = TrackFit()
+			default:
+				out[i] = TrackFill()
+				out[i].MinSize = float32(next(30))
+				if next(2) == 0 {
+					out[i].MaxSize = float32(next(120))
+				}
+			}
+		}
+		return out
+	}
+	var content []View
+	for i := 0; i < int(n%24); i++ {
+		sizing := [3]Sizing{FixedFixed, FitFit, FillFill}[next(3)]
+		v := Column(ContainerCfg{
+			Sizing: sizing, Width: float32(next(70)), Height: float32(next(50)),
+			MinWidth: float32(next(20)), Padding: PaddingNone, SizeBorder: NoBorder,
+		})
+		if !uniform && next(3) == 0 {
+			cell := GridCellCfg{
+				RowSpan: int(next(4)), ColSpan: int(next(4)), Content: v,
+			}
+			if next(2) == 0 {
+				cell.Row = Some(int(next(8)))
+			}
+			if next(2) == 0 {
+				cell.Column = Some(int(next(8)))
+			}
+			v = GridCell(cell)
+		}
+		content = append(content, v)
+	}
+	base := ContainerCfg{
+		ID: "g", Spacing: SpacingPx(float32(next(8))), Padding: PaddingNone,
+		SizeBorder: NoBorder, Content: content,
+		Sizing: [3]Sizing{FitFit, FillFill, FixedFixed}[next(3)],
+		Width:  float32(next(300)), Height: float32(next(300)),
+	}
+	if uniform {
+		return UniformGrid(UniformGridCfg{
+			ContainerCfg: base, Columns: int(cols % 5), Rows: int(rows % 4),
+			FirstColumn: int(next(4)),
+		})
+	}
+	return Grid(GridCfg{ContainerCfg: base, Columns: tracks(nc), Rows: tracks(nr)})
+}
+
+func FuzzGridLayout(f *testing.F) {
+	f.Add(uint8(3), uint8(2), uint8(9), uint32(1), uint16(400), uint16(300), false)
+	f.Add(uint8(1), uint8(0), uint8(23), uint32(7), uint16(10), uint16(10), false)
+	f.Add(uint8(5), uint8(4), uint8(0), uint32(3), uint16(0), uint16(0), false)
+	f.Add(uint8(2), uint8(2), uint8(11), uint32(99), uint16(120), uint16(80), true)
+	f.Add(uint8(0), uint8(0), uint8(5), uint32(5), uint16(4096), uint16(4096), true)
+	f.Fuzz(func(t *testing.T, cols, rows, n uint8, seed uint32, ww, wh uint16, uniform bool) {
+		win := NewTestWindow(t, WindowCfg{
+			Width: int(ww%4096) + 1, Height: int(wh%4096) + 1,
+		})
+		layout := win.TestRender(func(*Window) View {
+			return Column(ContainerCfg{
+				Sizing: FillFill, Padding: PaddingNone, SizeBorder: NoBorder,
+				Content: []View{fuzzGridView(cols, rows, n, seed, uniform)},
+			})
+		})
+		walkLayoutAssertNonNegative(t, layout)
+		walkLayoutAssertFinite(t, layout)
+	})
+}

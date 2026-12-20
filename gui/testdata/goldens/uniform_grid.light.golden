@@ -1,0 +1,6 @@
+# go-gui-golden v1
+Rect xy=71.00,15.00 wh=20.00,16.00 color=#c84646ff radius=6.00 fill
+Rect xy=127.00,15.00 wh=28.00,20.00 color=#46aa5aff radius=6.00 fill
+Rect xy=15.00,51.00 wh=36.00,24.00 color=#4664c8ff radius=6.00 fill
+Rect xy=71.00,51.00 wh=44.00,28.00 color=#c84646ff radius=6.00 fill
+Rect xy=127.00,51.00 wh=52.00,32.00 color=#46aa5aff radius=6.00 fill

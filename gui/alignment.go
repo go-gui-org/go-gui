@@ -14,6 +14,9 @@ const (
 	// (Stack). Sizing treats both axes as a cross axis: a Fit size is the
 	// largest child, and a Fill child takes the content box.
 	axisStack
+	// axisGrid places each child in a cell of rows and columns (Grid,
+	// UniformGrid). Track sizes come from layout_grid.go.
+	axisGrid
 )
 
 // HorizontalAlign specifies horizontal alignment.

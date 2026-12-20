@@ -316,6 +316,7 @@ var componentDemos = map[string]func(*gui.Window) gui.View{
 	"row":                 demoRow,
 	"column_demo":         demoColumn,
 	"stack":               demoStack,
+	"grid":                demoGrid,
 	"wrap":                demoWrapPanel,
 	"overflow_panel":      demoOverflowPanel,
 	"side_panel":          demoSidePanel,

@@ -289,6 +289,7 @@ func TestCheckCategoryMapping(t *testing.T) {
 		{debugCheckTextGradientDropped, DebugGlyphLayoutFallback},
 		{debugCheckLayoutInvariant, DebugLayoutInvariants},
 		{debugCheckFixedSizing, DebugSizing},
+		{debugCheckGridConfig, DebugSizing},
 		{debugCheckLowContrast, DebugLowContrast},
 		{debugCheckAutoIDShift, DebugAutoIDs},
 		{debugCheckAutoIDReserved, DebugAutoIDs},

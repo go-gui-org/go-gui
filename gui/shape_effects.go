@@ -35,4 +35,9 @@ type shapeEffects struct {
 	// titleCorner is ContainerCfg.TitleCorner. A bottom corner puts
 	// the band below the bottom border instead.
 	titleCorner TitleCorner
+
+	// grid is the Grid or UniformGrid state of a grid container, and the
+	// cell placement of a view wrapped in GridCell. Here rather than on
+	// Shape for the same reason as imageSurface (#1579).
+	grid *gridInfo
 }

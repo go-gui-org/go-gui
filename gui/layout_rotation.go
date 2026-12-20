@@ -92,6 +92,8 @@ func recomputeFitWidth(layout *Layout) float32 {
 			}
 			w = f32Max(w, fitMeasureW(layout.Children[i].Shape)+padding)
 		}
+	case axisGrid:
+		w = gridFitSize(layout, distributeHorizontal)
 	default:
 		// axisNone places each child at its own X, so the fit encloses
 		// X + extent, the same rule as fitAxisNoneWidth (issue #584). X
@@ -132,6 +134,8 @@ func recomputeFitHeight(layout *Layout) float32 {
 			}
 			h = f32Max(h, layout.Children[i].Shape.Height+padding)
 		}
+	case axisGrid:
+		h = gridFitSize(layout, distributeVertical)
 	default:
 		// See recomputeFitWidth: enclose Y + height, as
 		// fitAxisNoneHeight does.
