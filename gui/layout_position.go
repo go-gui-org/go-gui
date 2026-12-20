@@ -21,6 +21,11 @@ func layoutPositionsDepth(layout *Layout, offsetX, offsetY float32, w *Window, d
 
 	isRTL := effectiveTextDir(layout.Shape) == TextDirRTL
 
+	if axis == axisGrid {
+		layoutGridPositions(layout, w, depth, isRTL)
+		return
+	}
+
 	x, y := layoutChildStartPos(layout, isRTL, axis, w)
 	layoutW, layoutH := layoutRotatedDims(layout, isRTL && axis == axisLeftToRight, &x, &y)
 	hAlign := resolveHAlign(layout.Shape.HAlign, isRTL)

@@ -224,7 +224,11 @@ const (
 	// ignores: a Fixed axis that also states Min or Max. Fixed pins
 	// Min = Max = size (applyFixedSizingConstraints), so the stated
 	// bounds never take effect. A redundant bound equal to the size
-	// stays quiet; only a conflicting one reports.
+	// stays quiet; only a conflicting one reports. It also reports a
+	// Grid or UniformGrid the layout repairs without saying so: Wrap or
+	// Overflow set (both ignored), a cell outside the columns or over
+	// another, a GridCell in a UniformGrid, a UniformGrid child with no
+	// cell (#1579).
 	// exportaudit:keep — dev-diagnostic API for app authors
 	DebugSizing
 

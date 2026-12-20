@@ -613,6 +613,7 @@ var demoEntries = []DemoEntry{
 
 	{ID: "rotate_panel", Label: "Rotate Panel", Group: groupLayout, Summary: "Rotate child content by quarter turns.", Tags: []string{"rotate", "rotated box", "transform", "layout"}},
 	{ID: "row", Label: "Row", Group: groupLayout, Summary: "Horizontal container arranging children left-to-right.", Tags: []string{"row", "horizontal", "container", "layout"}},
+	{ID: "grid", Label: "Grid", Group: groupLayout, Summary: "Rows and columns of Fixed, Fit and Fill tracks, with spanning cells.", Tags: []string{"grid", "table", "columns", "rows", "span", "form", "uniform", "container", "layout"}},
 	{ID: "stack", Label: "Stack", Group: groupLayout, Summary: "Container that lays children in layers, one over the other.", Tags: []string{"stack", "layer", "overlay", "z-order", "background", "container", "layout"}},
 	{ID: "column_demo", Label: "Column", Group: groupLayout, Summary: "Vertical container arranging children top-to-bottom.", Tags: []string{"column", "vertical", "container", "layout"}},
 	{ID: "wrap", Label: "Wrap", Group: groupLayout, Summary: "Flow layout that wraps children to the next line.", Tags: []string{"wrap", "flow", "reflow", "layout"}},

@@ -137,6 +137,11 @@ const (
 	// platform could not begin or end the request to keep the display
 	// on (#1172).
 	debugCheckKeepAwake
+	// debugCheckGridConfig fires from a Grid or UniformGrid's generation
+	// when its config or a cell's placement is one the layout silently
+	// repairs: an unused field, a cell moved into range, overlapping
+	// cells, a child with no room (#1579).
+	debugCheckGridConfig
 )
 
 // checkCategory maps an internal check to the public category that
@@ -178,7 +183,7 @@ func checkCategory(check debugCheck) DebugCategory {
 		return DebugGlyphLayoutFallback
 	case debugCheckLayoutInvariant:
 		return DebugLayoutInvariants
-	case debugCheckFixedSizing:
+	case debugCheckFixedSizing, debugCheckGridConfig:
 		return DebugSizing
 	case debugCheckLowContrast:
 		return DebugLowContrast

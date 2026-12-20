@@ -160,6 +160,10 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
 - **Layered layout** — `Stack` puts children one over the other: controls over a
   background image or canvas, a badge on an avatar, a game HUD
   ([`examples/stack/`](examples/stack/))
+- **Rows and columns** — `Grid` lines up Fixed, Fit and Fill tracks, with cells
+  that span rows or columns: a form with labels and fields in step, a dashboard.
+  `UniformGrid` makes every cell the same size
+  ([`examples/grid/`](examples/grid/))
 - **HTML subset preview** — `Window.HTML` draws a small, safe subset of HTML
   (headings, paragraphs, lists, links, images, bold and italic) with the
   Markdown renderer. It is not a browser: no CSS and no script

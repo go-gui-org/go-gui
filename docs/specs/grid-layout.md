@@ -1,6 +1,6 @@
 # Spec: Grid and UniformGrid layout
 
-Issue #1579 (parent #1415, item 42). Status: **planned**.
+Issue #1579 (parent #1415, item 42). Status: **implemented** (unreleased).
 
 ## Problem
 
@@ -132,19 +132,20 @@ Rules (these differ from Grid only in track sizing):
 Widths, in the existing passes:
 
 1. **`layoutWidths` (bottom-up).** For each column: Fixed = its px. Fit = max
-   width of single-span cells in it. Fill = max **MinWidth** of single-span
-   cells (its floor). Then each spanning cell: if its width exceeds the spanned
-   tracks plus gaps, the excess goes to the spanned Fit tracks equally (to Fill
-   tracks if none are Fit; to nothing if all are Fixed, so the cell overflows).
-   Grid Fit width = sum of tracks + gaps + padding. Grid MinWidth = sum of track
-   floors + gaps + padding. Clamped by the grid's Min/MaxWidth like any
-   container.
+   width of single-span cells in it. Fill = max width of single-span cells (its
+   start size, kept in a Fit grid). Its floor is the max **MinWidth** of those
+   cells. Then each spanning cell: if its width exceeds the spanned tracks plus
+   gaps, the excess goes to the spanned Fit tracks equally (to Fill tracks if
+   none are Fit; to nothing if all are Fixed, so the cell overflows). Grid Fit
+   width = sum of tracks + gaps + padding. Grid MinWidth = sum of track floors +
+   gaps + padding. Clamped by the grid's Min/MaxWidth like any container.
 2. **`layoutFillWidths` (top-down).** Space left in a Fixed or Fill grid goes to
    Fill tracks by the same equalizing rule as `distributeSpace`. Too little
    space shrinks Fill tracks down to their floors, then Fit tracks to their
    floors. Past that the grid overflows (clipped if `Clip`). Each cell then gets
-   width = spanned tracks + gaps. A Fill cell takes all of it. A Fit or Fixed
-   cell keeps its width and is aligned by `HAlign`.
+   width = spanned tracks + gaps. A Fill cell takes all of it. A Fixed cell
+   keeps its width. A Fit cell keeps its width, but shrinks to the track down to
+   its own minimum. Both are aligned by `HAlign`.
 3. **`layoutWrapText`** runs unchanged: cell widths are final.
 
 Heights: steps 1 and 2 again on rows, in `layoutHeights` and
@@ -158,10 +159,33 @@ Row and Column: to its parent, a Grid is one container with a normal Sizing.
 Nothing in Row or Column changes. Out-of-flow children (`Float`, `OverDraw`,
 `shapeNone`, `skipLayoutChild`) take no cell.
 
-Storage: `Shape.grid *gridState` (a pointer side struct, like `Shape.tab`),
-holding the track defs and the per-frame track sizes from a `w.scratch` pool.
-`Shape.gridCell` placement is packed into the same or a small side struct. Nil
-for every non-grid shape, so other containers pay nothing.
+Storage: `Shape.fx.grid *gridInfo`, in the effects side struct beside
+`imageSurface` and `groupTitle`. `Shape` is already at the 320-byte class
+(`TestShapeFitsSizeClass`), so a new field on it moved every shape to the next
+class. The effects struct comes from the frame arena. `gridInfo` holds the track
+definitions, the placement and one `[]float32` buffer for the track sizes. A
+10x10 grid costs 4 heap allocations a frame, whatever the cell count
+(`TestGridFrameAllocs`). A `GridCell` view reuses the same struct for its cell.
+Nil for every other shape.
+
+## Implementation notes
+
+Details settled while building, where the rules above leave a choice:
+
+- Both fill passes rebuild the track base sizes and floors from the cells'
+  current sizes, so no pass reads a value an earlier pass left stale.
+- A Fit cell wider than its tracks shrinks to them, but not below its own
+  minimum, so wrapped text follows a narrow track. A Fixed cell never shrinks.
+- A Fill track starts at its largest cell, as a Fill child of a Row starts at
+  its content size. In a Fit grid it stays there.
+- `UniformGrid` with both counts 0 has as many rows as columns (WPF), so five
+  children make 3 x 3. Children past the last cell get `shapeType = shapeNone`,
+  the way `Overflow` hides row children.
+- `gui.Debug` reports the repairs under `DebugSizing`: `Wrap` or `Overflow` set,
+  no columns, a cell moved into range, cells that share a cell, a `GridCell` in
+  a `UniformGrid`, a child with no cell.
+- A span is capped at 4096 rows and the implicit rows at 4096, so a stated span
+  cannot size the occupancy table.
 
 ## Decisions (2026-12-20)
 

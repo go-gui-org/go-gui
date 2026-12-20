@@ -10,6 +10,24 @@ and this project adheres to
 
 ### Added
 
+- **`Grid` and `UniformGrid`: rows and columns that line up (#1579).**
+  `gui.Grid(gui.GridCfg{Columns, Rows, ...})` lays views in rows and columns.
+  Each column and row is a track: `TrackFixed(px)`, `TrackFit()` (the largest
+  cell in it) or `TrackFill()` (a share of the free space, equalized like Fill
+  children of a Row). A Fit grid is the sum of its tracks, so it works inside a
+  Fit `Column`, and a Fit track works for any view, not only text. Children flow
+  row by row into the next free cell. `gui.GridCell` chooses a cell (`Row` and
+  `Column`, both `Opt[int]` because 0 is a cell) or spans more than one
+  (`RowSpan`, `ColSpan`), and adds no layout node. `Spacing` is the column gap
+  and, unless `RowSpacing` is set, the row gap. A Fill or Fixed grid that is too
+  small shrinks Fill tracks to their minimum sizes, then Fit tracks, then
+  overflows. RTL mirrors the columns. `gui.UniformGrid` gives every cell the
+  size of the largest child (`Columns`, `Rows`, `FirstColumn`), like WPF's
+  `UniformGrid`. `gui.Debug` (category `DebugSizing`) reports a grid the layout
+  repairs silently: `Wrap` or `Overflow` set, a cell outside the grid or over
+  another, a `GridCell` in a `UniformGrid`, a child past the last cell. See
+  `examples/grid/` and `docs/specs/grid-layout.md`.
+
 - **`Window.Show` brings a window to the front on Wayland (#1592).** It did
   nothing there, because a Wayland client cannot raise its own window. It now
   asks the compositor through `xdg_activation_v1`, naming the last input event

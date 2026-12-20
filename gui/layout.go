@@ -236,6 +236,12 @@ func computeContentWidth(layout *Layout) float32 {
 	// Both axes measure a child the same way; only the combining
 	// operator differs. See childExtentW.
 
+	if layout.Shape.Axis == axisGrid {
+		if extent, ok := gridContentExtent(layout, distributeHorizontal); ok {
+			return extent
+		}
+	}
+
 	if layout.Shape.Axis == axisLeftToRight {
 		width += layout.spacing()
 		for i := range layout.Children {
@@ -289,6 +295,11 @@ func computeContentHeight(layout *Layout) float32 {
 	var height float32
 	if layout == nil || layout.Shape == nil {
 		return 0
+	}
+	if layout.Shape.Axis == axisGrid {
+		if extent, ok := gridContentExtent(layout, distributeVertical); ok {
+			return extent
+		}
 	}
 	if layout.Shape.Axis == axisTopToBottom {
 		height += layout.spacing()
