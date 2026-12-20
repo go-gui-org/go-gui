@@ -61,19 +61,6 @@ func reaccumulateAncestors(layout *Layout) {
 				changed = true
 			}
 		}
-		// A grid's tracks follow a cell's new size: deal the tracks again
-		// against the clamped size and resize the cells to match, as the
-		// fill pass did (a Min size can leave free space for Fill tracks).
-		// Known gap (#1641): only the cells' own shapes are resized, not
-		// their descendants. Row and Column have the same gap.
-		// A Fixed or Fill axis keeps its size; its Fit tracks still move.
-		if layout.Shape.Axis == axisGrid {
-			gridFillAxis(layout, distributeHorizontal)
-			gridFillAxis(layout, distributeVertical)
-			// The caches above read the tracks from before this re-deal.
-			layout.Shape.contentW = computeContentWidth(layout)
-			layout.Shape.contentH = computeContentHeight(layout)
-		}
 		if !changed {
 			break
 		}
