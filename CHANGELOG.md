@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **`Window.Show` brings a window to the front on Wayland (#1592).** It did
+  nothing there, because a Wayland client cannot raise its own window. It now
+  asks the compositor through `xdg_activation_v1`, naming the last input event
+  and the focused window, so `Show` called from a click in one window brings
+  another window of the app to the front. The compositor decides whether to
+  grant it. Without the protocol (weston, older compositors) `Show` still does
+  nothing.
+
 - **`ListboxCfg.ItemView`: custom row content (#1583).**
   `ItemView func(opt ListboxOption, state ListboxRowState) View` builds the
   content of each selectable row, so a row can hold an icon, a title and a

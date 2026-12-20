@@ -42,6 +42,7 @@ func waylandKeepAwake(bool) bool { return false }
 
 // The X11 entry points branch to these when p.wl is set, which never
 // happens here.
+func (*wlWindow) activate()                   {}
 func (*wlWindow) minimize()                   {}
 func (*wlWindow) maximize()                   {}
 func (*wlWindow) restore()                    {}
