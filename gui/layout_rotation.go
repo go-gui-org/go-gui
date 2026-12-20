@@ -61,6 +61,17 @@ func reaccumulateAncestors(layout *Layout) {
 				changed = true
 			}
 		}
+		// A Fit grid's tracks follow its new size: deal the tracks again
+		// against the clamped size and resize the cells to match, as the
+		// fill pass did (a Min size can leave free space for Fill tracks).
+		if layout.Shape.Axis == axisGrid {
+			if layout.Shape.Sizing.Width == SizingFit {
+				gridFillAxis(layout, distributeHorizontal)
+			}
+			if layout.Shape.Sizing.Height == SizingFit {
+				gridFillAxis(layout, distributeVertical)
+			}
+		}
 		if !changed {
 			break
 		}

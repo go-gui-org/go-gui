@@ -398,3 +398,84 @@ func TestGridContentExtentCountsOverflowingChild(t *testing.T) {
 		t.Errorf("content height = %v, want 90", got)
 	}
 }
+
+// Two auto-placed cells that span all the rows of a one-column grid leave
+// the second with no free row. It must still land in range, not panic.
+func TestGridExhaustedRowSearchStaysInRange(t *testing.T) {
+	span := func(id string) View {
+		return GridCell(GridCellCfg{RowSpan: maxGridRows, Content: gbox(id, 5, 5)})
+	}
+	gridRender(t, 400, 300, Grid(gridCfg(ContainerCfg{Sizing: FitFit},
+		[]GridTrack{TrackFit()}, nil, span("a"), span("b"))))
+}
+
+// A negative or oversized Row or Column is moved into range and reported.
+func TestGridDebugReportsClampedCoordinates(t *testing.T) {
+	for _, cell := range []GridCellCfg{
+		{Row: Some(-1), Content: gbox("a", 5, 5)},
+		{Column: Some(-2), Content: gbox("a", 5, 5)},
+		{Row: Some(maxGridRows + 5), Content: gbox("a", 5, 5)},
+	} {
+		buf := captureDebugMask(t, DebugSizing)
+		gridRender(t, 400, 300, Grid(gridCfg(ContainerCfg{Sizing: FitFit},
+			[]GridTrack{TrackFit()}, nil, GridCell(cell))))
+		if !strings.Contains(buf.String(), "moved into range") {
+			t.Errorf("cell %+v: no finding, got %q", cell, buf.String())
+		}
+	}
+}
+
+// An oversized child stays pinned at the start edge of its cell, as in a
+// Row: left in LTR, right (so it overflows left) in RTL.
+func TestGridOversizedChildPinsAtStart(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dir  TextDirection
+		h    HorizontalAlign
+	}{
+		{"ltr start", TextDirLTR, HAlignStart},
+		{"ltr right", TextDirLTR, HAlignRight},
+		{"rtl start", TextDirRTL, HAlignStart},
+		{"rtl center", TextDirRTL, HAlignCenter},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := gridRender(t, 400, 300, Grid(gridCfg(
+				ContainerCfg{Sizing: FixedFixed, Width: 40, Height: 40,
+					TextDir: tc.dir, HAlign: tc.h},
+				[]GridTrack{TrackFixed(40)}, []GridTrack{TrackFixed(40)},
+				gbox("a", 100, 10))))
+			g, a := gshape(t, l, ""), gshape(t, l, "a")
+			if tc.dir == TextDirRTL {
+				if got := a.X + a.Width; got > g.X+g.Width+0.5 {
+					t.Errorf("right edge %v past grid right %v", got, g.X+g.Width)
+				}
+			} else if a.X < g.X-0.5 {
+				t.Errorf("x %v left of grid %v", a.X, g.X)
+			}
+		})
+	}
+}
+
+// After a cell changed size (a rotation), the Fit grid's tracks are dealt
+// again, Fill tracks included, against the clamped grid size.
+func TestGridReaccumulateRedealsTracks(t *testing.T) {
+	l := gridRender(t, 400, 300, Grid(gridCfg(
+		ContainerCfg{Sizing: FitFit, MinWidth: 200},
+		[]GridTrack{TrackFit(), TrackFill()}, nil,
+		gbox("a", 20, 20), gfill("b", 10))))
+	g, _ := l.FindByID("g")
+	gbx := gshape(t, l, "a")
+	gbx.Width = 50
+	gshape(t, l, "b").Width = 10 // as before the fill pass dealt it space
+	reaccumulateAncestors(g)
+	sz := g.Shape.gridState().ax[distributeHorizontal].size
+	if g.Shape.Width != 200 {
+		t.Fatalf("grid width = %v, want 200", g.Shape.Width)
+	}
+	if sz[0] != 50 || sz[1] != 150 {
+		t.Errorf("tracks = %v, want [50 150]", sz)
+	}
+	if bw := gshape(t, l, "b").Width; bw != 150 {
+		t.Errorf("b width = %v, want 150", bw)
+	}
+}

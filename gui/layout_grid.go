@@ -66,6 +66,9 @@ type gridCellPlace struct {
 	// rowSpan and colSpan are at least 1.
 	rowSpan, colSpan int32
 	set              bool
+	// clamped is true when the factory moved a stated row, column or span
+	// into range, so gui.Debug can report the repair.
+	clamped bool
 }
 
 // gridState returns the grid state of s, or nil.
@@ -224,7 +227,7 @@ func gridPlaceChildren(layout *Layout, gi *gridInfo) {
 		if cp.row < 0 && cp.col < 0 {
 			curR, curC = r, c+cs
 		}
-		if int(cp.colSpan) > nCols || (cp.col >= 0 && int(cp.col) > nCols-cs) ||
+		if cp.clamped || int(cp.colSpan) > nCols || (cp.col >= 0 && int(cp.col) > nCols-cs) ||
 			r > maxGridRows-rs {
 			gi.clamped = true
 		}
@@ -300,7 +303,10 @@ func (gi *gridInfo) findCell(cp gridCellPlace, rs, cs, nCols, curR, curC int) (r
 		}
 		c++
 	}
-	return r, c
+	// An exhausted search (r at the row limit) can leave c past the last
+	// column; keep it where a cell of width cs fits, so mark never indexes
+	// outside the table.
+	return r, min(c, nCols-cs)
 }
 
 // occupied reports whether any cell of the rows x cols rectangle at (r, c)
@@ -355,7 +361,7 @@ func gridPlaceUniform(layout *Layout, gi *gridInfo) {
 		}
 		r := idx / cols
 		if r >= rows {
-			s.shapeType = shapeNone
+			hideOverflowChild(&layout.Children[i])
 			gi.hidden++
 			continue
 		}
@@ -375,6 +381,11 @@ func gridPlaceUniform(layout *Layout, gi *gridInfo) {
 // at or past the last column is dropped.
 func gridUniformCounts(count, first, cols, rows int) (c, r, f int) {
 	cols, rows, first = max(cols, 0), max(rows, 0), max(first, 0)
+	// A first column past the last known column is dropped before the row
+	// count is inferred, so it cannot add a row of blank cells.
+	if cols > 0 && first >= cols {
+		first = 0
+	}
 	n := count + first
 	switch {
 	case cols > 0 && rows > 0:

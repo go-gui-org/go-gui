@@ -148,7 +148,7 @@ func TestGridUniformCounts(t *testing.T) {
 		{"square", 5, 0, 0, 0, 3, 3, 0},
 		{"square exact", 4, 0, 0, 0, 2, 2, 0},
 		{"first counts", 4, 2, 3, 0, 3, 2, 2},
-		{"first past last column", 4, 3, 3, 0, 3, 3, 0},
+		{"first past last column", 4, 3, 3, 0, 3, 2, 0},
 		{"none", 0, 0, 0, 0, 1, 1, 0},
 		{"negative", 3, -1, -2, -2, 2, 2, 0},
 	} {
@@ -159,5 +159,33 @@ func TestGridUniformCounts(t *testing.T) {
 					c, r, f, tc.wantCols, tc.wantRows, tc.wantFirst)
 			}
 		})
+	}
+}
+
+// Children past Rows x Columns are hidden with their whole subtree: no tab
+// stop is left behind.
+func TestUniformGridHiddenChildDropsFocus(t *testing.T) {
+	btn := func(id string) View {
+		return Column(ContainerCfg{ID: id, Focusable: true, Width: 5, Height: 5,
+			Sizing: FixedFixed, Content: []View{
+				Column(ContainerCfg{ID: id + "x", Focusable: true, Width: 2, Height: 2,
+					Sizing: FixedFixed}),
+			}})
+	}
+	win := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	l := win.TestRender(func(*Window) View {
+		return UniformGrid(UniformGridCfg{
+			ContainerCfg: ContainerCfg{ID: "u", Sizing: FitFit,
+				Content: []View{btn("a"), btn("b")}},
+			Columns: 1, Rows: 1})
+	})
+	for _, id := range []string{ScopeID("u", "b"), ScopeID("u", "b", "bx")} {
+		n, ok := l.FindByID(id)
+		if !ok {
+			t.Fatalf("%s not found", id)
+		}
+		if n.Shape.Focusable {
+			t.Errorf("%s is still focusable", id)
+		}
 	}
 }

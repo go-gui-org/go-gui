@@ -233,5 +233,5 @@ Details settled while building, where the rules above leave a choice:
 - `go test ./gui/ -run 'Grid|Layout|Golden'` and a short run of the fuzz
   targets.
 - `GOGUI_DEBUG=1 go run ./examples/grid`: no findings. Resize the window and
-  check that Fill tracks grow and shrink and that text in a Fill column rewraps.
+  check that Fill tracks grow and shrink.
 - `make export-audit`, then `make prepush`.

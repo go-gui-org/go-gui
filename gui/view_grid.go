@@ -169,9 +169,11 @@ func (v *gridCellView) GenerateLayout(w *Window) Layout {
 	}
 	if r, ok := v.cfg.Row.Value(); ok {
 		cell.row = int32(min(max(r, 0), maxGridRows-1))
+		cell.clamped = cell.clamped || int(cell.row) != r
 	}
 	if c, ok := v.cfg.Column.Value(); ok {
 		cell.col = int32(min(max(c, 0), maxGridRows-1))
+		cell.clamped = cell.clamped || int(cell.col) != c
 	}
 	gi := layout.Shape.gridState()
 	if gi == nil {

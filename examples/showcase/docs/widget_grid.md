@@ -60,10 +60,10 @@ clamp). Rows with no entry in `Rows` are Fit, so most grids set only `Columns`.
 
 ## Placement
 
-| `GridCell` field     | Meaning                                                               |
-| -------------------- | --------------------------------------------------------------------- |
-| `Row`, `Column`      | `gui.Some(n)`, 0-based. Unset is the next free cell.                  |
-| `RowSpan`, `ColSpan` | Rows and columns covered. 0 is 1. A span is at most the column count. |
+| `GridCell` field     | Meaning                                                                    |
+| -------------------- | -------------------------------------------------------------------------- |
+| `Row`, `Column`      | `gui.Some(n)`, 0-based. Unset is the next free cell.                       |
+| `RowSpan`, `ColSpan` | Rows and columns covered. 0 is 1. A `ColSpan` is at most the column count. |
 
 Set only `Row` to fix the row and let the column flow, or only `Column` to fix
 the column. A cell outside the grid is moved into range. Two cells that share a

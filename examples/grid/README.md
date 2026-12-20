@@ -43,7 +43,8 @@ once.
 | Spanning cell   | Adds what it needs beyond its tracks to its Fit tracks, equally.         |
 | Too little room | Fill tracks shrink first, then Fit tracks, to their minimums.            |
 | Fill cell       | Takes the whole of its tracks.                                           |
-| Fit, Fixed cell | Keeps its size. `HAlign` and `VAlign` place it in its tracks.            |
+| Fixed cell      | Keeps its size. `HAlign` and `VAlign` place it in its tracks.            |
+| Fit cell        | Keeps its size, or shrinks to its tracks, not below its own minimum.     |
 | `Float` child   | Takes no cell.                                                           |
 
 See `main.go` for the implementation, and the `Grid` page of the showcase for

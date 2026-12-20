@@ -445,21 +445,26 @@ func layoutGridPositions(layout *Layout, w *Window, depth int, isRTL bool) {
 		by := y + gridOffset(rows.size, rowGap, int(p.row))
 
 		var xa, ya float32
-		if rem := boxW - child.Shape.Width; rem > 0 {
-			switch hAlign {
-			case HAlignCenter:
-				xa = rem / 2
-			case HAlignRight:
-				xa = rem
-			}
+		rem := boxW - child.Shape.Width
+		switch {
+		case rem > 0 && hAlign == HAlignCenter:
+			xa = rem / 2
+		case rem > 0 && hAlign == HAlignRight:
+			xa = rem
+		case rem < 0 && isRTL:
+			// An oversized child stays pinned at the start edge, as in a
+			// Row (applyContainerAlignment). In an RTL grid that is the
+			// right edge of the cell, so the overflow goes left, where
+			// mirrored scrolling can reach it. In LTR xa stays 0.
+			xa = rem
 		}
-		if rem := boxH - child.Shape.Height; rem > 0 {
+		if remH := boxH - child.Shape.Height; remH > 0 {
 			switch s.VAlign {
 			case VAlignTop:
 			case VAlignMiddle:
-				ya = rem / 2
+				ya = remH / 2
 			default:
-				ya = rem
+				ya = remH
 			}
 		}
 		layoutPositionsDepth(child, bx+xa, by+ya, w, depth+1)
