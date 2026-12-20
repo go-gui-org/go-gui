@@ -278,10 +278,11 @@ func TestRotationRefillRewrapsText(t *testing.T) {
 	assertRefillMatchesTurned(t, build, "row", "txt", "t")
 }
 
-// A rotated node that is Fill keeps the size the swap gave it: the re-deal
-// in its parent leaves it alone and does not go into it. Built by hand,
+// A rotated node that is Fill keeps the size the swap gave it: the deal in
+// its parent leaves it alone and does not go into it. Built by hand,
 // because no factory makes a rotated Fill node.
 func TestRotationRefillFreezesRotatedFill(t *testing.T) {
+	win := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
 	root := &Layout{Shape: &Shape{
 		shapeType: shapeRectangle, Axis: axisLeftToRight, Sizing: FixedFixed, Width: 400, Height: 100,
 	}}
@@ -298,7 +299,7 @@ func TestRotationRefillFreezesRotatedFill(t *testing.T) {
 	root.Children = []Layout{rot, side}
 	layoutParents(root, nil)
 
-	layoutRotationSwap(root, nil)
+	layoutSizes(root, win)
 
 	r, s := &root.Children[0], &root.Children[1]
 	nearF(t, "rot width", r.Shape.Width, 40, 0.01)
@@ -307,8 +308,8 @@ func TestRotationRefillFreezesRotatedFill(t *testing.T) {
 	nearF(t, "side width", s.Shape.Width, 360, 0.01)
 }
 
-// A frame with a rotation allocates nothing for the re-deal once the
-// scratch buffers are warm.
+// Sizing a frame that holds a rotation allocates nothing once the scratch
+// buffers are warm.
 func TestRotationRefillAllocatesNothing(t *testing.T) {
 	win := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
 	root := &Layout{Shape: &Shape{
@@ -322,8 +323,18 @@ func TestRotationRefillAllocatesNothing(t *testing.T) {
 		shapeType: shapeRectangle, Axis: axisTopToBottom, Sizing: FillFixed, Width: 100, Height: 40,
 	}}}
 	layoutParents(root, nil)
-	layoutRotationSwap(root, win) // warm the pools
-	allocs := testing.AllocsPerRun(50, func() { layoutRotationSwap(root, win) })
+	// A swapped node stays swapped, so put the sizes back before each run.
+	reset := func() {
+		r, s := root.Children[0].Shape, root.Children[1].Shape
+		r.Width, r.Height, r.rigid = 100, 20, false
+		s.Width, s.Height = 100, 40
+	}
+	reset()
+	layoutSizes(root, win) // warm the pools
+	allocs := testing.AllocsPerRun(50, func() {
+		reset()
+		layoutSizes(root, win)
+	})
 	if allocs != 0 {
 		t.Errorf("allocs = %v, want 0", allocs)
 	}

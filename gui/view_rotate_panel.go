@@ -9,6 +9,11 @@ type RotatePanelCfg struct {
 // RotatePanel rotates its child content by quarter turns.
 // Returns the child directly when turns == 0 (no rotation).
 // It was named RotatedBox before #1508.
+//
+// The layout sizes the content of a turned panel first, then swaps the width
+// and height of the panel (for 90° and 270°). The nodes around the panel are
+// sized once, with the size it keeps: the panel takes no Fill space, and a
+// Fit parent or Fit grid track shrinks to it.
 func RotatePanel(cfg RotatePanelCfg) View {
 	turns := ((cfg.QuarterTurns % 4) + 4) % 4
 	if turns == 0 || cfg.Content == nil {

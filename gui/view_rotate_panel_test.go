@@ -116,6 +116,7 @@ func TestRotatePanelRenderBrackets(t *testing.T) {
 	}
 }
 
+// The column above a turned panel takes the panel's turned size.
 func TestRotatePanelParentReaccumulation(t *testing.T) {
 	v := Column(ContainerCfg{
 		Sizing:     FitFit,
@@ -135,12 +136,10 @@ func TestRotatePanelParentReaccumulation(t *testing.T) {
 			}),
 		},
 	})
-	w := &Window{}
+	w := NewTestWindow(t, WindowCfg{})
 	layout := generateViewLayout(v, w)
 	layoutParents(&layout, nil)
-	layoutWidths(&layout)
-	layoutHeights(&layout)
-	layoutRotationSwap(&layout, nil)
+	layoutSizes(&layout, w)
 	// Column should reflect swapped child: 16 wide, 50 tall.
 	if layout.Shape.Height != 50 {
 		t.Errorf("column height = %f, want 50", layout.Shape.Height)

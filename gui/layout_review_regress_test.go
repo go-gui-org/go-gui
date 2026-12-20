@@ -484,8 +484,8 @@ func TestRotatedChildClipEmptyOutsideAncestorClip(t *testing.T) {
 	}
 }
 
-// A NaN child X is skipped by the axisNone rotation re-fit, as
-// fitAxisNoneWidth skips it, so the container width stays finite.
+// A NaN child X is skipped when the axisNone container fits a turned child,
+// as fitAxisNoneWidth skips it, so the container width stays finite.
 func TestRotationRefitAxisNoneSkipsNaNChildX(t *testing.T) {
 	root := &Layout{
 		Shape: &Shape{shapeType: shapeRectangle, Axis: axisNone, Sizing: FitFit},
@@ -497,10 +497,10 @@ func TestRotationRefitAxisNoneSkipsNaNChildX(t *testing.T) {
 		},
 	}
 	layoutParents(root, nil)
+	layoutRotationSwap(root, nil)
 	layoutWidths(root)
 	layoutHeights(root)
-	layoutRotationSwap(root, nil)
 	if got := root.Shape.Width; !f32IsFinite(got) || got < 30-f32Tolerance {
-		t.Errorf("width after re-fit: got %f, want finite >= 30", got)
+		t.Errorf("width after fit: got %f, want finite >= 30", got)
 	}
 }

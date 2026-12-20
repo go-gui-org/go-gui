@@ -1308,16 +1308,20 @@ complete ColorFieldsCfg comments (#1534))
 
 ### Fixed
 
-- **Rotation re-deals Fill sizes (#1641).** A `RotatePanel` turned by a quarter
-  swaps its width and height after the sizing passes, and the Fill siblings and
-  Fill descendants kept the sizes dealt for the un-turned panel. A Fill panel
-  beside a turned label left an empty strip, a Fill child of a Fit column stayed
-  narrower than the column, and a `Grid` cell could overlap the next column.
-  After all the swaps of a frame, the Fill sizes below the changed node are
-  dealt again, and text in them wraps again. A rotated node keeps the size its
-  swap gave it. A `Wrap` or `Overflow` row inside the changed subtree is not
-  laid out again, and a Fit parent does not shrink below the size its Fill child
-  held.
+- **A turned `RotatePanel` is sized before the layout around it (#1641,
+  #1643).** A `RotatePanel` turned by a quarter swaps its width and height. The
+  swap ran after the sizing passes, so the nodes around a turned panel were
+  sized for the un-turned panel. A Fill panel beside a turned label left an
+  empty strip, a Fill child of a Fit column stayed narrower than the column, a
+  `Grid` cell could overlap the next column, and a `Wrap` or `Overflow` row
+  broke its rows for the old width. A first fix dealt the Fill sizes a second
+  time, and left a `Wrap` or `Overflow` row, a Fit parent or Fit grid track that
+  should shrink, and a Fill sibling of a row that grew taller still wrong. Now
+  the content of a turned panel is sized first, as a frame of its own, and the
+  panel is swapped. The layout around it is then sized once, with the turned
+  size, so each sizing pass runs once. A turned panel takes no Fill space and no
+  grid track shrinks it. Text and rows inside it are laid out once, at the width
+  the panel keeps.
 
 - **A screen reader could not run a menu item (#1622).** Invoke and Toggle on a
   leaf menu item sent a press that only highlighted the item, because the item

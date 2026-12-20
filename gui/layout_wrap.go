@@ -87,7 +87,8 @@ func siblingsConsumeWidth(n *Layout, child *Layout) float32 {
 // refitFitAncestors propagates a width constraint up the Fit ancestor chain
 // (re-fitting each from its children, as rotation does) and refreshes the
 // content-width caches the fill pass recorded before the constraint applied.
-// The height fill pass re-arms fillGen without re-caching contentW, so
+// The walk ends at a turned ancestor, the root of its frame: the nodes above
+// it are not sized yet (#1643). The height fill pass re-arms fillGen without re-caching contentW, so
 // alignment/scroll reads (applyContainerAlignment, scroll offsets, scrollbar
 // thumbs) would otherwise see the pre-constraint sum. path holds the
 // ancestors visited by constrainFitContainerWidth, definite node included.
@@ -104,7 +105,8 @@ func layoutWrapContainers(layout *Layout, w *Window) {
 }
 
 func layoutWrapContainersDepth(layout *Layout, w *Window, depth int) {
-	if overMaxDepth(depth) {
+	// A turned node was laid out as a frame of its own (#1643).
+	if overMaxDepth(depth) || layout.Shape.rigid {
 		return
 	}
 	for i := range layout.Children {

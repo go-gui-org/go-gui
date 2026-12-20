@@ -6,7 +6,8 @@ func layoutOverflow(layout *Layout, w *Window) {
 }
 
 func layoutOverflowDepth(layout *Layout, w *Window, depth int) {
-	if overMaxDepth(depth) {
+	// A turned node was laid out as a frame of its own (#1643).
+	if overMaxDepth(depth) || layout.Shape.rigid {
 		return
 	}
 	for i := range layout.Children {
