@@ -374,6 +374,15 @@ type viewState struct {
 	inArrange        bool
 	arrangeSetCursor bool
 	arrangedCursor   MouseCursor
+	// clientResizeEdgeActive is true while the pointer sits in the
+	// client resize band, with clientResizeEdge naming the edge under
+	// it. A consumed band move sets both; the next dispatched move or
+	// the pointer leaving the window clears them. The arrange pass
+	// re-asserts the edge's cursor at its end, so a hover on a shape
+	// reaching into the band cannot replace the resize a press there
+	// starts (window_client_resize.go).
+	clientResizeEdge       WindowEdge
+	clientResizeEdgeActive bool
 	// hoverAboveDialog is true while layoutArrange's hover pass walks a
 	// layer above the modal dialog (the Input menu, the inspector).
 	// Those layers get events (dialogRoute), so they get hover too,

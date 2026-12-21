@@ -245,6 +245,7 @@ func (w *Window) pointerLifted() {
 func (w *Window) pointerLeftWindow() {
 	w.pointerLifted()
 	w.wheelLatchClear()
+	w.viewState.clientResizeEdgeActive = false
 	w.viewState.mousePosX = pointerOffWindow
 	w.viewState.mousePosY = pointerOffWindow
 }

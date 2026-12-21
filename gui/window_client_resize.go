@@ -49,6 +49,57 @@ func clientResizeCursor(edge WindowEdge) MouseCursor {
 	return CursorResizeNESW
 }
 
+// clientResizeEdgeAt reports the window edge the point x, y falls on when
+// client-side resize applies to the window right now. The hook and the
+// arrange pass share it, so the cursor the hook chose and the cursor the
+// frame ends with cannot disagree.
+func (w *Window) clientResizeEdgeAt(x, y float32) (WindowEdge, bool) {
+	// Maximized and fixed-size windows cannot be resized. TitlebarArea
+	// is zero in fullscreen. The cheap checks come first: this runs on
+	// every pointer event.
+	if w.Config.Decorations != DecorationHiddenTitlebar ||
+		w.Config.FixedSize || w.IsMaximized() {
+		return 0, false
+	}
+	// A locked drag (scrollbar thumb, slider, text selection) owns every
+	// pointer event of its gesture: a move into the band keeps feeding
+	// the drag, and a second button's press there is the lock's to drop
+	// (#1099), never a resize to start.
+	if w.mouseIsLocked() {
+		return 0, false
+	}
+	// A modal dialog absorbs every press outside itself, and the band is
+	// content it covers: the press reaches the dialog layer, not a
+	// resize of the frozen window behind it.
+	if w.dialogCfg.visible {
+		return 0, false
+	}
+	// The geometry test comes before the platform ask: both predicates
+	// are pure, and almost every move misses the band, so the cheap
+	// compares keep TitlebarArea — an interface call, and a measurement
+	// on macOS — off the per-event path entirely.
+	edge, ok := clientResizeEdge(x, y,
+		float32(w.windowWidth), float32(w.windowHeight))
+	if !ok {
+		return 0, false
+	}
+	if !w.TitlebarArea().ClientResize {
+		return 0, false
+	}
+	return edge, true
+}
+
+// applyClientResizeCursor puts the resize cursor back over the band after
+// the hover pass. A widget that reaches into the band (a header button's
+// hand cursor) sets its own cursor during hover; the press there starts a
+// resize, so the cursor must say so. It runs last in layoutArrange.
+func (w *Window) applyClientResizeCursor() {
+	if edge, ok := w.clientResizeEdgeAt(
+		w.viewState.mousePosX, w.viewState.mousePosY); ok {
+		w.setMouseCursor(clientResizeCursor(edge))
+	}
+}
+
 // clientResizeHook resizes the window from its edges when the OS frame that
 // would do it is gone (X11 and Wayland with a hidden title bar). It runs
 // before dispatch, so a press in the band never reaches the app's views.
@@ -60,36 +111,8 @@ func (w *Window) clientResizeHook(e *Event) bool {
 	if e.Type == EventMouseDown && e.MouseButton != MouseLeft {
 		return false
 	}
-	// Maximized and fixed-size windows cannot be resized. TitlebarArea
-	// is zero in fullscreen. The cheap checks come first: this runs on
-	// every pointer event.
-	if w.Config.Decorations != DecorationHiddenTitlebar ||
-		w.Config.FixedSize || w.IsMaximized() {
-		return false
-	}
-	// A locked drag (scrollbar thumb, slider, text selection) owns every
-	// pointer event of its gesture: a move into the band keeps feeding
-	// the drag, and a second button's press there is the lock's to drop
-	// (#1099), never a resize to start.
-	if w.mouseIsLocked() {
-		return false
-	}
-	// A modal dialog absorbs every press outside itself, and the band is
-	// content it covers: the press reaches the dialog layer, not a
-	// resize of the frozen window behind it.
-	if w.dialogCfg.visible {
-		return false
-	}
-	// The geometry test comes before the platform ask: both predicates
-	// are pure, and almost every move misses the band, so the cheap
-	// compares keep TitlebarArea — an interface call, and a measurement
-	// on macOS — off the per-event path entirely.
-	edge, ok := clientResizeEdge(e.MouseX, e.MouseY,
-		float32(w.windowWidth), float32(w.windowHeight))
+	edge, ok := w.clientResizeEdgeAt(e.MouseX, e.MouseY)
 	if !ok {
-		return false
-	}
-	if !w.TitlebarArea().ClientResize {
 		return false
 	}
 	if e.Type == EventMouseMove {
@@ -100,6 +123,10 @@ func (w *Window) clientResizeHook(e *Event) bool {
 		w.viewState.mousePosX = e.MouseX
 		w.viewState.mousePosY = e.MouseY
 		w.pointerAt(e.MouseX, e.MouseY)
+		// The band owns the cursor until the next dispatched move: the
+		// arrange pass re-reads this after hover ran (layout_arrange).
+		w.viewState.clientResizeEdge = edge
+		w.viewState.clientResizeEdgeActive = true
 		// The cursor is event-driven, not re-derived by a frame pass:
 		// a move along the band wakes a frame only when the edge under
 		// the pointer changed the shape. At up to a thousand moves a

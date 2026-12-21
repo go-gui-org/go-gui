@@ -29,6 +29,13 @@ func layoutArrange(layout *Layout, w *Window) []Layout {
 		if w.viewState.arrangeSetCursor {
 			w.viewState.arrangedCursor = w.viewState.mouseCursor
 		}
+		// The client resize band owns the cursor while the pointer is
+		// in it: a shape reaching into the band shows the resize a
+		// press there starts, not the cursor its hover just picked.
+		if w.viewState.clientResizeEdgeActive {
+			w.setMouseCursor(
+				clientResizeCursor(w.viewState.clientResizeEdge))
+		}
 	}()
 
 	// Set parent pointers.
@@ -162,6 +169,8 @@ func layoutArrange(layout *Layout, w *Window) []Layout {
 		}
 	}
 	w.viewState.hoverAboveDialog = false
+	// The resize band wins over any hover cursor (window_client_resize.go).
+	w.applyClientResizeCursor()
 	// Mouse-leave processing: all layers, all shapes.
 	for i := range layouts {
 		layoutMouseLeave(&layouts[i], w)

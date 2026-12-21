@@ -127,6 +127,46 @@ func TestClientResizeYieldsToMouseLock(t *testing.T) {
 	}
 }
 
+// A shape reaching into the band must not win the cursor back: the
+// arrange pass re-asserts the band's cursor after the shape's hover ran,
+// so the cursor says what a press there does.
+func TestClientResizeBandCursorSurvivesHover(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{
+		Decorations: DecorationHiddenTitlebar, Width: 400, Height: 300,
+	})
+	w.windowWidth, w.windowHeight = 400, 300
+	w.SetNativePlatform(&resizePlatform{
+		titlebarPlatform: titlebarPlatform{
+			area: TitlebarArea{Height: 32, ClientResize: true},
+		},
+	})
+	w.TestRender(func(*Window) View {
+		return Button(ButtonCfg{
+			ID:      "big",
+			Sizing:  FillFill,
+			OnClick: func(EventCtx) {},
+		})
+	})
+
+	// Into the top band, over the button: the hook consumes the move.
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: 200, MouseY: 3})
+	if got := w.viewState.mouseCursor; got != CursorResizeNS {
+		t.Fatalf("band move: cursor = %d, want CursorResizeNS", got)
+	}
+	// The frame that move requested. The button's hover runs in the
+	// arrange pass; the band's cursor must still win.
+	w.TestRender(nil)
+	if got := w.viewState.mouseCursor; got != CursorResizeNS {
+		t.Errorf("after arrange: cursor = %d, want the band's NS", got)
+	}
+	// A dispatched move out of the band hands the cursor back to hover.
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: 200, MouseY: 100})
+	w.TestRender(nil)
+	if got := w.viewState.mouseCursor; got != CursorPointingHand {
+		t.Errorf("off band: cursor = %d, want the button's hand", got)
+	}
+}
+
 func TestClientResizeIgnored(t *testing.T) {
 	press := func(w *Window) {
 		w.EventFn(&Event{Type: EventMouseDown,
@@ -161,5 +201,74 @@ func TestClientResizeIgnored(t *testing.T) {
 	press(w)
 	if len(p.edges)+len(p2.edges) != 0 {
 		t.Errorf("maximized %v, fixed %v: want none", p.edges, p2.edges)
+	}
+}
+
+// A header button that reaches into the band sets the hand cursor in its
+// OnHover. The press there starts a resize, so the arrange pass puts the
+// resize cursor back after the hover pass; outside the band the button
+// keeps its hand.
+func TestClientResizeCursorBeatsHoverCursor(t *testing.T) {
+	t.Parallel()
+	np := &controlsPlatform{area: TitlebarArea{Height: 32, ClientResize: true}}
+	w := NewTestWindow(t, WindowCfg{
+		Width: 400, Height: 300, Decorations: DecorationHiddenTitlebar,
+	})
+	w.SetNativePlatform(np)
+	w.windowWidth, w.windowHeight = 400, 300
+	view := func(*Window) View {
+		return Button(ButtonCfg{
+			ID: "wide", Sizing: FillFill, OnClick: func(EventCtx) {},
+			Content: []View{Text(TextCfg{Text: "x"})},
+		})
+	}
+
+	// In the top band, over the button.
+	w.viewState.mousePosX, w.viewState.mousePosY = 200, 2
+	w.TestRender(view)
+	if got := w.viewState.arrangedCursor; got != CursorResizeNS {
+		t.Errorf("cursor in the band = %d, want CursorResizeNS", got)
+	}
+
+	// Past the band, over the same button.
+	w.viewState.mousePosX, w.viewState.mousePosY = 200, 150
+	w.TestRender(view)
+	if got := w.viewState.arrangedCursor; got != CursorPointingHand {
+		t.Errorf("cursor over the button = %d, want CursorPointingHand", got)
+	}
+}
+
+// The resize cursor must not outlive the band. The arrange pass records
+// it as the arranged cursor, so a move out of the band over content that
+// reacts to nothing used to look idle and skip the rebuild that resets
+// the cursor. This goes through the event path, where the skip lives.
+func TestClientResizeCursorClearsLeavingBand(t *testing.T) {
+	t.Parallel()
+	np := &controlsPlatform{area: TitlebarArea{Height: 32, ClientResize: true}}
+	w := NewTestWindow(t, WindowCfg{
+		Width: 400, Height: 300, Decorations: DecorationHiddenTitlebar,
+	})
+	w.SetNativePlatform(np)
+	w.windowWidth, w.windowHeight = 400, 300
+	// A plain container: no hover, no events, nothing to react to.
+	view := func(*Window) View {
+		return Column(ContainerCfg{ID: "plain", Sizing: FillFill})
+	}
+	w.TestRender(view)
+
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: 200, MouseY: 2})
+	w.TestRender(nil)
+	if got := w.viewState.mouseCursor; got != CursorResizeNS {
+		t.Fatalf("cursor in the band = %d, want CursorResizeNS", got)
+	}
+
+	w.refresh.Store(0)
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: 200, MouseY: 150})
+	if !w.refreshPending() {
+		t.Fatal("leaving the band skipped the rebuild as an idle move")
+	}
+	w.TestRender(nil)
+	if got := w.viewState.mouseCursor; got == CursorResizeNS {
+		t.Error("the resize cursor stayed on outside the band")
 	}
 }

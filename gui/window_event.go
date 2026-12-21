@@ -332,6 +332,10 @@ func (w *Window) blurUnlessPressInFocused(layout *Layout, e *Event) {
 }
 
 func (w *Window) handleMouseMoveEvent(layout *Layout, e *Event) {
+	// A dispatched move is out of the client resize band: the band's
+	// cursor precedence ends here and the hover pass owns the cursor
+	// again.
+	w.viewState.clientResizeEdgeActive = false
 	// Before the idle-move return: a move over nothing that reacts still
 	// takes the pointer out of a latched scroll container.
 	w.wheelLatchMoved(layout, e)
