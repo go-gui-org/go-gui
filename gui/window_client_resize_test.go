@@ -224,6 +224,7 @@ func TestClientResizeCursorBeatsHoverCursor(t *testing.T) {
 	}
 
 	// In the top band, over the button.
+	w.viewState.mousePosKnown = true
 	w.viewState.mousePosX, w.viewState.mousePosY = 200, 2
 	w.TestRender(view)
 	if got := w.viewState.arrangedCursor; got != CursorResizeNS {
@@ -304,5 +305,28 @@ func TestClientResizeCursorNotLatchedAcrossDialog(t *testing.T) {
 	w.TestRender(nil)
 	if got := w.viewState.mouseCursor; got == CursorResizeNS {
 		t.Error("a dialog opened over the band, but arrange set the resize cursor")
+	}
+}
+
+// Before the pointer has entered the window the stored position is the
+// zero value, which lies in the top-left corner of the band. Arrange must
+// not read that as a pointer resting there.
+func TestClientResizeCursorNeedsKnownPointer(t *testing.T) {
+	t.Parallel()
+	np := &controlsPlatform{area: TitlebarArea{Height: 32, ClientResize: true}}
+	w := NewTestWindow(t, WindowCfg{
+		Width: 400, Height: 300, Decorations: DecorationHiddenTitlebar,
+	})
+	w.SetNativePlatform(np)
+	w.windowWidth, w.windowHeight = 400, 300
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{ID: "plain", Sizing: FillFill})
+	})
+	// A touch puts the pointer in the window without moving the mouse:
+	// mousePosX/Y stays at its zero value, the band's corner.
+	w.pointerAt(150, 150)
+	w.TestRender(nil)
+	if got := w.viewState.mouseCursor; got == CursorResizeNWSE {
+		t.Error("arrange set a corner resize cursor though the mouse never moved")
 	}
 }

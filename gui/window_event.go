@@ -343,6 +343,7 @@ func (w *Window) handleMouseMoveEvent(layout *Layout, e *Event) {
 	w.viewState.menuKeyNav = false
 	w.viewState.mousePosX = e.MouseX
 	w.viewState.mousePosY = e.MouseY
+	w.viewState.mousePosKnown = true
 	w.pointerAt(e.MouseX, e.MouseY)
 	mouseMoveHandler(layout, e, w)
 }

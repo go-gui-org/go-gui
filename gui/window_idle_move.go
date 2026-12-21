@@ -202,6 +202,7 @@ func (w *Window) skipIdleMove(x, y float32, mouse bool) {
 	if mouse {
 		w.viewState.mousePosX = x
 		w.viewState.mousePosY = y
+		w.viewState.mousePosKnown = true
 	}
 	w.pointerAt(x, y)
 	w.idleMove = true

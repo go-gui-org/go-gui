@@ -94,6 +94,14 @@ func (w *Window) clientResizeEdgeAt(x, y float32) (WindowEdge, bool) {
 // hand cursor) sets its own cursor during hover; the press there starts a
 // resize, so the cursor must say so. It runs last in layoutArrange.
 func (w *Window) applyClientResizeCursor() {
+	// Before the first mouse move the stored position is the zero value,
+	// (0, 0): the top-left corner, inside the band. A touch sets
+	// pointerInWindow without writing it, so only mousePosKnown tells a
+	// real position from the default. Without one there is no band to
+	// show a cursor for.
+	if !w.viewState.mousePosKnown {
+		return
+	}
 	if edge, ok := w.clientResizeEdgeAt(
 		w.viewState.mousePosX, w.viewState.mousePosY); ok {
 		w.setMouseCursor(clientResizeCursor(edge))
@@ -122,6 +130,7 @@ func (w *Window) clientResizeHook(e *Event) bool {
 		// pointer did move.
 		w.viewState.mousePosX = e.MouseX
 		w.viewState.mousePosY = e.MouseY
+		w.viewState.mousePosKnown = true
 		w.pointerAt(e.MouseX, e.MouseY)
 		// The cursor is event-driven, not re-derived by a frame pass:
 		// a move along the band wakes a frame only when the edge under
