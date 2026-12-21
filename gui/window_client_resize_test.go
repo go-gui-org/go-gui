@@ -83,6 +83,11 @@ func TestClientResizeHoverSetsCursor(t *testing.T) {
 	if got := w.viewState.mouseCursor; got != CursorResizeEW {
 		t.Errorf("cursor = %d, want CursorResizeEW", got)
 	}
+	// The consumed move still recorded the pointer, so the next frame
+	// resolves hover against the band, not the widget it left.
+	if w.viewState.mousePosX != 399 || w.viewState.pointerX != 399 {
+		t.Error("the consumed move left the pointer bookkeeping stale")
+	}
 	// A stored cursor renders only when a frame runs, so the change
 	// asks for one; a move along the same edge, whose cursor is already
 	// set, must not.

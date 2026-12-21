@@ -15,10 +15,10 @@ and this project adheres to
   elsewhere it fell back to `DecorationDefault`, and code could set it
   unconditionally. Now every desktop backend takes the title bar away, and with
   it the window controls the OS drew. An app that sets it must draw
-  `gui.WindowControls` in its own header, and on X11 and Wayland wire
-  `Window.StartWindowDrag` into that header as well — the frame that moved the
-  window is gone. Apps that never set the value, or that run it on macOS, see no
-  change.
+  `gui.WindowControls` in its own header and wire `Window.StartWindowDrag` into
+  that header — on Windows the caption that moved the window is gone, and on X11
+  and Wayland the whole frame is. Apps that never set the value, or that run it
+  on macOS, see no change.
 
 ### Added
 

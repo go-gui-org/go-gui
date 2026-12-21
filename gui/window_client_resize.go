@@ -93,6 +93,13 @@ func (w *Window) clientResizeHook(e *Event) bool {
 		return false
 	}
 	if e.Type == EventMouseMove {
+		// The same pointer bookkeeping a dispatched move does, so the
+		// next frame resolves hover against the band, not against the
+		// widget the pointer just left: the move is consumed, but the
+		// pointer did move.
+		w.viewState.mousePosX = e.MouseX
+		w.viewState.mousePosY = e.MouseY
+		w.pointerAt(e.MouseX, e.MouseY)
 		// The cursor is event-driven, not re-derived by a frame pass:
 		// a move along the band wakes a frame only when the edge under
 		// the pointer changed the shape. At up to a thousand moves a

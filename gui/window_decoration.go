@@ -14,10 +14,11 @@ const (
 	// the window, so the app draws its own header where the title bar
 	// was. On macOS the window controls stay and float over the
 	// content. On Windows, X11 and Wayland the OS controls cannot stay,
-	// so the app draws them with WindowControls. On X11 and Wayland the
-	// window manager's frame goes entirely, so the app's header must
-	// call StartWindowDrag, or the window cannot move. Window.TitlebarArea
-	// tells the app how tall the strip is and where the controls are.
+	// so the app draws them with WindowControls. Nothing moves the
+	// window from the OS side either — the caption is gone on Windows
+	// and the whole frame on X11 and Wayland — so the app's header must
+	// call StartWindowDrag. Window.TitlebarArea tells the app how tall
+	// the strip is and where the controls are.
 	// Web, iOS and Android have no title bar and ignore it.
 	DecorationHiddenTitlebar
 	// DecorationNone removes the frame entirely: no title bar, no

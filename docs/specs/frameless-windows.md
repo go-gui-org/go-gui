@@ -112,8 +112,10 @@ zoom button. `NativeControls` is true.
 the Alt+Space menu and the animations stay. `WM_NCCALCSIZE` lets `DefWindowProc`
 compute the rect, then puts back the original top edge, which removes only the
 caption. A maximized window insets the top by the frame thickness so content is
-not cut off. `WM_NCHITTEST` returns `HTTOP` for the top 4 px. `NativeControls`
-is false.
+not cut off. `WM_NCHITTEST` returns `HTTOP` for the top 4 px of a resizable
+window; fullscreen and fixed-size windows keep the default. `NativeControls` is
+false. The caption's drag region went with the caption, so the app's header must
+call `Window.StartWindowDrag` — `SC_MOVE` keeps snap working.
 
 **X11 and Wayland (hidden title bar).** X11 sets the same Motif hints as
 `DecorationNone`. Wayland takes the `DecorationNone` path: client-side

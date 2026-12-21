@@ -45,8 +45,6 @@ var (
 	pGetDC               = user32.NewProc("GetDC")
 	pReleaseDC           = user32.NewProc("ReleaseDC")
 	pMsgWaitForMulti     = user32.NewProc("MsgWaitForMultipleObjectsEx")
-	pLoadCursorW         = user32.NewProc("LoadCursorW")
-	pSetCursor           = user32.NewProc("SetCursor")
 	pGetClientRect       = user32.NewProc("GetClientRect")
 	pClientToScreen      = user32.NewProc("ClientToScreen")
 	pSetWindowTextW      = user32.NewProc("SetWindowTextW")
@@ -102,17 +100,6 @@ const (
 
 	gmemMoveable  = 0x0002
 	cfUnicodeText = 13
-
-	idcArrow    = 32512
-	idcIBeam    = 32513
-	idcCross    = 32515
-	idcSizeNWSE = 32642
-	idcSizeNESW = 32643
-	idcSizeWE   = 32644
-	idcSizeNS   = 32645
-	idcSizeAll  = 32646
-	idcNo       = 32648
-	idcHand     = 32649
 
 	// DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 == (HANDLE)-4.
 	dpiPerMonitorV2 = ^uintptr(3)
@@ -229,6 +216,9 @@ type platformState struct {
 	frameless bool
 	// hiddenTitlebar records DecorationHiddenTitlebar.
 	hiddenTitlebar bool
+	// fixedSize records cfg.FixedSize: such a window has no resize
+	// border to advertise in the hidden-title-bar hit test.
+	fixedSize bool
 	// layered: a Transparent frameless soft window, WS_EX_LAYERED and
 	// presented with UpdateLayeredWindow (softpresent_win32.go).
 	layered bool
@@ -331,20 +321,6 @@ func windowScale(hwnd uintptr) float32 {
 	return devscale.Apply(float32(dpiForWindow(hwnd)) / 96.0)
 }
 
-func (p *platformState) setCursor(mc gui.MouseCursor) {
-	if int(mc) >= len(p.cursors) {
-		return
-	}
-	c := p.cursors[mc]
-	if c == 0 {
-		return
-	}
-	p.curCursor = c
-	if p.cursorInClient || p.capturing {
-		pSetCursor.Call(c)
-	}
-}
-
 func (p *platformState) destroy() {
 	if p.hglrc != 0 {
 		wglMakeCurrent(0, 0)
@@ -429,28 +405,6 @@ func registerClass(hInstance uintptr) {
 	})
 }
 
-func loadCursors(p *platformState) {
-	ld := func(id uintptr) uintptr {
-		h, _, _ := pLoadCursorW.Call(0, id)
-		return h
-	}
-	p.cursors[gui.CursorDefault] = ld(idcArrow)
-	p.cursors[gui.CursorArrow] = ld(idcArrow)
-	p.cursors[gui.CursorIBeam] = ld(idcIBeam)
-	p.cursors[gui.CursorCrosshair] = ld(idcCross)
-	p.cursors[gui.CursorPointingHand] = ld(idcHand)
-	p.cursors[gui.CursorResizeEW] = ld(idcSizeWE)
-	p.cursors[gui.CursorResizeNS] = ld(idcSizeNS)
-	p.cursors[gui.CursorResizeNWSE] = ld(idcSizeNWSE)
-	p.cursors[gui.CursorResizeNESW] = ld(idcSizeNESW)
-	p.cursors[gui.CursorResizeAll] = ld(idcSizeAll)
-	p.cursors[gui.CursorNotAllowed] = ld(idcNo)
-	// No open-hand stock cursor exists; IDC_HAND is the pointing
-	// hand and would promise a link. Arrow is the honest fallback.
-	p.cursors[gui.CursorGrab] = ld(idcArrow)
-	p.cursors[gui.CursorGrabbing] = ld(idcArrow)
-}
-
 // --- lifecycle ---
 
 // New creates the backend of a native Win32 window: OpenGL 3.3 through a
@@ -525,6 +479,7 @@ func openWin32Window(w *gui.Window, soft bool, rep *windowReports) (*Backend, er
 	b.plat.hwnd = hwnd
 	b.plat.frameless = cfg.Decorations == gui.DecorationNone
 	b.plat.hiddenTitlebar = cfg.Decorations == gui.DecorationHiddenTitlebar
+	b.plat.fixedSize = cfg.FixedSize
 	b.plat.layered = exStyle&wsExLayered != 0
 	b.plat.transparent = cfg.Transparent
 	b.plat.minTrack = minTrack

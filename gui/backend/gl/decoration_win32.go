@@ -530,8 +530,14 @@ func (b *Backend) hitTestHiddenTitlebar(lparam uintptr) (uintptr, bool) {
 	if ok, _, _ := pGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&wr))); ok == 0 {
 		return def, true
 	}
+	// Fullscreen and fixed-size windows keep the default: the content
+	// covers the screen in the first case, and a window that cannot be
+	// resized has no band to advertise.
+	if b.plat.fullscreen || b.plat.fixedSize {
+		return def, true
+	}
 	band := int32(hitBandPx) * int32(dpiForWindow(hwnd)) / 96
-	maximized := !b.plat.fullscreen && isZoomed(hwnd)
+	maximized := isZoomed(hwnd)
 	return hiddenTitlebarHitTest(def, hiWordS(lparam), wr.top, band, maximized), true
 }
 
