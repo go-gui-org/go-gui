@@ -26,7 +26,8 @@ type App struct {
 
 const (
 	headerHeight = 40.0
-	gripSize     = 18.0
+	gripSize     = 22.0
+	gripDot      = 3.0
 )
 
 // framelessScope owns every ID in this window, so the header, body and
@@ -204,6 +205,31 @@ func body(owner string, w *gui.Window) gui.View {
 	})
 }
 
+// gripDots is one row of the grip mark: n dots, right aligned.
+func gripDots(owner string, n int) gui.View {
+	theme := gui.CurrentTheme()
+	dots := make([]gui.View, n)
+	for i := range dots {
+		dots[i] = gui.Column(gui.ContainerCfg{
+			Sizing:     gui.FixedFixed,
+			Width:      gripDot,
+			Height:     gripDot,
+			SizeBorder: gui.NoBorder,
+			Color:      theme.TextStyleSecondary.Color,
+			// The theme radius is larger than a dot, which draws nothing.
+			Radius: gui.RadiusPx(1), // ergonomics-audit:spacing — pixel mark, not a control corner
+		})
+	}
+	return gui.Row(gui.ContainerCfg{
+		ID:         gui.ScopeIDN(owner, "grip_dots", n),
+		Sizing:     gui.FitFit,
+		SizeBorder: gui.NoBorder,
+		Padding:    gui.PaddingNone,
+		Spacing:    gui.SpacingPx(1), // ergonomics-audit:spacing — hairline gap between grip dots
+		Content:    dots,
+	})
+}
+
 // grip is the bottom-right resize handle. macOS ignores the request
 // because AppKit already resizes a borderless window from its edges.
 func grip(owner string) gui.View {
@@ -214,6 +240,9 @@ func grip(owner string) gui.View {
 		Height:     gripSize,
 		SizeBorder: gui.NoBorder,
 		HAlign:     gui.HAlignRight,
+		// A container takes the theme padding unless told otherwise. The
+		// default would leave this fixed-height row with no room inside.
+		Padding: gui.PaddingNone,
 		Content: []gui.View{
 			gui.Column(gui.ContainerCfg{
 				ID:         gui.ScopeID(owner, "grip"),
@@ -222,9 +251,21 @@ func grip(owner string) gui.View {
 				Height:     gripSize,
 				SizeBorder: gui.NoBorder,
 				Color:      theme.ColorPanel,
+				HAlign:     gui.HAlignRight,
+				VAlign:     gui.VAlignBottom,
+				Padding:    gui.PadAll(4),    // ergonomics-audit:spacing — centres the dots in the fixed-size grip
+				Spacing:    gui.SpacingPx(1), // ergonomics-audit:spacing — hairline gap between grip dots
 				OnMouseDown: func(ctx gui.EventCtx) {
 					ctx.Window.StartWindowResize(gui.EdgeBottomRight)
 					ctx.Consume()
+				},
+				// Panel and window colors are nearly the same, so the
+				// square alone is invisible. A staircase of dots in the
+				// secondary text color is the familiar resize-grip mark.
+				Content: []gui.View{
+					gripDots(owner, 1),
+					gripDots(owner, 2),
+					gripDots(owner, 3),
 				},
 			}),
 		},
