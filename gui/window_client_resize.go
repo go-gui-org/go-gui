@@ -123,10 +123,6 @@ func (w *Window) clientResizeHook(e *Event) bool {
 		w.viewState.mousePosX = e.MouseX
 		w.viewState.mousePosY = e.MouseY
 		w.pointerAt(e.MouseX, e.MouseY)
-		// The band owns the cursor until the next dispatched move: the
-		// arrange pass re-reads this after hover ran (layout_arrange).
-		w.viewState.clientResizeEdge = edge
-		w.viewState.clientResizeEdgeActive = true
 		// The cursor is event-driven, not re-derived by a frame pass:
 		// a move along the band wakes a frame only when the edge under
 		// the pointer changed the shape. At up to a thousand moves a

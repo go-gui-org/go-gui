@@ -272,3 +272,37 @@ func TestClientResizeCursorClearsLeavingBand(t *testing.T) {
 		t.Error("the resize cursor stayed on outside the band")
 	}
 }
+
+// The band's cursor is re-derived from the current rules on every
+// arrange, not latched from the last move. A frame no move caused (a
+// timer opens a modal dialog) must not set the resize cursor over a band
+// where a press now goes to the dialog. Arrange never resets a cursor
+// that is already set: that waits for the next real move, as it does for
+// a hover cursor, so the test resets it by hand as a move would.
+func TestClientResizeCursorNotLatchedAcrossDialog(t *testing.T) {
+	t.Parallel()
+	np := &controlsPlatform{area: TitlebarArea{Height: 32, ClientResize: true}}
+	w := NewTestWindow(t, WindowCfg{
+		Width: 400, Height: 300, Decorations: DecorationHiddenTitlebar,
+	})
+	w.SetNativePlatform(np)
+	w.windowWidth, w.windowHeight = 400, 300
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{ID: "plain", Sizing: FillFill})
+	})
+
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: 200, MouseY: 2})
+	w.TestRender(nil)
+	if got := w.viewState.mouseCursor; got != CursorResizeNS {
+		t.Fatalf("cursor in the band = %d, want CursorResizeNS", got)
+	}
+
+	// A real move resets the cursor to the arrow before arrange picks
+	// again; do the same by hand, then open the dialog with no move.
+	w.setMouseCursor(CursorArrow)
+	w.dialogCfg.visible = true
+	w.TestRender(nil)
+	if got := w.viewState.mouseCursor; got == CursorResizeNS {
+		t.Error("a dialog opened over the band, but arrange set the resize cursor")
+	}
+}
