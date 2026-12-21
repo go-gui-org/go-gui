@@ -129,7 +129,11 @@ func TestTransparentNoARGBUsesSoft(t *testing.T) {
 	}
 	t.Cleanup(func() { eglTerminate = oldTerminate })
 
+	softTransparentOnce.Store(false)
 	b := openTransparentX11(t)
+	if !softTransparentOnce.Load() {
+		t.Error("the fallback was not logged")
+	}
 	if !b.plat.softMode || b.plat.soft == nil {
 		t.Fatal("the window is not on the CPU renderer")
 	}
@@ -157,7 +161,11 @@ func TestTransparentSoftInitFailureFallsBackToGL(t *testing.T) {
 	}
 	t.Cleanup(func() { newSoftPresentFunc = old })
 
+	softTransparentOnce.Store(false)
 	b := openTransparentX11(t)
+	if softTransparentOnce.Load() {
+		t.Error("logged a CPU renderer fallback that did not happen")
+	}
 	if tried != 1 {
 		t.Errorf("the CPU renderer was tried %d times, want 1", tried)
 	}

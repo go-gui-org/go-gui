@@ -101,10 +101,11 @@ var softInitOnce atomic.Bool
 // to one line per process.
 var softTransparentOnce atomic.Bool
 
-// noteTransparentSoft logs the GL-to-soft transparency fallback once. It is a
-// function of its own to keep newX11Pick under the complexity limit.
-func noteTransparentSoft() {
-	if softTransparentOnce.CompareAndSwap(false, true) {
+// noteTransparentSoft logs the GL-to-soft transparency fallback once, when
+// fellBack is true. The test of fellBack is here to keep newX11Pick under the
+// complexity limit.
+func noteTransparentSoft(fellBack bool) {
+	if fellBack && softTransparentOnce.CompareAndSwap(false, true) {
 		log.Print("gl: no GL config has a depth-32 visual for a transparent " +
 			"window; drawing with the CPU renderer (GOGUI_RENDERER=gl keeps GL; " +
 			"custom shaders are not drawn)")
@@ -152,6 +153,8 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	var softVis xproto.Visualid
 	var softDepth byte
 	var softARGB bool
+	// transparentSoft: GL was chosen, and soft takes over for transparency.
+	var transparentSoft bool
 	soft := pick.soft
 	if soft {
 		var ok bool
@@ -190,7 +193,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 				// fails to start.
 				pick.soft = true
 				softVis, softDepth, softARGB = vis, d, true
-				noteTransparentSoft()
+				transparentSoft = true
 			}
 		}
 	}
@@ -363,6 +366,9 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 		b.Destroy()
 		return nil, pick, fmt.Errorf("gl: initGLResources: %w", gerr)
 	}
+
+	// Only now: before this, soft could still fail and newX11 go back to GL.
+	noteTransparentSoft(transparentSoft)
 
 	w.SetTitleFn(func(t string) { setWindowTitle(conn, win, &b.plat, t) })
 	w.SetClipboardFn(func(s string) { setClipboard(&b.plat, s) })
