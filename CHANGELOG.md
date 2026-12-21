@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Input with fcitx 4 on X11 (#1646).** Some systems, such as Kylin V10 and UOS
+  20, have only fcitx 4. It does not serve the IBus protocol, so Chinese input
+  did not start there. When no IBus service is on the bus, Go-Gui now uses the
+  fcitx D-Bus interface (`org.freedesktop.portal.Fcitx`). Systems that have
+  IBus, or fcitx 5 with its IBus frontend, do not change.
+
 ### Changed
 
 - **BREAKING: `DecorationHiddenTitlebar` no longer degrades to the standard

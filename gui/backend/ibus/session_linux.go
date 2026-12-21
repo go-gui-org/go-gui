@@ -32,6 +32,7 @@ const dialTimeout = 10 * time.Second
 // created on it. A daemon restart kills the session, never the Client:
 // the Client dials a new session and swaps it in (#1560).
 type session struct {
+	proto   protocol   // zero is IBus
 	conn    *dbus.Conn // nil for a fake session in tests
 	ctx     dbus.BusObject
 	signals chan *dbus.Signal // nil: no reader is started (tests)
@@ -65,39 +66,72 @@ func (s *session) close() {
 // on its own goroutine, so a dead socket path or a slow session bus never
 // stalls a frame.
 func dialSession(clientName string) (*session, error) {
-	conn, dest := connect()
+	conn, dest, proto := connect()
 	if conn == nil {
 		return nil, errNoInputMethod
 	}
 	cctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
 
-	var ctxPath dbus.ObjectPath
-	err := conn.Object(dest, pathBus).
-		CallWithContext(cctx, ifaceBus+".CreateInputContext", 0, clientName).
-		Store(&ctxPath)
+	ctxPath, err := createContext(cctx, conn, dest, proto, clientName)
 	if err != nil {
 		_ = conn.Close()
 		return nil, err
 	}
 	s := &session{
+		proto:   proto,
 		conn:    conn,
 		ctx:     conn.Object(dest, ctxPath),
 		signals: make(chan *dbus.Signal, 32),
 	}
-	// A failed match rule is not fatal on a direct peer connection,
-	// where signals arrive regardless.
-	_ = conn.AddMatchSignal(
+	match := []dbus.MatchOption{
 		dbus.WithMatchObjectPath(ctxPath),
 		dbus.WithMatchInterface(ifaceContext),
-	)
+	}
+	if proto == protoFcitx {
+		match = []dbus.MatchOption{
+			dbus.WithMatchSender(dest),
+			dbus.WithMatchObjectPath(ctxPath),
+			dbus.WithMatchInterface(fcitxContext),
+		}
+	}
+	// A failed match rule is not fatal on a direct IBus peer connection,
+	// where signals arrive regardless. fcitx is always on the bus, where no
+	// rule means no signals: keys would be consumed and no text come back.
+	// It takes a deadline of its own, as sendCapabilities does: a slow create
+	// must not leave the rule unsent.
+	mctx, mcancel := context.WithTimeout(context.Background(), setupTimeout)
+	defer mcancel()
+	if err = conn.AddMatchSignalContext(mctx, match...); err != nil && proto == protoFcitx {
+		_ = conn.Close()
+		return nil, err
+	}
 	conn.Signal(s.signals)
 
-	if err = sendCapabilities(s.ctx); setupLost(err) {
+	if err = sendCapabilities(s.ctx, proto); setupLost(err) {
 		_ = conn.Close()
 		return nil, err
 	}
 	return s, nil
+}
+
+// createContext asks the input method for a new input context.
+func createContext(
+	ctx context.Context, conn *dbus.Conn, dest string, proto protocol, clientName string,
+) (dbus.ObjectPath, error) {
+	var path dbus.ObjectPath
+	if proto == protoFcitx {
+		var uuid []byte // returned by fcitx, not needed
+		err := conn.Object(dest, pathFcitx).
+			CallWithContext(ctx, ifaceFcitx+".CreateInputContext", 0,
+				[]fcitxProperty{{Name: "program", Value: clientName}}).
+			Store(&path, &uuid)
+		return path, err
+	}
+	err := conn.Object(dest, pathBus).
+		CallWithContext(ctx, ifaceBus+".CreateInputContext", 0, clientName).
+		Store(&path)
+	return path, err
 }
 
 // sendCapabilities tells a new input context what the client renders,
@@ -109,10 +143,14 @@ func dialSession(clientName string) (*session, error) {
 // refuses FocusIn without capFocus. Since nothing resends them, a session
 // set up without them would never take focus. With a fresh deadline the
 // call always goes out, so a timeout only means a slow reply.
-func sendCapabilities(ctx dbus.BusObject) error {
+func sendCapabilities(ctx dbus.BusObject, proto protocol) error {
 	cctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
-	return ctx.CallWithContext(cctx, ifaceContext+".SetCapabilities", 0,
+	if proto == protoFcitx {
+		return ctx.CallWithContext(cctx, proto.method("SetCapability"), 0,
+			uint64(capFcitxPreedit|capFcitxFormattedPreedit)).Err
+	}
+	return ctx.CallWithContext(cctx, proto.method("SetCapabilities"), 0,
 		uint32(capPreeditText|capFocus)).Err
 }
 

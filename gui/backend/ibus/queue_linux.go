@@ -231,16 +231,32 @@ func (c *Client) readSignals(s *session) {
 			if len(sig.Body) == 0 {
 				continue
 			}
-			text, ok := decodeText(sig.Body[0])
-			if !ok || text == "" {
+			if text, ok := decodeText(sig.Body[0]); ok {
+				c.sessionCommit(s, text)
+			}
+
+		case fcitxContext + ".CommitString":
+			if len(sig.Body) == 0 {
 				continue
 			}
-			// The preedit is consumed by the commit; clear it first so
-			// the caller never renders both. Not for a lost session: the
-			// preedit then belongs to no engine of this commit (see
-			// above), which sessionPreedit checks under mu.
-			c.sessionPreedit(s, "", 0, 0)
-			c.push(Event{Kind: KindCommit, Text: text})
+			if text, ok := sig.Body[0].(string); ok {
+				c.sessionCommit(s, text)
+			}
+
+		case fcitxContext + ".UpdateFormattedPreedit":
+			// An empty segment list is how fcitx hides the preedit.
+			text, cursor, selLen, ok := decodeFcitxPreedit(sig.Body)
+			if !ok {
+				continue
+			}
+			c.sessionEnginePreedit(s, text, cursor, selLen)
+
+		case fcitxContext + ".ForwardKey":
+			keyval, state, release, ok := decodeFcitxForwardKey(sig.Body)
+			if !ok || release {
+				continue
+			}
+			c.push(Event{Kind: KindForwardKey, Keyval: keyval, State: state})
 
 		case ifaceContext + ".ForwardKeyEvent":
 			keyval, keycode, state, ok := decodeForwardKey(sig.Body)
@@ -256,6 +272,18 @@ func (c *Client) readSignals(s *session) {
 	c.loseSession(s)
 }
 
+// sessionCommit queues text s's engine committed. The preedit is consumed by
+// the commit; clear it first so the caller never renders both. Not for a lost
+// session: the preedit then belongs to no engine of this commit, which
+// sessionPreedit checks under mu.
+func (c *Client) sessionCommit(s *session, text string) {
+	if text == "" {
+		return
+	}
+	c.sessionPreedit(s, "", 0, 0)
+	c.push(Event{Kind: KindCommit, Text: text})
+}
+
 // preeditSignal reports whether name is a signal that only changes the
 // preedit state, which a lost session's reader drops.
 func preeditSignal(name string) bool {
@@ -263,7 +291,8 @@ func preeditSignal(name string) bool {
 	case ifaceContext + ".UpdatePreeditText",
 		ifaceContext + ".UpdatePreeditTextWithMode",
 		ifaceContext + ".ShowPreeditText",
-		ifaceContext + ".HidePreeditText":
+		ifaceContext + ".HidePreeditText",
+		fcitxContext + ".UpdateFormattedPreedit":
 		return true
 	}
 	return false

@@ -796,7 +796,7 @@ func TestSetupLostOnlyOnTransport(t *testing.T) {
 // reply to a call that did go out is fine.
 func TestSendCapabilitiesHasOwnDeadline(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
-	err := sendCapabilities(f)
+	err := sendCapabilities(f, protoIBus)
 	if len(f.callMethods) != 1 || f.callMethods[0] != ifaceContext+".SetCapabilities" {
 		t.Fatalf("sent %v, want one SetCapabilities", f.callMethods)
 	}
