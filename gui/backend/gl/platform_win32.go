@@ -227,6 +227,8 @@ type platformState struct {
 	// frameless records DecorationNone: WM_NCCALCSIZE and
 	// WM_GETMINMAXINFO only deviate from the default for such a window.
 	frameless bool
+	// hiddenTitlebar records DecorationHiddenTitlebar.
+	hiddenTitlebar bool
 	// layered: a Transparent frameless soft window, WS_EX_LAYERED and
 	// presented with UpdateLayeredWindow (softpresent_win32.go).
 	layered bool
@@ -492,21 +494,18 @@ func openWin32Window(w *gui.Window, soft bool, rep *windowReports) (*Backend, er
 
 	style := windowStyleFor(cfg)
 
-	// Size the window so its client area matches the requested
-	// logical size at the current system DPI.
+	// Size the window so its client area matches the requested size.
 	dpi := dpiForSystem()
 	// GOGUI_DEVICE_SCALE sizes the client area for the override, so the
 	// window keeps its logical size (#971).
 	scale := devscale.Apply(float32(dpi) / 96.0)
 	rc := rectW{0, 0, clientExtent(width, scale), clientExtent(height, scale)}
 	pAdjustRectDpi.Call(uintptr(unsafe.Pointer(&rc)), style, 0, 0, uintptr(dpi))
-	winW := rc.right - rc.left
-	winH := rc.bottom - rc.top
-
-	// Resize bounds share the style, DPI and scale used for the initial
-	// size, so the floor means the same client area as Width/Height does.
+	winW, winH, topFrame := outerSize(cfg, rc)
+	// Resize bounds share the initial size's style, DPI and scale.
 	limits := gui.WindowSizeLimits(cfg)
 	minTrack, maxTrack := trackSizeFor(limits, style, dpi, scale)
+	minTrack, maxTrack = dropTopFrame(minTrack, topFrame), dropTopFrame(maxTrack, topFrame)
 
 	exStyle := softExStyle(soft, cfg)
 	hwnd, _, err := pCreateWindowExW.Call(
@@ -525,6 +524,7 @@ func openWin32Window(w *gui.Window, soft bool, rep *windowReports) (*Backend, er
 	b := &Backend{}
 	b.plat.hwnd = hwnd
 	b.plat.frameless = cfg.Decorations == gui.DecorationNone
+	b.plat.hiddenTitlebar = cfg.Decorations == gui.DecorationHiddenTitlebar
 	b.plat.layered = exStyle&wsExLayered != 0
 	b.plat.transparent = cfg.Transparent
 	b.plat.minTrack = minTrack

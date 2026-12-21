@@ -162,6 +162,9 @@ func (b *Backend) routeMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 	if b.plat.frameless && msg == wmNcCalcSize && wparam != 0 {
 		return 0, true
 	}
+	if b.plat.hiddenTitlebar && msg == wmNcCalcSize {
+		return b.calcSizeHiddenTitlebar(wparam, lparam)
+	}
 	return 0, false
 }
 
@@ -426,10 +429,10 @@ func (b *Backend) handleMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 		// client rect, so the client area covers the whole window and
 		// no caption strip is drawn. The resize border stays usable
 		// because WS_THICKFRAME is still in the style.
-		if b.plat.frameless && wparam != 0 {
-			return 0, true
-		}
-		return 0, false
+		return b.ncCalcSize(wparam, lparam)
+
+	case wmNcHitTest:
+		return b.hitTestHiddenTitlebar(lparam)
 
 	case wmWindowOp:
 		b.windowOp(wparam, lparam)
