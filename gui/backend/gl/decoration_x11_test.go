@@ -100,9 +100,11 @@ func TestTitlebarAreaX11(t *testing.T) {
 	if got := (&nativePlatform{b: b}).TitlebarArea(); got != (gui.TitlebarArea{}) {
 		t.Errorf("default window: %+v, want zero", got)
 	}
+	// The strip reports no metric of its own: ClientResize is the whole
+	// answer, and gui's TitlebarArea fills the default height from it.
 	b.plat.hiddenTitlebar = true
 	got := (&nativePlatform{b: b}).TitlebarArea()
-	if got.Height <= 0 || got.NativeControls || !got.ClientResize {
-		t.Errorf("hidden: %+v, want a strip, drawn controls, client resize", got)
+	if got != (gui.TitlebarArea{ClientResize: true}) {
+		t.Errorf("hidden: %+v, want ClientResize and no metric", got)
 	}
 }

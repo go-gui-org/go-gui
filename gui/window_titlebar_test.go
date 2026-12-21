@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 // titlebarPlatform is a fake backend that reports a fixed titlebar
 // strip, so the tests can check what Window.TitlebarArea passes on.
@@ -73,6 +76,16 @@ func TestTitlebarAreaDefaultHeight(t *testing.T) {
 	}
 }
 
+// A NaN height is not a positive number, so it takes the default too,
+// not a place in app layout math.
+func TestTitlebarAreaNaNHeightTakesDefault(t *testing.T) {
+	w := hiddenWindow(TitlebarArea{Height: float32(math.NaN())})
+	if got := w.TitlebarArea(); got.Height != defaultTitlebarHeight {
+		t.Errorf("height = %v, want the default %v", got.Height,
+			defaultTitlebarHeight)
+	}
+}
+
 func TestWindowControlsNativeRendersNothing(t *testing.T) {
 	w := hiddenWindow(TitlebarArea{Height: 28, NativeControls: true})
 	layout := generateViewLayout(WindowControls(w), w)
@@ -92,15 +105,16 @@ func TestWindowControlsDefaultDecorationRendersNothing(t *testing.T) {
 	}
 }
 
-func findControlButton(t *testing.T, l Layout, id string) *Layout {
+// controlButton finds one of WindowControls' buttons by part in a
+// generated layout. The part IDs are absolute, so identity equals the
+// leaf at any depth.
+func controlButton(t *testing.T, l Layout, part string) *Layout {
 	t.Helper()
-	for i := range l.Children {
-		if l.Children[i].Shape.ID == id {
-			return &l.Children[i]
-		}
+	b := findLayoutByID(&l, ScopeID(windowControlsID, part))
+	if b == nil {
+		t.Fatalf("no button %q", part)
 	}
-	t.Fatalf("no button %q", id)
-	return nil
+	return b
 }
 
 func TestWindowControlsDrawnThreeButtons(t *testing.T) {
@@ -115,7 +129,7 @@ func TestWindowControlsDrawnThreeButtons(t *testing.T) {
 		"close":    "Close window",
 	}
 	for part, want := range labels {
-		b := findControlButton(t, layout, ScopeID(windowControlsID, part))
+		b := controlButton(t, layout, part)
 		if got := b.Shape.a11Y.Label; got != want {
 			t.Errorf("%s label: got %q, want %q", part, got, want)
 		}
@@ -126,9 +140,83 @@ func TestWindowControlsMaximizeLabelFollowsState(t *testing.T) {
 	w := hiddenWindow(TitlebarArea{Height: 32})
 	w.maximized.Store(true)
 	layout := generateViewLayout(WindowControls(w), w)
-	b := findControlButton(t, layout,
-		ScopeID(windowControlsID, "maximize"))
+	b := controlButton(t, layout, "maximize")
 	if got := b.Shape.a11Y.Label; got != "Restore window" {
 		t.Errorf("label: got %q, want Restore window", got)
+	}
+}
+
+// controlsPlatform reports a strip, so WindowControls draws its buttons,
+// and records the window verbs the clicks reach.
+type controlsPlatform struct {
+	placementRecorder
+	area TitlebarArea
+}
+
+func (p *controlsPlatform) TitlebarArea() TitlebarArea { return p.area }
+
+// Each button reaches its own window verb. The maximize button reads
+// the state at click time, so a window the OS just maximized restores
+// even while the built view still carries the Maximize label.
+func TestWindowControlsActionsReachWindow(t *testing.T) {
+	t.Parallel()
+	np := &controlsPlatform{area: TitlebarArea{Height: 32}}
+	w := NewTestWindow(t, WindowCfg{Decorations: DecorationHiddenTitlebar})
+	w.SetNativePlatform(np)
+	w.TestRender(WindowControls)
+
+	click := func(id string) {
+		t.Helper()
+		b := findLayoutByID(&w.layout, id)
+		if b == nil {
+			t.Fatalf("no button %q", id)
+		}
+		clickAt(w, MouseLeft, b.Shape.X+b.Shape.Width/2,
+			b.Shape.Y+b.Shape.Height/2)
+	}
+
+	click(ScopeID(windowControlsID, "minimize"))
+	assertCalls(t, np.calls, "minimize")
+
+	click(ScopeID(windowControlsID, "maximize"))
+	assertCalls(t, np.calls, "minimize", "maximize")
+
+	DispatchWindowState(w, true, false)
+	click(ScopeID(windowControlsID, "maximize"))
+	assertCalls(t, np.calls, "minimize", "maximize", "restore")
+
+	click(ScopeID(windowControlsID, "close"))
+	if !w.closeReq.Load() {
+		t.Error("the close button left the window open")
+	}
+}
+
+// The drawn close button goes through DispatchCloseRequest, like the
+// native one, so an app's OnCloseRequest can veto it. A return to a
+// bare w.Close() would skip the hook and set closeReq.
+func TestWindowControlsCloseHonorsOnCloseRequest(t *testing.T) {
+	t.Parallel()
+	np := &controlsPlatform{area: TitlebarArea{Height: 32}}
+	asked := 0
+	w := NewTestWindow(t, WindowCfg{
+		Decorations:    DecorationHiddenTitlebar,
+		OnCloseRequest: func(*Window) { asked++ }, // veto: never closes
+	})
+	w.SetNativePlatform(np)
+	w.TestRender(WindowControls)
+
+	id := ScopeID(windowControlsID, "close")
+	b := findLayoutByID(&w.layout, id)
+	if b == nil {
+		t.Fatalf("no button %q", id)
+	}
+	clickAt(w, MouseLeft, b.Shape.X+b.Shape.Width/2,
+		b.Shape.Y+b.Shape.Height/2)
+
+	if asked != 1 {
+		t.Errorf("OnCloseRequest ran %d times, want 1", asked)
+	}
+	if w.closeReq.Load() {
+		t.Error("the close button closed the window past a veto")
 	}
 }

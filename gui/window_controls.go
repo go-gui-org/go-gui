@@ -35,13 +35,23 @@ func WindowControls(w *Window) View {
 	area := w.TitlebarArea()
 	if area == (TitlebarArea{}) || area.NativeControls {
 		// An invisible row keeps the view tree one shape either way.
+		// The placeholder is the shared invisible singleton, so it
+		// carries no ID: identity is the drawn row's, and a keying
+		// site should key the buttons, which are ID-stable everywhere.
 		return Row(ContainerCfg{
 			ID:         ScopeID(windowControlsID, "none"),
 			Invisible:  true,
 			SizeBorder: NoBorder,
 		})
 	}
-	theme := w.Theme()
+	// The installed theme, not w.Theme(): WindowControls runs during
+	// generation, where a Themed scope pushes and pops the installed
+	// theme — w.Theme() would ignore it and style the buttons from the
+	// window theme while the surrounding header takes the scoped one.
+	// The audit's window_*.go glob is a post-generation heuristic; the
+	// marker is the reviewed decision that the installed theme is what
+	// a factory reads.
+	theme := guiTheme // ergonomics-audit:theme-global
 	maxSvg, maxLabel := svgWinMaximize, "Maximize"
 	if w.IsMaximized() {
 		maxSvg, maxLabel = svgWinRestore, "Restore"
@@ -53,21 +63,33 @@ func WindowControls(w *Window) View {
 		Padding:    PaddingNone,
 		Content: []View{
 			windowControlButton("minimize", "Minimize", svgWinMinimize,
-				Color{}, func(w *Window) { w.Minimize() }, theme),
+				Color{}, windowControlMinimize, theme),
 			windowControlButton("maximize", maxLabel, maxSvg,
-				Color{}, func(w *Window) {
-					if w.IsMaximized() {
-						w.Restore()
-					} else {
-						w.Maximize()
-					}
-				}, theme),
+				Color{}, windowControlToggleMaximize, theme),
 			// The close button takes the theme's danger color on hover.
 			windowControlButton("close", "Close", svgWinClose,
-				theme.ColorError, func(w *Window) { w.Close() }, theme),
+				theme.ColorError, windowControlClose, theme),
 		},
 	})
 }
+
+// The three actions are package-level funcs, not closures: a closure
+// would allocate on every rebuild, and these take the window from the
+// click's ctx, not the one the view was built for.
+func windowControlMinimize(win *Window) { win.Minimize() }
+
+func windowControlToggleMaximize(win *Window) {
+	if win.IsMaximized() {
+		win.Restore()
+	} else {
+		win.Maximize()
+	}
+}
+
+// The drawn close button behaves like the OS one: DispatchCloseRequest
+// consults OnCloseRequest, so an app's unsaved-work veto answers this
+// button the same as Alt+F4 or the macOS traffic lights.
+func windowControlClose(win *Window) { DispatchCloseRequest(win) }
 
 func windowControlButton(
 	part, label, svg string, hover Color, act func(*Window), theme Theme,

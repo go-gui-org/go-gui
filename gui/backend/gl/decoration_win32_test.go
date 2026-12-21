@@ -411,6 +411,25 @@ func TestWindowStyleHiddenTitlebar(t *testing.T) {
 	}
 }
 
+// A hidden-title-bar window is shorter by the caption and top border
+// AdjustWindowRectExForDpi grew, so its client area keeps the size the
+// app asked for. Every other window keeps the full frame.
+func TestOuterSize(t *testing.T) {
+	t.Parallel()
+	// 400×300 client, 8 px frame sides, 39 px caption and top border.
+	rc := rectW{left: -8, top: -39, right: 408, bottom: 308}
+	w, h, top := outerSize(gui.WindowCfg{}, rc)
+	if w != 416 || h != 347 || top != 0 {
+		t.Errorf("default: got (%d, %d, %d)", w, h, top)
+	}
+	w, h, top = outerSize(
+		gui.WindowCfg{Decorations: gui.DecorationHiddenTitlebar}, rc)
+	if w != 416 || h != 308 || top != 39 {
+		t.Errorf("hidden: got (%d, %d, %d), want the top frame dropped",
+			w, h, top)
+	}
+}
+
 // The client rect takes sides and bottom from DefWindowProc and the top
 // from the proposed window rect: only the caption goes.
 func TestHiddenTitlebarClientRect(t *testing.T) {
@@ -485,8 +504,11 @@ func TestHiddenTitlebarMessagesIgnoredOtherwise(t *testing.T) {
 	if got := (&nativePlatform{b: b}).TitlebarArea(); got != (gui.TitlebarArea{}) {
 		t.Errorf("TitlebarArea = %+v, want zero", got)
 	}
+	// A hidden-title-bar window reports no metric of its own: the zero
+	// value is the whole answer, and gui's TitlebarArea fills the
+	// default height from it.
 	b.plat.hiddenTitlebar = true
-	if got := (&nativePlatform{b: b}).TitlebarArea(); got.Height <= 0 || got.NativeControls {
-		t.Errorf("hidden: TitlebarArea = %+v, want a strip, drawn controls", got)
+	if got := (&nativePlatform{b: b}).TitlebarArea(); got != (gui.TitlebarArea{}) {
+		t.Errorf("hidden: TitlebarArea = %+v, want the zero value", got)
 	}
 }

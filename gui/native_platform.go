@@ -74,6 +74,11 @@ type nativeMenubar interface {
 // the title bar strip of a DecorationHiddenTitlebar window. Window
 // finds it by type assertion, like nativeWindowVisibility's
 // CanHideWindow. A backend without it reports no strip.
+//
+// gui asks only for a non-fullscreen DecorationHiddenTitlebar window:
+// the gates in Window.TitlebarArea run first, so an implementation may
+// assume both. A backend that re-checks them anyway (metal does, to
+// keep its helper safe to call alone) is free to.
 type nativeTitlebar interface {
 	TitlebarArea() TitlebarArea
 }

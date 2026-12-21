@@ -99,6 +99,12 @@ type macWindow struct {
 	// decorations is the gui.WindowDecoration the window was made with.
 	decorations int
 
+	// titlebarH, titlebarLead and titlebarMeasured cache the last
+	// title-bar measurement, taken on the main thread only. Entering
+	// fullscreen drops the cache; the first windowed ask re-measures.
+	titlebarH, titlebarLead float32
+	titlebarMeasured        bool
+
 	// closed is set by metalWindowDestroy. A state change still queued
 	// by windowLater then finds the window gone.
 	closed bool

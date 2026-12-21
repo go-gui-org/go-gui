@@ -67,18 +67,43 @@ func (w *Window) clientResizeHook(e *Event) bool {
 		w.Config.FixedSize || w.IsMaximized() {
 		return false
 	}
-	if !w.TitlebarArea().ClientResize {
+	// A locked drag (scrollbar thumb, slider, text selection) owns every
+	// pointer event of its gesture: a move into the band keeps feeding
+	// the drag, and a second button's press there is the lock's to drop
+	// (#1099), never a resize to start.
+	if w.mouseIsLocked() {
 		return false
 	}
+	// A modal dialog absorbs every press outside itself, and the band is
+	// content it covers: the press reaches the dialog layer, not a
+	// resize of the frozen window behind it.
+	if w.dialogCfg.visible {
+		return false
+	}
+	// The geometry test comes before the platform ask: both predicates
+	// are pure, and almost every move misses the band, so the cheap
+	// compares keep TitlebarArea — an interface call, and a measurement
+	// on macOS — off the per-event path entirely.
 	edge, ok := clientResizeEdge(e.MouseX, e.MouseY,
 		float32(w.windowWidth), float32(w.windowHeight))
 	if !ok {
 		return false
 	}
+	if !w.TitlebarArea().ClientResize {
+		return false
+	}
 	if e.Type == EventMouseMove {
-		w.setMouseCursor(clientResizeCursor(edge))
-		w.markLayoutRefresh(refreshInput)
-		w.wakeMain()
+		// The cursor is event-driven, not re-derived by a frame pass:
+		// a move along the band wakes a frame only when the edge under
+		// the pointer changed the shape. At up to a thousand moves a
+		// second, an unchanged-cursor wake would be the only work the
+		// full generation pass does (#973 is the same rule).
+		cursor := clientResizeCursor(edge)
+		if w.viewState.mouseCursor != cursor {
+			w.setMouseCursor(cursor)
+			w.markLayoutRefresh(refreshInput)
+			w.wakeMain()
+		}
 	} else {
 		w.StartWindowResize(edge)
 	}

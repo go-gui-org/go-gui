@@ -8,6 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: `DecorationHiddenTitlebar` no longer degrades to the standard
+  frame on Windows, X11 and Wayland (#1580).** The value was macOS-only;
+  elsewhere it fell back to `DecorationDefault`, and code could set it
+  unconditionally. Now every desktop backend takes the title bar away, and with
+  it the window controls the OS drew. An app that sets it must draw
+  `gui.WindowControls` in its own header, and on X11 and Wayland wire
+  `Window.StartWindowDrag` into that header as well — the frame that moved the
+  window is gone. Apps that never set the value, or that run it on macOS, see no
+  change.
+
 ### Added
 
 - **`DecorationHiddenTitlebar` on every desktop backend (#1580).** The content

@@ -183,7 +183,7 @@ type WindowCfg struct {
 	// keeps the platform's standard title bar and border. A
 	// DecorationNone window has nothing the user can grab, so it
 	// needs Window.StartWindowDrag to stay movable. Honored by the
-	// macOS, Windows and X11 backends; ignored elsewhere.
+	// macOS, Windows, X11 and Wayland backends; ignored elsewhere.
 	Decorations WindowDecoration
 	// VSyncOff presents frames without waiting for the display's
 	// vertical refresh. The zero value keeps vsync on, which is right

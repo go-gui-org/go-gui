@@ -46,14 +46,13 @@ func TestClientResizeCursors(t *testing.T) {
 	}
 }
 
-// resizePlatform records StartWindowResize and reports a titlebar area.
+// resizePlatform reports a titlebar strip through titlebarPlatform and
+// records the edges StartWindowResize was asked for.
 type resizePlatform struct {
-	noopNativePlatform
-	area  TitlebarArea
+	titlebarPlatform
 	edges []WindowEdge
 }
 
-func (p *resizePlatform) TitlebarArea() TitlebarArea { return p.area }
 func (p *resizePlatform) StartWindowResize(e WindowEdge) {
 	p.edges = append(p.edges, e)
 }
@@ -61,7 +60,7 @@ func (p *resizePlatform) StartWindowResize(e WindowEdge) {
 func resizeWindow(area TitlebarArea) (*Window, *resizePlatform) {
 	w := &Window{focused: true, Config: WindowCfg{Decorations: DecorationHiddenTitlebar}}
 	w.windowWidth, w.windowHeight = 400, 300
-	p := &resizePlatform{area: area}
+	p := &resizePlatform{titlebarPlatform: titlebarPlatform{area: area}}
 	w.SetNativePlatform(p)
 	return w, p
 }
@@ -83,6 +82,43 @@ func TestClientResizeHoverSetsCursor(t *testing.T) {
 	w.EventFn(&Event{Type: EventMouseMove, MouseX: 399, MouseY: 150})
 	if got := w.viewState.mouseCursor; got != CursorResizeEW {
 		t.Errorf("cursor = %d, want CursorResizeEW", got)
+	}
+	// A stored cursor renders only when a frame runs, so the change
+	// asks for one; a move along the same edge, whose cursor is already
+	// set, must not.
+	if !w.refreshPending() {
+		t.Error("the cursor change requested no frame")
+	}
+	w.refresh.Store(0)
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: 398, MouseY: 150})
+	if w.refreshPending() {
+		t.Error("an unchanged cursor requested a frame anyway")
+	}
+}
+
+// A locked drag owns the pointer for its whole gesture: a move into
+// the band keeps feeding the drag, and a second button's press there
+// is dropped by the lock (#1099), not turned into a resize.
+func TestClientResizeYieldsToMouseLock(t *testing.T) {
+	w, p := resizeWindow(TitlebarArea{Height: 32, ClientResize: true})
+	moves := 0
+	w.MouseLock(MouseLockCfg{MouseMove: func(EventCtx) { moves++ }})
+
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: 2, MouseY: 150})
+	if moves != 1 {
+		t.Errorf("locked move in the band: got %d, want 1", moves)
+	}
+	if got := w.viewState.mouseCursor; got != CursorArrow {
+		t.Errorf("cursor = %d, want the arrow the move sets, not %d",
+			got, CursorResizeEW)
+	}
+
+	// A left press, the only kind the hook takes: without the lock
+	// guard it would start a resize mid-gesture.
+	w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
+		MouseX: 2, MouseY: 150})
+	if len(p.edges) != 0 {
+		t.Errorf("press during lock: edges = %v, want none", p.edges)
 	}
 }
 

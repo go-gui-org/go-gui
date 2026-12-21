@@ -77,6 +77,9 @@ func guiWindowMethods() []objc.MethodDef {
 		})},
 		{Cmd: darwinffi.Sel("windowDidEnterFullScreen:"), Fn: note(func(w *macWindow) {
 			w.fsTransitioning = false
+			// The title bar strip is gone in fullscreen: drop the
+			// cached measurement so the next windowed ask re-measures.
+			w.titlebarMeasured = false
 			w.reportWindowState()
 			w.moveToWantedFullscreen()
 		})},
@@ -92,6 +95,8 @@ func guiWindowMethods() []objc.MethodDef {
 		})},
 		{Cmd: darwinffi.Sel("windowDidExitFullScreen:"), Fn: note(func(w *macWindow) {
 			w.fsTransitioning = false
+			// Measured again after the title bar returns.
+			w.titlebarMeasured = false
 			w.restoreFullscreenLimits()
 			w.reportWindowState()
 			w.moveToWantedFullscreen()

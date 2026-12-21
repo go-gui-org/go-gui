@@ -14,7 +14,9 @@ const (
 	// the window, so the app draws its own header where the title bar
 	// was. On macOS the window controls stay and float over the
 	// content. On Windows, X11 and Wayland the OS controls cannot stay,
-	// so the app draws them with WindowControls. Window.TitlebarArea
+	// so the app draws them with WindowControls. On X11 and Wayland the
+	// window manager's frame goes entirely, so the app's header must
+	// call StartWindowDrag, or the window cannot move. Window.TitlebarArea
 	// tells the app how tall the strip is and where the controls are.
 	// Web, iOS and Android have no title bar and ignore it.
 	DecorationHiddenTitlebar
@@ -78,7 +80,9 @@ type TitlebarArea struct {
 	// Height is the height of the strip the app draws its header in.
 	Height float32
 	// LeadingInset is the width reserved at the left edge. On macOS
-	// the traffic lights sit there.
+	// the traffic lights sit there, and the value already counts a
+	// small gap past them, so content can start at the inset with no
+	// spacing of its own added.
 	LeadingInset float32
 	// TrailingInset is the width reserved at the right edge.
 	TrailingInset float32
@@ -95,8 +99,9 @@ type TitlebarArea struct {
 //
 // It returns the zero value for every other decoration, in
 // fullscreen, on a nil window, and on a backend with no title bar to
-// report (web, iOS, Android, soft renderer). Call it while building
-// the view: the answer changes with fullscreen.
+// report (web, iOS, Android; a software-rendered window reports what
+// its platform reports). Call it while building the view: the answer
+// changes with fullscreen.
 func (w *Window) TitlebarArea() TitlebarArea {
 	if w == nil || w.Config.Decorations != DecorationHiddenTitlebar ||
 		w.IsFullscreen() {
@@ -107,7 +112,9 @@ func (w *Window) TitlebarArea() TitlebarArea {
 		return TitlebarArea{}
 	}
 	area := h.TitlebarArea()
-	if area.Height <= 0 {
+	// The test is !(> 0), so a NaN height takes the default too, not a
+	// place in app layout math.
+	if !(area.Height > 0) {
 		area.Height = defaultTitlebarHeight
 	}
 	return area

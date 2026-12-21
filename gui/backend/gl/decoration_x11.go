@@ -156,11 +156,13 @@ func (p *platformState) startMoveResize(direction uint32) {
 }
 
 // TitlebarArea reports the strip a DecorationHiddenTitlebar window leaves
-// for the app's header. With the frame gone there are no OS controls, so the
-// app draws them, and gui resizes from the window edges.
+// for the app's header. With the frame gone there are no OS controls, so
+// the app draws them with gui.WindowControls, and gui resizes from the
+// window edges. The height has no native metric to read, so
+// Window.TitlebarArea fills in the gui default.
 func (n *nativePlatform) TitlebarArea() gui.TitlebarArea {
 	if n.b == nil || !n.b.plat.hiddenTitlebar {
 		return gui.TitlebarArea{}
 	}
-	return gui.TitlebarArea{Height: 32, ClientResize: true}
+	return gui.TitlebarArea{ClientResize: true}
 }

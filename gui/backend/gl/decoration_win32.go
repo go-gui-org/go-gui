@@ -536,11 +536,10 @@ func (b *Backend) hitTestHiddenTitlebar(lparam uintptr) (uintptr, bool) {
 }
 
 // TitlebarArea reports the strip a DecorationHiddenTitlebar window leaves
-// for the app's header. Windows cannot keep its caption buttons there, so
-// the app draws them with gui.WindowControls.
+// for the app's header. Windows has no native metric for it —
+// WM_NCCALCSIZE took the caption away — so it reports none, and
+// Window.TitlebarArea fills in the gui default. Windows cannot keep its
+// caption buttons either, so the app draws them with gui.WindowControls.
 func (n *nativePlatform) TitlebarArea() gui.TitlebarArea {
-	if n.b == nil || !n.b.plat.hiddenTitlebar {
-		return gui.TitlebarArea{}
-	}
-	return gui.TitlebarArea{Height: 32}
+	return gui.TitlebarArea{}
 }

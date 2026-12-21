@@ -119,7 +119,9 @@ is false.
 `DecorationNone`. Wayland takes the `DecorationNone` path: client-side
 decorations through xdg-decoration, and no libdecor. This holds on KDE and
 wlroots too, which offer server-side frames, so every compositor looks the same.
-Both report `NativeControls` false and `ClientResize` true.
+Both report `NativeControls` false and `ClientResize` true. The window manager's
+frame that moved the window is gone with the title bar, so the app's header must
+call `Window.StartWindowDrag`, as a `DecorationNone` window's header does.
 
 `storeEvent` retains the last mouse-down `NSEvent`, because
 `performWindowDragWithEvent:` wants the press that started the gesture and Go
