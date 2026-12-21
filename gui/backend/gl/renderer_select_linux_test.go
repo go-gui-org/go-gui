@@ -112,9 +112,9 @@ func TestAutoPick(t *testing.T) {
 		if got.soft != c.soft {
 			t.Errorf("%s: soft = %v, want %v", c.name, got.soft, c.soft)
 		}
-		if got.auto != c.soft {
-			t.Errorf("%s: auto = %v, want %v (only a soft choice is marked)",
-				c.name, got.auto, c.soft)
+		if !got.auto {
+			t.Errorf("%s: auto = false, want true (the probe made the choice)",
+				c.name)
 		}
 		if (got.eglErr != nil) != c.keepErr {
 			t.Errorf("%s: eglErr = %v, want kept %v", c.name, got.eglErr, c.keepErr)

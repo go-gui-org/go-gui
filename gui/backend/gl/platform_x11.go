@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log"
 	"runtime"
-	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/jezek/xgb"
@@ -84,15 +84,33 @@ func newX11(w *gui.Window) (*Backend, error) {
 		return nil, fmt.Errorf("%w (CPU renderer fallback: %w)",
 			newGPUContextErrorNoSoft("init EGL display", pick.eglErr), sie.err)
 	}
-	softInitOnce.Do(func() {
+	if softInitOnce.CompareAndSwap(false, true) {
 		log.Printf("gl: CPU renderer failed to start (%v); using GL", sie.err)
-	})
+	}
 	b, _, err = newX11Pick(w, &rendererChoice{})
 	return b, err
 }
 
-// softInitOnce keeps the GL fallback notice to one line per process.
-var softInitOnce sync.Once
+// softInitOnce keeps the GL fallback notice to one line per process. It and the
+// other notice flags of this package are claimed before the log call, not held
+// across it as sync.Once does: the app's log writer can open a window, which
+// reaches the same notice and would block.
+var softInitOnce atomic.Bool
+
+// softTransparentOnce keeps the GL-to-soft transparency fallback notice
+// to one line per process.
+var softTransparentOnce atomic.Bool
+
+// noteTransparentSoft logs the GL-to-soft transparency fallback once, when
+// fellBack is true. The test of fellBack is here to keep newX11Pick under the
+// complexity limit.
+func noteTransparentSoft(fellBack bool) {
+	if fellBack && softTransparentOnce.CompareAndSwap(false, true) {
+		log.Print("gl: no GL config has a depth-32 visual for a transparent " +
+			"window; drawing with the CPU renderer (GOGUI_RENDERER=gl keeps GL; " +
+			"custom shaders are not drawn)")
+	}
+}
 
 // newX11Pick opens the window. A nil forced asks pickRenderer, which probes
 // on this locked thread after the X connect; the pick used is returned. A
@@ -135,6 +153,8 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	var softVis xproto.Visualid
 	var softDepth byte
 	var softARGB bool
+	// transparentSoft: GL was chosen, and soft takes over for transparency.
+	var transparentSoft bool
 	soft := pick.soft
 	if soft {
 		var ok bool
@@ -157,6 +177,24 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 		if err != nil {
 			conn.Close()
 			return nil, pick, newGPUContextError("init EGL display", err)
+		}
+		// Some EGL drivers have no config with an ARGB visual, although the X
+		// screen has one. transparentSoftFallback says when the CPU renderer
+		// takes over, so that the window does not open opaque.
+		if cfg.Transparent {
+			if vis, d, ok := transparentSoftFallback(pick, cands, screen.AllowedDepths,
+				setup.PixmapFormats, setup.ImageByteOrder, screen.RootVisual,
+				hasCompositor(conn, conn.DefaultScreen)); ok {
+				// Not eglTerminate: an open window can hold this display.
+				eglReleaseRejected(dpy)
+				dpy, cands = 0, nil
+				soft = true
+				// pick.auto stays set, so newX11 goes back to GL if soft
+				// fails to start.
+				pick.soft = true
+				softVis, softDepth, softARGB = vis, d, true
+				transparentSoft = true
+			}
 		}
 	}
 
@@ -328,6 +366,9 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 		b.Destroy()
 		return nil, pick, fmt.Errorf("gl: initGLResources: %w", gerr)
 	}
+
+	// Only now: before this, soft could still fail and newX11 go back to GL.
+	noteTransparentSoft(transparentSoft)
 
 	w.SetTitleFn(func(t string) { setWindowTitle(conn, win, &b.plat, t) })
 	w.SetClipboardFn(func(s string) { setClipboard(&b.plat, s) })

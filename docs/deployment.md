@@ -92,6 +92,11 @@ draws custom shaders' children but not their shader fill. When the check picked
 it, the GL driver it loaded stays in memory, about 70 MB with llvmpipe; set
 `GOGUI_RENDERER=soft` to load no GL driver at all.
 
+On X11, some EGL drivers have no GL config with an alpha (depth-32) visual,
+although the X screen has one. In that case, a `Transparent` window uses the
+software renderer when `GOGUI_RENDERER` is not set and a compositing manager
+runs. `GOGUI_RENDERER=gl` keeps GL, and the window opens opaque.
+
 If EGL opens a display but the check cannot create a GL context, the backend
 keeps GL: the window uses its own EGL config, which can still work. If the
 window's own context then fails, startup returns `ErrNoGPUContext`; set

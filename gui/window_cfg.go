@@ -144,7 +144,9 @@ type WindowCfg struct {
 	// Honored by the macOS, Windows and X11 backends; ignored
 	// elsewhere. On X11 it needs a running compositing manager. With
 	// no compositor the window renders black, which gui.Debug
-	// reports. On Windows with the CPU renderer only a frameless
+	// reports. On X11, if GL has no config with an alpha visual and
+	// GOGUI_RENDERER is not set, the window draws with the CPU
+	// renderer, which draws no custom shader fill. On Windows with the CPU renderer only a frameless
 	// window (DecorationNone) is transparent; one with a system frame
 	// stays opaque, which gui.Debug reports.
 	Transparent bool
