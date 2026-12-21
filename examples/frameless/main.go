@@ -72,6 +72,9 @@ func mainView(w *gui.Window) gui.View {
 		ID:         gui.ScopeID(framelessScope, "root"),
 		Sizing:     gui.FillFill,
 		SizeBorder: gui.NoBorder,
+		// The header stands in for the title bar, so it must reach the
+		// window edges. TitlebarArea's insets are measured from them.
+		Padding: gui.PaddingNone,
 		Content: []gui.View{
 			header(framelessScope, w),
 			body(framelessScope, w),
@@ -91,15 +94,23 @@ func header(owner string, w *gui.Window) gui.View {
 	area := w.TitlebarArea()
 	left := theme.SpacingMedium + area.LeadingInset
 	height := max(headerHeight, area.Height)
+	// gui.WindowControls sits flush in the corner, as native caption
+	// buttons do. The app's own buttons keep a margin.
+	right := theme.SpacingMedium
+	if gui.State[App](w).Decoration == gui.DecorationHiddenTitlebar {
+		right = 0
+	}
 	return gui.Row(gui.ContainerCfg{
 		ID:         gui.ScopeID(owner, "header"),
 		Sizing:     gui.FillFixed,
 		Height:     height,
 		SizeBorder: gui.NoBorder,
-		Padding:    gui.NewPadding(0, theme.SpacingMedium, 0, left),
+		Padding:    gui.NewPadding(0, right, 0, left),
 		Spacing:    gui.SpacingSmall,
 		VAlign:     gui.VAlignMiddle,
 		Color:      theme.ColorPanel,
+		// A title bar strip has square corners; the window rounds its own.
+		Radius: gui.NoRadius,
 		OnMouseDown: func(ctx gui.EventCtx) {
 			ctx.Window.StartWindowDrag()
 			ctx.Consume()
@@ -131,7 +142,10 @@ func controls(owner string, w *gui.Window) gui.View {
 		ID:         gui.ScopeID(owner, "controls"),
 		Sizing:     gui.FitFit,
 		SizeBorder: gui.NoBorder,
-		Spacing:    gui.SpacingSmall,
+		// Theme padding would make this row taller than the header and
+		// push the buttons out through its bottom edge.
+		Padding: gui.PaddingNone,
+		Spacing: gui.SpacingSmall,
 		Content: []gui.View{
 			gui.Button(gui.ButtonCfg{
 				ID:      gui.ScopeID(owner, "minimize"),

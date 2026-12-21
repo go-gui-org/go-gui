@@ -32,6 +32,19 @@ func TestHiddenTitlebarLabel(t *testing.T) {
 	_ = mainView(w).GenerateLayout(w)
 }
 
+// find returns the first layout whose ID ends in suffix.
+func find(l *gui.Layout, suffix string) *gui.Layout {
+	if l.Shape != nil && strings.HasSuffix(l.Shape.ID, suffix) {
+		return l
+	}
+	for i := range l.Children {
+		if f := find(&l.Children[i], suffix); f != nil {
+			return f
+		}
+	}
+	return nil
+}
+
 // TestGripDotsFitInsideGrip arranges a real frame and checks that the dot
 // rows sit inside the grip's padding. The grip is fixed size, so dots that
 // are too big spill past it instead of growing it, and GenerateLayout alone
@@ -46,19 +59,6 @@ func TestGripDotsFitInsideGrip(t *testing.T) {
 	})
 	root := w.TestRender(mainView)
 
-	// find returns the first layout whose leaf ID ends in suffix.
-	var find func(l *gui.Layout, suffix string) *gui.Layout
-	find = func(l *gui.Layout, suffix string) *gui.Layout {
-		if l.Shape != nil && strings.HasSuffix(l.Shape.ID, suffix) {
-			return l
-		}
-		for i := range l.Children {
-			if f := find(&l.Children[i], suffix); f != nil {
-				return f
-			}
-		}
-		return nil
-	}
 	grip := find(root, ":grip")
 	row := find(root, ":grip_row")
 	if grip == nil || row == nil {
@@ -116,5 +116,71 @@ func TestGripDotsFitInsideGrip(t *testing.T) {
 	}
 	if dots != 6 {
 		t.Errorf("found %d dots, want 6", dots)
+	}
+}
+
+// TestHeaderIsTitleBarStrip arranges a real frame. The header stands in for
+// the title bar, so it spans the window's top edge (macOS measures the traffic
+// light inset from there), and the window buttons sit centered inside it.
+func TestHeaderIsTitleBarStrip(t *testing.T) {
+	gui.SetTheme(gui.ThemeDark)
+	w := gui.NewTestWindow(t, gui.WindowCfg{
+		State:       &App{Decoration: gui.DecorationNone},
+		Width:       520,
+		Height:      280,
+		Decorations: gui.DecorationNone,
+	})
+	root := w.TestRender(mainView)
+
+	header := find(root, ":header")
+	if header == nil {
+		t.Fatal("header shape not found")
+	}
+	hs := header.Shape
+	if hs.X != 0 || hs.Y != 0 || hs.Width != 520 {
+		t.Errorf("header (%v,%v width %v), want (0,0 width 520)",
+			hs.X, hs.Y, hs.Width)
+	}
+	controls := find(header, ":controls")
+	if controls == nil || len(controls.Children) != 3 {
+		t.Fatal("controls row with 3 buttons not found")
+	}
+	for i := range controls.Children {
+		b := controls.Children[i].Shape
+		above, below := b.Y-hs.Y, hs.Y+hs.Height-(b.Y+b.Height)
+		if above < 0 || below < 0 || above-below > 1 || below-above > 1 {
+			t.Errorf("button %d: %v above, %v below, want centered", i, above, below)
+		}
+	}
+}
+
+// TestHeaderRightPadding checks that gui.WindowControls can sit flush in the
+// corner of a hidden title bar, while the app's own buttons keep a margin.
+func TestHeaderRightPadding(t *testing.T) {
+	gui.SetTheme(gui.ThemeDark)
+	for _, tc := range []struct {
+		name       string
+		decoration gui.WindowDecoration
+		flush      bool
+	}{
+		{"none", gui.DecorationNone, false},
+		{"hidden titlebar", gui.DecorationHiddenTitlebar, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := gui.NewTestWindow(t, gui.WindowCfg{
+				State:       &App{Decoration: tc.decoration},
+				Width:       520,
+				Height:      280,
+				Decorations: tc.decoration,
+			})
+			header := find(w.TestRender(mainView), ":header")
+			if header == nil {
+				t.Fatal("header shape not found")
+			}
+			right := header.Shape.Padding.Right
+			if (right == 0) != tc.flush {
+				t.Errorf("header right padding %v, want flush=%v", right, tc.flush)
+			}
+		})
 	}
 }
