@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **`DecorationHiddenTitlebar` on every desktop backend (#1580).** The content
+  now runs the full window height on Windows, X11 and Wayland, as it did on
+  macOS. `Window.TitlebarArea()` reports the strip height, the inset to keep
+  clear of the macOS traffic lights, and whether the OS draws the controls. The
+  new `gui.WindowControls` draws minimize, maximize/restore and close where the
+  OS cannot, and nothing on macOS. On X11 and Wayland, gui resizes from the
+  window edges itself.
 - **`Grid` and `UniformGrid`: rows and columns that line up (#1579).**
   `gui.Grid(gui.GridCfg{Columns, Rows, ...})` lays views in rows and columns.
   Each column and row is a track: `TrackFixed(px)`, `TrackFit()` (the largest

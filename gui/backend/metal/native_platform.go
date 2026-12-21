@@ -152,6 +152,17 @@ func (n *nativePlatform) StartWindowDrag() {
 	metalWindowStartDrag(n.window)
 }
 
+// TitlebarArea reports the strip a DecorationHiddenTitlebar window
+// leaves for the app's header. The OS keeps drawing the traffic lights
+// over it, so the app only has to stay clear of them.
+func (n *nativePlatform) TitlebarArea() gui.TitlebarArea {
+	h, lead, ok := metalWindowTitlebarArea(n.window)
+	if !ok {
+		return gui.TitlebarArea{}
+	}
+	return gui.TitlebarArea{Height: h, LeadingInset: lead, NativeControls: true}
+}
+
 // StartWindowResize is a no-op on macOS: a borderless window keeps
 // NSWindowStyleMaskResizable, so AppKit still resizes it from the
 // edges and an app-drawn grip has nothing to add.

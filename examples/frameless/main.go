@@ -27,13 +27,6 @@ type App struct {
 const (
 	headerHeight = 40.0
 	gripSize     = 18.0
-	// Width the macOS traffic lights occupy. A hidden-titlebar window
-	// keeps them floating over the content, so the app's own header has
-	// to start to their right. No platform helper provides this
-	// (checked gui/backend): the value is the measured cluster width
-	// plus its leading gap on macOS, used only for
-	// DecorationHiddenTitlebar.
-	trafficLightInset = 76.0
 )
 
 // framelessScope owns every ID in this window, so the header, body and
@@ -43,7 +36,7 @@ const framelessScope = "frameless"
 func main() {
 	screenshot := flag.String("screenshot", "", "write screenshot and exit")
 	hidden := flag.Bool("hidden-titlebar", false,
-		"use DecorationHiddenTitlebar instead of DecorationNone (macOS)")
+		"use DecorationHiddenTitlebar instead of DecorationNone")
 	flag.Parse()
 
 	gui.SetTheme(gui.ThemeDark)
@@ -91,15 +84,16 @@ func mainView(w *gui.Window) gui.View {
 // release, so there is no drag state of its own to keep.
 func header(owner string, w *gui.Window) gui.View {
 	theme := gui.CurrentTheme()
-	decoration := gui.State[App](w).Decoration
-	left := theme.SpacingMedium
-	if decoration == gui.DecorationHiddenTitlebar {
-		left = trafficLightInset
-	}
+	// TitlebarArea is zero for DecorationNone. For a hidden title bar
+	// it says how far to stay clear of the macOS traffic lights, and
+	// how tall the strip is.
+	area := w.TitlebarArea()
+	left := theme.SpacingMedium + area.LeadingInset
+	height := max(headerHeight, area.Height)
 	return gui.Row(gui.ContainerCfg{
 		ID:         gui.ScopeID(owner, "header"),
 		Sizing:     gui.FillFixed,
-		Height:     headerHeight,
+		Height:     height,
 		SizeBorder: gui.NoBorder,
 		Padding:    gui.NewPadding(0, theme.SpacingMedium, 0, left),
 		Spacing:    gui.SpacingSmall,
@@ -119,6 +113,25 @@ func header(owner string, w *gui.Window) gui.View {
 				Sizing:     gui.FillFit,
 				SizeBorder: gui.NoBorder,
 			}),
+			controls(owner, w),
+		},
+	})
+}
+
+// controls picks the window buttons. A hidden-title-bar window uses
+// gui.WindowControls: it draws nothing on macOS, where the OS keeps its
+// own, and draws the three buttons elsewhere. A DecorationNone window
+// has no title bar at all, so the app builds the buttons itself.
+func controls(owner string, w *gui.Window) gui.View {
+	if gui.State[App](w).Decoration == gui.DecorationHiddenTitlebar {
+		return gui.WindowControls(w)
+	}
+	return gui.Row(gui.ContainerCfg{
+		ID:         gui.ScopeID(owner, "controls"),
+		Sizing:     gui.FitFit,
+		SizeBorder: gui.NoBorder,
+		Spacing:    gui.SpacingSmall,
+		Content: []gui.View{
 			gui.Button(gui.ButtonCfg{
 				ID:      gui.ScopeID(owner, "minimize"),
 				A11YCfg: gui.A11YCfg{A11YLabel: "Minimize window"},

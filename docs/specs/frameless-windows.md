@@ -30,15 +30,55 @@ w := gui.NewWindow(gui.WindowCfg{
 `WindowDecoration` has three values. The zero value is `DecorationDefault`, so
 every existing caller keeps the standard frame.
 
-| Value                      | macOS                                         | Windows      | X11         |
-| -------------------------- | --------------------------------------------- | ------------ | ----------- |
-| `DecorationDefault`        | standard frame                                | standard     | standard    |
-| `DecorationHiddenTitlebar` | full-size content view, window controls float | degrades     | degrades    |
-| `DecorationNone`           | borderless, edge resize kept                  | popup + grip | Motif hints |
+| Value                      | macOS                                         | Windows                     | X11                      | Wayland          |
+| -------------------------- | --------------------------------------------- | --------------------------- | ------------------------ | ---------------- |
+| `DecorationDefault`        | standard frame                                | standard                    | standard                 | standard         |
+| `DecorationHiddenTitlebar` | full-size content view, window controls float | caption removed, frame kept | Motif hints, no WM frame | CSD, no libdecor |
+| `DecorationNone`           | borderless, edge resize kept                  | popup + grip                | Motif hints              | CSD, no libdecor |
 
-`DecorationHiddenTitlebar` has no equivalent outside macOS, so it degrades to
-`DecorationDefault` there. This follows the vibrancy precedent: a macOS-only
-option is documented as a no-op elsewhere, not an error.
+`DecorationHiddenTitlebar` has one rule on every desktop backend: the content
+runs the full height of the window. Where the OS can keep its window controls
+(macOS), it does. Where it cannot (Windows, X11, Wayland), the app draws
+minimize, maximize and close with `gui.WindowControls`. Web, iOS and Android
+have no title bar and ignore the value.
+
+### Titlebar area
+
+```go
+type TitlebarArea struct {
+    Height         float32 // logical px of the strip the app draws under
+    LeadingInset   float32 // px reserved at the left (macOS traffic lights)
+    TrailingInset  float32 // px reserved at the right
+    NativeControls bool    // true: the OS draws the controls
+    ClientResize   bool    // true: gui resizes from the window edges
+}
+
+func (w *Window) TitlebarArea() TitlebarArea
+```
+
+`TitlebarArea` tells the app where to put its header. It is the zero value for
+`DecorationDefault`, `DecorationNone`, fullscreen, and a backend with no title
+bar to report. A backend with no native height gets 32 logical pixels. The
+backend adds the optional `nativeTitlebar` interface to report it, found by type
+assertion like the other optional capabilities.
+
+### Window controls
+
+```go
+func WindowControls(w *Window) View
+```
+
+`WindowControls` is a row of minimize, maximize/restore and close buttons. It
+draws nothing when `NativeControls` is true, so one layout works on every
+platform. The buttons call `Window.Minimize`, `Maximize`, `Restore` and `Close`,
+carry A11Y labels, and the close button takes the theme error color on hover.
+
+### Client edge resize
+
+When `ClientResize` is true, gui treats a 6 px band along the window edge as a
+resize handle. A press in the band calls `StartWindowResize` for that edge, and
+the cursor changes on hover. The X11 and Wayland frames that did this are gone
+with the title bar.
 
 ### Gestures
 
@@ -64,7 +104,22 @@ uses `NSWindowStyleMaskBorderless`, and keeps `NSWindowStyleMaskResizable` so
 AppKit still resizes the window from its edges — which is why
 `StartWindowResize` is a no-op on macOS and the app needs no grip.
 `DecorationHiddenTitlebar` adds `NSWindowStyleMaskFullSizeContentView`, sets
-`titlebarAppearsTransparent` and hides the title.
+`titlebarAppearsTransparent` and hides the title. `TitlebarArea` measures the
+strip from the frame and `contentLayoutRect`, and the leading inset from the
+zoom button. `NativeControls` is true.
+
+**Windows (hidden title bar).** The window keeps `WS_OVERLAPPEDWINDOW`, so snap,
+the Alt+Space menu and the animations stay. `WM_NCCALCSIZE` lets `DefWindowProc`
+compute the rect, then puts back the original top edge, which removes only the
+caption. A maximized window insets the top by the frame thickness so content is
+not cut off. `WM_NCHITTEST` returns `HTTOP` for the top 4 px. `NativeControls`
+is false.
+
+**X11 and Wayland (hidden title bar).** X11 sets the same Motif hints as
+`DecorationNone`. Wayland takes the `DecorationNone` path: client-side
+decorations through xdg-decoration, and no libdecor. This holds on KDE and
+wlroots too, which offer server-side frames, so every compositor looks the same.
+Both report `NativeControls` false and `ClientResize` true.
 
 `storeEvent` retains the last mouse-down `NSEvent`, because
 `performWindowDragWithEvent:` wants the press that started the gesture and Go
@@ -99,13 +154,16 @@ coordinates, which the Go-side event no longer carries.
 ## Not included
 
 - No `gui.TitleBar` widget. `examples/frameless` builds its header from a plain
-  `Row` and a `Button`.
+  `Row`, and uses `WindowControls` for the buttons.
+- No Windows 11 Snap Layouts flyout over the maximize button. It needs
+  `HTMAXBUTTON` from `WM_NCHITTEST` and non-client mouse forwarding.
 - Web, software, iOS and Android backends are no-ops.
 
 ## Files
 
-- `gui/window_decoration.go` — `WindowDecoration`, `WindowEdge`, the two
-  `Window` methods.
+- `gui/window_decoration.go` — `WindowDecoration`, `WindowEdge`, `TitlebarArea`,
+  the `Window` methods.
+- `gui/window_controls.go` — `WindowControls`.
 - `gui/window_cfg.go` — the `Decorations` field.
 - `gui/native_platform.go` — `StartWindowDrag`, `StartWindowResize`.
 - `gui/backend/metal/metal_window_darwin.m`, `metal_window.h`, `backend.go`.

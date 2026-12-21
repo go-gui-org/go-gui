@@ -70,6 +70,14 @@ type nativeMenubar interface {
 	ClearNativeMenubar()
 }
 
+// nativeTitlebar is the optional hook a desktop backend adds to report
+// the title bar strip of a DecorationHiddenTitlebar window. Window
+// finds it by type assertion, like nativeWindowVisibility's
+// CanHideWindow. A backend without it reports no strip.
+type nativeTitlebar interface {
+	TitlebarArea() TitlebarArea
+}
+
 // NativeSystemTray manages system tray icons and menus.
 type nativeSystemTray interface {
 	CreateSystemTray(cfg SystemTrayCfg, actionCb func(string)) (int, error)
