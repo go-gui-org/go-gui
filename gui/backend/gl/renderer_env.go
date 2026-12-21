@@ -6,7 +6,7 @@ import (
 	"encoding/binary"
 	"log"
 	"os"
-	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -43,15 +43,15 @@ func readRendererEnv() rendererEnv {
 	case "":
 		return rendererEnvAuto
 	default:
-		unknownRendererOnce.Do(func() {
+		if unknownRendererOnce.CompareAndSwap(false, true) {
 			log.Printf("gl: GOGUI_RENDERER=%q is not gl or soft; using GL", v)
-		})
+		}
 		return rendererEnvGL
 	}
 }
 
 // unknownRendererOnce keeps readRendererEnv's warning to one line per process.
-var unknownRendererOnce sync.Once
+var unknownRendererOnce atomic.Bool
 
 // softInitError marks a failure of the CPU renderer's own setup, after the
 // window exists. newX11 retries those on GL when auto-pick chose soft; on

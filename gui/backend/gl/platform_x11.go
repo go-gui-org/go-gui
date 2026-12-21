@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log"
 	"runtime"
-	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/jezek/xgb"
@@ -84,19 +84,32 @@ func newX11(w *gui.Window) (*Backend, error) {
 		return nil, fmt.Errorf("%w (CPU renderer fallback: %w)",
 			newGPUContextErrorNoSoft("init EGL display", pick.eglErr), sie.err)
 	}
-	softInitOnce.Do(func() {
+	if softInitOnce.CompareAndSwap(false, true) {
 		log.Printf("gl: CPU renderer failed to start (%v); using GL", sie.err)
-	})
+	}
 	b, _, err = newX11Pick(w, &rendererChoice{})
 	return b, err
 }
 
-// softInitOnce keeps the GL fallback notice to one line per process.
-var softInitOnce sync.Once
+// softInitOnce keeps the GL fallback notice to one line per process. It and the
+// other notice flags of this package are claimed before the log call, not held
+// across it as sync.Once does: the app's log writer can open a window, which
+// reaches the same notice and would block.
+var softInitOnce atomic.Bool
 
 // softTransparentOnce keeps the GL-to-soft transparency fallback notice
 // to one line per process.
-var softTransparentOnce sync.Once
+var softTransparentOnce atomic.Bool
+
+// noteTransparentSoft logs the GL-to-soft transparency fallback once. It is a
+// function of its own to keep newX11Pick under the complexity limit.
+func noteTransparentSoft() {
+	if softTransparentOnce.CompareAndSwap(false, true) {
+		log.Print("gl: no GL config has a depth-32 visual for a transparent " +
+			"window; drawing with the CPU renderer (GOGUI_RENDERER=gl keeps GL; " +
+			"custom shaders are not drawn)")
+	}
+}
 
 // newX11Pick opens the window. A nil forced asks pickRenderer, which probes
 // on this locked thread after the X connect; the pick used is returned. A
@@ -177,11 +190,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 				// fails to start.
 				pick.soft = true
 				softVis, softDepth, softARGB = vis, d, true
-				softTransparentOnce.Do(func() {
-					log.Print("gl: no GL config has a depth-32 visual for a " +
-						"transparent window; drawing with the CPU renderer " +
-						"(GOGUI_RENDERER=gl keeps GL; custom shaders are not drawn)")
-				})
+				noteTransparentSoft()
 			}
 		}
 	}

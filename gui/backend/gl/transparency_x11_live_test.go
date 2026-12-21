@@ -4,6 +4,7 @@ package gl
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 
@@ -74,7 +75,7 @@ func ownCompositorSelection(t *testing.T, conn *xgb.Conn) {
 	screen := xproto.Setup(conn).DefaultScreen(conn)
 	xproto.CreateWindow(conn, 0, win, screen.Root, 0, 0, 1, 1, 0,
 		xproto.WindowClassInputOnly, 0, 0, nil)
-	atom := internAtom(conn, "_NET_WM_CM_S0")
+	atom := internAtom(conn, fmt.Sprintf("_NET_WM_CM_S%d", conn.DefaultScreen))
 	xproto.SetSelectionOwner(conn, win, atom, xproto.TimeCurrentTime)
 	conn.Sync()
 	if !hasCompositor(conn, conn.DefaultScreen) {
@@ -90,8 +91,13 @@ func openTransparentX11(t *testing.T) *Backend {
 	})
 	w.SetView(func(_ *gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
 	b, err := newX11(w)
-	if err != nil {
+	// No GPU context is the machine's state. Any other error is a failure of
+	// the fallback, and must not show as a skip.
+	if errors.Is(err, ErrNoGPUContext) {
 		softSkip(t, "x11 window: %v", err)
+	}
+	if err != nil {
+		t.Fatalf("x11 window: %v", err)
 	}
 	t.Cleanup(b.Destroy)
 	return b

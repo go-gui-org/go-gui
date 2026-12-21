@@ -8,6 +8,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -156,9 +157,9 @@ func softVisualRejected(pick rendererChoice) (useGL bool, err error) {
 		return false, fmt.Errorf("%w (CPU renderer fallback: %w)",
 			newGPUContextErrorNoSoft("init EGL display", pick.eglErr), errNoSoftVisual)
 	case pick.auto:
-		softVisualOnce.Do(func() {
+		if softVisualOnce.CompareAndSwap(false, true) {
 			log.Printf("%v; using GL", errNoSoftVisual)
-		})
+		}
 		return true, nil
 	}
 	return false, errNoSoftVisual
@@ -166,7 +167,7 @@ func softVisualRejected(pick rendererChoice) (useGL bool, err error) {
 
 // softVisualOnce keeps softVisualRejected's GL fallback notice to one line
 // per process: the server, and so the answer, is the same for every window.
-var softVisualOnce sync.Once
+var softVisualOnce atomic.Bool
 
 // softRasterizers are the GL_RENDERER substrings, in lower case, of drivers
 // that draw on the CPU. Mesa reports "llvmpipe (LLVM 15.0.7, 256 bits)",
