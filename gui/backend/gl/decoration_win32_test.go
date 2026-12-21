@@ -398,3 +398,117 @@ func TestTitlebarDarkSkipsUnchanged(t *testing.T) {
 		t.Errorf("attributes asked = %v after calls with no window", *asked)
 	}
 }
+
+// A hidden-title-bar window keeps the standard frame, so snap, the
+// Alt+Space menu and the animations work. Only WM_NCCALCSIZE removes the
+// caption.
+func TestWindowStyleHiddenTitlebar(t *testing.T) {
+	t.Parallel()
+	got := windowStyleFor(gui.WindowCfg{Decorations: gui.DecorationHiddenTitlebar})
+	want := windowStyleFor(gui.WindowCfg{})
+	if got != want || got&wsOverlappedWindow != wsOverlappedWindow {
+		t.Errorf("style = %#x, want the standard %#x", got, want)
+	}
+}
+
+// A hidden-title-bar window is shorter by the caption and top border
+// AdjustWindowRectExForDpi grew, so its client area keeps the size the
+// app asked for. Every other window keeps the full frame.
+func TestOuterSize(t *testing.T) {
+	t.Parallel()
+	// 400×300 client, 8 px frame sides, 39 px caption and top border.
+	rc := rectW{left: -8, top: -39, right: 408, bottom: 308}
+	w, h, top := outerSize(gui.WindowCfg{}, rc)
+	if w != 416 || h != 347 || top != 0 {
+		t.Errorf("default: got (%d, %d, %d)", w, h, top)
+	}
+	w, h, top = outerSize(
+		gui.WindowCfg{Decorations: gui.DecorationHiddenTitlebar}, rc)
+	if w != 416 || h != 308 || top != 39 {
+		t.Errorf("hidden: got (%d, %d, %d), want the top frame dropped",
+			w, h, top)
+	}
+}
+
+// The client rect takes sides and bottom from DefWindowProc and the top
+// from the proposed window rect: only the caption goes.
+func TestHiddenTitlebarClientRect(t *testing.T) {
+	t.Parallel()
+	proposed := rectW{left: 100, top: 50, right: 740, bottom: 550}
+	def := rectW{left: 108, top: 81, right: 732, bottom: 542}
+	cases := []struct {
+		name      string
+		maximized bool
+		want      rectW
+	}{
+		{"normal", false, rectW{left: 108, top: 50, right: 732, bottom: 542}},
+		// A maximized window overhangs the monitor by the frame, so the
+		// top moves down by it (8 here) and nothing is cut off.
+		{"maximized", true, rectW{left: 108, top: 58, right: 732, bottom: 542}},
+	}
+	for _, c := range cases {
+		if got := hiddenTitlebarClientRect(proposed, def, c.maximized, 8); got != c.want {
+			t.Errorf("%s: got %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+// The top band is the resize border the caption removal took away.
+func TestHiddenTitlebarHitTest(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name      string
+		def       uintptr
+		y         int32
+		maximized bool
+		want      uintptr
+	}{
+		{"top band", htClient, 100, false, htTop},
+		{"last row of band", htClient, 103, false, htTop},
+		{"below band", htClient, 104, false, htClient},
+		{"above window", htClient, 99, false, htClient},
+		{"left edge in band", htLeft, 101, false, htTopLeft},
+		{"right edge in band", htRight, 101, false, htTopRight},
+		{"left edge below band", htLeft, 150, false, htLeft},
+		{"maximized keeps default", htClient, 100, true, htClient},
+	}
+	for _, c := range cases {
+		if got := hiddenTitlebarHitTest(c.def, c.y, 100, 4, c.maximized); got != c.want {
+			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
+		}
+	}
+}
+
+func TestDropTopFrame(t *testing.T) {
+	t.Parallel()
+	if got := dropTopFrame(pointL{x: 300, y: 231}, 31); got != (pointL{x: 300, y: 200}) {
+		t.Errorf("got %+v", got)
+	}
+	// An unset axis stays unset, and a set one never reaches zero.
+	if got := dropTopFrame(pointL{x: 300}, 31); got != (pointL{x: 300}) {
+		t.Errorf("unset: got %+v", got)
+	}
+	if got := dropTopFrame(pointL{y: 10}, 31); got.y != 1 {
+		t.Errorf("floor: got %+v", got)
+	}
+}
+
+// Other windows keep the default hit test and caption.
+func TestHiddenTitlebarMessagesIgnoredOtherwise(t *testing.T) {
+	t.Parallel()
+	b := &Backend{}
+	b.plat.w = gui.NewTestWindow(t, gui.WindowCfg{})
+	if _, handled := b.handleMessage(wmNcHitTest, 0, 0); handled {
+		t.Error("WM_NCHITTEST handled on a decorated window")
+	}
+	if got := (&nativePlatform{b: b}).TitlebarArea(); got != (gui.TitlebarArea{}) {
+		t.Errorf("TitlebarArea = %+v, want zero", got)
+	}
+	// A hidden-title-bar window reports no metric of its own: the zero
+	// value is the whole answer, and gui's TitlebarArea fills the
+	// default height from it.
+	b.plat.hiddenTitlebar = true
+	if got := (&nativePlatform{b: b}).TitlebarArea(); got != (gui.TitlebarArea{}) {
+		t.Errorf("hidden: TitlebarArea = %+v, want the zero value", got)
+	}
+}

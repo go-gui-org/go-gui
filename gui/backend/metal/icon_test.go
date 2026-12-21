@@ -166,6 +166,23 @@ func runMainThreadTests() {
 	}
 	lb.Destroy()
 
+	// 5c. A hidden-titlebar window reports a title bar strip with the
+	//     traffic lights inside it. A default window reports none.
+	tw := metalWindowCreate("titlebar", 400, 300, false,
+		decorationHiddenTitlebar, false)
+	if tw == nil {
+		panic("metalWindowCreate hidden titlebar failed")
+	}
+	height, leading, ok := metalWindowTitlebarArea(tw)
+	if !ok || height <= 0 || leading <= 0 {
+		panic(fmt.Sprintf("hidden titlebar area = %v, %v, %v; want a strip "+
+			"with the traffic lights in it", height, leading, ok))
+	}
+	if _, _, ok := metalWindowTitlebarArea(b.window); ok {
+		panic("default window reports a titlebar area")
+	}
+	metalWindowDestroy(tw)
+
 	// 6. Window must have a delegate for close/resize/focus
 	//    callbacks. Regression test for single-window close
 	//    button not working.

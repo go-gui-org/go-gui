@@ -15,8 +15,11 @@
 go run ./examples/frameless/
 ```
 
-Add `-hidden-titlebar` for the macOS variant that keeps the window controls
-floating over the content:
+Add `-hidden-titlebar` to run the content the window's full height, drawing the
+app's own header where the title bar was. Windows keeps the standard frame and
+drops only the caption; X11 and Wayland drop the frame entirely. On macOS the
+window controls stay and float over the header; on Windows, X11 and Wayland
+`gui.WindowControls` draws them:
 
 ```sh
 go run ./examples/frameless/ -hidden-titlebar

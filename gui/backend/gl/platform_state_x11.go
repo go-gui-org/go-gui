@@ -21,6 +21,9 @@ type platformState struct {
 	// (wayland_linux.go). The X11 fields then stay zero.
 	wl *wlWindow
 
+	// hiddenTitlebar records DecorationHiddenTitlebar, on X11 and Wayland.
+	hiddenTitlebar bool
+
 	conn     *xgb.Conn
 	wakeConn *xgb.Conn
 	window   xproto.Window

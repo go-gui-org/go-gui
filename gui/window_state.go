@@ -374,6 +374,11 @@ type viewState struct {
 	inArrange        bool
 	arrangeSetCursor bool
 	arrangedCursor   MouseCursor
+	// mousePosKnown is true once a mouse move has set mousePosX/Y. Both
+	// start at the zero value, which lies inside the client resize band,
+	// and a touch sets pointerInWindow without writing them, so neither
+	// can tell "the mouse is at (0, 0)" from "the mouse never entered".
+	mousePosKnown bool
 	// hoverAboveDialog is true while layoutArrange's hover pass walks a
 	// layer above the modal dialog (the Input menu, the inspector).
 	// Those layers get events (dialogRoute), so they get hover too,

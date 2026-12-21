@@ -13,6 +13,8 @@ var (
 	pGetMonitorInfoW   = user32.NewProc("GetMonitorInfoW")
 
 	pDwmSetWindowAttribute = dwmapi.NewProc("DwmSetWindowAttribute")
+
+	pGetSystemMetricsForDpi = user32.NewProc("GetSystemMetricsForDpi")
 )
 
 const (
@@ -26,13 +28,28 @@ const (
 	wsMaximizeBox = 0x00010000
 
 	wmNcCalcSize    = 0x0083
+	wmNcHitTest     = 0x0084
 	wmGetMinMaxInfo = 0x0024
 	wmSysCommand    = 0x0112
 
 	scSize = 0xF000
 	scMove = 0xF010
 
-	htCaption = 2
+	htCaption  = 2
+	htRight    = 11
+	htTop      = 12
+	htTopLeft  = 13
+	htTopRight = 14
+
+	// GetSystemMetrics indexes for the sizing frame. SM_CYFRAME is the
+	// frame height, and SM_CXPADDEDBORDER the extra border that
+	// Windows 10 and 11 add to it.
+	smCyFrame        = 33
+	smCxPaddedBorder = 92
+
+	// hitBandPx is the height of the top resize band of a hidden-title-bar
+	// window, in logical pixels.
+	hitBandPx = 4
 
 	// WMSZ_* resize directions for SC_SIZE.
 	wmszLeft        = 1
@@ -95,8 +112,9 @@ func windowStyleFor(cfg gui.WindowCfg) uintptr {
 	case cfg.FixedSize:
 		style |= wsFixed
 	default:
-		// DecorationHiddenTitlebar has no Win32 equivalent, so it
-		// lands here with the standard frame.
+		// DecorationHiddenTitlebar keeps the standard frame: snap, the
+		// Alt+Space menu and the animations need it. WM_NCCALCSIZE
+		// removes the caption (hiddenTitlebarClientRect).
 		style |= wsOverlappedWindow
 	}
 	return style
@@ -233,6 +251,29 @@ func (b *Backend) applySizeLimits(lparam uintptr) bool {
 	return true
 }
 
+// outerSize turns the client rect that AdjustWindowRectExForDpi grew into the
+// window size. A hidden-title-bar window has no caption or top border, since
+// WM_NCCALCSIZE takes them away, so it is that much shorter and its client area
+// keeps the size the app asked for. topFrame is what was dropped.
+func outerSize(cfg gui.WindowCfg, rc rectW) (w, h, topFrame int32) {
+	w = rc.right - rc.left
+	h = rc.bottom - rc.top
+	if cfg.Decorations == gui.DecorationHiddenTitlebar {
+		topFrame = -rc.top
+		h -= topFrame
+	}
+	return w, h, topFrame
+}
+
+// dropTopFrame takes the caption and top border out of a track size, for a
+// window that has none. An unset axis (0) stays unset.
+func dropTopFrame(p pointL, topFrame int32) pointL {
+	if p.y > 0 {
+		p.y = max(p.y-topFrame, 1)
+	}
+	return p
+}
+
 // registerAndFit registers a new window and fits a frameless one's frame.
 // The order matters: the fit's frame change must reach routeMessage, so the
 // window is registered first. It must also run before either renderer reads
@@ -241,6 +282,12 @@ func registerAndFit(hwnd uintptr, b *Backend) {
 	registerWindow(hwnd, b)
 	if b.plat.frameless {
 		fitFramelessFrame(hwnd)
+	}
+	if b.plat.hiddenTitlebar {
+		// The first WM_NCCALCSIZE came inside CreateWindowExW, before the
+		// window was registered, so it still has its caption. A frame
+		// change asks again, and routeMessage answers it.
+		pSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, titlebarRepaintFlags)
 	}
 }
 
@@ -384,4 +431,121 @@ var dwmSetBool = func(hwnd, attr uintptr, v bool) bool {
 	hr, _, _ := pDwmSetWindowAttribute.Call(hwnd, attr,
 		uintptr(unsafe.Pointer(&b)), unsafe.Sizeof(b))
 	return hr == 0
+}
+
+// hiddenTitlebarClientRect builds the client rect of a hidden-title-bar
+// window from two rects of WM_NCCALCSIZE. proposed is the window rect as
+// Windows offered it. def is the client rect DefWindowProc computed from it:
+// right for the sides and the bottom, but it has the caption (and the top
+// resize border) cut off the top. The client area takes the sides and the
+// bottom from def and the top from proposed, so the content starts at the
+// top of the window. A maximized window extends past the monitor by the
+// frame thickness on every side, so its top is moved down by frame. The
+// sides and bottom need no such step: def already handles them.
+func hiddenTitlebarClientRect(proposed, def rectW, maximized bool, frame int32) rectW {
+	r := def
+	r.top = proposed.top
+	if maximized {
+		r.top += frame
+	}
+	return r
+}
+
+// frameThickness is the height of the sizing frame at a DPI, in pixels.
+func frameThickness(dpi uint32) int32 {
+	if pGetSystemMetricsForDpi.Find() != nil {
+		return 0
+	}
+	f, _, _ := pGetSystemMetricsForDpi.Call(smCyFrame, uintptr(dpi))
+	p, _, _ := pGetSystemMetricsForDpi.Call(smCxPaddedBorder, uintptr(dpi))
+	return int32(f) + int32(p)
+}
+
+// hiddenTitlebarHitTest turns the answer of DefWindowProc into the one
+// a hidden-title-bar window needs. Without a caption, the top of the window
+// is client area, so the top resize border is gone. The first band rows of
+// the window become HTTOP, and the side borders that reach into it become
+// the matching corners. A maximized window cannot be resized, so it keeps
+// the default. y is the pointer row, top is the window's top row, both in
+// screen pixels.
+func hiddenTitlebarHitTest(def uintptr, y, top, band int32, maximized bool) uintptr {
+	if maximized || y < top || y >= top+band {
+		return def
+	}
+	switch def {
+	case htClient:
+		return htTop
+	case htLeft:
+		return htTopLeft
+	case htRight:
+		return htTopRight
+	}
+	return def
+}
+
+// calcSizeHiddenTitlebar answers WM_NCCALCSIZE for a hidden-title-bar
+// window. It lets DefWindowProc size the sides and bottom, then gives the
+// top back to the client area. Only a full calculation (wparam set) has the
+// params struct in lparam.
+func (b *Backend) calcSizeHiddenTitlebar(wparam, lparam uintptr) (uintptr, bool) {
+	if wparam == 0 || lparam == 0 || b.plat.hwnd == 0 {
+		return 0, false
+	}
+	// NCCALCSIZE_PARAMS starts with RECT rgrc[3]. rgrc[0] is the proposed
+	// window rect on the way in and the client rect on the way out.
+	rc := (*rectW)(ptrFromLParam(lparam))
+	proposed := *rc
+	pDefWindowProcW.Call(b.plat.hwnd, wmNcCalcSize, wparam, lparam)
+	maximized := !b.plat.fullscreen && isZoomed(b.plat.hwnd)
+	var frame int32
+	if maximized {
+		frame = frameThickness(dpiForWindow(b.plat.hwnd))
+	}
+	*rc = hiddenTitlebarClientRect(proposed, *rc, maximized, frame)
+	return 0, true
+}
+
+// ncCalcSize answers WM_NCCALCSIZE. A frameless window has no non-client
+// area; a hidden-title-bar one has none at the top. Any other window falls
+// through to DefWindowProc.
+func (b *Backend) ncCalcSize(wparam, lparam uintptr) (uintptr, bool) {
+	if b.plat.frameless && wparam != 0 {
+		return 0, true
+	}
+	if b.plat.hiddenTitlebar {
+		return b.calcSizeHiddenTitlebar(wparam, lparam)
+	}
+	return 0, false
+}
+
+// hitTestHiddenTitlebar answers WM_NCHITTEST for a hidden-title-bar window.
+// Any other window falls through to DefWindowProc.
+func (b *Backend) hitTestHiddenTitlebar(lparam uintptr) (uintptr, bool) {
+	hwnd := b.plat.hwnd
+	if hwnd == 0 || !b.plat.hiddenTitlebar {
+		return 0, false
+	}
+	def, _, _ := pDefWindowProcW.Call(hwnd, wmNcHitTest, 0, lparam)
+	var wr rectW
+	if ok, _, _ := pGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&wr))); ok == 0 {
+		return def, true
+	}
+	// Fullscreen and fixed-size windows keep the default: the content
+	// covers the screen in the first case, and a window that cannot be
+	// resized has no band to advertise.
+	if b.plat.fullscreen || b.plat.fixedSize {
+		return def, true
+	}
+	band := int32(hitBandPx) * int32(dpiForWindow(hwnd)) / 96
+	maximized := isZoomed(hwnd)
+	return hiddenTitlebarHitTest(def, hiWordS(lparam), wr.top, band, maximized), true
+}
+
+// TitlebarArea reports the strip a DecorationHiddenTitlebar window leaves
+// for the app's header. Windows has no native metric for it —
+// WM_NCCALCSIZE took the caption away — so it reports none, and
+// Window.TitlebarArea fills in the gui default. Windows cannot keep its
+// caption buttons either, so the app draws them with gui.WindowControls.
+func (n *nativePlatform) TitlebarArea() gui.TitlebarArea {
+	return gui.TitlebarArea{}
 }

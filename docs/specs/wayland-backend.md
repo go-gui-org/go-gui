@@ -171,8 +171,8 @@ still goes through libdecor, so a wrong guess costs only the warning.
   configure, close, title, limits, move and resize through the frame, not the
   toplevel. Its callbacks are made once and route to the window by an id.
 - `DecorationNone` asks xdg-decoration for client-side decorations, which here
-  means none, and never loads libdecor. `DecorationHiddenTitlebar` gets the
-  normal frame, as on X11.
+  means none, and never loads libdecor. `DecorationHiddenTitlebar` takes the
+  same path, and the app draws the window controls with `gui.WindowControls`.
 - The loop calls `libdecor_dispatch(0)` each pass, so the GTK plugin's own work
   runs.
 - libdecor draws the frame in synchronized subsurfaces, which show only with a

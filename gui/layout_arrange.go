@@ -162,6 +162,8 @@ func layoutArrange(layout *Layout, w *Window) []Layout {
 		}
 	}
 	w.viewState.hoverAboveDialog = false
+	// The resize band wins over any hover cursor (window_client_resize.go).
+	w.applyClientResizeCursor()
 	// Mouse-leave processing: all layers, all shapes.
 	for i := range layouts {
 		layoutMouseLeave(&layouts[i], w)

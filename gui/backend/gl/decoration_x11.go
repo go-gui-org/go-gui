@@ -34,15 +34,22 @@ func motifHintsUndecorated() []uint32 {
 	return []uint32{mwmHintsDecorations, 0, mwmDecorNone, 0, 0}
 }
 
+// wantsNoFrame reports whether a decoration asks for the window manager's
+// frame to go. DecorationHiddenTitlebar does too: X11 cannot draw the
+// content under a title bar and keep its buttons, so the frame goes and the
+// app draws its own controls (gui.WindowControls) and resizes from the edges
+// (TitlebarArea.ClientResize).
+func wantsNoFrame(d gui.WindowDecoration) bool {
+	return d == gui.DecorationNone || d == gui.DecorationHiddenTitlebar
+}
+
 // setWindowDecorations applies cfg.Decorations to a freshly created,
-// not-yet-mapped window. Only DecorationNone does anything on X11:
-// DecorationHiddenTitlebar has no portable equivalent, so it degrades
-// to the standard frame the way vibrancy degrades off macOS.
+// not-yet-mapped window.
 //
 // The hints have to be in place before MapWindow — a window manager
 // reads them when it reparents, and several ignore a later change.
 func setWindowDecorations(conn *xgb.Conn, win xproto.Window, d gui.WindowDecoration) {
-	if d != gui.DecorationNone {
+	if !wantsNoFrame(d) {
 		return
 	}
 	atom := internAtom(conn, "_MOTIF_WM_HINTS")
@@ -146,4 +153,16 @@ func (p *platformState) startMoveResize(direction uint32) {
 	})
 	// The gesture is now the WM's, so the next press has to re-arm it.
 	p.havePress = false
+}
+
+// TitlebarArea reports the strip a DecorationHiddenTitlebar window leaves
+// for the app's header. With the frame gone there are no OS controls, so
+// the app draws them with gui.WindowControls, and gui resizes from the
+// window edges. The height has no native metric to read, so
+// Window.TitlebarArea fills in the gui default.
+func (n *nativePlatform) TitlebarArea() gui.TitlebarArea {
+	if n.b == nil || !n.b.plat.hiddenTitlebar {
+		return gui.TitlebarArea{}
+	}
+	return gui.TitlebarArea{ClientResize: true}
 }

@@ -151,16 +151,17 @@ func dpiChangedBounds(lparam uintptr) (x, y, cx, cy int32, ok bool) {
 
 // routeMessage is wndProc's way into the backend. Once a run loop has set
 // plat.w (attachWin32), every message goes to handleMessage. Before that,
-// only a frameless window's WM_NCCALCSIZE is answered, with no non-client
-// area as handleMessage answers it, so the client area is the whole window
-// from the start (fitFramelessFrame). Every other early message goes to
-// DefWindowProc.
+// only WM_NCCALCSIZE is answered, exactly as handleMessage answers it: a
+// frameless window keeps no non-client area, so the client area is the
+// whole window from the start (fitFramelessFrame), and a hidden-title-bar
+// window gives its top back to the client area (calcSizeHiddenTitlebar).
+// Every other early message goes to DefWindowProc.
 func (b *Backend) routeMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 	if b.plat.w != nil {
 		return b.handleMessage(msg, wparam, lparam)
 	}
-	if b.plat.frameless && msg == wmNcCalcSize && wparam != 0 {
-		return 0, true
+	if msg == wmNcCalcSize {
+		return b.ncCalcSize(wparam, lparam)
 	}
 	return 0, false
 }
@@ -426,10 +427,10 @@ func (b *Backend) handleMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 		// client rect, so the client area covers the whole window and
 		// no caption strip is drawn. The resize border stays usable
 		// because WS_THICKFRAME is still in the style.
-		if b.plat.frameless && wparam != 0 {
-			return 0, true
-		}
-		return 0, false
+		return b.ncCalcSize(wparam, lparam)
+
+	case wmNcHitTest:
+		return b.hitTestHiddenTitlebar(lparam)
 
 	case wmWindowOp:
 		b.windowOp(wparam, lparam)

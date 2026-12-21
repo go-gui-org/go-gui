@@ -226,6 +226,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	b.plat.softMode = soft
 	b.plat.conn = conn
 	b.plat.window = win
+	b.plat.hiddenTitlebar = cfg.Decorations == gui.DecorationHiddenTitlebar
 	b.plat.eglDpy = dpy
 	// The hold starts where the backend takes the display, because every
 	// error return from here on goes through b.plat.destroy, which

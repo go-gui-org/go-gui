@@ -32,6 +32,9 @@ func (w *Window) EventFn(e *Event) {
 	if w.inspectorResizeHook(e) {
 		return
 	}
+	if w.clientResizeHook(e) {
+		return
+	}
 
 	// Top-level layout children represent z-axis layers.
 	// Dialogs are modal: route events to last child (dialog layer).
@@ -340,6 +343,7 @@ func (w *Window) handleMouseMoveEvent(layout *Layout, e *Event) {
 	w.viewState.menuKeyNav = false
 	w.viewState.mousePosX = e.MouseX
 	w.viewState.mousePosY = e.MouseY
+	w.viewState.mousePosKnown = true
 	w.pointerAt(e.MouseX, e.MouseY)
 	mouseMoveHandler(layout, e, w)
 }

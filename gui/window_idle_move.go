@@ -77,6 +77,19 @@ func (w *Window) idleMoveAt(mouseX, mouseY, moveX, moveY float32, mouse bool) bo
 	if mouse && w.viewState.mouseCursor != w.viewState.arrangedCursor {
 		return false
 	}
+	// The resize band owns the cursor (applyClientResizeCursor), so the
+	// frame that arranged it recorded the resize cursor as the arranged
+	// one. A move that crosses the band's edge changes the cursor even
+	// when no shape reacts, so it must rebuild or the resize cursor
+	// would stay on outside the band.
+	if mouse && w.Config.Decorations == DecorationHiddenTitlebar {
+		oldEdge, oldIn := w.clientResizeEdgeAt(
+			w.viewState.arrangedMouseX, w.viewState.arrangedMouseY)
+		newEdge, newIn := w.clientResizeEdgeAt(mouseX, mouseY)
+		if oldIn != newIn || oldEdge != newEdge {
+			return false
+		}
+	}
 	// Tooltip state is driven by AmendLayout hooks and timers that read
 	// the pointer position. While any tooltip is pending or shown, every
 	// move rebuilds, so a leave is never missed.
@@ -189,6 +202,7 @@ func (w *Window) skipIdleMove(x, y float32, mouse bool) {
 	if mouse {
 		w.viewState.mousePosX = x
 		w.viewState.mousePosY = y
+		w.viewState.mousePosKnown = true
 	}
 	w.pointerAt(x, y)
 	w.idleMove = true

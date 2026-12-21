@@ -72,5 +72,39 @@ func TestTitlebarDarkNoWayland(t *testing.T) {
 func TestSetWindowDecorationsSkipsDefault(t *testing.T) {
 	t.Parallel()
 	setWindowDecorations(nil, 0, gui.DecorationDefault)
-	setWindowDecorations(nil, 0, gui.DecorationHiddenTitlebar)
+}
+
+// A hidden title bar drops the WM frame like DecorationNone; only the
+// default keeps it.
+func TestWantsNoFrame(t *testing.T) {
+	t.Parallel()
+	for d, want := range map[gui.WindowDecoration]bool{
+		gui.DecorationDefault:        false,
+		gui.DecorationNone:           true,
+		gui.DecorationHiddenTitlebar: true,
+	} {
+		if got := wantsNoFrame(d); got != want {
+			t.Errorf("wantsNoFrame(%d) = %v, want %v", d, got, want)
+		}
+	}
+}
+
+// The hook reports a strip with drawn controls and client resize for a
+// hidden-title-bar window only.
+func TestTitlebarAreaX11(t *testing.T) {
+	t.Parallel()
+	if got := (&nativePlatform{}).TitlebarArea(); got != (gui.TitlebarArea{}) {
+		t.Errorf("no backend: %+v, want zero", got)
+	}
+	b := &Backend{}
+	if got := (&nativePlatform{b: b}).TitlebarArea(); got != (gui.TitlebarArea{}) {
+		t.Errorf("default window: %+v, want zero", got)
+	}
+	// The strip reports no metric of its own: ClientResize is the whole
+	// answer, and gui's TitlebarArea fills the default height from it.
+	b.plat.hiddenTitlebar = true
+	got := (&nativePlatform{b: b}).TitlebarArea()
+	if got != (gui.TitlebarArea{ClientResize: true}) {
+		t.Errorf("hidden: %+v, want ClientResize and no metric", got)
+	}
 }

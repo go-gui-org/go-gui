@@ -8,8 +8,27 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: `DecorationHiddenTitlebar` no longer degrades to the standard
+  frame on Windows, X11 and Wayland (#1580).** The value was macOS-only;
+  elsewhere it fell back to `DecorationDefault`, and code could set it
+  unconditionally. Now every desktop backend takes the title bar away, and with
+  it the window controls the OS drew. An app that sets it must draw
+  `gui.WindowControls` in its own header and wire `Window.StartWindowDrag` into
+  that header — on Windows the caption that moved the window is gone, and on X11
+  and Wayland the whole frame is. Apps that never set the value, or that run it
+  on macOS, see no change.
+
 ### Added
 
+- **`DecorationHiddenTitlebar` on every desktop backend (#1580).** The content
+  now runs the full window height on Windows, X11 and Wayland, as it did on
+  macOS. `Window.TitlebarArea()` reports the strip height, the inset to keep
+  clear of the macOS traffic lights, and whether the OS draws the controls. The
+  new `gui.WindowControls` draws minimize, maximize/restore and close where the
+  OS cannot, and nothing on macOS. On X11 and Wayland, gui resizes from the
+  window edges itself.
 - **`Grid` and `UniformGrid`: rows and columns that line up (#1579).**
   `gui.Grid(gui.GridCfg{Columns, Rows, ...})` lays views in rows and columns.
   Each column and row is a track: `TrackFixed(px)`, `TrackFit()` (the largest

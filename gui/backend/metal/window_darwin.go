@@ -96,6 +96,15 @@ type macWindow struct {
 	// restores it, not plain opacity.
 	transparent bool
 
+	// decorations is the gui.WindowDecoration the window was made with.
+	decorations int
+
+	// titlebarH, titlebarLead and titlebarMeasured cache the last
+	// title-bar measurement, taken on the main thread only. Entering
+	// fullscreen drops the cache; the first windowed ask re-measures.
+	titlebarH, titlebarLead float32
+	titlebarMeasured        bool
+
 	// closed is set by metalWindowDestroy. A state change still queued
 	// by windowLater then finds the window gone.
 	closed bool
@@ -299,7 +308,7 @@ func metalWindowCreate(title string, width, height int, fixedSize bool, decorati
 		style |= nsWindowStyleMaskResizable
 	}
 
-	w := &macWindow{id: nextWindowID}
+	w := &macWindow{id: nextWindowID, decorations: decorations}
 	nextWindowID++
 	w.markedRange = nsRange{nsNotFound, 0}
 
