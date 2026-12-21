@@ -62,6 +62,35 @@ func pickVisual(cands []eglConfigVisual, depths map[uint32]byte, wantAlpha bool)
 	return first, depths[first.visualID], !wantAlpha
 }
 
+// transparentSoftFallback reports whether a transparent window that was to
+// draw with GL draws with the CPU renderer instead, and on which visual. All of
+// these must be true:
+//
+//   - The probe chose GL. GOGUI_RENDERER=gl keeps GL, and the window opens
+//     opaque with a warning.
+//   - No GL config has an ARGB visual.
+//   - A compositing manager runs. Without one, an ARGB window renders black, so
+//     an opaque GL window is the better result.
+//   - The X screen has a depth-32 visual that the CPU renderer can write into.
+//
+// The caller checks WindowCfg.Transparent.
+func transparentSoftFallback(
+	pick rendererChoice, cands []eglConfigVisual, depths []xproto.DepthInfo,
+	formats []xproto.Format, order byte, root xproto.Visualid, composited bool,
+) (vis xproto.Visualid, depth byte, ok bool) {
+	if !pick.auto || !composited {
+		return 0, 0, false
+	}
+	if _, _, hasARGB := pickVisual(cands, visualDepths(depths), true); hasARGB {
+		return 0, 0, false
+	}
+	v, d, argb, fits := pickSoftVisual(depths, root, true)
+	if !fits || !argb || !softImageFormatOK(formats, order, d) {
+		return 0, 0, false
+	}
+	return v, d, true
+}
+
 // hasCompositor reports whether a compositing manager owns the
 // _NET_WM_CM_S<screen> selection. Without one, an ARGB window is
 // composited against nothing and renders black, so this is worth

@@ -94,6 +94,10 @@ func newX11(w *gui.Window) (*Backend, error) {
 // softInitOnce keeps the GL fallback notice to one line per process.
 var softInitOnce sync.Once
 
+// softTransparentOnce keeps the GL-to-soft transparency fallback notice
+// to one line per process.
+var softTransparentOnce sync.Once
+
 // newX11Pick opens the window. A nil forced asks pickRenderer, which probes
 // on this locked thread after the X connect; the pick used is returned. A
 // non-nil forced is used as is.
@@ -157,6 +161,28 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 		if err != nil {
 			conn.Close()
 			return nil, pick, newGPUContextError("init EGL display", err)
+		}
+		// Some EGL drivers have no config with an ARGB visual, although the X
+		// screen has one. transparentSoftFallback says when the CPU renderer
+		// takes over, so that the window does not open opaque.
+		if cfg.Transparent {
+			if vis, d, ok := transparentSoftFallback(pick, cands, screen.AllowedDepths,
+				setup.PixmapFormats, setup.ImageByteOrder, screen.RootVisual,
+				hasCompositor(conn, conn.DefaultScreen)); ok {
+				// Not eglTerminate: an open window can hold this display.
+				eglReleaseRejected(dpy)
+				dpy, cands = 0, nil
+				soft = true
+				// pick.auto stays set, so newX11 goes back to GL if soft
+				// fails to start.
+				pick.soft = true
+				softVis, softDepth, softARGB = vis, d, true
+				softTransparentOnce.Do(func() {
+					log.Print("gl: no GL config has a depth-32 visual for a " +
+						"transparent window; drawing with the CPU renderer " +
+						"(GOGUI_RENDERER=gl keeps GL; custom shaders are not drawn)")
+				})
+			}
 		}
 	}
 

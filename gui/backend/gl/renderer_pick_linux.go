@@ -38,8 +38,9 @@ import (
 type rendererChoice struct {
 	// soft: draw with gui/backend/soft and present with MIT-SHM or PutImage.
 	soft bool
-	// auto: the probe chose, not GOGUI_RENDERER by name. An auto choice of
-	// soft may still fall back to GL (softVisualRejected).
+	// auto: the probe chose, not GOGUI_RENDERER by name. An auto choice can
+	// still change: soft to GL (softVisualRejected), and GL to soft for a
+	// transparent window (transparentSoftFallback).
 	auto bool
 	// eglErr is the EGL failure that made auto-pick choose soft. It is nil
 	// when soft was asked for by name or chosen from GL_RENDERER. newX11
@@ -121,7 +122,7 @@ func autoPick(res probeResult) (rendererChoice, string) {
 			fmt.Sprintf("gl: no GPU context (%v); drawing with the CPU renderer "+
 				"(GOGUI_RENDERER=gl reports the error instead)", res.eglErr)
 	case res.probeErr != nil:
-		return rendererChoice{},
+		return rendererChoice{auto: true},
 			fmt.Sprintf("gl: could not read GL_RENDERER (%v); using GL", res.probeErr)
 	case isSoftwareRasterizer(res.renderer):
 		return rendererChoice{soft: true, auto: true},
@@ -129,7 +130,7 @@ func autoPick(res probeResult) (rendererChoice, string) {
 				"the CPU renderer (GOGUI_RENDERER=gl keeps GL; custom shaders are "+
 				"not drawn)", res.renderer)
 	}
-	return rendererChoice{}, ""
+	return rendererChoice{auto: true}, ""
 }
 
 // errNoSoftVisual: the X server has no visual the CPU renderer can write into

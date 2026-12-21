@@ -20,6 +20,15 @@ and this project adheres to
   and Wayland the whole frame is. Apps that never set the value, or that run it
   on macOS, see no change.
 
+### Fixed
+
+- **A transparent X11 window no longer opens opaque when EGL has no alpha visual
+  (#1645).** Some EGL drivers have no GL config with a depth-32 visual, although
+  the X screen has one. When `GOGUI_RENDERER` is not set and a compositing
+  manager runs, the window now draws with the CPU renderer, and one log line
+  says so. The CPU renderer draws no custom shader fill. `GOGUI_RENDERER=gl`
+  keeps the previous behavior.
+
 ### Added
 
 - **`DecorationHiddenTitlebar` on every desktop backend (#1580).** The content

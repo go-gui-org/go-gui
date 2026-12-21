@@ -109,6 +109,9 @@ var x11Tests = []string{
 	"TestAutoPickSoftOnEGLFailure",
 	"TestAutoPickSoftInitFailureFallsBackToGL",
 	"TestAutoPickSoftInitFailureAfterEGLFailure",
+	"TestTransparentNoARGBUsesSoft",
+	"TestTransparentSoftInitFailureFallsBackToGL",
+	"TestTransparentNoCompositorKeepsGL",
 }
 
 // win32Tests run on Windows only, where their file is built. They need a

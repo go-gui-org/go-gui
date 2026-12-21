@@ -3,6 +3,7 @@
 package gl
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/jezek/xgb/xproto"
@@ -106,5 +107,53 @@ func TestPickVisual(t *testing.T) {
 func TestPickVisualNoCandidates(t *testing.T) {
 	if _, _, ok := pickVisual(nil, nil, true); ok {
 		t.Error("pickVisual(nil) reported success")
+	}
+}
+
+// TestTransparentSoftFallback pins when a transparent window leaves GL for the
+// CPU renderer (#1645). The auto choice comes from autoPick itself: a
+// hand-built rendererChoice would hide a table that never marks GL as auto.
+func TestTransparentSoftFallback(t *testing.T) {
+	auto, _ := autoPick(probeResult{renderer: "Mali-G52"})
+	probeFailed, _ := autoPick(probeResult{probeErr: errors.New("no context")})
+	argb := []xproto.DepthInfo{
+		{Depth: 24, Visuals: []xproto.VisualInfo{trueColor(0x21)}},
+		{Depth: 32, Visuals: []xproto.VisualInfo{trueColor(0x41)}},
+	}
+	opaque := argb[:1]
+	noARGB := []eglConfigVisual{{config: 1, visualID: 0x21}}
+	hasARGB := []eglConfigVisual{{config: 1, visualID: 0x21}, {config: 2, visualID: 0x41}}
+	bpp32 := []xproto.Format{{Depth: 32, BitsPerPixel: 32, ScanlinePad: 32}}
+	bpp24 := []xproto.Format{{Depth: 32, BitsPerPixel: 24, ScanlinePad: 32}}
+	const lsb, msb = xproto.ImageOrderLSBFirst, xproto.ImageOrderMSBFirst
+
+	cases := []struct {
+		name       string
+		pick       rendererChoice
+		cands      []eglConfigVisual
+		depths     []xproto.DepthInfo
+		formats    []xproto.Format
+		order      byte
+		composited bool
+		want       bool
+	}{
+		{"auto GL", auto, noARGB, argb, bpp32, lsb, true, true},
+		{"auto GL, probe failed", probeFailed, noARGB, argb, bpp32, lsb, true, true},
+		{"GOGUI_RENDERER=gl", rendererChoice{}, noARGB, argb, bpp32, lsb, true, false},
+		{"GL has ARGB", auto, hasARGB, argb, bpp32, lsb, true, false},
+		{"no compositor", auto, noARGB, argb, bpp32, lsb, false, false},
+		{"no depth-32 visual", auto, noARGB, opaque, bpp32, lsb, true, false},
+		{"MSB-first server", auto, noARGB, argb, bpp32, msb, true, false},
+		{"24 bpp format", auto, noARGB, argb, bpp24, lsb, true, false},
+	}
+	for _, c := range cases {
+		vis, depth, ok := transparentSoftFallback(c.pick, c.cands, c.depths,
+			c.formats, c.order, 0x21, c.composited)
+		if ok != c.want {
+			t.Errorf("%s: ok = %v, want %v", c.name, ok, c.want)
+		}
+		if ok && (vis != 0x41 || depth != 32) {
+			t.Errorf("%s: visual = %#x depth %d, want 0x41 depth 32", c.name, vis, depth)
+		}
 	}
 }
