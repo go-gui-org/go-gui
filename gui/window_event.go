@@ -32,6 +32,9 @@ func (w *Window) EventFn(e *Event) {
 	if w.inspectorResizeHook(e) {
 		return
 	}
+	if w.clientResizeHook(e) {
+		return
+	}
 
 	// Top-level layout children represent z-axis layers.
 	// Dialogs are modal: route events to last child (dialog layer).

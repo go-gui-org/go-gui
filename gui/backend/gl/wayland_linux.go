@@ -465,6 +465,7 @@ func newWaylandBackend(w *gui.Window) (*Backend, error) {
 	ww := &wlWindow{d: d, b: b, scale120: 120, throttle: !cfg.VSyncOff,
 		transparent: cfg.Transparent}
 	b.plat.wl = ww
+	b.plat.hiddenTitlebar = cfg.Decorations == gui.DecorationHiddenTitlebar
 	b.plat.w = w
 	// Set before anything can fail, so Destroy never reaches GL teardown
 	// on a soft window, as on X11.

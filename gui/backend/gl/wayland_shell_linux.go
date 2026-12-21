@@ -70,12 +70,21 @@ var x11Reachable = func() bool {
 	return true
 }
 
+// wlWantsFrame reports whether a window gets a frame at all. A hidden title
+// bar takes the frameless path of DecorationNone: libdecor cannot draw the
+// content under its title bar, so the app draws the controls
+// (gui.WindowControls). Compositors that offer server-side frames are asked
+// for client-side ones, so every compositor looks the same.
+func wlWantsFrame(d gui.WindowDecoration) bool {
+	return d == gui.DecorationDefault
+}
+
 // makeToplevel gives ww.surface its xdg_toplevel role, a frame by the rules
 // above, its title, app id and size limits, and makes the first commit,
 // which asks for the first configure.
 func (ww *wlWindow) makeToplevel(cfg gui.WindowCfg) error {
 	d := ww.d
-	frame := cfg.Decorations != gui.DecorationNone
+	frame := wlWantsFrame(cfg.Decorations)
 	if frame && !d.decoMgr.Valid() {
 		// HasPlugin reads the loaded libdecor's path, so libdecor first.
 		ctx := d.libdecor()

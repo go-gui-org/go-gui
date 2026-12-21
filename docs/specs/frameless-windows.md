@@ -164,6 +164,7 @@ coordinates, which the Go-side event no longer carries.
 - `gui/window_decoration.go` — `WindowDecoration`, `WindowEdge`, `TitlebarArea`,
   the `Window` methods.
 - `gui/window_controls.go` — `WindowControls`.
+- `gui/window_client_resize.go` — the edge band and cursor for `ClientResize`.
 - `gui/window_cfg.go` — the `Decorations` field.
 - `gui/native_platform.go` — `StartWindowDrag`, `StartWindowResize`.
 - `gui/backend/metal/metal_window_darwin.m`, `metal_window.h`, `backend.go`.

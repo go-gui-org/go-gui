@@ -385,3 +385,17 @@ func TestWaylandNoFrameFallsBack(t *testing.T) {
 		t.Fatalf("GOGUI_WAYLAND=1: libdecor %v, toplevel %v", ww.frame != nil, ww.toplevel.Valid())
 	}
 }
+
+// Only the default decoration gets a frame; a hidden title bar takes the
+// frameless path of DecorationNone (no libdecor).
+func TestWlWantsFrame(t *testing.T) {
+	for d, want := range map[gui.WindowDecoration]bool{
+		gui.DecorationDefault:        true,
+		gui.DecorationNone:           false,
+		gui.DecorationHiddenTitlebar: false,
+	} {
+		if got := wlWantsFrame(d); got != want {
+			t.Errorf("wlWantsFrame(%d) = %v, want %v", d, got, want)
+		}
+	}
+}
