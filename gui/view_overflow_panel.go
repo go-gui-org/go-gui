@@ -106,7 +106,11 @@ func OverflowPanel(base OverflowPanelCfg) View {
 
 		// Trigger button (last non-float child).
 		triggerContent := cfg.Trigger
+		// Only the default glyph needs a name. A name on a custom
+		// Trigger would hide the text that the app put there.
+		var triggerA11y A11YCfg
 		if len(triggerContent) == 0 {
+			triggerA11y.A11YLabel = CurrentLocale().StrMoreItems
 			triggerContent = []View{
 				Text(TextCfg{
 					Text:      "\u22EE",
@@ -119,6 +123,7 @@ func OverflowPanel(base OverflowPanelCfg) View {
 			// Namespaced by the panel's ID: a toolbar can hold several
 			// overflow panels, each with its own trigger.
 			ID:       ScopeID(id, "trigger"),
+			A11YCfg:  triggerA11y,
 			Color:    ColorTransparent,
 			Padding:  cfg.Padding,
 			Disabled: cfg.Disabled,

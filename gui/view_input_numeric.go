@@ -484,6 +484,7 @@ func numericInputStepButtons(
 		Content: []View{
 			Button(ButtonCfg{
 				ID:       stepUpID,
+				A11YCfg:  A11YCfg{A11YLabel: CurrentLocale().StrIncrease},
 				Disabled: stepDisabled,
 				Sizing:   FillFill,
 				Padding:  NoPadding,
@@ -511,6 +512,7 @@ func numericInputStepButtons(
 			}),
 			Button(ButtonCfg{
 				ID:            stepDownID,
+				A11YCfg:       A11YCfg{A11YLabel: CurrentLocale().StrDecrease},
 				Disabled:      stepDisabled,
 				Sizing:        FillFill,
 				Padding:       NoPadding,

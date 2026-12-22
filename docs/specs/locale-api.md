@@ -119,6 +119,27 @@ the dialog buttons are `Str…` fields too.
   versions do not know `--ok-label` and then show no dialog.
 - Windows writes the buttons of a message box itself, in its own language.
 
+## Names of icon-only buttons (#1657)
+
+A built-in button that shows only a glyph takes its name from a `Locale` field,
+one field for each whole phrase. A missing translation falls back to en-US. The
+strings are static, so a name costs no allocation.
+
+- A name says what a press does.
+- Left and right follow the screen. Under right-to-left text, the column reorder
+  and pin names swap with the arrows. Previous and next do not swap.
+- `OverflowPanel` names only its default trigger. A name on a custom `Trigger`
+  would hide the text that the app put there.
+
+Rejected:
+
+- **Word fields that code joins** ("Previous" + "month"). Word order and grammar
+  differ between languages, and each button would allocate a string each frame.
+- **`Button` maps known glyphs to names.** A glyph does not identify an action:
+  ▶ is next, expand, move or collapse. A wrong name would not show.
+- **An `A11YCfg` for each inner button.** More exported surface, and every app
+  would still have to fill it.
+
 ## Rejected Approaches
 
 - **The menus that go-gui adds in the language macOS picked**, so that Edit and

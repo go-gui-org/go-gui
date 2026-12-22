@@ -369,7 +369,8 @@ func dataGridRowDeleteButton(dctx dataGridCtx, rowID string) gg.View {
 	onSelectionChange := cfg.OnSelectionChange
 	focusID := dctx.focusID
 	return gg.Button(gg.ButtonCfg{
-		ID: gg.ScopeID(gridID, "row-delete", rowID),
+		ID:      gg.ScopeID(gridID, "row-delete", rowID),
+		A11YCfg: gg.A11YCfg{A11YLabel: gg.CurrentLocale().StrDelete},
 		// No list of new rows: the buttons are left out when only new
 		// rows can be deleted (rowDeleteEnabled).
 		Disabled:   !cfg.blocked.deletes(rowID, nil),
@@ -558,8 +559,13 @@ func dataGridDetailToggleControl(cfg *DataGridCfg, rowID string, expanded, enabl
 	}
 	onDetailExpandedChange := cfg.OnDetailExpandedChange
 	detailExpandedRowIDs := cfg.DetailExpandedRowIDs
+	name := gg.CurrentLocale().StrExpand
+	if expanded {
+		name = gg.CurrentLocale().StrCollapse
+	}
 	return gg.Button(gg.ButtonCfg{
 		ID:            gg.ScopeID(cfg.ID, "detail_toggle", rowID),
+		A11YCfg:       gg.A11YCfg{A11YLabel: name},
 		Width:         dataGridHeaderControlWidth,
 		Sizing:        gg.FixedFill,
 		Padding:       gg.NoPadding,

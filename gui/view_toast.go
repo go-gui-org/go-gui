@@ -203,6 +203,7 @@ func toastItemView(toast *toastNotification, style toastStyle) View {
 	}
 	buttons = append(buttons, Button(ButtonCfg{
 		ID:            toastBtnID(id, "dismiss"),
+		A11YCfg:       A11YCfg{A11YLabel: CurrentLocale().StrClose},
 		Color:         ColorTransparent,
 		Sound:         toast.cfg.Sound,
 		SoundDisabled: toast.cfg.SoundDisabled,

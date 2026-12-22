@@ -203,6 +203,20 @@ type Locale struct {
 	// StrStatus names a Badge that is only a dot.
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrMoreTabs, StrStatus string
+	// Names for buttons that show only a glyph (#1657). Each says what a
+	// press does. Left and right are directions on screen.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrPrevMonth, StrNextMonth, StrPrevPage, StrNextPage string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrIncrease, StrDecrease, StrMoreItems string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrMoveColumnLeft, StrMoveColumnRight string
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrPinColumnLeft, StrPinColumnRight, StrUnpinColumn string
+	// StrFirstPane and StrSecondPane describe which pane a splitter's
+	// collapse button acts on.
+	// exportaudit:keep — documented public API (widget_locale.md).
+	StrCollapse, StrExpand, StrFirstPane, StrSecondPane string
 	// ThinkingOrb designs; StrThinking is ThinkingOrbBreathing.
 	// exportaudit:keep — documented public API (widget_locale.md).
 	StrWorking, StrSearching, StrSolving, StrListening, StrConnecting string
@@ -355,6 +369,23 @@ func localeDefaults() Locale {
 		StrSelectRow:     "Select row",
 		StrMoreTabs:      "More tabs",
 		StrStatus:        "status",
+
+		StrPrevMonth:       "Previous month",
+		StrNextMonth:       "Next month",
+		StrPrevPage:        "Previous page",
+		StrNextPage:        "Next page",
+		StrIncrease:        "Increase",
+		StrDecrease:        "Decrease",
+		StrMoreItems:       "More items",
+		StrMoveColumnLeft:  "Move column left",
+		StrMoveColumnRight: "Move column right",
+		StrPinColumnLeft:   "Pin column left",
+		StrPinColumnRight:  "Pin column right",
+		StrUnpinColumn:     "Unpin column",
+		StrCollapse:        "Collapse",
+		StrExpand:          "Expand",
+		StrFirstPane:       "First pane",
+		StrSecondPane:      "Second pane",
 
 		StrWorking:    "Working…",
 		StrSearching:  "Searching…",

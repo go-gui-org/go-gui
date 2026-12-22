@@ -399,7 +399,7 @@ func dataGridSourcePagerNav(cfg *DataGridCfg, focusID string, kind GridPaginatio
 	prevArrow, nextArrow := dataGridPagerArrows(cfg)
 	views := make([]gg.View, 0, 4)
 	views = append(views,
-		dataGridIndicatorButton(gg.ScopeID(gridID, "src_prev"), prevArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
+		dataGridIndicatorButton(gg.ScopeID(gridID, "src_prev"), prevArrow, gg.CurrentLocale().StrPrevPage, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
 			state.Loading || !hasPrev, dataGridHeaderControlWidth+10, cfg.sounds.click, func(ctx gg.EventCtx) {
 				dataGridSourcePrevPage(gridID, kind, pageLimit, ctx.Window)
 				if focusID != "" {
@@ -407,7 +407,7 @@ func dataGridSourcePagerNav(cfg *DataGridCfg, focusID string, kind GridPaginatio
 				}
 				ctx.Consume()
 			}),
-		dataGridIndicatorButton(gg.ScopeID(gridID, "src_next"), nextArrow, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
+		dataGridIndicatorButton(gg.ScopeID(gridID, "src_next"), nextArrow, gg.CurrentLocale().StrNextPage, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
 			state.Loading || !hasNext, dataGridHeaderControlWidth+10, cfg.sounds.click, func(ctx gg.EventCtx) {
 				dataGridSourceNextPage(gridID, kind, pageLimit, ctx.Window)
 				if focusID != "" {

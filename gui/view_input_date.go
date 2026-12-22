@@ -251,6 +251,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 					// Namespaced by the field's ID: a form can hold
 					// several date inputs.
 					ID:       ScopeID(cfgID, "calendar"),
+					A11YCfg:  A11YCfg{A11YLabel: CurrentLocale().StrDatePicker},
 					Disabled: cfg.Disabled || cfg.ReadOnly,
 					// The opt-out covers the whole control, not
 					// only the text field.

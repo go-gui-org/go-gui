@@ -158,7 +158,7 @@ label := de.T("Cart") // "Warenkorb"
 | StrYes             | "Yes"                            | Yes button label                       |
 | StrNo              | "No"                             | No button label                        |
 | StrSave            | "Save"                           | Save action                            |
-| StrDelete          | "Delete"                         | Delete action                          |
+| StrDelete          | "Delete"                         | Delete action, data grid row delete    |
 | StrSearch          | "Search"                         | Search action                          |
 | StrFileName        | "File name"                      | File browser name field                |
 | StrFolder          | "Folder"                         | File browser trail label               |
@@ -208,7 +208,7 @@ dialogs. The menu bar follows `SetLocale`.
 | StrMenuEdit        | "Edit"               | macOS menu title                       |
 | StrMenuWindow      | "Window"             | macOS menu title                       |
 | StrMenuHelp        | "Help"               | Finds the app's Help menu (see below)  |
-| StrClose           | "Close"              | macOS Window menu                      |
+| StrClose           | "Close"              | macOS Window menu, tab and toast close |
 | StrMinimize        | "Minimize"           | macOS Window menu                      |
 | StrZoom            | "Zoom"               | macOS Window menu                      |
 | StrBringAllToFront | "Bring All to Front" | macOS Window menu                      |
@@ -250,6 +250,28 @@ A widget tells a screen reader one of these names when the app sets no
 | StrStatus              | "status"                   |
 | StrHorizontalScrollbar | "Horizontal scrollbar"     |
 | StrVerticalScrollbar   | "Vertical scrollbar"       |
+| StrPrevMonth           | "Previous month"           |
+| StrNextMonth           | "Next month"               |
+| StrPrevPage            | "Previous page"            |
+| StrNextPage            | "Next page"                |
+| StrIncrease            | "Increase"                 |
+| StrDecrease            | "Decrease"                 |
+| StrMoreItems           | "More items"               |
+| StrMoveColumnLeft      | "Move column left"         |
+| StrMoveColumnRight     | "Move column right"        |
+| StrPinColumnLeft       | "Pin column left"          |
+| StrPinColumnRight      | "Pin column right"         |
+| StrUnpinColumn         | "Unpin column"             |
+| StrCollapse            | "Collapse"                 |
+| StrExpand              | "Expand"                   |
+| StrFirstPane           | "First pane"               |
+| StrSecondPane          | "Second pane"              |
+
+Buttons that show only a glyph take these names too. A name says what a press
+does. Left and right are directions on screen, so they swap under right-to-left
+text. `StrFirstPane` and `StrSecondPane` describe which pane a splitter's
+collapse button acts on. The calendar button of an `InputDate` is named
+`StrDatePicker`, and `StrClose` and `StrDelete` (above) also name buttons.
 
 A `ThinkingOrb` is named by its design: `StrWorking`, `StrSearching`,
 `StrSolving`, `StrListening`, `StrConnecting`, `StrWeaving`, `StrComposing`,

@@ -428,6 +428,7 @@ func datePickerControls(
 		header = append(header,
 			Button(ButtonCfg{
 				ID:            ScopeID(cfgID, "prev"),
+				A11YCfg:       A11YCfg{A11YLabel: CurrentLocale().StrPrevMonth},
 				FocusDisabled: cfg.FocusDisabled,
 				Variant:       ButtonGhost,
 				Disabled:      !datePickerMonthInRange(cfg, prevKey/12, prevKey%12+1),
@@ -439,6 +440,7 @@ func datePickerControls(
 			}),
 			Button(ButtonCfg{
 				ID:            ScopeID(cfgID, "next"),
+				A11YCfg:       A11YCfg{A11YLabel: CurrentLocale().StrNextMonth},
 				FocusDisabled: cfg.FocusDisabled,
 				Variant:       ButtonGhost,
 				Disabled:      !datePickerMonthInRange(cfg, nextKey/12, nextKey%12+1),
