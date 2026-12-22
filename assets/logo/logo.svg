@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background Dark Tile Gradient -->
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#12183b"/>
+      <stop offset="50%" stop-color="#0c102b"/>
+      <stop offset="100%" stop-color="#07091a"/>
+    </linearGradient>
+
+    <!-- Center Soft Radial Glow -->
+    <radialGradient id="glow-grad" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#4f93ff" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#2b66f6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0c102b" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Main Icon Linear Gradient -->
+    <linearGradient id="icon-grad" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#72ceff"/>
+      <stop offset="40%" stop-color="#4287f5"/>
+      <stop offset="100%" stop-color="#2b52ed"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dark Rounded Square App Tile -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg-grad)"/>
+
+  <!-- Radial Illumination behind symbol -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#glow-grad)"/>
+
+  <!-- Top Bracket Symbol (Smooth inner & outer curves) -->
+  <path d="M 116 182 
+           A 22 22 0 0 0 160 182 
+           L 160 174 
+           A 14 14 0 0 1 174 160 
+           L 338 160 
+           A 14 14 0 0 1 352 174 
+           L 352 182 
+           A 22 22 0 0 0 396 182 
+           L 396 148 
+           A 32 32 0 0 0 364 116 
+           L 148 116 
+           A 32 32 0 0 0 116 148 
+           Z" 
+        fill="url(#icon-grad)"/>
+
+  <!-- Top Bar -->
+  <rect x="116" y="218" width="280" height="44" rx="22" fill="url(#icon-grad)"/>
+
+  <!-- Middle Bar -->
+  <rect x="116" y="276" width="280" height="44" rx="22" fill="url(#icon-grad)"/>
+
+  <!-- Bottom Bar -->
+  <rect x="116" y="334" width="280" height="44" rx="22" fill="url(#icon-grad)"/>
+</svg>
