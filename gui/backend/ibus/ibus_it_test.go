@@ -42,8 +42,8 @@ func TestLiveProcessKey(t *testing.T) {
 	c.SetCursorLocation(100, 200, 2, 20)
 
 	const xkA, evdevA = 0x61, 30
-	consumed := c.ProcessKey(xkA, evdevA, 0)
-	c.ProcessKeyRelease(xkA, evdevA, 0)
+	consumed := c.ProcessKey(xkA, evdevA, 0, 0)
+	c.ProcessKeyRelease(xkA, evdevA, 0, 0)
 	t.Logf("engine consumed 'a': %v", consumed)
 
 	if c.lost() {
@@ -74,8 +74,8 @@ func TestLiveSignals(t *testing.T) {
 	for _, k := range []struct{ keyval, code uint32 }{
 		{'n', 49}, {'i', 23}, {'h', 35}, {'o', 24}, {'n', 49},
 	} {
-		c.ProcessKey(k.keyval, k.code, 0)
-		c.ProcessKeyRelease(k.keyval, k.code, 0)
+		c.ProcessKey(k.keyval, k.code, 0, 0)
+		c.ProcessKeyRelease(k.keyval, k.code, 0, 0)
 	}
 	time.Sleep(200 * time.Millisecond)
 
@@ -123,13 +123,13 @@ func TestLiveReconnectAfterRestart(t *testing.T) {
 			t.Fatal("client did not reconnect after ibus restart")
 		}
 		time.Sleep(100 * time.Millisecond)
-		c.ProcessKey(xkA, evdevA, 0)
-		c.ProcessKeyRelease(xkA, evdevA, 0)
+		c.ProcessKey(xkA, evdevA, 0, 0)
+		c.ProcessKeyRelease(xkA, evdevA, 0, 0)
 		c.FocusIn()
 		c.Drain(nil)
 	}
-	t.Logf("engine consumed 'a' after reconnect: %v", c.ProcessKey(xkA, evdevA, 0))
-	c.ProcessKeyRelease(xkA, evdevA, 0)
+	t.Logf("engine consumed 'a' after reconnect: %v", c.ProcessKey(xkA, evdevA, 0, 0))
+	c.ProcessKeyRelease(xkA, evdevA, 0, 0)
 	if c.lost() {
 		t.Fatal("reconnected session lost on its first key")
 	}
@@ -186,12 +186,12 @@ func TestLivePickupAfterStart(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 		c.FocusIn()
-		c.ProcessKey(xkA, evdevA, 0)
-		c.ProcessKeyRelease(xkA, evdevA, 0)
+		c.ProcessKey(xkA, evdevA, 0, 0)
+		c.ProcessKeyRelease(xkA, evdevA, 0, 0)
 		c.Drain(nil)
 	}
-	t.Logf("engine consumed 'a' after pickup: %v", c.ProcessKey(xkA, evdevA, 0))
-	c.ProcessKeyRelease(xkA, evdevA, 0)
+	t.Logf("engine consumed 'a' after pickup: %v", c.ProcessKey(xkA, evdevA, 0, 0))
+	c.ProcessKeyRelease(xkA, evdevA, 0, 0)
 	if c.lost() {
 		t.Fatal("picked-up session lost on its first key")
 	}

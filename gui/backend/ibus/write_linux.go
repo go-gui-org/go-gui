@@ -51,19 +51,22 @@ import (
 // not lost work.
 const writeQueueLimit = 32
 
+// maxArgs is the most arguments an input-context call takes: an fcitx
+// ProcessKeyEvent has five.
+const maxArgs = 5
+
 // writeReq is one D-Bus write for the writer goroutine. The main thread
 // fills it and enqueues it; the writer sends it on req.sess's connection.
 // Values travel by channel, so the handoff needs no lock: everything the
 // writer reads was written before the send.
 //
-// args carries the call's arguments without allocating: every
-// input-context call takes at most four (SetCursorLocation), so a fixed
-// array covers them all.
+// args carries the call's arguments without allocating: a fixed array of
+// maxArgs covers every input-context call.
 type writeReq struct {
 	sess   *session
 	method string // full "iface.Method", so the writer needs no prefix table
 	nargs  int
-	args   [4]any
+	args   [maxArgs]any
 
 	// Presses wait for their result; fire-and-forget sends do not. done
 	// is the client's shared result channel (see pressDone): seq tells

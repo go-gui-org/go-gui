@@ -122,7 +122,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		// composition is live the engine owns the arrows, Return and
 		// Backspace too, so neither the key event nor the character may
 		// also reach the widget.
-		if b.imeProcessKey(sym, e.Detail, e.State) {
+		if b.imeProcessKey(sym, e.Detail, e.State, e.Time) {
 			return
 		}
 		b.plat.pressed[e.Detail] = pk
@@ -153,6 +153,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 				sym,
 				uint32(e.Detail)-x11KeycodeOffset,
 				uint32(e.State),
+				uint32(e.Time),
 			)
 		}
 		mods := b.plat.modifiers(e.State)
@@ -422,13 +423,14 @@ func (b *Backend) emitChar(r rune, state uint16) {
 
 // --- IME ---
 //
-// Input methods are reached over D-Bus (see gui/backend/ibus) rather
-// than through XIM. When the input method refused the context plat.ime
+// Input methods (IBus, fcitx) are reached over D-Bus (see
+// gui/backend/ibus) rather than through XIM. When the input method refused the context plat.ime
 // is nil; when none is reachable yet it is a lost client that redials
 // in the background (#1570). Until a redial succeeds the calls below
 // leave the keysym path above untouched.
 
-// x11KeycodeOffset converts an X11 keycode to the evdev code IBus wants.
+// x11KeycodeOffset converts an X11 keycode to the evdev code that the input
+// method client takes.
 const x11KeycodeOffset = 8
 
 // imeProcessKey offers a key press to the input method and reports
@@ -437,13 +439,15 @@ const x11KeycodeOffset = 8
 // The queue is drained on both sides of the call so composition results
 // interleave with key events in the order the user produced them: a
 // commit queued by the previous keystroke must not land after this one.
-func (b *Backend) imeProcessKey(keyval uint32, code xproto.Keycode, state uint16) bool {
+func (b *Backend) imeProcessKey(
+	keyval uint32, code xproto.Keycode, state uint16, at xproto.Timestamp,
+) bool {
 	if b.plat.ime == nil {
 		return false
 	}
 	b.drainIME()
 	consumed := b.plat.ime.ProcessKey(
-		keyval, uint32(code)-x11KeycodeOffset, uint32(state),
+		keyval, uint32(code)-x11KeycodeOffset, uint32(state), uint32(at),
 	)
 	b.drainIME()
 	return consumed

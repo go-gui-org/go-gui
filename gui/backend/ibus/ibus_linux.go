@@ -4,16 +4,9 @@ package ibus
 
 import (
 	"context"
-	"os"
-	"path/filepath"
-	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
-
-	"github.com/godbus/dbus/v5"
 )
 
 const (
@@ -239,162 +232,15 @@ func newClient(wake func(), dial func() (*session, error)) *Client {
 	return c
 }
 
-// connect finds an input method and returns a private connection to it
-// along with the bus name to address. The connection is always private
-// so Close cannot disturb the shared session bus used by atspi and sni.
-func connect() (*dbus.Conn, string) {
-	if addr := os.Getenv("IBUS_ADDRESS"); addr != "" {
-		if conn := dialPrivate(addr); conn != nil {
-			return conn, nameDirect
-		}
-	}
-	if addr := socketAddress(); addr != "" {
-		if conn := dialPrivate(addr); conn != nil {
-			return conn, nameDirect
-		}
-	}
-	// fcitx5 owns org.freedesktop.IBus on the session bus; the portal
-	// name is what a sandboxed session sees.
-	conn, err := dbus.SessionBusPrivate()
-	if err != nil {
-		return nil, ""
-	}
-	if err = conn.Auth(nil); err != nil {
-		_ = conn.Close()
-		return nil, ""
-	}
-	if err = conn.Hello(); err != nil {
-		_ = conn.Close()
-		return nil, ""
-	}
-	for _, name := range []string{nameDirect, namePortal} {
-		var has bool
-		if e := conn.BusObject().Call(
-			"org.freedesktop.DBus.NameHasOwner", 0, name,
-		).Store(&has); e == nil && has {
-			return conn, name
-		}
-	}
-	_ = conn.Close()
-	return nil, ""
-}
-
-func dialPrivate(addr string) *dbus.Conn {
-	conn, err := dbus.Dial(addr)
-	if err != nil {
-		return nil
-	}
-	if err = conn.Auth(nil); err != nil {
-		_ = conn.Close()
-		return nil
-	}
-	if err = conn.Hello(); err != nil {
-		_ = conn.Close()
-		return nil
-	}
-	return conn
-}
-
-// socketAddress reads the address ibus-daemon publishes under the user
-// config directory. The file outlives the daemon, so the recorded pid
-// is checked before its address is trusted.
-func socketAddress() string {
-	dir := os.Getenv("XDG_CONFIG_HOME")
-	if dir == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return ""
-		}
-		dir = filepath.Join(home, ".config")
-	}
-	dir = filepath.Join(dir, "ibus", "bus")
-
-	id := machineID()
-	if id == "" {
-		return ""
-	}
-	// The exact name encodes the display, which is reconstructed the
-	// same way ibus does it. Globbing covers the cases where that
-	// reconstruction disagrees (a renamed host, IBUS_DISPLAY set for
-	// the daemon but not for us).
-	// These are ibus socket filenames, not widget IDs.
-	names := []string{id + "-" + displaySuffix()} // ergonomics-audit:not-an-id
-	pattern := id + "-*"                          // ergonomics-audit:not-an-id
-	if matches, err := filepath.Glob(filepath.Join(dir, pattern)); err == nil {
-		for _, m := range matches {
-			names = append(names, filepath.Base(m))
-		}
-	}
-	for _, name := range names {
-		if addr := readSocketFile(filepath.Join(dir, name)); addr != "" {
-			return addr
-		}
-	}
-	return ""
-}
-
-func readSocketFile(path string) string {
-	// #nosec G304 — path is the caller's own ibus config dir joined with
-	// a name that came from globbing that same dir; no external input.
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	var addr string
-	alive := false
-	for line := range strings.SplitSeq(string(data), "\n") {
-		switch key, val, _ := strings.Cut(strings.TrimSpace(line), "="); key {
-		case "IBUS_ADDRESS":
-			addr = val
-		case "IBUS_DAEMON_PID":
-			pid, err2 := strconv.Atoi(val)
-			alive = err2 == nil && pid > 0 && syscall.Kill(pid, 0) == nil
-		}
-	}
-	if !alive {
-		return ""
-	}
-	return addr
-}
-
-func machineID() string {
-	for _, p := range []string{"/etc/machine-id", "/var/lib/dbus/machine-id"} {
-		// #nosec G304 — p iterates two compile-time constants.
-		if data, err := os.ReadFile(p); err == nil {
-			if id := strings.TrimSpace(string(data)); id != "" {
-				return id
-			}
-		}
-	}
-	return ""
-}
-
-// displaySuffix rebuilds the "<host>-<number>" part of the socket file
-// name from DISPLAY, matching ibus_get_socket_path.
-func displaySuffix() string {
-	disp := os.Getenv("IBUS_DISPLAY")
-	if disp == "" {
-		disp = os.Getenv("DISPLAY")
-	}
-	host, rest, found := strings.Cut(disp, ":")
-	if !found {
-		return "unix-0"
-	}
-	if host == "" {
-		host = "unix"
-	}
-	num, _, _ := strings.Cut(rest, ".")
-	if num == "" {
-		num = "0"
-	}
-	return host + "-" + num
-}
-
 // --- input context ---
 
 // ProcessKey offers a key to the input method and reports whether it was
 // consumed. A consumed key must not also be handled by the caller: the
 // engine owns navigation and editing keys while a composition is live.
+//
+// ms is the time of the key event in milliseconds, from the window system's
+// clock. fcitx 4 tells a Shift tap from a hold by it, so it must be the time
+// of the event and not the time it is handled. IBus ignores it.
 //
 // A press is the one call that waits for its reply, because the answer
 // decides whether the caller types the key itself. When that reply does
@@ -407,7 +253,7 @@ func displaySuffix() string {
 //     the middle of a composition;
 //   - with no preedit the press is reported unconsumed, so plain typing
 //     keeps working however the input method behaves.
-func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
+func (c *Client) ProcessKey(keyval, keycode, state, ms uint32) bool {
 	if c == nil {
 		return false
 	}
@@ -416,6 +262,9 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 		// Typing in a field that kept focus across a daemon restart must
 		// recover too, not only a refocus; maybeRedial rate-limits it.
 		c.maybeRedial()
+		return false
+	}
+	if c.unfocusedFcitx() {
 		return false
 	}
 	if !c.retryAt.IsZero() {
@@ -429,11 +278,11 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 	c.ensureWriter()
 	c.writeSeq++
 	seq := c.writeSeq
-	method := ifaceContext + ".ProcessKeyEvent"
-	req := writeReq{
-		sess: c.sess, method: method, nargs: 3, seq: seq, done: c.pressDone,
-	}
-	req.args[0], req.args[1], req.args[2] = keyval, keycode, state
+	proto := c.sess.proto
+	method := proto.method("ProcessKeyEvent")
+	req := writeReq{sess: c.sess, method: method, seq: seq, done: c.pressDone}
+	req.nargs = proto.keyArgs(
+		&req.args, keyval, keycode, state, false, ms)
 	select {
 	case c.writeCh <- req:
 	default:
@@ -472,6 +321,15 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 			return c.pressFailed(method, start, context.DeadlineExceeded)
 		}
 	}
+}
+
+// unfocusedFcitx reports whether a key must be kept from fcitx because no text
+// field has focus. IBus refuses keys for a context without focus. fcitx does
+// not: a key makes its context current again, which undoes FocusOut, and an
+// enabled engine would then compose letters meant for a list or a shortcut.
+// Main thread only.
+func (c *Client) unfocusedFcitx() bool {
+	return c.sess.proto == protoFcitx && !c.focused
 }
 
 // pressFailed handles a ProcessKeyEvent that got no usable reply and
@@ -551,12 +409,18 @@ func backoffFor(n int) time.Duration {
 // never suppress the caller's own handling, so nothing waits for the
 // engine's answer: the release is sent without asking for a reply and
 // the frame never stalls on it.
-func (c *Client) ProcessKeyRelease(keyval, keycode, state uint32) {
+func (c *Client) ProcessKeyRelease(keyval, keycode, state, ms uint32) {
 	if c == nil {
 		return
 	}
 	c.adoptPending()
-	c.call("ProcessKeyEvent", keyval, keycode, state|releaseMask)
+	if c.lost() || c.unfocusedFcitx() {
+		return
+	}
+	var args [maxArgs]any
+	n := c.sess.proto.keyArgs(
+		&args, keyval, keycode, state, true, ms)
+	c.call("ProcessKeyEvent", args[:n]...)
 }
 
 // FocusIn tells the input method this context is now active. It also
@@ -678,8 +542,12 @@ func (c *Client) Close() {
 	hadWriter := c.writeCh != nil
 	c.ensureWriter()
 	sent := make(chan error, 1)
+	var proto protocol
+	if c.sess != nil {
+		proto = c.sess.proto
+	}
 	select {
-	case c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".Destroy", sent: sent}:
+	case c.writeCh <- writeReq{sess: c.sess, method: proto.method("Destroy"), sent: sent}:
 		timer := time.NewTimer(callTimeout)
 		select {
 		case sendErr := <-sent:
@@ -768,12 +636,11 @@ func (c *Client) call(method string, args ...any) bool {
 		return false
 	}
 	c.ensureWriter()
-	req := writeReq{sess: c.sess, method: ifaceContext + "." + method, nargs: len(args)}
+	req := writeReq{sess: c.sess, method: c.sess.proto.method(method), nargs: len(args)}
 	if len(args) > len(req.args) {
 		panic("ibus: call " + method + " takes more arguments than a writeReq holds")
 	}
-	// Every call site passes at most four arguments (SetCursorLocation),
-	// which is what args holds.
+	// Every call site passes at most maxArgs arguments (an fcitx key).
 	copy(req.args[:], args)
 	select {
 	case c.writeCh <- req:

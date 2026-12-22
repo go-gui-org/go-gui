@@ -201,7 +201,7 @@ go-gui/
 │       ├── web/                  ← Web/WASM backend (Canvas2D + WebGL2)
 │       ├── nativemenu/           ← Native menu support
 │       ├── atspi/                ← AT-SPI accessibility (Linux)
-│       ├── ibus/                 ← IBus input method (Linux IME)
+│       ├── ibus/                 ← IBus and fcitx input methods (Linux IME)
 │       ├── sni/                  ← StatusNotifierItem / system tray
 │       ├── sysbeep/              ← OS alert sound
 │       ├── spellcheck/           ← Spell checking

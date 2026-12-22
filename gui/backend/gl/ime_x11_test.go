@@ -279,7 +279,7 @@ func TestIMEEventsPreeditSanitized(t *testing.T) {
 func TestNoIMEClientIsInert(t *testing.T) {
 	b := &Backend{}
 	b.drainIME()
-	if b.imeProcessKey('a', 38, 0) {
+	if b.imeProcessKey('a', 38, 0, 0) {
 		t.Error("imeProcessKey consumed a key with no input method")
 	}
 	if b.plat.imeEvts != nil {

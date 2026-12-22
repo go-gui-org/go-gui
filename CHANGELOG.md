@@ -8,8 +8,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Input with fcitx 4 on X11 (#1646).** Some systems, such as Kylin V10 and UOS
+  20, have only fcitx 4. It does not serve the IBus protocol, so Chinese input
+  did not start there. When no IBus service is on the bus, Go-Gui now uses the
+  fcitx D-Bus interface (`org.freedesktop.portal.Fcitx`). Systems that have
+  IBus, or fcitx 5 with its IBus frontend, do not change.
+
 ### Changed
 
+- **BREAKING: `ibus.Client.ProcessKey` and `ProcessKeyRelease` take the event
+  time (#1646).** Pass the key event's time in milliseconds as the new last
+  argument. fcitx 4 tells a Shift tap from a hold by it. Only code that imports
+  `gui/backend/ibus` directly must change.
 - **BREAKING: `DecorationHiddenTitlebar` no longer degrades to the standard
   frame on Windows, X11 and Wayland (#1580).** The value was macOS-only;
   elsewhere it fell back to `DecorationDefault`, and code could set it

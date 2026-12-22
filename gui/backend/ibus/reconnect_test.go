@@ -61,7 +61,7 @@ func loseTransport(t *testing.T, c *Client, f *fakeCtx) {
 	// concurrently with the write below.
 	flushWrites(t, c)
 	f.goErr = dbus.ErrClosed
-	c.ProcessKeyRelease('x', 53, 0)
+	c.ProcessKeyRelease('x', 53, 0, 0)
 	flushWrites(t, c)
 	if !c.lost() {
 		t.Fatal("ErrClosed did not mark the session lost")
@@ -78,12 +78,12 @@ func TestFocusInReconnectsAfterLoss(t *testing.T) {
 	c.dial = d.dial
 
 	loseTransport(t, c, old)
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("lost client consumed a key")
 	}
 	c.FocusIn()
 	waitDial(t, c)
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("key did not reach the engine after the reconnect")
 	}
 	if fresh.calls != 1 {
@@ -107,7 +107,7 @@ func TestReconnectReplaysFocusAndCaret(t *testing.T) {
 	c.SetCursorLocation(10, 20, 2, 18)
 	loseTransport(t, c, old)
 	c.SetCursorLocation(11, 21, 2, 18) // moved while disconnected
-	c.ProcessKey('a', 30, 0)           // a press redials too
+	c.ProcessKey('a', 30, 0, 0)        // a press redials too
 	waitDial(t, c)
 	c.Drain(nil) // adopts
 	flushWrites(t, c)
@@ -138,7 +138,7 @@ func TestReconnectUnfocusedReplaysNothing(t *testing.T) {
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.FocusOut()
 	loseTransport(t, c, old)
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	waitDial(t, c)
 	c.Drain(nil)
 	if len(fresh.sent) != 0 {
@@ -167,7 +167,7 @@ func TestRedialIsRateLimited(t *testing.T) {
 	focus()
 	for range 5 {
 		focus() // still inside the first backoff
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 		waitDial(t, c)
 		c.Drain(nil)
 	}
@@ -209,12 +209,12 @@ func TestReconnectResetsRedialBackoff(t *testing.T) {
 	loseTransport(t, c, first)
 	c.FocusIn()
 	waitDial(t, c)
-	c.FocusIn()              // adopts second
-	c.ProcessKey('a', 30, 0) // succeeds: the session works
+	c.FocusIn()                 // adopts second
+	c.ProcessKey('a', 30, 0, 0) // succeeds: the session works
 	loseTransport(t, c, second)
 	c.FocusIn() // same clock: must dial again at once
 	waitDial(t, c)
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("second reconnect did not reach the engine")
 	}
 }
@@ -299,7 +299,7 @@ func TestPressLossClearsPreedit(t *testing.T) {
 	c.setPreedit("nihao", 5, 0)
 	c.Drain(nil)
 
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	evs := c.Drain(nil)
 	if len(evs) != 1 || evs[0].Text != "" {
 		t.Errorf("lost composition not cleared: %+v", evs)
@@ -326,7 +326,7 @@ func TestCloseDiscardsPendingRedial(t *testing.T) {
 		t.Error("Close dropped the parked session without closing it")
 	}
 	c.FocusIn()
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if len(fresh.sent) != 0 || fresh.calls != 0 {
 		t.Errorf("closed client used the redialed session: %v", fresh.sent)
 	}
@@ -368,7 +368,7 @@ func TestCloseDiscardsPendingRedial(t *testing.T) {
 func TestNoDialHookNeverRedials(t *testing.T) {
 	c := &Client{}
 	c.FocusIn()
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if c.dialing {
 		t.Error("a client with no dial hook started a redial")
 	}
@@ -407,7 +407,7 @@ func TestHungDialIsAbandoned(t *testing.T) {
 	*now = now.Add(time.Millisecond)
 	c.FocusIn() // abandons the hung dial, starts a fresh one
 	waitDial(t, c)
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Fatal("key did not reach the engine after abandoning a hung dial")
 	}
 
@@ -491,7 +491,7 @@ func TestStartupSetupFailureRedials(t *testing.T) {
 	}
 	c.FocusIn()
 	waitDial(t, c)
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("key did not reach the engine after the startup redial")
 	}
 }
@@ -519,7 +519,7 @@ func TestStartupNoInputMethodRedials(t *testing.T) {
 	if got := n.Load(); got != 2 {
 		t.Fatalf("dialed %d times, want 2 (startup plus one redial)", got)
 	}
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("key did not reach the engine after the IM appeared")
 	}
 	if fresh.calls != 1 {
@@ -551,7 +551,7 @@ func TestStartupWithoutIMStaysRateLimited(t *testing.T) {
 	// Still inside the first backoff: no further dial, and the key falls
 	// through to the keysym path so plain typing keeps working.
 	c.FocusIn()
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("lost startup client consumed a key")
 	}
 	waitDial(t, c)
@@ -581,7 +581,7 @@ func TestStartupClientCloseIsClean(t *testing.T) {
 	c.FocusIn() // a redial may still be in flight when Close runs
 	c.Close()
 	c.Close()
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("closed startup client consumed a key")
 	}
 	if got := c.Drain(nil); len(got) != 0 {
@@ -612,7 +612,7 @@ func TestStartupClientCloseStopsRedials(t *testing.T) {
 	// a redial runs on its own goroutine.
 	now = now.Add(backoffFor(0) + time.Second)
 	c.FocusIn()
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	waitDial(t, c)
 	c.Drain(nil)
 	if got := d.n.Load(); got != n {
@@ -708,13 +708,13 @@ func TestContextGoneReplyRedials(t *testing.T) {
 			d := &fakeDialer{sessions: []*session{{ctx: fresh}}}
 			c.dial = d.dial
 
-			c.ProcessKey('a', 30, 0)
+			c.ProcessKey('a', 30, 0, 0)
 			if !c.lost() {
 				t.Fatalf("%s did not lose the session", name)
 			}
 			c.FocusIn()
 			waitDial(t, c)
-			if !c.ProcessKey('a', 30, 0) {
+			if !c.ProcessKey('a', 30, 0, 0) {
 				t.Error("key did not reach the engine after the redial")
 			}
 		})
@@ -723,7 +723,7 @@ func TestContextGoneReplyRedials(t *testing.T) {
 	c, _ := newFakeClient(&fakeCtx{errs: []error{
 		&dbus.Error{Name: "org.freedesktop.DBus.Error.UnknownObject"},
 	}})
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if !c.lost() {
 		t.Error("*dbus.Error UnknownObject did not lose the session")
 	}
@@ -731,7 +731,7 @@ func TestContextGoneReplyRedials(t *testing.T) {
 	c, _ = newFakeClient(&fakeCtx{errs: []error{
 		dbus.Error{Name: "org.freedesktop.DBus.Error.Failed"},
 	}})
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if c.lost() {
 		t.Error("a Failed reply lost the session")
 	}
@@ -752,12 +752,12 @@ func TestAdoptAloneKeepsRedialBackoff(t *testing.T) {
 
 	c.FocusIn()
 	waitDial(t, c)
-	c.ProcessKey('a', 30, 0) // adopts, then the press loses it again
+	c.ProcessKey('a', 30, 0, 0) // adopts, then the press loses it again
 	if !c.lost() {
 		t.Fatal("the broken session was not lost")
 	}
 	for range 5 {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 		waitDial(t, c)
 		c.Drain(nil)
 	}
@@ -796,7 +796,7 @@ func TestSetupLostOnlyOnTransport(t *testing.T) {
 // reply to a call that did go out is fine.
 func TestSendCapabilitiesHasOwnDeadline(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
-	err := sendCapabilities(f)
+	err := sendCapabilities(f, protoIBus)
 	if len(f.callMethods) != 1 || f.callMethods[0] != ifaceContext+".SetCapabilities" {
 		t.Fatalf("sent %v, want one SetCapabilities", f.callMethods)
 	}
