@@ -220,7 +220,9 @@ func TestMarkdownQuotedHeadingHasQuoteChrome(t *testing.T) {
 		t.Fatalf("len(layout.Children) = %d, want >= 2",
 			len(layout.Children))
 	}
-	for i, child := range layout.Children[:2] {
+	// The heading sits in the row that keeps it clear of the copy button.
+	heading := *mdFirstChild(t, &layout.Children[1])
+	for i, child := range []Layout{layout.Children[0], heading} {
 		if got := len(child.Children); got != 2 {
 			t.Errorf("child %d: len(Children) = %d, want 2",
 				i, got)

@@ -286,6 +286,18 @@ func (w *Window) opticalOffset(
 	return off
 }
 
+// clearTextMeasureMemos drops the memos that hold measurements from the
+// current measurer, or fallback guesses taken while there was none, which
+// nothing else would ever replace.
+func (w *Window) clearTextMeasureMemos() {
+	if m := StateMapRead[opticalKey, float32](w, nsOpticalOffset); m != nil {
+		m.Clear()
+	}
+	if m := StateMapRead[opticalKey, inkTopEntry](w, nsInkTop); m != nil {
+		m.Clear()
+	}
+}
+
 // newOpticalKey builds the memo key for probe measured in style.
 func newOpticalKey(style TextStyle, probe string, contentFree bool) opticalKey {
 	return opticalKey{

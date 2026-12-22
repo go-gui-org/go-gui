@@ -34,6 +34,14 @@ and this project adheres to
 
 ### Fixed
 
+- **Markdown copy buttons stay inside their scroll view (#1655).** In a scrolled
+  container, the copy buttons of a `Markdown` view drew over the content above
+  and below, and could be clicked there. They are now clipped and stacked with
+  the document. The top of each icon is also level with the top of the first
+  line of text beside it; it sat too low before. A long level-1 heading at the
+  top of a document now wraps before the button instead of running under it. The
+  buttons no longer take focus: a click leaves focus where it was, and Tab skips
+  them.
 - **A transparent X11 window no longer opens opaque when EGL has no alpha visual
   (#1645).** Some EGL drivers have no GL config with a depth-32 visual, although
   the X screen has one. When `GOGUI_RENDERER` is not set and a compositing

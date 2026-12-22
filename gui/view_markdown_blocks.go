@@ -141,67 +141,6 @@ func renderMdMermaid(
 	return codeFallback
 }
 
-// mdCopyButtonInset is how far the floating copy button sits in from
-// the top-right corner it is tied to. mdCopyButtonPadX is its side
-// padding around the icon.
-const (
-	mdCopyButtonInset float32 = 4
-	mdCopyButtonPadX  float32 = 4
-)
-
-// mdCopyButtonReserve is the width the floating copy button covers,
-// counted from the right edge it is tied to, plus a gap so text does
-// not touch it. The icon glyph is about as wide as its font size.
-func mdCopyButtonReserve() float32 {
-	return mdCopyButtonInset + 2*mdCopyButtonPadX +
-		guiTheme.TextStyleIconXSmall.Size + gapTight
-}
-
-// mdCopyButton builds a floating copy-to-clipboard button
-// with a 2-second check-mark animation.
-func mdCopyButton(
-	animID string, w *Window,
-	onClick func(EventCtx),
-) View {
-	// HasAnimation, not hasAnimationLocked: this runs in a view
-	// function, which holds w.mu but not w.animMu, and the animation
-	// loop writes w.animations from its own goroutine under animMu.
-	copied := w.HasAnimation(animID)
-
-	iconStyle := guiTheme.TextStyleIconXSmall
-	iconStyle.Color = Gray
-
-	var btnContent []View
-	if copied {
-		checkStyle := iconStyle
-		checkStyle.Color = RGBA(80, 200, 80, 255)
-		btnContent = []View{
-			Text(TextCfg{Text: IconCheck, TextStyle: checkStyle}),
-		}
-	} else {
-		btnContent = []View{
-			Text(TextCfg{Text: IconFile, TextStyle: iconStyle}),
-		}
-	}
-
-	return Button(ButtonCfg{
-		// animID already identifies this code block uniquely (it keys
-		// the check-mark animation), so it namespaces the button too.
-		ID:           ScopeID(animID, "copy"),
-		Float:        true,
-		FloatAnchor:  FloatTopRight,
-		FloatTieOff:  FloatTopRight,
-		FloatOffsetX: -mdCopyButtonInset,
-		FloatOffsetY: mdCopyButtonInset,
-		Radius:       RadiusSmall,
-		Color:        ColorTransparent,
-		SizeBorder:   NoBorder,
-		Padding:      NewPadding(2, mdCopyButtonPadX, 2, mdCopyButtonPadX), // ergonomics-audit:spacing — icon-sized floating button
-		Content:      btnContent,
-		OnClick:      onClick,
-	})
-}
-
 // renderMdCode renders a fenced code block with a copy-to-clipboard button.
 func renderMdCode(
 	block markdownBlock, cfg MarkdownCfg, w *Window, blockIdx int,
@@ -219,7 +158,7 @@ func renderMdCode(
 				Callback: func(*Animate, *Window) {},
 			})
 			ctx.Consume()
-		})
+		}, 0)
 
 	return Column(ContainerCfg{
 		Color:      cfg.Style.CodeBlockBG,
@@ -227,11 +166,22 @@ func renderMdCode(
 		Radius:     RadiusPx(cfg.Style.CodeBlockRadius),
 		SizeBorder: NoBorder,
 		Sizing:     FillFit,
-		Clip:       true,
+		MinHeight:  mdCopyButtonMinHeight(w),
 		Content: []View{
-			RTF(RTFCfg{
-				RichText: block.Content,
-				Mode:     TextModeSingleLine,
+			// Long lines are cut by this inner column, not the outer one:
+			// a clip cuts to the content box, and the copy button sits in
+			// the outer padding.
+			Column(ContainerCfg{
+				Sizing:     FillFit,
+				Padding:    NoPadding,
+				SizeBorder: NoBorder,
+				Clip:       true,
+				Content: []View{
+					RTF(RTFCfg{
+						RichText: block.Content,
+						Mode:     TextModeSingleLine,
+					}),
+				},
 			}),
 			copyBtn,
 		},
