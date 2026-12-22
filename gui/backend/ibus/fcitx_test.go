@@ -5,7 +5,6 @@ package ibus
 import (
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/godbus/dbus/v5"
 )
@@ -17,7 +16,7 @@ func newFcitxClient(f *fakeCtx) *Client {
 	return c
 }
 
-// A press carries the X11 keycode, the release flag and the time. The caller
+// A press carries the X11 keycode, the release flag and the event time. The caller
 // passes an evdev keycode, which is 8 less than the X11 one.
 func TestFcitxPressArgs(t *testing.T) {
 	f := &fakeCtx{consumed: true}
@@ -25,11 +24,11 @@ func TestFcitxPressArgs(t *testing.T) {
 	defer c.Close()
 	c.FocusIn()
 
-	if !c.ProcessKey('a', 30, 1) {
+	if !c.ProcessKey('a', 30, 1, 5000) {
 		t.Error("consumed press reported unconsumed")
 	}
 	want := []any{uint32('a'), uint32(38), uint32(1), false,
-		uint32(time.Unix(1000, 0).UnixMilli())}
+		uint32(5000)}
 	if got := f.callMethods[0]; got != fcitxContext+".ProcessKeyEvent" {
 		t.Errorf("method = %q", got)
 	}
@@ -45,10 +44,10 @@ func TestFcitxReleaseArgs(t *testing.T) {
 	defer c.Close()
 	c.FocusIn()
 
-	c.ProcessKeyRelease('a', 30, 1)
+	c.ProcessKeyRelease('a', 30, 1, 5600)
 	flushWrites(t, c)
 	want := []any{uint32('a'), uint32(38), uint32(1), true,
-		uint32(time.Unix(1000, 0).UnixMilli())}
+		uint32(5600)}
 	if !reflect.DeepEqual(f.lastGo, want) {
 		t.Errorf("args = %#v, want %#v", f.lastGo, want)
 	}
@@ -63,10 +62,10 @@ func TestFcitxNoKeysWithoutFocus(t *testing.T) {
 
 	press := func(when string) {
 		t.Helper()
-		if c.ProcessKey('a', 30, 0) {
+		if c.ProcessKey('a', 30, 0, 0) {
 			t.Errorf("%s: press reported consumed", when)
 		}
-		c.ProcessKeyRelease('a', 30, 0)
+		c.ProcessKeyRelease('a', 30, 0, 0)
 	}
 	press("before FocusIn")
 	c.FocusIn()

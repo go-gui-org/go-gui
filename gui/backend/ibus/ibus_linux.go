@@ -238,6 +238,10 @@ func newClient(wake func(), dial func() (*session, error)) *Client {
 // consumed. A consumed key must not also be handled by the caller: the
 // engine owns navigation and editing keys while a composition is live.
 //
+// ms is the time of the key event in milliseconds, from the window system's
+// clock. fcitx 4 tells a Shift tap from a hold by it, so it must be the time
+// of the event and not the time it is handled. IBus ignores it.
+//
 // A press is the one call that waits for its reply, because the answer
 // decides whether the caller types the key itself. When that reply does
 // not come in time the engine may still act on the key: its commit and
@@ -249,7 +253,7 @@ func newClient(wake func(), dial func() (*session, error)) *Client {
 //     the middle of a composition;
 //   - with no preedit the press is reported unconsumed, so plain typing
 //     keeps working however the input method behaves.
-func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
+func (c *Client) ProcessKey(keyval, keycode, state, ms uint32) bool {
 	if c == nil {
 		return false
 	}
@@ -278,7 +282,7 @@ func (c *Client) ProcessKey(keyval, keycode, state uint32) bool {
 	method := proto.method("ProcessKeyEvent")
 	req := writeReq{sess: c.sess, method: method, seq: seq, done: c.pressDone}
 	req.nargs = proto.keyArgs(
-		&req.args, keyval, keycode, state, false, start.UnixMilli())
+		&req.args, keyval, keycode, state, false, ms)
 	select {
 	case c.writeCh <- req:
 	default:
@@ -405,7 +409,7 @@ func backoffFor(n int) time.Duration {
 // never suppress the caller's own handling, so nothing waits for the
 // engine's answer: the release is sent without asking for a reply and
 // the frame never stalls on it.
-func (c *Client) ProcessKeyRelease(keyval, keycode, state uint32) {
+func (c *Client) ProcessKeyRelease(keyval, keycode, state, ms uint32) {
 	if c == nil {
 		return
 	}
@@ -415,7 +419,7 @@ func (c *Client) ProcessKeyRelease(keyval, keycode, state uint32) {
 	}
 	var args [maxArgs]any
 	n := c.sess.proto.keyArgs(
-		&args, keyval, keycode, state, true, c.clock().UnixMilli())
+		&args, keyval, keycode, state, true, ms)
 	c.call("ProcessKeyEvent", args[:n]...)
 }
 

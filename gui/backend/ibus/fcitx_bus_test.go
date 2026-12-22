@@ -132,7 +132,7 @@ func TestBusFcitxAlone(t *testing.T) {
 		t.Fatalf("proto = %d, want fcitx", c.sess.proto)
 	}
 	c.FocusIn()
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press not consumed")
 	}
 	type seg struct {
@@ -203,7 +203,7 @@ func TestBusFcitxRestart(t *testing.T) {
 		t.Errorf("new daemon's signal reached the old session: %+v", got)
 	}
 
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if !old.lost.Load() {
 		t.Fatal("a key after the restart did not lose the session")
 	}
@@ -211,10 +211,10 @@ func TestBusFcitxRestart(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("client did not reconnect")
 		}
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 		time.Sleep(20 * time.Millisecond)
 	}
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press on the new session not consumed")
 	}
 }

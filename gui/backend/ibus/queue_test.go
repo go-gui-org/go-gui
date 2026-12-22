@@ -66,10 +66,10 @@ func TestConcurrentPushDrain(t *testing.T) {
 
 func TestNilClientIsInert(t *testing.T) {
 	var c *Client
-	if c.ProcessKey(1, 2, 3) {
+	if c.ProcessKey(1, 2, 3, 0) {
 		t.Error("nil client consumed a key")
 	}
-	c.ProcessKeyRelease(1, 2, 3)
+	c.ProcessKeyRelease(1, 2, 3, 0)
 	c.FocusIn()
 	c.FocusOut()
 	c.SetCursorLocation(0, 0, 1, 1)
@@ -82,7 +82,7 @@ func TestNilClientIsInert(t *testing.T) {
 func TestDisabledClientStopsConsuming(t *testing.T) {
 	c := &Client{sess: &session{}}
 	c.sess.lost.Store(true)
-	if c.ProcessKey(0x61, 38, 0) {
+	if c.ProcessKey(0x61, 38, 0, 0) {
 		t.Error("disabled client consumed a key")
 	}
 	// call must not dereference the nil connection while disabled.

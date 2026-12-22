@@ -97,23 +97,23 @@ func TestWritesNeverBlockMainThread(t *testing.T) {
 
 	// The first press occupies the writer; everything after it must still
 	// return while the write never finishes.
-	within("press", 2*time.Second, func() { c.ProcessKey('a', 30, 0) })
+	within("press", 2*time.Second, func() { c.ProcessKey('a', 30, 0, 0) })
 	<-f.started // the writer is now blocked inside the press
-	within("release", 2*time.Second, func() { c.ProcessKeyRelease('a', 30, 0) })
+	within("release", 2*time.Second, func() { c.ProcessKeyRelease('a', 30, 0, 0) })
 	within("caret", 2*time.Second, func() { c.SetCursorLocation(1, 2, 3, 4) })
 	within("focus", 2*time.Second, func() { c.FocusIn(); c.FocusOut() })
 
 	// Three more stalled presses start the backoff (the FocusIn above
 	// reset the first failure); the daemon is wedged, so the rest of the
 	// suite's timing assertions do not depend on it.
-	c.ProcessKey('b', 48, 0)
-	c.ProcessKey('c', 46, 0)
-	c.ProcessKey('d', 40, 0)
+	c.ProcessKey('b', 48, 0, 0)
+	c.ProcessKey('c', 46, 0, 0)
+	c.ProcessKey('d', 40, 0, 0)
 	if c.retryAt.IsZero() {
 		t.Error("wedged daemon did not start a backoff")
 	}
-	within("backed-off release", 2*time.Second, func() { c.ProcessKeyRelease('a', 30, 0) })
-	if c.ProcessKey('a', 30, 0) {
+	within("backed-off release", 2*time.Second, func() { c.ProcessKeyRelease('a', 30, 0, 0) })
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press during backoff reported consumed")
 	}
 }
@@ -128,8 +128,8 @@ func TestPressReleaseOrderPreserved(t *testing.T) {
 	defer c.Close()
 
 	c.FocusIn()
-	c.ProcessKey('a', 30, 0)
-	c.ProcessKeyRelease('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
+	c.ProcessKeyRelease('a', 30, 0, 0)
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.FocusOut()
 	flushWrites(t, c)
@@ -173,7 +173,7 @@ func TestFullQueueFailsPressAtOnce(t *testing.T) {
 	}
 
 	start := time.Now()
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press on a full queue reported consumed")
 	}
 	if got := time.Since(start); got >= callTimeout {
@@ -196,7 +196,7 @@ func TestLatePressResultIgnored(t *testing.T) {
 	c := &Client{sess: &session{ctx: f}}
 	defer c.Close()
 
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("timed-out press reported consumed")
 	}
 	go func() {
@@ -205,7 +205,7 @@ func TestLatePressResultIgnored(t *testing.T) {
 	}()
 	// The writer is still working through the first press and the Reset
 	// after it; the reply that unblocks them also answers this one.
-	if !c.ProcessKey('b', 48, 0) {
+	if !c.ProcessKey('b', 48, 0, 0) {
 		t.Error("press after the late reply did not report consumed")
 	}
 }
@@ -348,7 +348,7 @@ func TestEndBackoffKeepsRectWhenQueueFull(t *testing.T) {
 		c.writeCh <- writeReq{sess: c.sess, method: ifaceContext + ".ProcessKeyEvent"}
 	}
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	if c.retryAt.IsZero() {
 		t.Fatal("wedged daemon did not start a backoff")
@@ -373,7 +373,7 @@ func TestHeldRectFlushedOnSuccessfulPress(t *testing.T) {
 	// Held as a full queue would hold it, with no backoff running.
 	c.havePendingRect = true
 	c.pendingRect = [4]int32{1, 2, 3, 4}
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Fatal("press did not reach the engine")
 	}
 	flushWrites(t, c)

@@ -30,10 +30,10 @@ type Client struct{}
 func New(_ string, _ func()) *Client { return nil }
 
 // ProcessKey never consumes a key on this platform.
-func (c *Client) ProcessKey(_, _, _ uint32) bool { return false }
+func (c *Client) ProcessKey(_, _, _, _ uint32) bool { return false }
 
 // ProcessKeyRelease does nothing on this platform.
-func (c *Client) ProcessKeyRelease(_, _, _ uint32) {}
+func (c *Client) ProcessKeyRelease(_, _, _, _ uint32) {}
 
 // FocusIn does nothing on this platform.
 func (c *Client) FocusIn() {}

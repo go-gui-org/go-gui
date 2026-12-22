@@ -91,13 +91,13 @@ func TestTimeoutDoesNotLatch(t *testing.T) {
 	f := &fakeCtx{errs: []error{context.DeadlineExceeded}, consumed: true}
 	c, _ := newFakeClient(f)
 
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("timed-out press with no preedit reported consumed")
 	}
 	if c.lost() {
 		t.Fatal("a timeout latched the client off")
 	}
-	if !c.ProcessKey('b', 48, 0) {
+	if !c.ProcessKey('b', 48, 0, 0) {
 		t.Error("press after a timeout did not reach the engine")
 	}
 	if f.calls != 2 {
@@ -119,7 +119,7 @@ func TestTimeoutWithoutPreeditResetsEngine(t *testing.T) {
 	f := &fakeCtx{errs: []error{d, d}}
 	c, _ := newFakeClient(f)
 
-	c.ProcessKey('n', 49, 0)
+	c.ProcessKey('n', 49, 0, 0)
 	flushWrites(t, c)
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".Reset" {
 		t.Fatalf("no Reset after a timed-out raw key: %v", f.sent)
@@ -127,7 +127,7 @@ func TestTimeoutWithoutPreeditResetsEngine(t *testing.T) {
 
 	c.setPreedit("n", 1, 0)
 	c.Drain(nil)
-	c.ProcessKey('i', 23, 0)
+	c.ProcessKey('i', 23, 0, 0)
 	if len(f.sent) != 1 {
 		t.Errorf("engine reset mid-composition: %v", f.sent)
 	}
@@ -137,7 +137,7 @@ func TestTimeoutWithoutPreeditResetsEngine(t *testing.T) {
 func TestErrorReplyDoesNotLatch(t *testing.T) {
 	f := &fakeCtx{errs: []error{dbus.Error{Name: "org.freedesktop.DBus.Error.Failed"}}}
 	c, _ := newFakeClient(f)
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if c.lost() {
 		t.Fatal("an error reply latched the client off")
 	}
@@ -149,11 +149,11 @@ func TestErrorReplyDoesNotLatch(t *testing.T) {
 func TestClosedTransportLatches(t *testing.T) {
 	f := &fakeCtx{errs: []error{dbus.ErrClosed}}
 	c, _ := newFakeClient(f)
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if !c.lost() {
 		t.Fatal("ErrClosed did not latch the client off")
 	}
-	if c.ProcessKey('a', 30, 0) || f.calls != 1 {
+	if c.ProcessKey('a', 30, 0, 0) || f.calls != 1 {
 		t.Errorf("latched client still called the engine: %d calls", f.calls)
 	}
 }
@@ -166,7 +166,7 @@ func TestTimeoutWhileComposingReportsConsumed(t *testing.T) {
 	c.setPreedit("ni", 2, 0)
 	c.Drain(nil)
 
-	if !c.ProcessKey('h', 35, 0) {
+	if !c.ProcessKey('h', 35, 0, 0) {
 		t.Error("timed-out press during a composition was handed back to the caller")
 	}
 }
@@ -182,9 +182,9 @@ func TestRepeatedTimeoutsBackOffThenRetry(t *testing.T) {
 	c, now := newFakeClient(f)
 
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press during backoff reported consumed")
 	}
 	if f.calls != failLimit {
@@ -192,7 +192,7 @@ func TestRepeatedTimeoutsBackOffThenRetry(t *testing.T) {
 	}
 
 	*now = now.Add(failBackoff)
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press after the backoff did not reach the engine")
 	}
 	if c.lost() {
@@ -210,7 +210,7 @@ func TestBackoffResetsWithoutPreedit(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
 	c, _ := newFakeClient(f)
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	flushWrites(t, c)
 	if c.retryAt.IsZero() || len(f.sent) != failLimit {
@@ -232,7 +232,7 @@ func TestHungDaemonBackoffGrows(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
 	c, now := newFakeClient(f)
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	if f.calls != failLimit {
 		t.Fatalf("engine called %d times before the first backoff, want %d", f.calls, failLimit)
@@ -243,14 +243,14 @@ func TestHungDaemonBackoffGrows(t *testing.T) {
 		before := f.calls
 		// Just short of the backoff: the press must not reach the engine.
 		*now = now.Add(wait - time.Millisecond)
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 		if f.calls != before {
 			t.Fatalf("cycle %d: press inside the %v backoff reached the engine", cycle, wait)
 		}
 		// At the end of it: one probe, which fails and backs off again.
 		*now = now.Add(time.Millisecond)
-		c.ProcessKey('a', 30, 0)
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
+		c.ProcessKey('a', 30, 0, 0)
 		if f.calls != before+1 {
 			t.Fatalf("cycle %d: %d calls after the backoff, want 1 probe", cycle, f.calls-before)
 		}
@@ -292,11 +292,11 @@ func TestBackoffDropsLiveComposition(t *testing.T) {
 	c.Drain(nil)
 
 	for i := range failLimit - 1 {
-		if !c.ProcessKey('a', 30, 0) {
+		if !c.ProcessKey('a', 30, 0, 0) {
 			t.Fatalf("press %d before the backoff not kept by the composition", i)
 		}
 	}
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press that started the backoff reported consumed")
 	}
 	evs := c.Drain(nil)
@@ -307,7 +307,7 @@ func TestBackoffDropsLiveComposition(t *testing.T) {
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".Reset" {
 		t.Errorf("engine not reset: %v", f.sent)
 	}
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press during the backoff reported consumed")
 	}
 }
@@ -319,7 +319,7 @@ func TestSuccessResetsFailureCount(t *testing.T) {
 	f := &fakeCtx{errs: []error{d, d, nil, d, d}}
 	c, _ := newFakeClient(f)
 	for range 6 {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	if f.calls != 6 {
 		t.Errorf("engine called %d times, want 6 (no backoff)", f.calls)
@@ -335,10 +335,10 @@ func TestFocusInEndsBackoff(t *testing.T) {
 	f := &fakeCtx{errs: errs, consumed: true}
 	c, _ := newFakeClient(f)
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	c.FocusIn()
-	if !c.ProcessKey('a', 30, 0) {
+	if !c.ProcessKey('a', 30, 0, 0) {
 		t.Error("press after FocusIn did not reach the engine")
 	}
 }
@@ -353,7 +353,7 @@ func TestFireAndForgetCalls(t *testing.T) {
 	f := &fakeCtx{goErr: context.DeadlineExceeded}
 	c, _ := newFakeClient(f)
 
-	c.ProcessKeyRelease('a', 30, 0)
+	c.ProcessKeyRelease('a', 30, 0, 0)
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.FocusIn()
 	c.FocusOut()
@@ -399,7 +399,7 @@ func TestFireAndForgetCalls(t *testing.T) {
 func TestReleaseCarriesReleaseMask(t *testing.T) {
 	f := &fakeCtx{}
 	c, _ := newFakeClient(f)
-	c.ProcessKeyRelease('a', 30, 4)
+	c.ProcessKeyRelease('a', 30, 4, 0)
 	flushWrites(t, c)
 	if len(f.lastGo) != 3 || f.lastGo[2] != uint32(4|releaseMask) {
 		t.Errorf("release args = %v, want state with releaseMask", f.lastGo)
@@ -440,7 +440,7 @@ func TestTimeoutPreeditReadRace(t *testing.T) {
 	})
 	for range 200 {
 		*now = now.Add(failBackoff) // keep every press past any backoff
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	wg.Wait()
 	c.Drain(nil)
@@ -450,15 +450,15 @@ func TestTimeoutPreeditReadRace(t *testing.T) {
 // hardening for call sites that build a Client as a literal.
 func TestZeroValueClientIsInert(t *testing.T) {
 	c := &Client{}
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("zero-value client consumed a key")
 	}
-	c.ProcessKeyRelease('a', 30, 0)
+	c.ProcessKeyRelease('a', 30, 0, 0)
 	c.FocusIn()
 	c.FocusOut()
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.Close() // must not panic with no connection
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("closed zero-value client consumed a key")
 	}
 	if got := c.Drain(nil); len(got) != 0 {
@@ -476,7 +476,7 @@ func TestErrorReplyPointerAndCanceledDoNotLatch(t *testing.T) {
 	f := &fakeCtx{errs: errs, consumed: true}
 	c, _ := newFakeClient(f)
 	for i := range 2 {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 		if c.lost() {
 			t.Fatalf("press %d latched the client off", i)
 		}
@@ -494,10 +494,10 @@ func TestMalformedReplyResetsFailureCount(t *testing.T) {
 	f := &fakeCtx{errs: []error{d, d}, consumed: true}
 	c, _ := newFakeClient(f)
 	for range 2 {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	f.body = []any{"not-a-bool"}
-	if c.ProcessKey('a', 30, 0) {
+	if c.ProcessKey('a', 30, 0, 0) {
 		t.Error("malformed reply reported consumed")
 	}
 	if c.lost() {
@@ -506,7 +506,7 @@ func TestMalformedReplyResetsFailureCount(t *testing.T) {
 	f.body = nil
 	f.errs = []error{d, d}
 	for range 2 {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	if f.calls != 5 {
 		t.Errorf("engine saw %d presses, want 5 (no backoff)", f.calls)
@@ -523,12 +523,12 @@ func TestBackoffSendsOnlyRareStateCalls(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
 	c, now := newFakeClient(f)
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	flushWrites(t, c)
 	f.sent = nil
 
-	c.ProcessKeyRelease('a', 30, 0)
+	c.ProcessKeyRelease('a', 30, 0, 0)
 	c.SetCursorLocation(1, 2, 3, 4)
 	c.FocusOut()
 	flushWrites(t, c)
@@ -560,7 +560,7 @@ func TestAbandonedCompositionIgnoresLateUpdates(t *testing.T) {
 
 	c.setPreedit("nihao", 5, 0)
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	c.Drain(nil)
 
@@ -591,7 +591,7 @@ func TestAbandonedCompositionIgnoresLateUpdates(t *testing.T) {
 	// The probe press after the backoff accepts updates again.
 	f.always = nil
 	*now = now.Add(failBackoff)
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	c.mu.Lock()
 	stillAbandoned := c.abandoned
 	c.mu.Unlock()
@@ -608,7 +608,7 @@ func TestCaretRectHeldThroughBackoff(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
 	c, now := newFakeClient(f)
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	flushWrites(t, c)
 	f.sent = nil
@@ -620,7 +620,7 @@ func TestCaretRectHeldThroughBackoff(t *testing.T) {
 
 	f.always = nil
 	*now = now.Add(failBackoff)
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	flushWrites(t, c)
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".SetCursorLocation" {
 		t.Fatalf("held rect not sent when the backoff ended: %v", f.sent)
@@ -628,7 +628,7 @@ func TestCaretRectHeldThroughBackoff(t *testing.T) {
 	if got := f.lastGo; len(got) != 4 || got[0] != int32(5) || got[3] != int32(8) {
 		t.Errorf("sent rect %v, want the latest (5 6 7 8)", got)
 	}
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	if len(f.sent) != 1 {
 		t.Errorf("held rect sent twice: %v", f.sent)
 	}
@@ -640,7 +640,7 @@ func TestCaretRectAfterExpiryBeatsHeldRect(t *testing.T) {
 	f := &fakeCtx{always: context.DeadlineExceeded}
 	c, now := newFakeClient(f)
 	for range failLimit {
-		c.ProcessKey('a', 30, 0)
+		c.ProcessKey('a', 30, 0, 0)
 	}
 	c.SetCursorLocation(1, 2, 3, 4) // held
 	f.always = nil
@@ -648,7 +648,7 @@ func TestCaretRectAfterExpiryBeatsHeldRect(t *testing.T) {
 	flushWrites(t, c)
 	f.sent, f.lastGo = nil, nil
 	c.SetCursorLocation(5, 6, 7, 8)
-	c.ProcessKey('a', 30, 0)
+	c.ProcessKey('a', 30, 0, 0)
 	flushWrites(t, c)
 
 	if len(f.sent) != 1 || f.sent[0] != ifaceContext+".SetCursorLocation" {

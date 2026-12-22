@@ -122,7 +122,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		// composition is live the engine owns the arrows, Return and
 		// Backspace too, so neither the key event nor the character may
 		// also reach the widget.
-		if b.imeProcessKey(sym, e.Detail, e.State) {
+		if b.imeProcessKey(sym, e.Detail, e.State, e.Time) {
 			return
 		}
 		b.plat.pressed[e.Detail] = pk
@@ -153,6 +153,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 				sym,
 				uint32(e.Detail)-x11KeycodeOffset,
 				uint32(e.State),
+				uint32(e.Time),
 			)
 		}
 		mods := b.plat.modifiers(e.State)
@@ -438,13 +439,15 @@ const x11KeycodeOffset = 8
 // The queue is drained on both sides of the call so composition results
 // interleave with key events in the order the user produced them: a
 // commit queued by the previous keystroke must not land after this one.
-func (b *Backend) imeProcessKey(keyval uint32, code xproto.Keycode, state uint16) bool {
+func (b *Backend) imeProcessKey(
+	keyval uint32, code xproto.Keycode, state uint16, at xproto.Timestamp,
+) bool {
 	if b.plat.ime == nil {
 		return false
 	}
 	b.drainIME()
 	consumed := b.plat.ime.ProcessKey(
-		keyval, uint32(code)-x11KeycodeOffset, uint32(state),
+		keyval, uint32(code)-x11KeycodeOffset, uint32(state), uint32(at),
 	)
 	b.drainIME()
 	return consumed

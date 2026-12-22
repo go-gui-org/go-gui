@@ -61,9 +61,10 @@ func (p protocol) method(name string) string {
 
 // keyArgs fills args with the ProcessKeyEvent arguments and returns how many
 // it used. ms is the event time: fcitx 4 toggles on a Shift tap only when the
-// press and the release are under 500 ms apart, so it must be real.
+// press and the release are under 500 ms apart, so it must be real. Only the
+// difference between two events matters, so any millisecond clock serves.
 func (p protocol) keyArgs(
-	args *[maxArgs]any, keyval, keycode, state uint32, release bool, ms int64,
+	args *[maxArgs]any, keyval, keycode, state uint32, release bool, ms uint32,
 ) int {
 	args[0], args[1], args[2] = keyval, keycode, state
 	if p != protoFcitx {
@@ -74,8 +75,7 @@ func (p protocol) keyArgs(
 	}
 	args[1] = keycode + fcitxKeycodeOffset
 	args[3] = release
-	//nolint:gosec // the wire type is uint32; only differences matter
-	args[4] = uint32(ms)
+	args[4] = ms
 	return 5
 }
 
