@@ -486,6 +486,27 @@ func TestStealsFocusOnFollowsNoPressFocus(t *testing.T) {
 	}
 }
 
+// The buttons are icon-only and Tab reaches them, so each one has a name for
+// assistive technology, also while it shows the check mark.
+func TestMarkdownCopyButtonsHaveAccessibleName(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 400, State: new(int)})
+	w.SetClipboardFn(func(string) {})
+	w.TestRender(func(vw *Window) View {
+		return vw.Markdown(MarkdownCfg{ID: "md", Source: "```\ncode\n```"})
+	})
+	for _, id := range []string{"md:copy-doc:copy", "md:code:0:copy"} {
+		for _, state := range []string{"idle", "copied"} {
+			shape := mdClipLayout(t, w, id).Shape
+			if shape.a11Y == nil || shape.a11Y.Label != CurrentLocale().StrCopy {
+				t.Errorf("%s %s: no accessible name", id, state)
+			}
+			if err := w.TestClick(id); err != nil {
+				t.Fatalf("TestClick(%s): %v", id, err)
+			}
+		}
+	}
+}
+
 // mdFirstChild returns l's first child, and stops the test when l has none.
 func mdFirstChild(t *testing.T, l *Layout) *Layout {
 	t.Helper()

@@ -64,7 +64,9 @@ func mdCopyButton(
 	return mdCopyButtonView{lead: lead, button: Button(ButtonCfg{
 		// animID already identifies this code block uniquely (it keys
 		// the check-mark animation), so it namespaces the button too.
-		ID:         ScopeID(animID, "copy"),
+		ID: ScopeID(animID, "copy"),
+		// The button holds only an icon glyph, so it needs a name.
+		A11YCfg:    A11YCfg{A11YLabel: CurrentLocale().StrCopy},
 		Radius:     RadiusSmall,
 		Color:      ColorTransparent,
 		SizeBorder: NoBorder,
