@@ -267,7 +267,9 @@ A widget tells a screen reader one of these names when the app sets no
 | StrFirstPane           | "First pane"               |
 | StrSecondPane          | "Second pane"              |
 
-Buttons that show only a glyph take these names too. A name says what a press
+Built-in buttons that show only a glyph take these names too. A custom
+`OverflowPanel.Trigger` gets no name. A screen reader has only the content of
+the trigger, so put words in it, not a glyph alone. A name says what a press
 does. Left and right are directions on screen, so they swap under right-to-left
 text. `StrFirstPane` and `StrSecondPane` describe which pane a splitter's
 collapse button acts on. The calendar button of an `InputDate` is named
