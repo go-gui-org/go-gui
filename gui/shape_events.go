@@ -52,6 +52,12 @@ type eventHandlers struct {
 	clickOnSpace bool        // fire OnClick on spacebar via OnChar dispatch
 	clickOnEnter bool        // fire OnClick on Enter key via OnKeyDown dispatch
 
+	// noPressFocus keeps a focusable shape in the Tab order while a press
+	// does not focus it, so the keyboard can reach a control that must not
+	// take the caret on a click. Set by the Markdown copy buttons (#1655).
+	// Here, not on Shape, to keep Shape small.
+	noPressFocus bool
+
 	amendOnRender bool       // ContainerCfg.amendOnRender
 	hoverStatic   bool       // ContainerCfg.hoverStatic
 	hover         HoverStyle // ContainerCfg.Hover, painted before OnHover

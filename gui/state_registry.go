@@ -251,6 +251,7 @@ const (
 	nsSvgAnimSeen         = "gui.svg_anim_seen"
 	nsSvgErrWarned        = "gui.svg.err_warned"
 	nsOpticalOffset       = "gui.optical_offset"
+	nsInkTop              = "gui.ink_top"
 	nsDragReorder         = "gui.drag_reorder"
 	nsDragReorderIDsMeta  = "gui.drag_reorder.ids_meta"
 	nsTableColWidths      = "gui.table.col_widths"

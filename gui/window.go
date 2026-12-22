@@ -564,12 +564,7 @@ func (w *Window) MouseCancel() {
 // SetTextMeasurer sets the text measurement backend.
 func (w *Window) SetTextMeasurer(tm TextMeasurer) {
 	if tm != w.textMeasurer {
-		// The optical-offset memo holds measurements from the old
-		// measurer — or fallback guesses taken while there was none —
-		// and nothing else would ever replace them.
-		if m := StateMapRead[opticalKey, float32](w, nsOpticalOffset); m != nil {
-			m.Clear()
-		}
+		w.clearTextMeasureMemos()
 	}
 	w.textMeasurer = tm
 	w.applyTextHinting()

@@ -220,7 +220,7 @@ func TestMdHeaderStyle(t *testing.T) {
 func TestMarkdownBuildContentRendersHRInPipeline(t *testing.T) {
 	style := DefaultMarkdownStyle()
 	blocks := markdownToBlocks("before\n\n---\n\nafter", style)
-	content := markdownBuildContent(blocks, MarkdownCfg{
+	content, _ := markdownBuildContent(blocks, MarkdownCfg{
 		Style: style,
 	}, TextModeWrap, &Window{})
 
@@ -261,7 +261,7 @@ func TestMdCopyButtonAnimationReadIsLocked(t *testing.T) {
 	}()
 
 	for range 200 {
-		if v := mdCopyButton(animID, w, nil); v == nil {
+		if v := mdCopyButton(animID, w, nil, 0); v == nil {
 			t.Fatal("mdCopyButton returned nil")
 		}
 	}
@@ -290,7 +290,7 @@ func TestMdRenderListItemMarkerFitsWideGlyphs(t *testing.T) {
 	}
 }
 
-// The document copy button floats over the top-right corner. A first
+// The document copy button sits over the top-right corner. A first
 // block that runs the full width would put its first line under the
 // button, so the first block must stop short of the button's left edge.
 func TestMarkdownDocCopyButtonDoesNotOverlapFirstBlock(t *testing.T) {
@@ -309,8 +309,7 @@ func TestMarkdownDocCopyButtonDoesNotOverlapFirstBlock(t *testing.T) {
 		})},
 	})
 	layout := generateViewLayout(root, w)
-	// Look the shapes up before arranging: arrange moves floats out of
-	// the tree into their own layers, but the Shape pointers stay valid.
+	// Look the shapes up before arranging; the Shape pointers stay valid.
 	btn := findLayoutByID(&layout, "md:copy-doc:copy")
 	if btn == nil {
 		t.Fatal("copy button not found")
@@ -352,8 +351,8 @@ func TestMarkdownEmptySourceKeepsCopyButtonUnwrapped(t *testing.T) {
 		t.Fatalf("empty document has %d children, want the copy button only",
 			len(doc.Children))
 	}
-	if !doc.Children[0].Shape.Float {
-		t.Error("sole child is not the floating copy button")
+	if !doc.Children[0].Shape.outOfFlow {
+		t.Error("sole child is not the out-of-flow copy button")
 	}
 }
 

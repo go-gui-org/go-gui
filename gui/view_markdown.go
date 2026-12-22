@@ -390,7 +390,7 @@ func (mv *markdownView) GenerateLayout(w *Window) Layout {
 		markdownTriggerMathFetches(blocks, *cfg, w)
 	}
 
-	content := markdownBuildContent(blocks, *cfg, mode, w)
+	content, lead := markdownBuildContent(blocks, *cfg, mode, w)
 
 	sizing := FitFit
 	if mode == TextModeWrap ||
@@ -398,18 +398,18 @@ func (mv *markdownView) GenerateLayout(w *Window) Layout {
 		sizing = FillFit
 	}
 
-	// The document copy button floats over the top-right corner, on
-	// top of the first block. A first block that runs the full width
-	// (a long paragraph, a code block) would have its first line drawn
-	// under the button, so pull that block's right edge in by the
-	// width the button covers. Later blocks start below the button and
-	// keep the full width.
-	if len(content) > 0 {
-		content[0] = Row(ContainerCfg{
+	// The document copy button sits over the top-right corner, level with
+	// the first block that has something to show (content[lead]). A block
+	// that runs the full width (a long paragraph, a heading, a code block)
+	// would have its first line drawn under the button, so pull that
+	// block's right edge in by the width the button covers. Later blocks
+	// start below the button and keep the full width.
+	if lead < len(content) {
+		content[lead] = Row(ContainerCfg{
 			Sizing:     FillFit,
 			SizeBorder: NoBorder,
 			Padding:    NewPadding(0, mdCopyButtonReserve(), 0, 0),
-			Content:    []View{content[0]},
+			Content:    []View{content[lead]},
 		})
 	}
 
@@ -426,7 +426,7 @@ func (mv *markdownView) GenerateLayout(w *Window) Layout {
 				Callback: func(*Animate, *Window) {},
 			})
 			ctx.Consume()
-		}))
+		}, lead))
 
 	colCfg := ContainerCfg{
 		// The container is the widget: sole claimant of cfg.ID, focus
@@ -441,6 +441,7 @@ func (mv *markdownView) GenerateLayout(w *Window) Layout {
 		Padding:     cfg.Padding,
 		Spacing:     SpacingPx(cfg.Style.BlockSpacing),
 		Sizing:      sizing,
+		MinHeight:   mdCopyButtonMinHeight(w),
 		Content:     content,
 	}
 	if cfg.Focusable {
@@ -590,8 +591,8 @@ func mdElementOf(
 func markdownBuildContent(
 	blocks []markdownBlock, cfg MarkdownCfg,
 	mode TextMode, w *Window,
-) []View {
-	content := make([]View, 0, len(blocks))
+) (content []View, lead int) {
+	content = make([]View, 0, len(blocks))
 	var listItems []View
 	prevWasBQ := false
 	runeOffset := uint32(0)
@@ -680,8 +681,14 @@ func markdownBuildContent(
 		case block.IsImage:
 			content = append(content, mdRenderImage(block, cfg))
 		case block.HeaderLevel > 0:
-			content = append(content,
-				mdRenderHeading(block, cfg, mode, makeCtx(block))...)
+			views := mdRenderHeading(block, cfg, mode, makeCtx(block))
+			// A level-1 heading brings a margin row. At the top of the
+			// document, the block to keep clear of the copy button is
+			// the heading after it.
+			if len(content) == 0 {
+				lead = len(views) - 1
+			}
+			content = append(content, views...)
 		case block.IsDefTerm:
 			content = append(content, mdWrapQuote(block,
 				mdRenderDefTerm(block, mode, makeCtx(block)), cfg))
@@ -707,5 +714,5 @@ func markdownBuildContent(
 	if len(listItems) > 0 {
 		content = append(content, mdFlushListItems(listItems, cfg))
 	}
-	return content
+	return content, lead
 }

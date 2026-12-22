@@ -5,4 +5,4 @@ Rect xy=46.00,51.00 wh=14.00,14.00 color=#2f6fe0ff radius=4.00 fill
 StrokeRect xy=46.00,51.00 wh=14.00,14.00 color=#d8dde4ff radius=4.00 thickness=1.00
 Text xy=49.72,53.00 wh=0.00,0.00 color=#ffffffff text="\uf111" size=10.92
 RTF xy=66.00,51.00 wh=0.00,0.00 text="" +glyphlayout glyphs=0 items=0
-Text xy=290.40,21.97 wh=0.00,0.00 color=#808080ff text="\uf1b1" size=11.00
+Text xy=290.40,32.97 wh=0.00,0.00 color=#808080ff text="\uf1b1" size=11.00
