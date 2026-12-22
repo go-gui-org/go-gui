@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Added
 
+- **`Locale` names for icon-only buttons (#1657).** New fields: `StrPrevMonth`,
+  `StrNextMonth`, `StrPrevPage`, `StrNextPage`, `StrIncrease`, `StrDecrease`,
+  `StrMoreItems`, `StrMoveColumnLeft`, `StrMoveColumnRight`, `StrPinColumnLeft`,
+  `StrPinColumnRight`, `StrUnpinColumn`, `StrCollapse`, `StrExpand`,
+  `StrFirstPane` and `StrSecondPane`. The bundled locales have all of them. A
+  locale of your own that leaves one out uses the English text.
 - **Input with fcitx 4 on X11 (#1646).** Some systems, such as Kylin V10 and UOS
   20, have only fcitx 4. It does not serve the IBus protocol, so Chinese input
   did not start there. When no IBus service is on the bus, Go-Gui now uses the
@@ -34,6 +40,12 @@ and this project adheres to
 
 ### Fixed
 
+- **Built-in icon-only buttons have a name for screen readers (#1657).** The
+  month arrows, calendar button, step buttons, dock tab close, toast dismiss,
+  overflow trigger, splitter collapse buttons and the data grid's glyph buttons
+  were read as "button" with no name, or as the glyph. Each now says what a
+  press does, in the app's language. The blank cells of a `DatePicker` month are
+  no longer reported as buttons.
 - **Markdown copy buttons stay inside their scroll view (#1655).** In a scrolled
   container, the copy buttons of a `Markdown` view drew over the content above
   and below, and could be clicked there. They are now clipped and stacked with

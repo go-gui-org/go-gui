@@ -175,11 +175,14 @@ func datePickerMonth(
 						// recording does not carry an odd one out.
 						opticalDigitLabel: true,
 						FocusDisabled:     true,
-						Variant:           ButtonGhost,
-						Disabled:          true,
-						MinWidth:          cellSize,
-						MaxWidth:          cellSize,
-						MaxHeight:         cellSize,
+						// Empty space is no button to a screen reader,
+						// which would read it as one with no name (#1657).
+						A11YRole:  AccessRoleGroup,
+						Variant:   ButtonGhost,
+						Disabled:  true,
+						MinWidth:  cellSize,
+						MaxWidth:  cellSize,
+						MaxHeight: cellSize,
 						// Transparent, but the same 2px the in-month
 						// cells reserve: a row of spacers measures 4px
 						// shorter without it, so a month that fills

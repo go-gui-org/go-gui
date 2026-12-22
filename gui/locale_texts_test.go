@@ -110,6 +110,26 @@ func TestWidgetTextsFollowLocale(t *testing.T) {
 			return Column(ContainerCfg{ID: "s", Scrollable: true, Width: 80, Height: 80, Sizing: FixedFixed,
 				Content: []View{Rectangle(RectangleCfg{Width: 500, Height: 500, Sizing: FixedFixed})}})
 		}, nil, []string{"[StrHorizontalScrollbar]", "[StrVerticalScrollbar]"}},
+		{"month arrows", func(*Window) View { return DatePicker(DatePickerCfg{ID: "d", Dates: days[:1]}) },
+			nil, []string{"[StrPrevMonth]", "[StrNextMonth]"}},
+		{"calendar button", func(*Window) View { return InputDate(InputDateCfg{ID: "d"}) },
+			nil, []string{"[StrDatePicker]"}},
+		{"step buttons", func(*Window) View {
+			return NumericInput(NumericInputCfg{ID: "n", StepCfg: NumericStepCfg{ShowButtons: true}})
+		}, nil, []string{"[StrIncrease]", "[StrDecrease]"}},
+		{"dock tab close", func(*Window) View {
+			return DockPanel(DockPanelCfg{ID: "k", Root: DockPanelGroup("g", []string{"a"}, "a"),
+				Panels:       []DockPanelDef{{ID: "a", Label: "A", Closable: true}},
+				OnPanelClose: func(string, EventCtx) {}})
+		}, nil, []string{"[StrClose]"}},
+		{"toast dismiss", func(w *Window) View {
+			w.Toast(ToastCfg{Title: "Saved"})
+			return Column(ContainerCfg{})
+		}, nil, []string{"[StrClose]"}},
+		{"overflow trigger", func(*Window) View { return OverflowPanel(OverflowPanelCfg{ID: "o"}) },
+			nil, []string{"[StrMoreItems]"}},
+		{"splitter buttons", func(*Window) View { return namesSplitter(SplitterHorizontal, SplitterCollapseFirst) },
+			nil, []string{"[StrExpand]", "[StrCollapse]"}},
 	} {
 		SetLocale(LocaleEnUS)
 		w := NewTestWindow(t, WindowCfg{Width: 600, Height: 600})

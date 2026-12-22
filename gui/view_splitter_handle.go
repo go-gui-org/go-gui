@@ -108,11 +108,20 @@ func splitterButton(cfg *SplitterCfg, core *splitterCore,
 	// must also pass SoundDisabled, or the theme's Click would win
 	// where the cue came out silent (issue #467's convention).
 	btnSound := core.soundCollapse
+	// The name says what a press does, and the description says to which
+	// pane: two buttons can carry the same name.
+	loc := CurrentLocale()
+	a11y := A11YCfg{A11YLabel: loc.StrCollapse, A11YDescription: loc.StrFirstPane}
+	if target == SplitterCollapseSecond {
+		a11y.A11YDescription = loc.StrSecondPane
+	}
 	if splitterEffectiveCollapsed(core, core.collapsed) == target {
 		btnSound = core.soundExpand
+		a11y.A11YLabel = loc.StrExpand
 	}
 	return Button(ButtonCfg{
 		ID:      id + splitterButtonSuffix[target],
+		A11YCfg: a11y,
 		Width:   size,
 		Height:  size,
 		Sizing:  FixedFixed,

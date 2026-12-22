@@ -400,6 +400,7 @@ func dockTabButton(
 			Rectangle(RectangleCfg{Sizing: FillFill, Color: ColorTransparent}))
 		btnContent = append(btnContent, Button(ButtonCfg{
 			ID:         ScopeID(dockID, "close", panelID),
+			A11YCfg:    A11YCfg{A11YLabel: CurrentLocale().StrClose},
 			Width:      18,
 			Height:     18,
 			Sizing:     FixedFixed,
