@@ -396,11 +396,13 @@ func TestMarkdownCopyButtonStaysPutAndMeasuresOnce(t *testing.T) {
 	}
 }
 
-// A click on a copy button copies and leaves focus where it was.
-func TestMarkdownCopyButtonTakesNoFocus(t *testing.T) {
+// A click on a copy button copies and leaves focus where it was. The button
+// stays in the Tab order, so the keyboard can still press it.
+func TestMarkdownCopyButtonFocusByKeyboardOnly(t *testing.T) {
 	for _, id := range []string{"md:copy-doc:copy", "md:code:0:copy"} {
+		copies := 0
 		w := NewTestWindow(t, WindowCfg{Width: 400, Height: 400, State: new(int)})
-		w.SetClipboardFn(func(string) {})
+		w.SetClipboardFn(func(string) { copies++ })
 		w.TestRender(func(vw *Window) View {
 			return Column(ContainerCfg{Content: []View{
 				Input(InputCfg{ID: "in"}),
@@ -411,14 +413,33 @@ func TestMarkdownCopyButtonTakesNoFocus(t *testing.T) {
 		if err := w.TestClick(id); err != nil {
 			t.Fatalf("TestClick(%s): %v", id, err)
 		}
-		if w.IsFocus(id) {
-			t.Errorf("%s took focus on a click", id)
+		if copies != 1 {
+			t.Errorf("click on %s copied %d times, want 1", id, copies)
 		}
 		if !w.IsFocus("in") {
 			t.Errorf("a click on %s moved focus off the input", id)
 		}
-		if mdClipLayout(t, w, id).Shape.canTakeFocus() {
-			t.Errorf("%s can take focus", id)
+		seen := false
+		for range 5 {
+			got, err := w.TestTab(TabForward)
+			if err != nil {
+				t.Fatalf("TestTab: %v", err)
+			}
+			if got == id {
+				seen = true
+				break
+			}
+		}
+		if !seen {
+			t.Fatalf("Tab never reached %s", id)
+		}
+		for i, key := range []KeyCode{KeyEnter, KeySpace} {
+			if err := w.TestKey(id, key, ModNone); err != nil {
+				t.Fatalf("TestKey(%s): %v", id, err)
+			}
+			if copies != i+2 {
+				t.Errorf("key %v on %s: %d copies, want %d", key, id, copies, i+2)
+			}
 		}
 	}
 }
@@ -444,6 +465,24 @@ func TestMarkdownCopyButtonIgnoresTextFarBelowBlockTop(t *testing.T) {
 	want := btn.Parent.Shape.Y + mdCopyButtonInset
 	if !f32AreClose(btn.Shape.Y, want) {
 		t.Errorf("button y=%v, want %v", btn.Shape.Y, want)
+	}
+}
+
+// The debug check reads the same press rule as dispatch: a press that does not
+// focus a shape is not reported as taking focus.
+func TestStealsFocusOnFollowsNoPressFocus(t *testing.T) {
+	s := &Shape{
+		ID: "b", Focusable: true,
+		shapeClip: drawClip{Width: 10, Height: 10},
+		events:    &eventHandlers{},
+	}
+	e := &Event{MouseX: 1, MouseY: 1, MouseButton: MouseLeft}
+	if !s.stealsFocusOn(e) {
+		t.Fatal("setup: a focusable shape takes focus on a press")
+	}
+	s.events.noPressFocus = true
+	if s.stealsFocusOn(e) {
+		t.Error("a noPressFocus shape was reported as taking focus")
 	}
 }
 

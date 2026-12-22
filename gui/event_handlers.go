@@ -425,9 +425,11 @@ func mouseDownHandlerDepth(
 // agree on what a shape does with a press, so both read these three.
 
 // pressFocuses reports whether a press of btn on sh focuses it. A right
-// press does not: it opens a context menu, not the control.
+// press does not: it opens a context menu, not the control. Nor does a
+// press on a noPressFocus shape, which only the keyboard focuses.
 func pressFocuses(sh *Shape, btn MouseButton) bool {
-	return sh.canTakeFocus() && btn != MouseRight
+	return sh.canTakeFocus() && btn != MouseRight &&
+		(sh.events == nil || !sh.events.noPressFocus)
 }
 
 // pressOnMouseDown returns the OnMouseDown a press on sh runs, or nil.

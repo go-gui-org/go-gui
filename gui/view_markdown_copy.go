@@ -64,16 +64,13 @@ func mdCopyButton(
 	return mdCopyButtonView{lead: lead, button: Button(ButtonCfg{
 		// animID already identifies this code block uniquely (it keys
 		// the check-mark animation), so it namespaces the button too.
-		ID: ScopeID(animID, "copy"),
-		// A copy button never takes focus: a click on it must leave the
-		// caret or the selection's owner as it was.
-		FocusDisabled: true,
-		Radius:        RadiusSmall,
-		Color:         ColorTransparent,
-		SizeBorder:    NoBorder,
-		Padding:       NewPadding(mdCopyButtonPadY, mdCopyButtonPadX, mdCopyButtonPadY, mdCopyButtonPadX), // ergonomics-audit:spacing — icon-sized corner button
-		Content:       btnContent,
-		OnClick:       onClick,
+		ID:         ScopeID(animID, "copy"),
+		Radius:     RadiusSmall,
+		Color:      ColorTransparent,
+		SizeBorder: NoBorder,
+		Padding:    NewPadding(mdCopyButtonPadY, mdCopyButtonPadX, mdCopyButtonPadY, mdCopyButtonPadX), // ergonomics-audit:spacing — icon-sized corner button
+		Content:    btnContent,
+		OnClick:    onClick,
 	})}
 }
 
@@ -99,6 +96,9 @@ func (v mdCopyButtonView) GenerateLayout(w *Window) Layout {
 	// calls. ButtonCfg.AmendLayout cannot place the button: a disabled
 	// button returns before it runs that hook.
 	if layout.Shape.events != nil {
+		// A click on a copy button must leave the caret or the selection's
+		// owner as it was. Tab still reaches the button.
+		layout.Shape.events.noPressFocus = true
 		// Two plain funcs, so that lead costs no closure per frame.
 		layout.Shape.events.AmendLayout = mdCopyButtonAmendLayout
 		if v.lead == 1 {

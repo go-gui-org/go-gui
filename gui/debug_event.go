@@ -153,10 +153,9 @@ func eventAtAncestor(e *Event, anc *Layout, wx, wy float32, gesture bool) Event 
 }
 
 // stealsFocusOn reports whether mouseDownHandler would take focus for
-// this shape, which is the branch at gui/event_handlers.go:216. Right
-// clicks are excluded there and so are excluded here.
+// this shape. It asks pressFocuses, the rule that handler itself reads.
 func (s *Shape) stealsFocusOn(e *Event) bool {
-	return s.Focusable && s.ID != "" && e.MouseButton != MouseRight &&
+	return pressFocuses(s, e.MouseButton) &&
 		s.PointInShape(e.MouseX, e.MouseY)
 }
 
