@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [v0.102.0] - 2026-12-22
+
 ### Added
 
 - **`Locale` names for icon-only buttons (#1657).** New fields: `StrPrevMonth`,
@@ -21,47 +23,6 @@ and this project adheres to
   did not start there. When no IBus service is on the bus, Go-Gui now uses the
   fcitx D-Bus interface (`org.freedesktop.portal.Fcitx`). Systems that have
   IBus, or fcitx 5 with its IBus frontend, do not change.
-
-### Changed
-
-- **BREAKING: `ibus.Client.ProcessKey` and `ProcessKeyRelease` take the event
-  time (#1646).** Pass the key event's time in milliseconds as the new last
-  argument. fcitx 4 tells a Shift tap from a hold by it. Only code that imports
-  `gui/backend/ibus` directly must change.
-- **BREAKING: `DecorationHiddenTitlebar` no longer degrades to the standard
-  frame on Windows, X11 and Wayland (#1580).** The value was macOS-only;
-  elsewhere it fell back to `DecorationDefault`, and code could set it
-  unconditionally. Now every desktop backend takes the title bar away, and with
-  it the window controls the OS drew. An app that sets it must draw
-  `gui.WindowControls` in its own header and wire `Window.StartWindowDrag` into
-  that header — on Windows the caption that moved the window is gone, and on X11
-  and Wayland the whole frame is. Apps that never set the value, or that run it
-  on macOS, see no change.
-
-### Fixed
-
-- **Built-in icon-only buttons have a name for screen readers (#1657).** The
-  month arrows, calendar button, step buttons, dock tab close, toast dismiss,
-  overflow trigger, splitter collapse buttons and the data grid's glyph buttons
-  were read as "button" with no name, or as the glyph. Each now says what a
-  press does, in the app's language. The blank cells of a `DatePicker` month are
-  no longer reported as buttons.
-- **Markdown copy buttons stay inside their scroll view (#1655).** In a scrolled
-  container, the copy buttons of a `Markdown` view drew over the content above
-  and below, and could be clicked there. They are now clipped and stacked with
-  the document. The top of each icon is also level with the top of the first
-  line of text beside it; it sat too low before. A long level-1 heading at the
-  top of a document now wraps before the button instead of running under it. A
-  click on a button no longer moves focus; Tab still reaches the buttons, and
-  Enter or Space presses them.
-- **A transparent X11 window no longer opens opaque when EGL has no alpha visual
-  (#1645).** Some EGL drivers have no GL config with a depth-32 visual, although
-  the X screen has one. When `GOGUI_RENDERER` is not set and a compositing
-  manager runs, the window now draws with the CPU renderer, and one log line
-  says so. The CPU renderer draws no custom shader fill. `GOGUI_RENDERER=gl`
-  keeps the previous behavior.
-
-### Added
 
 - **`DecorationHiddenTitlebar` on every desktop backend (#1580).** The content
   now runs the full window height on Windows, X11 and Wayland, as it did on
@@ -468,55 +429,92 @@ complete ColorFieldsCfg comments (#1534))
   carried the version, but a browser tab hides it. A local build reports
   `Version dev`.
 
-### Deprecated
+- **A data grid column can grow into the width the columns leave free (#1457).**
+  Before, a grid wider than its columns showed empty space after the last one,
+  with the vertical scrollbar and the end of the toolbar far from the table. Now
+  a column with `GridColumnCfg.Flex` above 0 takes a share of that width, in
+  proportion to its `Flex`. `Width` is the narrowest it gets, so the grid still
+  scrolls sideways when the widths do not fit, and a flex column has no upper
+  limit unless `MaxWidth` sets one (a double-click auto-fit still stops at 600,
+  as for other columns). When the user resizes a flex column by hand, it keeps
+  that width and stops growing. A grid with no flex column is unchanged. A grid
+  sized to its content (`Fit` width), or inside a container that is, shares the
+  width its toolbar, a pager, `MinWidth` or a wider neighbour give it past its
+  columns; the shares do not make it any wider, so the grid shrinks again when
+  that width goes.
+- **`ContainerCfg.FitWidth` sets the width a container counts as when its parent
+  measures it (#1457).** When above 0, the parent measures the container at that
+  width instead of the width of its content, so a parent of `Fit` width sizes to
+  it. The container itself still takes the width its `Sizing` gives it and
+  shares a row with its `Fill` siblings as before. It is meant for a container
+  that scrolls or clips its content. The data grid sets it on its body and
+  frozen bands, so the width its flex columns grow to does not widen a `Fit`
+  parent.
+- **`DataGridCfg.SizeBorderFilter` sets the border of the filter row's inputs
+  (#1451).** It defaults to `DataGridStyle.SizeBorderFilter`, which `ThemeMaker`
+  sets to the theme's border width. `gui.NoBorder` shows the inputs as plain
+  cells, as before.
+- **`DataGridCfg.ColumnChooserMaxHeight` caps the column chooser popup
+  (#1451).** The popup grows to this height and scrolls past it, so a grid with
+  many columns keeps it on screen. 0 takes 320 px.
+- **`ListHeights.Overlap` for lists whose rows share a line (#1450).** A widget
+  whose rows overlap, so that the line between two rows is one line thick, sets
+  `Overlap` to that width when it calls `RegisterListHeights`. The index scroll
+  APIs then count the part of a row that reaches over the next one, so a row
+  scrolled to the bottom of the view shows its bottom line. The data grid sets
+  it; a list that leaves it 0 scrolls as before.
+- **`MenuPatch` restyles every menu from the theme (#1445).** Before, the
+  built-in Input Cut/Copy/Paste menu could not be restyled at all, and every
+  other menu needed style fields at each call site. Now
+  `theme.With(gui.MenuPatch{...})` sets pane padding, item padding, border
+  width, pane radius, item radius and item spacing for the menubar dropdowns,
+  `ContextMenu`, the Input menu and the overflow panel. A `MenubarCfg` or
+  `ContextMenuCfg` field still wins for one instance. Colors stay with
+  `WithColors`.
+- **`Theme` has resolved fields for focus border, separator and status colors
+  (#1432).** The new fields are `ColorBorderFocus`, `ColorSeparator`,
+  `ColorSuccess`, `ColorWarning` and `ColorError`. Before, an app had to read
+  them from `Theme.Cfg`, where a slot that the theme does not state is unset,
+  and write its own fallback. Now each field holds the theme-wide color that
+  `ThemeMaker` gives the widgets, and `WithColors` updates it. A theme that
+  states no separator and no border now has a transparent separator color
+  instead of an unset one.
 
-- **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier
-  design and is not recommended. It is kept for compatibility and behaves as
-  before, except for the Alt+arrow fix below. Use `TabBar` instead: write each
-  `TabItemCfg` as a `TabBarItem`, and put its `Content` in a view after the bar.
+- **A group-box title can sit in any corner (#1409).** Before,
+  `ContainerCfg.Title` was always on the top border at the leading edge. The new
+  field `ContainerCfg.TitleCorner` takes `TitleTopStart` (the default),
+  `TitleTopEnd`, `TitleBottomStart` or `TitleBottomEnd`. Start and end swap
+  sides in a right-to-left box. For a bottom corner the box reserves the room at
+  its bottom, and a horizontal scrollbar stays above the label.
 
-- **`Toggle`, `ToggleCfg` and `LabeledToggle` are now `Checkbox`, `CheckboxCfg`
-  and `LabeledCheckbox` (#1483).** The widget draws a checkbox, and most
-  toolkits use "toggle" for a switch or a toggle button. The old names are
-  deprecated aliases and build the same widget. They will be removed in the next
-  minor release. To migrate, rename `gui.Toggle(gui.ToggleCfg{…})` to
-  `gui.Checkbox(gui.CheckboxCfg{…})` and `gui.LabeledToggle` to
-  `gui.LabeledCheckbox`. No field changes. Generated IDs keep the `~toggle`
-  prefix, so focus and test lookups do not move.
+- **The index scroll APIs work on a data grid (#1404).** Before, a call such as
+  `ScrollToIndex` on the scroll body of a grid did nothing.
+  `datagrid.ScrollRowIntoView` and `datagrid.ScrollToRowAt` take a data row
+  index, and return `false` for a row on another page or a frozen row.
+  `datagrid.ScrollID` gives the ID of the scroll body for the `Window` APIs,
+  which count display rows. A widget outside `gui` can register its own rows
+  with `gui.RegisterListHeights` and `gui.ListHeights`.
 
-- **`RotatedBox`, `DockLayout` and `w.Sidebar` are now `RotatePanel`,
-  `DockPanel` and `SidePanel` (#1508).** Layout containers now follow one naming
-  rule. A container that adds behavior around its content is named
-  `<Word>Panel`, as `ExpandPanel`, `FlipPanel` and `OverflowPanel` already were.
-  The layout primitives (`Row`, `Column`, `Stack`, `Wrap`, `Canvas`) keep bare
-  names, and `Splitter` keeps the name every toolkit uses. `SidePanel` is a
-  plain function that takes only its Cfg: the `Window` receiver of `w.Sidebar`
-  was never used. `DockPanel` is IDE-style docking (splits and tab groups), not
-  a WPF edge-docking panel. The old names, and the `RotatedBoxCfg`,
-  `DockLayoutCfg` and `SidebarCfg` types, are deprecated aliases that build the
-  same widget. They will be removed in the next minor release. To migrate,
-  rename `gui.RotatedBox(gui.RotatedBoxCfg{…})` to
-  `gui.RotatePanel(gui.RotatePanelCfg{…})`,
-  `gui.DockLayout(gui.DockLayoutCfg{…})` to `gui.DockPanel(gui.DockPanelCfg{…})`
-  and `w.Sidebar(gui.SidebarCfg{…})` to `gui.SidePanel(gui.SidePanelCfg{…})`. No
-  field changes. The showcase lists them as Rotate Panel, Dock Panel and Side
-  Panel, and lists Wrap Panel as Wrap, so a search for "panel" no longer lists
-  Wrap.
-
-- **`ListBox` is now `Listbox`, and `AccessRoleComboBox` is now
-  `AccessRoleCombobox` (#1510).** Every "-box" compound in the API is now one
-  word, the WAI-ARIA spelling: `Checkbox`, `Combobox`, `Listbox`. Before, two of
-  the three were one word and `ListBox` was two. The old names (`ListBox`,
-  `ListBoxCfg`, `ListBoxOption`, `NewListBoxOption`, `NewListBoxSubheading`,
-  `DebugListBoxNoHeight`, `AccessRoleComboBox`) are deprecated aliases that
-  build the same widget and hold the same values. They will be removed in the
-  next minor release. To migrate, rename `ListBox` to `Listbox` in each
-  `ListBox` name, and `AccessRoleComboBox` to `AccessRoleCombobox`. No field
-  changes. Generated IDs keep the `~listbox` prefix, so focus and test lookups
-  do not move. The showcase lists the widget as Listbox. `DataGrid` keeps its
-  name: "data grid" is two words.
+- **The solitaire example shows when a game is lost.** A solver searches each
+  new position in the background. When it proves that the game can no longer be
+  won, a "YOU LOSE" overlay covers the board, even if moves remain. It never
+  reports a loss for a search that it did not finish.
 
 ### Changed
+
+- **BREAKING: `ibus.Client.ProcessKey` and `ProcessKeyRelease` take the event
+  time (#1646).** Pass the key event's time in milliseconds as the new last
+  argument. fcitx 4 tells a Shift tap from a hold by it. Only code that imports
+  `gui/backend/ibus` directly must change.
+- **BREAKING: `DecorationHiddenTitlebar` no longer degrades to the standard
+  frame on Windows, X11 and Wayland (#1580).** The value was macOS-only;
+  elsewhere it fell back to `DecorationDefault`, and code could set it
+  unconditionally. Now every desktop backend takes the title bar away, and with
+  it the window controls the OS drew. An app that sets it must draw
+  `gui.WindowControls` in its own header and wire `Window.StartWindowDrag` into
+  that header — on Windows the caption that moved the window is gone, and on X11
+  and Wayland the whole frame is. Apps that never set the value, or that run it
+  on macOS, see no change.
 
 - **`SidePanel` keeps its content at the open width while it slides.** The
   content used to sit in a box that grew from 0, so Fill-width children and
@@ -1293,80 +1291,76 @@ complete ColorFieldsCfg comments (#1534))
   fixed `Height`. A detail row that was never on screen counts as one
   `RowHeight` until the grid builds it.
 
-### Added
+### Deprecated
 
-- **A data grid column can grow into the width the columns leave free (#1457).**
-  Before, a grid wider than its columns showed empty space after the last one,
-  with the vertical scrollbar and the end of the toolbar far from the table. Now
-  a column with `GridColumnCfg.Flex` above 0 takes a share of that width, in
-  proportion to its `Flex`. `Width` is the narrowest it gets, so the grid still
-  scrolls sideways when the widths do not fit, and a flex column has no upper
-  limit unless `MaxWidth` sets one (a double-click auto-fit still stops at 600,
-  as for other columns). When the user resizes a flex column by hand, it keeps
-  that width and stops growing. A grid with no flex column is unchanged. A grid
-  sized to its content (`Fit` width), or inside a container that is, shares the
-  width its toolbar, a pager, `MinWidth` or a wider neighbour give it past its
-  columns; the shares do not make it any wider, so the grid shrinks again when
-  that width goes.
-- **`ContainerCfg.FitWidth` sets the width a container counts as when its parent
-  measures it (#1457).** When above 0, the parent measures the container at that
-  width instead of the width of its content, so a parent of `Fit` width sizes to
-  it. The container itself still takes the width its `Sizing` gives it and
-  shares a row with its `Fill` siblings as before. It is meant for a container
-  that scrolls or clips its content. The data grid sets it on its body and
-  frozen bands, so the width its flex columns grow to does not widen a `Fit`
-  parent.
-- **`DataGridCfg.SizeBorderFilter` sets the border of the filter row's inputs
-  (#1451).** It defaults to `DataGridStyle.SizeBorderFilter`, which `ThemeMaker`
-  sets to the theme's border width. `gui.NoBorder` shows the inputs as plain
-  cells, as before.
-- **`DataGridCfg.ColumnChooserMaxHeight` caps the column chooser popup
-  (#1451).** The popup grows to this height and scrolls past it, so a grid with
-  many columns keeps it on screen. 0 takes 320 px.
-- **`ListHeights.Overlap` for lists whose rows share a line (#1450).** A widget
-  whose rows overlap, so that the line between two rows is one line thick, sets
-  `Overlap` to that width when it calls `RegisterListHeights`. The index scroll
-  APIs then count the part of a row that reaches over the next one, so a row
-  scrolled to the bottom of the view shows its bottom line. The data grid sets
-  it; a list that leaves it 0 scrolls as before.
-- **`MenuPatch` restyles every menu from the theme (#1445).** Before, the
-  built-in Input Cut/Copy/Paste menu could not be restyled at all, and every
-  other menu needed style fields at each call site. Now
-  `theme.With(gui.MenuPatch{...})` sets pane padding, item padding, border
-  width, pane radius, item radius and item spacing for the menubar dropdowns,
-  `ContextMenu`, the Input menu and the overflow panel. A `MenubarCfg` or
-  `ContextMenuCfg` field still wins for one instance. Colors stay with
-  `WithColors`.
-- **`Theme` has resolved fields for focus border, separator and status colors
-  (#1432).** The new fields are `ColorBorderFocus`, `ColorSeparator`,
-  `ColorSuccess`, `ColorWarning` and `ColorError`. Before, an app had to read
-  them from `Theme.Cfg`, where a slot that the theme does not state is unset,
-  and write its own fallback. Now each field holds the theme-wide color that
-  `ThemeMaker` gives the widgets, and `WithColors` updates it. A theme that
-  states no separator and no border now has a transparent separator color
-  instead of an unset one.
+- **`TabControl` and `TabControlCfg` (#1472).** `TabControl` was an earlier
+  design and is not recommended. It is kept for compatibility and behaves as
+  before, except for the Alt+arrow fix below. Use `TabBar` instead: write each
+  `TabItemCfg` as a `TabBarItem`, and put its `Content` in a view after the bar.
 
-- **A group-box title can sit in any corner (#1409).** Before,
-  `ContainerCfg.Title` was always on the top border at the leading edge. The new
-  field `ContainerCfg.TitleCorner` takes `TitleTopStart` (the default),
-  `TitleTopEnd`, `TitleBottomStart` or `TitleBottomEnd`. Start and end swap
-  sides in a right-to-left box. For a bottom corner the box reserves the room at
-  its bottom, and a horizontal scrollbar stays above the label.
+- **`Toggle`, `ToggleCfg` and `LabeledToggle` are now `Checkbox`, `CheckboxCfg`
+  and `LabeledCheckbox` (#1483).** The widget draws a checkbox, and most
+  toolkits use "toggle" for a switch or a toggle button. The old names are
+  deprecated aliases and build the same widget. They will be removed in the next
+  minor release. To migrate, rename `gui.Toggle(gui.ToggleCfg{…})` to
+  `gui.Checkbox(gui.CheckboxCfg{…})` and `gui.LabeledToggle` to
+  `gui.LabeledCheckbox`. No field changes. Generated IDs keep the `~toggle`
+  prefix, so focus and test lookups do not move.
 
-- **The index scroll APIs work on a data grid (#1404).** Before, a call such as
-  `ScrollToIndex` on the scroll body of a grid did nothing.
-  `datagrid.ScrollRowIntoView` and `datagrid.ScrollToRowAt` take a data row
-  index, and return `false` for a row on another page or a frozen row.
-  `datagrid.ScrollID` gives the ID of the scroll body for the `Window` APIs,
-  which count display rows. A widget outside `gui` can register its own rows
-  with `gui.RegisterListHeights` and `gui.ListHeights`.
+- **`RotatedBox`, `DockLayout` and `w.Sidebar` are now `RotatePanel`,
+  `DockPanel` and `SidePanel` (#1508).** Layout containers now follow one naming
+  rule. A container that adds behavior around its content is named
+  `<Word>Panel`, as `ExpandPanel`, `FlipPanel` and `OverflowPanel` already were.
+  The layout primitives (`Row`, `Column`, `Stack`, `Wrap`, `Canvas`) keep bare
+  names, and `Splitter` keeps the name every toolkit uses. `SidePanel` is a
+  plain function that takes only its Cfg: the `Window` receiver of `w.Sidebar`
+  was never used. `DockPanel` is IDE-style docking (splits and tab groups), not
+  a WPF edge-docking panel. The old names, and the `RotatedBoxCfg`,
+  `DockLayoutCfg` and `SidebarCfg` types, are deprecated aliases that build the
+  same widget. They will be removed in the next minor release. To migrate,
+  rename `gui.RotatedBox(gui.RotatedBoxCfg{…})` to
+  `gui.RotatePanel(gui.RotatePanelCfg{…})`,
+  `gui.DockLayout(gui.DockLayoutCfg{…})` to `gui.DockPanel(gui.DockPanelCfg{…})`
+  and `w.Sidebar(gui.SidebarCfg{…})` to `gui.SidePanel(gui.SidePanelCfg{…})`. No
+  field changes. The showcase lists them as Rotate Panel, Dock Panel and Side
+  Panel, and lists Wrap Panel as Wrap, so a search for "panel" no longer lists
+  Wrap.
 
-- **The solitaire example shows when a game is lost.** A solver searches each
-  new position in the background. When it proves that the game can no longer be
-  won, a "YOU LOSE" overlay covers the board, even if moves remain. It never
-  reports a loss for a search that it did not finish.
+- **`ListBox` is now `Listbox`, and `AccessRoleComboBox` is now
+  `AccessRoleCombobox` (#1510).** Every "-box" compound in the API is now one
+  word, the WAI-ARIA spelling: `Checkbox`, `Combobox`, `Listbox`. Before, two of
+  the three were one word and `ListBox` was two. The old names (`ListBox`,
+  `ListBoxCfg`, `ListBoxOption`, `NewListBoxOption`, `NewListBoxSubheading`,
+  `DebugListBoxNoHeight`, `AccessRoleComboBox`) are deprecated aliases that
+  build the same widget and hold the same values. They will be removed in the
+  next minor release. To migrate, rename `ListBox` to `Listbox` in each
+  `ListBox` name, and `AccessRoleComboBox` to `AccessRoleCombobox`. No field
+  changes. Generated IDs keep the `~listbox` prefix, so focus and test lookups
+  do not move. The showcase lists the widget as Listbox. `DataGrid` keeps its
+  name: "data grid" is two words.
 
 ### Fixed
+
+- **Built-in icon-only buttons have a name for screen readers (#1657).** The
+  month arrows, calendar button, step buttons, dock tab close, toast dismiss,
+  overflow trigger, splitter collapse buttons and the data grid's glyph buttons
+  were read as "button" with no name, or as the glyph. Each now says what a
+  press does, in the app's language. The blank cells of a `DatePicker` month are
+  no longer reported as buttons.
+- **Markdown copy buttons stay inside their scroll view (#1655).** In a scrolled
+  container, the copy buttons of a `Markdown` view drew over the content above
+  and below, and could be clicked there. They are now clipped and stacked with
+  the document. The top of each icon is also level with the top of the first
+  line of text beside it; it sat too low before. A long level-1 heading at the
+  top of a document now wraps before the button instead of running under it. A
+  click on a button no longer moves focus; Tab still reaches the buttons, and
+  Enter or Space presses them.
+- **A transparent X11 window no longer opens opaque when EGL has no alpha visual
+  (#1645).** Some EGL drivers have no GL config with a depth-32 visual, although
+  the X screen has one. When `GOGUI_RENDERER` is not set and a compositing
+  manager runs, the window now draws with the CPU renderer, and one log line
+  says so. The CPU renderer draws no custom shader fill. `GOGUI_RENDERER=gl`
+  keeps the previous behavior.
 
 - **A turned `RotatePanel` is sized before the layout around it (#1641,
   #1643).** A `RotatePanel` turned by a quarter swaps its width and height. The
