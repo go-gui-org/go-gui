@@ -496,7 +496,15 @@ func TestMarkdownCopyButtonsHaveAccessibleName(t *testing.T) {
 	})
 	for _, id := range []string{"md:copy-doc:copy", "md:code:0:copy"} {
 		for _, state := range []string{"idle", "copied"} {
-			shape := mdClipLayout(t, w, id).Shape
+			btn := mdClipLayout(t, w, id)
+			// The click before the second pass must have shown the check
+			// mark, or both passes would test the idle button.
+			copied := mdFirstChild(t, btn).Shape.TC.Text == IconCheck
+			if copied != (state == "copied") {
+				t.Fatalf("%s: setup: check mark shown=%v in the %s pass",
+					id, copied, state)
+			}
+			shape := btn.Shape
 			if shape.a11Y == nil || shape.a11Y.Label != CurrentLocale().StrCopy {
 				t.Errorf("%s %s: no accessible name", id, state)
 			}
