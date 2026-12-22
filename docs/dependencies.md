@@ -20,12 +20,12 @@ Go toolchain pin: `go 1.26.0`.
 | `github.com/jfreymuth/pulse` | v0.1.3 | Pure-Go PulseAudio native-protocol client. Default Linux audio output sink (`gui/audio/output_pulse.go`), keeping `CGO_ENABLED=0` builds cgo-free. Needs a running PulseAudio/PipeWire server. |
 | `github.com/rivo/uniseg` | v0.4.7 | UAX #29 grapheme segmentation for the input caret-motion fallback (`gui/grapheme.go`) and go-glyph. |
 | `github.com/tdewolff/parse/v2` | v2.25.0 | CSS tokenizer for the SVG `<style>` / `style=""` cascade pipeline. |
-| `github.com/yuin/goldmark` | v1.8.7 | Markdown parser (markdown widget + showcase docs). |
+| `github.com/yuin/goldmark` | v1.8.8 | Markdown parser (markdown widget + showcase docs). |
 | `github.com/yuin/goldmark-emoji` | v1.0.6 | Goldmark extension: `:emoji:` shortcodes. |
-| `golang.org/x/image` | v0.48.0 | Antialiased vector rasterization for the headless software renderer (`gui/backend/soft`). Also pulled in by go-glyph. |
-| `golang.org/x/mod` | v0.43.0 | Module version parsing; imported by `requiredid` analyzer. |
-| `golang.org/x/sys` | v0.50.0 | Win32 + WGL syscalls for the native Windows backend (`gui/backend/gl`, `winkey`). |
-| `golang.org/x/tools` | v0.53.0 | `go/analysis` framework for the `requiredid` analyzer (`tools/`). |
+| `golang.org/x/image` | v0.49.0 | Antialiased vector rasterization for the headless software renderer (`gui/backend/soft`). Also pulled in by go-glyph. |
+| `golang.org/x/mod` | v0.44.0 | Module version parsing; imported by `requiredid` analyzer. |
+| `golang.org/x/sys` | v0.51.0 | Win32 + WGL syscalls for the native Windows backend (`gui/backend/gl`, `winkey`). |
+| `golang.org/x/tools` | v0.54.0 | `go/analysis` framework for the `requiredid` analyzer (`tools/`). |
 
 ## Indirect Dependencies
 
@@ -33,7 +33,7 @@ Pulled in transitively; listed for completeness.
 
 | Module | Version | Pulled in by |
 | ------ | ------- | ------------ |
-| `github.com/dlclark/regexp2/v2` | v2.14.0 | chroma |
+| `github.com/dlclark/regexp2/v2` | v2.15.1 | chroma |
 | `github.com/ebitengine/oto/v3` | v3.5.1 | gopxl/beep (audio output). Used on Windows/macOS, and on Linux only under `-tags otoaudio` (ALSA, cgo). |
 | `github.com/go-text/typesetting` | v0.3.5 | go-glyph (pure-Go text shaping) |
 | `github.com/hajimehoshi/go-mp3` | v0.3.4 | gopxl/beep (MP3 decode) |
@@ -43,9 +43,9 @@ Pulled in transitively; listed for completeness.
 | `github.com/mewkiz/pkg` | v0.0.0-20261125230257-7bcffafe131e | mewkiz/flac (FLAC decode) |
 | `github.com/mewpkg/term` | v0.0.0-20241026122259-37a80af23985 | mewkiz/pkg (FLAC decode error output) |
 | `github.com/pkg/errors` | v0.9.1 | gopxl/beep (audio) |
-| `golang.org/x/mobile` | v0.0.0-20261117202452-47699113848a | gobind tool (Android AAR builds) |
+| `golang.org/x/mobile` | v0.0.0-20261210021432-8278c22f72ca | gobind tool (Android AAR builds) |
 | `golang.org/x/sync` | v0.25.0 | x/tools |
-| `golang.org/x/text` | v0.44.0 | misc. text processing (transitive) |
+| `golang.org/x/text` | v0.45.0 | misc. text processing (transitive) |
 
 ## Updating
 
