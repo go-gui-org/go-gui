@@ -76,6 +76,8 @@ var commonTests = []string{
 	"TestFilterEdgesAntialiased",
 	"TestFilterProbeSeesAliasedEdges",
 	"TestRefusedResolveFallsBack",
+	"TestWindowBlendAlpha",
+	"TestNestedFilterBlend",
 	"TestBackendRenderSmoke",
 	"TestGlyphBatchFlushCounts",
 	"TestGlyphBatchFlushesBeforeUpload",

@@ -182,7 +182,7 @@ func (b *Backend) prepareGLResources() error {
 	b.surfaces.SetRelease(b.deleteSurfaceTexture)
 	b.channels.SetRelease(b.deleteChannels)
 	gogl.Enable(gogl.BLEND)
-	gogl.BlendFunc(gogl.SRC_ALPHA, gogl.ONE_MINUS_SRC_ALPHA)
+	blendToWindow()
 	gogl.Disable(gogl.DEPTH_TEST)
 	gogl.Disable(gogl.CULL_FACE)
 	gogl.Viewport(0, 0, b.physW, b.physH)
@@ -348,10 +348,28 @@ func (b *Backend) reportRefusedImport(w *gui.Window) {
 	}
 }
 
+// blendToWindow sets the blend function for draws into the window. Color is
+// source-over with straight source colors. Alpha takes the source at full
+// weight, so the buffer ends up premultiplied, as a compositor reads it: a
+// translucent draw over an opaque pixel leaves alpha at 1. With SRC_ALPHA for
+// alpha too, it would leave a² + (1-a), and the desktop would show through the
+// shadows, anti-aliased edges and text of a Transparent window.
+func blendToWindow() {
+	gogl.BlendFuncSeparate(gogl.SRC_ALPHA, gogl.ONE_MINUS_SRC_ALPHA,
+		gogl.ONE, gogl.ONE_MINUS_SRC_ALPHA)
+}
+
+// blendToFilterLayer sets the blend function for the filter textures. The
+// filter shaders read them back and composite them with SRC_ALPHA, and the
+// strength of a glow depends on the alpha this leaves there.
+func blendToFilterLayer() {
+	gogl.BlendFuncSeparate(gogl.SRC_ALPHA, gogl.ONE_MINUS_SRC_ALPHA,
+		gogl.SRC_ALPHA, gogl.ONE_MINUS_SRC_ALPHA)
+}
+
 // finishFrameAlpha sets the alpha of every pixel in the window to 1 when
-// opaqueAlpha is set. The blend function SRC_ALPHA, ONE_MINUS_SRC_ALPHA also
-// applies to the alpha channel, so a translucent draw over an opaque pixel
-// leaves alpha a² + (1-a), below 1. On X11 the window visual has no alpha, so
+// opaqueAlpha is set. A pixel that no opaque draw covered, such as one under a
+// translucent root, has alpha below 1. On X11 the window visual has no alpha, so
 // the value is dropped. A Wayland buffer keeps it: the compositor or a
 // screenshot then shows the desktop, or black, through anti-aliased edges,
 // text and translucent borders (#1121). The clear writes only the alpha

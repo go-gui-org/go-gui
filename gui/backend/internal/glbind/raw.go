@@ -41,6 +41,7 @@ var (
 	addrBindFramebuffer         uintptr
 	addrBindTexture             uintptr
 	addrBindVertexArray         uintptr
+	addrBlendFuncSeparate       uintptr
 	addrBlitFramebuffer         uintptr
 	addrBufferData              uintptr
 	addrBufferSubData           uintptr
@@ -99,6 +100,10 @@ func BindTexture(target uint32, texture uint32) {
 }
 
 func BindVertexArray(array uint32) { sysN(addrBindVertexArray, uintptr(array)) }
+
+func BlendFuncSeparate(srcRGB uint32, dstRGB uint32, srcAlpha uint32, dstAlpha uint32) {
+	sysN(addrBlendFuncSeparate, uintptr(srcRGB), uintptr(dstRGB), uintptr(srcAlpha), uintptr(dstAlpha))
+}
 
 // BlitFramebuffer copies a rectangle from the read framebuffer to the draw
 // framebuffer. The backend calls it once a frame to resolve its multisampled

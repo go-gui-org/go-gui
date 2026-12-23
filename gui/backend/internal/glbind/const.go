@@ -33,6 +33,7 @@ const (
 	MAX_SAMPLES          = 0x8D57
 	NEAREST              = 0x2600
 	NO_ERROR             = 0
+	ONE                  = 1
 	ONE_MINUS_SRC_ALPHA  = 0x0303
 	READ_FRAMEBUFFER     = 0x8CA8
 	RENDERBUFFER         = 0x8D41

@@ -33,7 +33,6 @@ func bindings() []binding {
 	return []binding{
 		{&pfnAttachShader, "glAttachShader"},
 		{&pfnBindRenderbuffer, "glBindRenderbuffer"},
-		{&pfnBlendFunc, "glBlendFunc"},
 		{&pfnCheckFramebufferStatus, "glCheckFramebufferStatus"},
 		{&pfnClearColor, "glClearColor"},
 		{&pfnCompileShader, "glCompileShader"},
@@ -83,6 +82,7 @@ func rawBindings() []rawBinding {
 		{&addrBindFramebuffer, "glBindFramebuffer"},
 		{&addrBindTexture, "glBindTexture"},
 		{&addrBindVertexArray, "glBindVertexArray"},
+		{&addrBlendFuncSeparate, "glBlendFuncSeparate"},
 		{&addrBlitFramebuffer, "glBlitFramebuffer"},
 		{&addrBufferData, "glBufferData"},
 		{&addrBufferSubData, "glBufferSubData"},

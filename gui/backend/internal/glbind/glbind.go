@@ -39,7 +39,6 @@ import "unsafe"
 var (
 	pfnAttachShader                   func(program, shader uint32)
 	pfnBindRenderbuffer               func(target, renderbuffer uint32)
-	pfnBlendFunc                      func(sfactor, dfactor uint32)
 	pfnCheckFramebufferStatus         func(target uint32) uint32
 	pfnClearColor                     func(red, green, blue, alpha float32)
 	pfnCompileShader                  func(shader uint32)
@@ -81,8 +80,6 @@ func AttachShader(program uint32, shader uint32) { pfnAttachShader(program, shad
 func BindRenderbuffer(target uint32, renderbuffer uint32) {
 	pfnBindRenderbuffer(target, renderbuffer)
 }
-
-func BlendFunc(sfactor uint32, dfactor uint32) { pfnBlendFunc(sfactor, dfactor) }
 
 func CheckFramebufferStatus(target uint32) uint32 { return pfnCheckFramebufferStatus(target) }
 

@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **A `Transparent` window no longer shows the desktop through shadows and text
+  on OpenGL (#1662).** On Linux and Windows, each translucent draw over an
+  opaque pixel lowered the alpha of the window there. So the desktop showed
+  through drop shadows, anti-aliased edges and text, even inside an opaque
+  panel. The alpha now stays at 1 over an opaque pixel. Opaque windows do not
+  change.
+
 ## [v0.102.0] - 2026-12-22
 
 ### Added
