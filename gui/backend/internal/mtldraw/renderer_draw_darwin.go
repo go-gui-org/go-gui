@@ -23,12 +23,17 @@ func (c *metalCtx) setPipelineObj(pso objc.ID) {
 	c.st.pipe = pso
 }
 
-// setPipeline binds the built-in pipeline id.
+// setPipeline binds the built-in pipeline id, or its filter content variant
+// inside a filter.
 func (c *metalCtx) setPipeline(id int) {
 	if id < 0 || id >= pipeCount {
 		return
 	}
-	c.setPipelineObj(c.pipelines[id])
+	pso := c.pipelines[id]
+	if c.filterActive && c.layerPipelines[id] != 0 {
+		pso = c.layerPipelines[id]
+	}
+	c.setPipelineObj(pso)
 }
 
 // setMVP binds m at vertex index 1, unless it is bound.

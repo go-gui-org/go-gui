@@ -33,8 +33,12 @@ func (c *metalCtx) buildCustomPipeline(src string) int32 {
 	defer release(mvd)
 	// Custom shaders draw in the main pass, so they match its sample
 	// count and its stencil attachment (#1299).
-	pso := c.makePipeline(lib, "vs_main", "fs_main", mvd, c.sampleCount, 0)
-	if pso == 0 {
+	// The second one draws inside a filter.
+	pso := c.makePipeline(lib, "vs_main", "fs_main", mvd, c.sampleCount, kindBlend)
+	layerPSO := c.makePipeline(lib, "vs_main", "fs_main", mvd, c.sampleCount, kindBlendLayer)
+	if pso == 0 || layerPSO == 0 {
+		release(pso)
+		release(layerPSO)
 		return -1
 	}
 	var idx int
@@ -48,9 +52,11 @@ func (c *metalCtx) buildCustomPipeline(src string) int32 {
 	default:
 		log.Print("metal: custom pipeline cache is full")
 		release(pso)
+		release(layerPSO)
 		return -1
 	}
 	c.customPipelines[idx] = pso
+	c.customLayerPipelines[idx] = layerPSO
 	return int32(idx)
 }
 
@@ -59,19 +65,25 @@ func (c *metalCtx) deleteCustomPipeline(idx int32) {
 	if c == nil || idx < 0 || idx >= maxCustomPipelines || c.customPipelines[idx] == 0 {
 		return
 	}
-	if c.st.pipe == c.customPipelines[idx] {
+	if c.st.pipe == c.customPipelines[idx] || c.st.pipe == c.customLayerPipelines[idx] {
 		c.flush()
 	}
 	setTex(&c.customPipelines[idx], 0)
+	setTex(&c.customLayerPipelines[idx], 0)
 	if c.freeCustomCount < maxCustomPipelines {
 		c.freeCustom[c.freeCustomCount] = idx
 		c.freeCustomCount++
 	}
 }
 
-// setCustomPipeline binds custom pipeline idx.
+// setCustomPipeline binds custom pipeline idx, or its filter content variant
+// inside a filter.
 func (c *metalCtx) setCustomPipeline(idx int32) {
 	if idx < 0 || idx >= maxCustomPipelines {
+		return
+	}
+	if c.filterActive {
+		c.setPipelineObj(c.customLayerPipelines[idx])
 		return
 	}
 	c.setPipelineObj(c.customPipelines[idx])
@@ -113,9 +125,9 @@ func (c *metalCtx) beginFilter(w, h int) int {
 	if c == nil || c.enc == 0 || c.cmdBuf == 0 {
 		return -1
 	}
-	c.filterActive = false
 	c.ensureFilterTextures(w, h)
 	if c.filterTexA == 0 || c.filterTexB == 0 || (c.sampleCount > 1 && c.filterMsaaTex == 0) {
+		c.filterActive = false
 		return -2
 	}
 	// Save the main-pass scissor: suspending the pass drops it, and

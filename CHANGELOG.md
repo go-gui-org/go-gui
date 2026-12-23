@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Fixed
 
+- **A translucent custom shader is no longer too bright on the web (#1669).**
+  Translucent pixels and anti-aliased edges of a `Shader` covered too little of
+  the page behind them.
+- **Translucent backgrounds, shadows and text are correct on a non-opaque window
+  on macOS and iOS (#1669).** On a `Transparent` window or a window with
+  vibrancy, a translucent background was too bright, and the desktop showed
+  through drop shadows, anti-aliased edges and text, even inside an opaque
+  panel. A translucent background with vibrancy now looks darker than before,
+  which is the correct result. The pixels now match the GL renderer. Opaque
+  windows do not change.
 - **A translucent background of a `Transparent` window is no longer too bright
   on OpenGL (#1663).** On Linux and Windows, the clear wrote straight alpha, and
   the compositor reads premultiplied alpha. So `RGBA(255, 255, 255, 128)` added

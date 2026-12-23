@@ -137,7 +137,11 @@ func (r *customShaderRenderer) draw(
 	gl.Call("disable", gl.Get("DEPTH_TEST"))
 	gl.Call("disable", gl.Get("CULL_FACE"))
 	gl.Call("enable", gl.Get("BLEND"))
-	gl.Call("blendFunc", gl.Get("SRC_ALPHA"), gl.Get("ONE_MINUS_SRC_ALPHA"))
+	// The canvas is premultipliedAlpha (the default), so alpha takes the
+	// source at full weight. With SRC_ALPHA for alpha too, it would hold a²,
+	// and drawImage would composite translucent pixels too bright (#1669).
+	gl.Call("blendFuncSeparate", gl.Get("SRC_ALPHA"), gl.Get("ONE_MINUS_SRC_ALPHA"),
+		gl.Get("ONE"), gl.Get("ONE_MINUS_SRC_ALPHA"))
 	gl.Call("clearColor", 0, 0, 0, 0)
 	gl.Call("clear", gl.Get("COLOR_BUFFER_BIT"))
 	gl.Call("useProgram", p.program)
