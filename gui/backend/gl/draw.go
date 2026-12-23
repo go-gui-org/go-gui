@@ -599,6 +599,10 @@ func (b *Backend) endFilter() {
 	b.unbindFBO()
 	gogl.Viewport(0, 0, b.physW, b.physH)
 
+	// A nested bracket (an SVG filter in a filter container) has set the
+	// factors for the window. The passes below draw into the layers again.
+	blendToFilterLayer()
+
 	layers := b.filterLayer
 	layers = max(layers, 1)
 

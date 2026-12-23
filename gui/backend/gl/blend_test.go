@@ -52,3 +52,37 @@ func TestWindowBlendAlpha(t *testing.T) {
 		}
 	}
 }
+
+// TestNestedFilterBlend: the blur and color-matrix passes of a filter leave the
+// same pixels when a nested filter bracket has set the blend function for the
+// window before them.
+func TestNestedFilterBlend(t *testing.T) {
+	b := newBatchProbeBackend(t)
+	rt := newReadbackTarget(t, b)
+	// endFilter composites into the draw target of the frame.
+	b.msaaMain.fbo = rt.fbo
+	defer func() { b.msaaMain.fbo = 0 }()
+	side := float32(max(b.physW, b.physH)) / b.dpiScale
+	identity := [16]float32{0: 1, 5: 1, 10: 1, 15: 1}
+	render := func(nested bool) [4]byte {
+		px := rt.render(b, func() {
+			b.beginFilter(&gui.RenderCmd{BlurRadius: 2, Layers: 1, ColorMatrix: &identity})
+			b.drawRect(&gui.RenderCmd{
+				Kind: gui.RenderRect, W: side, H: side, Fill: true,
+				Color: gui.RGBA(255, 255, 255, 220),
+			})
+			if nested {
+				blendToWindow() // as the endFilter of the inner bracket leaves it
+			}
+			b.endFilter()
+		})
+		return pixelAt(b, px, int(b.physW)/2, int(b.physH)/2)
+	}
+	single, nested := render(false), render(true)
+	if single[0] == 0 {
+		t.Fatalf("the filter drew nothing: %v", single)
+	}
+	if nested != single {
+		t.Errorf("after a nested bracket: pixel = %v, want %v", nested, single)
+	}
+}
