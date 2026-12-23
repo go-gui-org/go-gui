@@ -233,7 +233,7 @@ vet:
 #
 # GOOS/GOARCH/CGO_ENABLED/CC are neutralised for the BUILD of the linter:
 # callers set them to pick the target being ANALYSED (lint-cross, and the
-# CI ios/android jobs), and inheriting them here would cross-compile the
+# CI's iOS steps and android job), and inheriting them here would cross-compile the
 # linter itself into a binary the runner cannot execute. An empty GOOS or
 # GOARCH means "host default" to the go command; CGO_ENABLED=0 makes the
 # caller's CC irrelevant, which golangci-lint (pure Go) never needs.
@@ -246,7 +246,7 @@ $(LINT_BIN): tools/lint/go.mod tools/lint/go.sum
 lint-bin: $(LINT_BIN)
 
 # Run golangci-lint at the pinned version. LINT_ARGS passes extra flags
-# through (CI's ios job needs --build-tags ios).
+# through (CI's iOS steps need --build-tags ios).
 #
 # --allow-parallel-runners makes a second golangci-lint wait for the
 # cache lock instead of failing. prepush runs lint, lint-windows and
