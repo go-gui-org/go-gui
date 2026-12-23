@@ -114,6 +114,7 @@ func DaemonProcess(t *testing.T) (string, *os.Process) {
 	if err != nil {
 		t.Skip("dbus-daemon not installed")
 	}
+	// #nosec G204 -- bin is where LookPath found the constant name "dbus-daemon".
 	cmd := exec.Command(bin, "--session", "--nofork", "--print-address")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
