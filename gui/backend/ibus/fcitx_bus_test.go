@@ -42,6 +42,7 @@ func privateBus(t *testing.T) string {
 	addr := strings.TrimSpace(line)
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", addr)
 	t.Setenv("IBUS_ADDRESS", "")
+	t.Setenv("DISPLAY", ":0")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	return addr
 }
@@ -166,11 +167,125 @@ func TestBusIBusWins(t *testing.T) {
 	}
 }
 
+const fakeClassicPath = dbus.ObjectPath("/inputcontext_1")
+
+// startClassic serves the parts of fcitx 4's classic interface the client calls,
+// under each of names (#1661).
+func startClassic(t *testing.T, addr string, names ...string) *dbus.Conn {
+	t.Helper()
+	conn := ownName(t, addr, names[0])
+	for _, name := range names[1:] {
+		if _, err := conn.RequestName(name, dbus.NameFlagDoNotQueue); err != nil {
+			t.Fatal(err)
+		}
+	}
+	export(t, conn, pathFcitxClassic, fcitxClassicIM, map[string]any{
+		"CreateICv3": func(string, int32) (
+			int32, bool, uint32, uint32, uint32, uint32, *dbus.Error,
+		) {
+			return 1, false, 0, 0, 0, 0, nil
+		},
+	})
+	ok := func() *dbus.Error { return nil }
+	export(t, conn, fakeClassicPath, fcitxClassicContext, map[string]any{
+		"SetCapacity": func(uint32) *dbus.Error { return nil },
+		"ProcessKeyEvent": func(_, _, _ uint32, _ int32, _ uint32) (int32, *dbus.Error) {
+			return 1, nil
+		},
+		"SetCursorRect": func(_, _, _, _ int32) *dbus.Error { return nil },
+		"FocusIn":       ok,
+		"FocusOut":      ok,
+		"Reset":         ok,
+		"DestroyIC":     ok,
+	})
+	return conn
+}
+
+func emitClassic(t *testing.T, conn *dbus.Conn, name string, args ...any) {
+	t.Helper()
+	if err := conn.Emit(fakeClassicPath, fcitxClassicContext+"."+name, args...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// newBusClient connects through discovery and checks the protocol it chose.
+func newBusClient(t *testing.T, want protocol) *Client {
+	t.Helper()
+	c := New("go-gui-test", nil)
+	if c == nil || c.lost() {
+		t.Fatal("no session")
+	}
+	t.Cleanup(c.Close)
+	if c.sess.proto != want {
+		t.Fatalf("proto = %d, want %d", c.sess.proto, want)
+	}
+	return c
+}
+
+func TestBusFcitxClassicAlone(t *testing.T) {
+	addr := privateBus(t)
+	daemon := startClassic(t, addr, nameFcitxClassic+"-0")
+
+	c := newBusClient(t, protoFcitxClassic)
+	c.FocusIn()
+	if !c.ProcessKey('a', 30, 0, 0) {
+		t.Error("press not consumed")
+	}
+	emitClassic(t, daemon, "CommitString", "中文")
+	got := waitEvents(t, c, 2)
+	if got[1].Kind != KindCommit || got[1].Text != "中文" {
+		t.Errorf("events = %+v, want a clear and the commit", got)
+	}
+}
+
+// A daemon that has only the plain name is still found.
+func TestBusFcitxClassicPlainName(t *testing.T) {
+	addr := privateBus(t)
+	startClassic(t, addr, nameFcitxClassic)
+	newBusClient(t, protoFcitxClassic)
+}
+
+func TestBusFcitxPortalWinsOverClassic(t *testing.T) {
+	addr := privateBus(t)
+	startClassic(t, addr, nameFcitxClassic+"-0", nameFcitxClassic)
+	startFcitx(t, addr)
+	newBusClient(t, protoFcitx)
+}
+
+// With two displays, the plain name belongs to the daemon that started first.
+func TestBusFcitxClassicOwnDisplay(t *testing.T) {
+	addr := privateBus(t)
+	startClassic(t, addr, nameFcitxClassic+"-0", nameFcitxClassic)
+	ours := startClassic(t, addr, nameFcitxClassic+"-1")
+	t.Setenv("DISPLAY", ":1")
+
+	c := newBusClient(t, protoFcitxClassic)
+	obj, ok := c.sess.ctx.(*dbus.Object)
+	if !ok || obj.Destination() != ours.Names()[0] {
+		t.Errorf("destination = %v, want %s", c.sess.ctx, ours.Names()[0])
+	}
+}
+
 // fcitx 4 restarts its context numbers, so a new daemon reuses the old path.
 // Its signals must not reach the old session, and the next key must redial.
 func TestBusFcitxRestart(t *testing.T) {
+	t.Run("portal", func(t *testing.T) {
+		testFcitxRestart(t, nameFcitx, startFcitx, emit)
+	})
+	t.Run("classic", func(t *testing.T) {
+		testFcitxRestart(t, nameFcitxClassic+"-0", func(t *testing.T, addr string) *dbus.Conn {
+			return startClassic(t, addr, nameFcitxClassic+"-0")
+		}, emitClassic)
+	})
+}
+
+func testFcitxRestart(
+	t *testing.T, name string,
+	start func(*testing.T, string) *dbus.Conn,
+	send func(*testing.T, *dbus.Conn, string, ...any),
+) {
 	addr := privateBus(t)
-	first := startFcitx(t, addr)
+	first := start(t, addr)
 
 	c := New("go-gui-test", nil)
 	if c == nil || c.lost() {
@@ -187,7 +302,7 @@ func TestBusFcitxRestart(t *testing.T) {
 	for {
 		var has bool
 		if err := probe.BusObject().Call("org.freedesktop.DBus.NameHasOwner", 0,
-			nameFcitx).Store(&has); err == nil && !has {
+			name).Store(&has); err == nil && !has {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -195,9 +310,9 @@ func TestBusFcitxRestart(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	second := startFcitx(t, addr)
+	second := start(t, addr)
 
-	emit(t, second, "CommitString", "stray")
+	send(t, second, "CommitString", "stray")
 	time.Sleep(200 * time.Millisecond)
 	if got := c.Drain(nil); len(got) != 0 {
 		t.Errorf("new daemon's signal reached the old session: %+v", got)

@@ -235,7 +235,8 @@ func (c *Client) readSignals(s *session) {
 				c.sessionCommit(s, text)
 			}
 
-		case fcitxContext + ".CommitString":
+		case fcitxContext + ".CommitString",
+			fcitxClassicContext + ".CommitString":
 			if len(sig.Body) == 0 {
 				continue
 			}
@@ -243,7 +244,8 @@ func (c *Client) readSignals(s *session) {
 				c.sessionCommit(s, text)
 			}
 
-		case fcitxContext + ".UpdateFormattedPreedit":
+		case fcitxContext + ".UpdateFormattedPreedit",
+			fcitxClassicContext + ".UpdateFormattedPreedit":
 			// An empty segment list is how fcitx hides the preedit.
 			text, cursor, selLen, ok := decodeFcitxPreedit(sig.Body)
 			if !ok {
@@ -251,7 +253,8 @@ func (c *Client) readSignals(s *session) {
 			}
 			c.sessionEnginePreedit(s, text, cursor, selLen)
 
-		case fcitxContext + ".ForwardKey":
+		case fcitxContext + ".ForwardKey",
+			fcitxClassicContext + ".ForwardKey":
 			keyval, state, release, ok := decodeFcitxForwardKey(sig.Body)
 			if !ok || release {
 				continue
@@ -292,7 +295,8 @@ func preeditSignal(name string) bool {
 		ifaceContext + ".UpdatePreeditTextWithMode",
 		ifaceContext + ".ShowPreeditText",
 		ifaceContext + ".HidePreeditText",
-		fcitxContext + ".UpdateFormattedPreedit":
+		fcitxContext + ".UpdateFormattedPreedit",
+		fcitxClassicContext + ".UpdateFormattedPreedit":
 		return true
 	}
 	return false

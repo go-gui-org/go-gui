@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Fixed
 
+- **Chinese input starts with a fcitx 4 that has no `fcitx-ipcportal` module
+  (#1661).** Some systems, such as Kylin V10 SP1, ship fcitx 4 without it, and
+  Go-Gui found no input method there. On X11, Go-Gui now also speaks fcitx's
+  classic D-Bus interface, and tries it last.
 - **A `Transparent` window no longer shows the desktop through shadows and text
   on OpenGL (#1662).** On Linux and Windows, each translucent draw over an
   opaque pixel lowered the alpha of the window there. So the desktop showed

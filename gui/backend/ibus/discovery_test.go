@@ -89,3 +89,26 @@ func writeFile(t *testing.T, path, content string) {
 		t.Fatal(err)
 	}
 }
+
+// The number is the one fcitx puts in its bus name, so it is read the way fcitx
+// reads it: DISPLAY only, and 0 when there is none to read.
+func TestDisplayNumber(t *testing.T) {
+	for _, tc := range []struct {
+		display string
+		want    int
+	}{
+		{"", 0},
+		{":0", 0},
+		{":1.0", 1},
+		{"host:2", 2},
+		{"garbage", 0},
+		{":x", 0},
+		{":-1", 0},
+	} {
+		t.Setenv("IBUS_DISPLAY", ":9")
+		t.Setenv("DISPLAY", tc.display)
+		if got := displayNumber(); got != tc.want {
+			t.Errorf("displayNumber(%q) = %d, want %d", tc.display, got, tc.want)
+		}
+	}
+}

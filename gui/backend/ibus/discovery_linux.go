@@ -20,8 +20,9 @@ import (
 // connection is always private so Close cannot disturb the shared session
 // bus used by atspi and sni.
 //
-// IBus is tried first. fcitx's own interface comes last, for fcitx 4, which
-// owns no IBus name (#1646).
+// IBus is tried first. fcitx's own interfaces come last, for fcitx 4, which
+// owns no IBus name: the portal one (#1646), then the classic one for a fcitx 4
+// without the portal module (#1661).
 func connect() (*dbus.Conn, string, protocol) {
 	if addr := os.Getenv("IBUS_ADDRESS"); addr != "" {
 		if conn := dialPrivate(addr); conn != nil {
@@ -60,14 +61,48 @@ func connect() (*dbus.Conn, string, protocol) {
 	// each start. With the unique name, the match rule rejects a new
 	// daemon's signals on the reused path, and calls fail with
 	// ServiceUnknown, which redials.
-	var owner string
-	if e := conn.BusObject().Call(
-		"org.freedesktop.DBus.GetNameOwner", 0, nameFcitx,
-	).Store(&owner); e == nil && owner != "" {
+	if owner := nameOwner(conn, nameFcitx); owner != "" {
 		return conn, owner, protoFcitx
+	}
+	// The name of this display's daemon first: the plain name belongs to
+	// whichever daemon on the bus started first.
+	for _, name := range []string{
+		nameFcitxClassic + "-" + strconv.Itoa(displayNumber()),
+		nameFcitxClassic,
+	} {
+		if owner := nameOwner(conn, name); owner != "" {
+			return conn, owner, protoFcitxClassic
+		}
 	}
 	_ = conn.Close()
 	return nil, "", protoIBus
+}
+
+// nameOwner returns the unique name of the connection that owns name, or "".
+func nameOwner(conn *dbus.Conn, name string) string {
+	var owner string
+	if err := conn.BusObject().Call(
+		"org.freedesktop.DBus.GetNameOwner", 0, name,
+	).Store(&owner); err != nil {
+		return ""
+	}
+	return owner
+}
+
+// displayNumber returns the X display number in DISPLAY, or 0, the way fcitx
+// reads it for its own bus name.
+func displayNumber() int {
+	disp := os.Getenv("DISPLAY")
+	i := strings.LastIndexByte(disp, ':')
+	if i < 0 {
+		return 0
+	}
+	num, _, _ := strings.Cut(disp[i+1:], ".")
+	n, err := strconv.Atoi(num)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return n
 }
 
 func dialPrivate(addr string) *dbus.Conn {
