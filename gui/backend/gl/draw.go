@@ -565,6 +565,7 @@ func (b *Backend) beginFilter(r *gui.RenderCmd) {
 	if !b.ensureFilterFBO(b.physW, b.physH) {
 		return
 	}
+	blendToFilterLayer()
 	b.filterBlur = r.BlurRadius * b.dpiScale
 	// Clamped: Layers is the feMergeNode count of an untrusted SVG
 	// filter, and endFilter composites once per layer. Mirrors the
@@ -664,6 +665,7 @@ func (b *Backend) endFilter() {
 	}
 
 	b.unbindFBO()
+	blendToWindow()
 	gogl.Viewport(0, 0, b.physW, b.physH)
 
 	// Composite: draw result texture once per layer at full alpha.
