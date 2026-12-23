@@ -110,10 +110,11 @@ func Daemon(t *testing.T) string {
 // can stop to get a bus that hangs after the connect.
 func DaemonProcess(t *testing.T) (string, *os.Process) {
 	t.Helper()
-	if _, err := exec.LookPath("dbus-daemon"); err != nil {
+	bin, err := exec.LookPath("dbus-daemon")
+	if err != nil {
 		t.Skip("dbus-daemon not installed")
 	}
-	cmd := exec.Command("dbus-daemon", "--session", "--nofork", "--print-address")
+	cmd := exec.Command(bin, "--session", "--nofork", "--print-address")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

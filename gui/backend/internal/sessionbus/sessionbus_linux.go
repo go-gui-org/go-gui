@@ -39,7 +39,7 @@ func connect(ctx context.Context, timeout time.Duration, dial dialer) (*dbus.Con
 	// The connection is bound to a context of its own, not to ctx: godbus
 	// closes a connection when its context ends, and the caller's deadline
 	// is for the connect only.
-	cctx, cancel := context.WithCancel(context.Background())
+	cctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	type result struct {
 		conn *dbus.Conn
 		err  error
