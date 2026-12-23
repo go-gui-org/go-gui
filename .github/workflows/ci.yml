@@ -14,9 +14,11 @@ permissions:
 # A new push to a pull request cancels the older run of that pull request.
 # Pushes to main are never cancelled or queued: each one gets its own group
 # (run_id), because each run saves the coverage baseline for its commit.
+# A re-run (run_attempt above 1) never cancels. It can be for an older commit
+# than the run in progress, and then it waits for that run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
 
 jobs:
   test:
@@ -76,11 +78,14 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
         run: |
           run=true
           # Markdown, docs/ and files that Go builds only for another system.
           skip='(\.md$|^docs/|_(windows|linux|js|android)(_test)?\.go$)'
-          if [ "$EVENT" = pull_request ]; then
+          # The API lists at most 3000 files. A longer list is not complete, so
+          # such a pull request runs the steps.
+          if [ "$EVENT" = pull_request ] && [ "$CHANGED" -lt 3000 ]; then
             # A renamed file counts under both names. If the list cannot be
             # read, run the steps.
             if files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate \

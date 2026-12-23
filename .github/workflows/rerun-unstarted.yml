@@ -42,8 +42,21 @@ jobs:
         # workflow token causes.
         run: |
           set -euo pipefail
+          # gh api with 3 tries, so one network fault does not end the watch.
+          # Output of a failed try is dropped.
+          api() {
+            local out
+            for _ in 1 2 3; do
+              if out=$(gh api "$@"); then
+                printf '%s\n' "$out"
+                return 0
+              fi
+              sleep "$POLL"
+            done
+            return 1
+          }
           while true; do
-            run=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+            run=$(api "repos/$REPO/actions/runs/$RUN_ID")
             if [ "$(jq -r .status <<<"$run")" != completed ]; then
               sleep "$POLL"
               continue
@@ -58,21 +71,27 @@ jobs:
               exit 0
             fi
 
-            # A newer commit has its own run. A re-run of this one would join
-            # the same concurrency group and cancel the newer run. A push to
-            # main has its own group, so it needs no check.
+            # A newer commit has its own run, so a re-run of this one is wasted
+            # work. A push that lands after this check is safe too: ci.yml does
+            # not let a re-run cancel another run.
             if [ "$(jq -r .event <<<"$run")" = pull_request ]; then
               head_repo=$(jq -r .head_repository.full_name <<<"$run")
               branch=$(jq -r .head_branch <<<"$run")
-              head=$(gh api "repos/$head_repo/git/ref/heads/$branch" \
-                --jq .object.sha)
+              # A branch name can hold "%" or "#". Encode each part of it.
+              ref=$(jq -r '.head_branch | split("/") | map(@uri) | join("/")' \
+                <<<"$run")
+              if ! head=$(api "repos/$head_repo/git/ref/heads/$ref" \
+                --jq .object.sha); then
+                echo "Stop: cannot read $branch. It may be deleted."
+                exit 0
+              fi
               if [ "$head" != "$(jq -r .head_sha <<<"$run")" ]; then
                 echo "Stop: $branch moved past this run."
                 exit 0
               fi
             fi
 
-            bad=$(gh api \
+            bad=$(api \
               "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
               --jq '.jobs[]
                 | select(.conclusion != "success" and .conclusion != "skipped")
@@ -88,7 +107,7 @@ jobs:
             while read -r id steps name; do
               lost=0
               if [ "$steps" = 0 ]; then
-                lost=$(gh api "repos/$REPO/check-runs/$id/annotations" \
+                lost=$(api "repos/$REPO/check-runs/$id/annotations" \
                   --jq '[.[] | select(.message
                     | contains("was not acquired by Runner"))] | length')
               fi
