@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **An app can make a data grid load its page again (#1672).** The new
+  `datagrid.ReloadSource(w, gridID)` is for data that changed outside the grid:
+  after a rollback, after SQL the app ran itself, or for a Refresh button. The
+  grid stays on its page, and the selection and unsaved changes stay. Before, an
+  app had to give the grid another `DataSource`, which started it over on the
+  first page and dropped both; `RetrySource` works only after a load error. The
+  Data Source guide has a section on it.
+
 ### Fixed
 
 - **A translucent custom shader is no longer too bright on the web (#1669).**

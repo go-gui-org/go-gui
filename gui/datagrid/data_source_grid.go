@@ -132,6 +132,19 @@ func RetrySource(w *gg.Window, gridID string) {
 	}
 }
 
+// ReloadSource loads the page again, for data that has changed outside
+// the grid: after a rollback, after SQL the app ran itself, or for a
+// Refresh button. After a save and with another source the grid does it
+// by itself. The grid stays on its page, and the selection and the
+// changes the user has not saved stay, by the IDs of their rows. A load
+// that still runs is given up, as its rows can be old. For an ID no grid
+// with a data source has had, it does nothing. gridID is the effective
+// ID, as for GetSourceStats. Call it when the data has changed: a view
+// that calls it on each frame loads without end (#1672).
+func ReloadSource(w *gg.Window, gridID string) {
+	dataGridSourceForceRefetch(gridID, w)
+}
+
 // LoadError reports the last backend fetch failure. Kept out of the
 // grid's on-screen status (which shows a generic label) so table
 // names and DSN fragments do not leak into screenshots; read it

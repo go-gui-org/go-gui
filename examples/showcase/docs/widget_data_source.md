@@ -808,6 +808,35 @@ The text is yours to shape. If your app wants to do more than show it, for
 example mark the refused rows, put their IDs in a form it can read back, such as
 JSON. A new row has the grid's temporary ID from `NewRows`.
 
+## Data that changes outside the grid
+
+The grid loads its page again after a save. It cannot see other changes: a
+rollback, SQL your app ran itself, or another program. Tell it with
+`datagrid.ReloadSource(w, gridID)`, for example from a button:
+
+```go
+// refreshButton loads the page of the customers grid again.
+func refreshButton() gui.View {
+	return gui.Button(gui.ButtonCfg{
+		ID:    "refresh",
+		Label: "Refresh",
+		OnClick: func(ctx gui.EventCtx) {
+			datagrid.ReloadSource(ctx.Window, "customers")
+			ctx.Consume()
+		},
+	})
+}
+```
+
+The grid stays on its page, and the selection stays. Changes the user has not
+saved stay too: the grid finds their rows in the new page by the `ID`, and shows
+the other cells as they are now. If a load still runs, the grid gives it up and
+starts a new one.
+
+Do not make a new source for this: with another source, the grid starts over on
+the first page and drops the unsaved changes. And do not call `ReloadSource`
+while your view builds, or the grid loads again on each frame.
+
 ## State of the source
 
 `datagrid.GetSourceStats(w, gridID)` tells what the source of a grid is doing.
@@ -834,6 +863,7 @@ values are zero.
 
 `datagrid.SourcePrevPage(w, gridID)` and `SourceNextPage` do what ◀ and ▶ do,
 and `datagrid.RetrySource(w, gridID)` asks again for a page that failed to load.
+`datagrid.ReloadSource(w, gridID)` loads the page again in any case, see above.
 "Your own page bar" on the Data Grid Paging page shows them in use.
 
 A change that cannot be saved goes to the state of the save, below.
