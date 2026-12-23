@@ -299,10 +299,18 @@ func (b *Backend) drawFrame(w *gui.Window) {
 	b.plat.makeCurrent()
 	b.measurer.flushHinting()
 	bg := w.FrameBackground()
+	// The compositor reads the buffer of a Transparent window as premultiplied
+	// alpha, so a translucent background must be scaled by its own alpha
+	// (#1663). An opaque window keeps the straight color: its alpha is
+	// discarded (see WindowCfg.BgColor), and scaling would darken it.
+	rgbScale := float32(1.0 / 255.0)
+	if w.Config.Transparent {
+		rgbScale *= float32(bg.A) / 255.0
+	}
 	gogl.ClearColor(
-		float32(bg.R)/255.0,
-		float32(bg.G)/255.0,
-		float32(bg.B)/255.0,
+		float32(bg.R)*rgbScale,
+		float32(bg.G)*rgbScale,
+		float32(bg.B)*rgbScale,
 		float32(bg.A)/255.0,
 	)
 	gogl.Disable(gogl.SCISSOR_TEST)

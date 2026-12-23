@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Fixed
 
+- **A translucent background of a `Transparent` window is no longer too bright
+  on OpenGL (#1663).** On Linux and Windows, the clear wrote straight alpha, and
+  the compositor reads premultiplied alpha. So `RGBA(255, 255, 255, 128)` added
+  white to the desktop instead of covering half of it. The GL renderer now
+  matches the soft renderer. Opaque windows do not change.
 - **A `Transparent` window no longer shows the desktop through shadows and text
   on OpenGL (#1662).** On Linux and Windows, each translucent draw over an
   opaque pixel lowered the alpha of the window there. So the desktop showed
