@@ -22,6 +22,7 @@ func TestWindowBlendAlpha(t *testing.T) {
 		Kind: gui.RenderRect, W: side, H: side, Fill: true,
 		Color: gui.RGBA(255, 255, 255, 128),
 	}
+	truncated := truncatedFilterWindow(t)
 	for _, tc := range []struct {
 		name string
 		draw func()
@@ -37,7 +38,26 @@ func TestWindowBlendAlpha(t *testing.T) {
 		// and must put the one for the window back.
 		{"after a filter", func() {
 			b.beginFilter(&gui.RenderCmd{BlurRadius: 2, Layers: 1})
+			if b.filterFBO == 0 {
+				// beginFilter gave up before it changed the function.
+				t.Fatal("no filter framebuffer: the case would prove nothing")
+			}
 			b.endFilter()
+			gogl.BindFramebuffer(gogl.FRAMEBUFFER, rt.fbo)
+			b.drawRect(half)
+		}, [4]byte{128, 128, 128, 255}},
+		// The layer holds alpha a², which the composite applies to the color.
+		{"inside a filter", func() {
+			b.msaaMain.fbo = rt.fbo // endFilter composites into this
+			defer func() { b.msaaMain.fbo = 0 }()
+			b.beginFilter(&gui.RenderCmd{Layers: 1})
+			b.drawRect(half)
+			b.endFilter()
+		}, [4]byte{32, 32, 32, 255}},
+		// A stream that stops inside a filter must not leave the function of
+		// the filter for the next frame.
+		{"after a truncated filter", func() {
+			b.renderersDraw(truncated)
 			gogl.BindFramebuffer(gogl.FRAMEBUFFER, rt.fbo)
 			b.drawRect(half)
 		}, [4]byte{128, 128, 128, 255}},
@@ -51,6 +71,35 @@ func TestWindowBlendAlpha(t *testing.T) {
 			}
 		}
 	}
+}
+
+// truncatedFilterWindow returns a window whose render stream opens a filter and
+// never ends it.
+func truncatedFilterWindow(t *testing.T) *gui.Window {
+	t.Helper()
+	w := newBackendTestWindow(t, gui.WindowCfg{State: new(int), Width: 64, Height: 64})
+	w.SetView(func(_ *gui.Window) gui.View {
+		return gui.Column(gui.ContainerCfg{
+			ColorFilter: gui.ColorFilterGrayscale(),
+			Content:     []gui.View{gui.Rectangle(gui.RectangleCfg{Width: 32, Height: 32, Color: gui.Blue})},
+		})
+	})
+	w.FrameFn()
+	begins, ends := 0, 0
+	cmds := w.Renderers()
+	for i := range cmds {
+		switch cmds[i].Kind {
+		case gui.RenderFilterBegin:
+			begins++
+		case gui.RenderFilterEnd:
+			ends++
+			cmds[i] = gui.RenderCmd{Kind: gui.RenderRect} // draws nothing
+		}
+	}
+	if begins == 0 || ends == 0 {
+		t.Fatalf("stream has %d filter begins and %d ends, want both", begins, ends)
+	}
+	return w
 }
 
 // TestNestedFilterBlend: the blur and color-matrix passes of a filter leave the

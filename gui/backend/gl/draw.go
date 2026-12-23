@@ -26,9 +26,10 @@ func (b *Backend) renderersDraw(w *gui.Window) {
 	// Textures drawn last frame stay safe from the byte budget (#1239).
 	b.textures.BeginFrame()
 	// A truncated command list must not leak backend state into the
-	// next frame: a bound filter FBO, a rotated MVP, or an enabled
-	// stencil test all persist on the GL context. A balanced stream
-	// ends in exactly the restored state, so this is a no-op for it.
+	// next frame: a bound filter FBO, the blend function of a filter, a
+	// rotated MVP, or an enabled stencil test all persist on the GL
+	// context. A balanced stream ends in exactly the restored state, so
+	// this is a no-op for it.
 	savedMVP := b.mvp
 	savedStackLen := len(b.mvpStack)
 	defer func() {
@@ -47,6 +48,7 @@ func (b *Backend) renderersDraw(w *gui.Window) {
 		b.usePipeline(&b.pipelines.solid)
 		b.filterMSAA = false
 		b.unbindFBO()
+		blendToWindow()
 		gogl.Viewport(0, 0, b.physW, b.physH)
 		gogl.Disable(gogl.STENCIL_TEST)
 	}()
