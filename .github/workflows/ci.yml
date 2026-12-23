@@ -1,3 +1,5 @@
+# rerun-unstarted.yml watches this workflow by its name. It re-runs jobs that
+# got no runner. If you rename "CI", change the name there too.
 name: CI
 
 on:
@@ -12,9 +14,11 @@ permissions:
 # A new push to a pull request cancels the older run of that pull request.
 # Pushes to main are never cancelled or queued: each one gets its own group
 # (run_id), because each run saves the coverage baseline for its commit.
+# A re-run (run_attempt above 1) never cancels. It can be for an older commit
+# than the run in progress, and then it waits for that run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
 
 jobs:
   test:
@@ -25,7 +29,11 @@ jobs:
     # Bounds a hung test run. It counts from job start, so it does not cap
     # the wait for a runner: a job still queued for a macOS runner is not
     # affected.
-    timeout-minutes: 25
+    # The macos-latest leg also builds for iOS, which adds up to 7 minutes.
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      pull-requests: read # list changed files for the iOS steps
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +63,38 @@ jobs:
             preempt: 'off'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # On a pull request, skip the iOS steps only when no changed file can
+      # reach an iOS build. The list names what is safe to skip, not what iOS
+      # needs: a new or unknown path runs the steps. A push to main always runs
+      # them. The steps below read steps.ios.outputs.run, which is empty, and so
+      # false, on the other legs.
+      - name: Decide whether to run the iOS steps
+        id: ios
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
+        run: |
+          run=true
+          # Markdown, docs/ and files that Go builds only for another system.
+          skip='(\.md$|^docs/|_(windows|linux|js|android)(_test)?\.go$)'
+          # The API lists at most 3000 files. A longer list is not complete, so
+          # such a pull request runs the steps.
+          if [ "$EVENT" = pull_request ] && [ "$CHANGED" -lt 3000 ]; then
+            # A renamed file counts under both names. If the list cannot be
+            # read, run the steps.
+            if files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate \
+              --jq '.[] | .filename, .previous_filename // empty'); then
+              grep -qvE "$skip" <<<"$files" || run=false
+            fi
+          fi
+          echo "iOS steps: $run"
+          echo "run=$run" >>"$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup-go-glyph
         with:
@@ -125,6 +165,79 @@ jobs:
           path: gui/backend/soft/testdata/goldens/failures
           if-no-files-found: ignore
           retention-days: 14
+
+      # The iOS build, vet and lint run in the macos-latest leg (#1665). macOS
+      # runners are short on capacity, so one job asks for one runner, not two.
+      # Each step below uses !cancelled(): a failed test does not hide an iOS
+      # break.
+      - name: "iOS: Build c-archive"
+        if: ${{ !cancelled() && steps.ios.outputs.run == 'true' }}
+        working-directory: examples/ios_demo
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          CC=$(xcrun --sdk iphoneos --find clang)
+          CGO_ENABLED=1 GOOS=ios GOARCH=arm64 \
+            CC="$CC" \
+            CGO_CFLAGS="-isysroot $SDK -arch arm64 -miphoneos-version-min=15.0" \
+            CGO_LDFLAGS="-isysroot $SDK -arch arm64 -miphoneos-version-min=15.0" \
+            go build -buildmode=c-archive -tags ios -o /dev/null .
+
+      - name: "iOS: Build c-archive (simulator)"
+        if: ${{ !cancelled() && steps.ios.outputs.run == 'true' }}
+        working-directory: examples/ios_demo
+        run: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          CC=$(xcrun --sdk iphonesimulator --find clang)
+          CGO_ENABLED=1 GOOS=ios GOARCH=arm64 \
+            CC="$CC" \
+            CGO_CFLAGS="-isysroot $SDK -arch arm64 -mios-simulator-version-min=17.0" \
+            CGO_LDFLAGS="-isysroot $SDK -arch arm64 -mios-simulator-version-min=17.0" \
+            go build -buildmode=c-archive -tags ios -o ios/libgoguiapp.a .
+
+      - name: "iOS: Build simulator .app (link check)"
+        if: ${{ !cancelled() && steps.ios.outputs.run == 'true' }}
+        working-directory: examples/ios_demo
+        run: |
+          xcodebuild -project ios/IOSDemo.xcodeproj \
+            -scheme IOSDemo \
+            -sdk iphonesimulator \
+            -arch arm64 \
+            -derivedDataPath /tmp/ios-build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: "iOS: Vet backend"
+        if: ${{ !cancelled() && steps.ios.outputs.run == 'true' }}
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          CGO_ENABLED=1 \
+          GOOS=darwin \
+          GOARCH=arm64 \
+          CC="clang -isysroot $SDK -arch arm64 -miphoneos-version-min=15.0" \
+          go vet -tags ios ./gui/backend/ios/...
+
+      # Full-module lint for the ios build, using the same trick as the
+      # vet step above: GOOS=darwin with the -tags ios flag satisfies
+      # //go:build ios while the iphoneos sysroot gives the cgo .m files
+      # a toolchain, and !ios-tagged darwin files (metal, sysbeep) drop
+      # out. The sysbeep test's `&& !ios` tag keeps it from referencing
+      # symbols that only the darwin cgo implementation provides.
+      - name: "iOS: Locate iOS SDK"
+        if: ${{ !cancelled() && steps.ios.outputs.run == 'true' }}
+        run: echo "IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)" >> "$GITHUB_ENV"
+
+      - name: "iOS: Lint (GOOS=ios)"
+        if: ${{ !cancelled() && steps.ios.outputs.run == 'true' }}
+        env:
+          CGO_ENABLED: '1'
+          GOOS: darwin
+          GOARCH: arm64
+          CC: clang
+          CGO_CFLAGS: -isysroot ${{ env.IOS_SDK }} -arch arm64 -miphoneos-version-min=15.0
+          CGO_LDFLAGS: -isysroot ${{ env.IOS_SDK }} -arch arm64 -miphoneos-version-min=15.0
+        run: make lint LINT_ARGS=--build-tags=ios
 
   coverage:
     name: Coverage
@@ -413,79 +526,6 @@ jobs:
 
       - name: Build examples
         run: make build-examples
-
-  ios:
-    name: iOS
-    runs-on: macos-latest
-    # Bounds a hung build; does not cap the wait for a runner.
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: ./.github/actions/setup-go-glyph
-
-      - name: Build c-archive
-        working-directory: examples/ios_demo
-        run: |
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          CC=$(xcrun --sdk iphoneos --find clang)
-          CGO_ENABLED=1 GOOS=ios GOARCH=arm64 \
-            CC="$CC" \
-            CGO_CFLAGS="-isysroot $SDK -arch arm64 -miphoneos-version-min=15.0" \
-            CGO_LDFLAGS="-isysroot $SDK -arch arm64 -miphoneos-version-min=15.0" \
-            go build -buildmode=c-archive -tags ios -o /dev/null .
-
-      - name: Build c-archive (simulator)
-        working-directory: examples/ios_demo
-        run: |
-          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
-          CC=$(xcrun --sdk iphonesimulator --find clang)
-          CGO_ENABLED=1 GOOS=ios GOARCH=arm64 \
-            CC="$CC" \
-            CGO_CFLAGS="-isysroot $SDK -arch arm64 -mios-simulator-version-min=17.0" \
-            CGO_LDFLAGS="-isysroot $SDK -arch arm64 -mios-simulator-version-min=17.0" \
-            go build -buildmode=c-archive -tags ios -o ios/libgoguiapp.a .
-
-      - name: Build simulator .app (link check)
-        working-directory: examples/ios_demo
-        run: |
-          xcodebuild -project ios/IOSDemo.xcodeproj \
-            -scheme IOSDemo \
-            -sdk iphonesimulator \
-            -arch arm64 \
-            -derivedDataPath /tmp/ios-build \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-      - name: Vet backend
-        run: |
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          CGO_ENABLED=1 \
-          GOOS=darwin \
-          GOARCH=arm64 \
-          CC="clang -isysroot $SDK -arch arm64 -miphoneos-version-min=15.0" \
-          go vet -tags ios ./gui/backend/ios/...
-
-      # Full-module lint for the ios build, using the same trick as the
-      # vet step above: GOOS=darwin with the -tags ios flag satisfies
-      # //go:build ios while the iphoneos sysroot gives the cgo .m files
-      # a toolchain, and !ios-tagged darwin files (metal, sysbeep) drop
-      # out. The sysbeep test's `&& !ios` tag keeps it from referencing
-      # symbols that only the darwin cgo implementation provides.
-      - name: Locate iOS SDK
-        run: echo "IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)" >> "$GITHUB_ENV"
-
-      - name: Lint (GOOS=ios)
-        env:
-          CGO_ENABLED: '1'
-          GOOS: darwin
-          GOARCH: arm64
-          CC: clang
-          CGO_CFLAGS: -isysroot ${{ env.IOS_SDK }} -arch arm64 -miphoneos-version-min=15.0
-          CGO_LDFLAGS: -isysroot ${{ env.IOS_SDK }} -arch arm64 -miphoneos-version-min=15.0
-        run: make lint LINT_ARGS=--build-tags=ios
 
   wasm:
     name: WASM

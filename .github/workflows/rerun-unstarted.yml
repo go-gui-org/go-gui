@@ -1,0 +1,124 @@
+# Re-runs CI jobs that GitHub never gave a runner (#1665).
+#
+# macOS runners are short on capacity. GitHub then cancels a job after about 15
+# minutes with "The job was not acquired by Runner". No step of such a job ran,
+# so a re-run cannot hide a real failure.
+#
+# GitHub starts a workflow_run workflow only from the file on main.
+name: Re-run unstarted jobs
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write # start the re-run
+  checks: read # read job annotations
+  contents: read # read the branch head
+
+# One watcher for each CI run. A second one waits, then finds nothing to do.
+concurrency:
+  group: rerun-unstarted-${{ github.event.workflow_run.id }}
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    # Room for every attempt: each unstarted one takes about 15 minutes.
+    timeout-minutes: 180
+    steps:
+      - name: Re-run while jobs get no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          # Total attempts of the CI run, the first one included.
+          MAX_ATTEMPTS: '5'
+          # Seconds between looks at the run.
+          POLL: '60'
+        # This job waits for each re-run itself. It does not depend on a new
+        # workflow_run event, because GitHub drops most events that the
+        # workflow token causes.
+        run: |
+          set -euo pipefail
+          # gh api with 3 tries, so one network fault does not end the watch.
+          # Output of a failed try is dropped.
+          api() {
+            local out
+            for _ in 1 2 3; do
+              if out=$(gh api "$@"); then
+                printf '%s\n' "$out"
+                return 0
+              fi
+              sleep "$POLL"
+            done
+            return 1
+          }
+          while true; do
+            run=$(api "repos/$REPO/actions/runs/$RUN_ID")
+            if [ "$(jq -r .status <<<"$run")" != completed ]; then
+              sleep "$POLL"
+              continue
+            fi
+            if [ "$(jq -r .conclusion <<<"$run")" = success ]; then
+              echo "CI passed."
+              exit 0
+            fi
+            attempt=$(jq -r .run_attempt <<<"$run")
+            if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
+              echo "Stop: attempt $attempt of $MAX_ATTEMPTS."
+              exit 0
+            fi
+
+            # A newer commit has its own run, so a re-run of this one is wasted
+            # work. A push that lands after this check is safe too: ci.yml does
+            # not let a re-run cancel another run.
+            if [ "$(jq -r .event <<<"$run")" = pull_request ]; then
+              head_repo=$(jq -r .head_repository.full_name <<<"$run")
+              branch=$(jq -r .head_branch <<<"$run")
+              # A branch name can hold "%" or "#". Encode each part of it.
+              ref=$(jq -r '.head_branch | split("/") | map(@uri) | join("/")' \
+                <<<"$run")
+              if ! head=$(api "repos/$head_repo/git/ref/heads/$ref" \
+                --jq .object.sha); then
+                echo "Stop: cannot read $branch. It may be deleted."
+                exit 0
+              fi
+              if [ "$head" != "$(jq -r .head_sha <<<"$run")" ]; then
+                echo "Stop: $branch moved past this run."
+                exit 0
+              fi
+            fi
+
+            bad=$(api \
+              "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
+              --jq '.jobs[]
+                | select(.conclusion != "success" and .conclusion != "skipped")
+                | "\(.id) \(.steps | length) \(.name)"')
+            if [ -z "$bad" ]; then
+              echo "No failed job."
+              exit 0
+            fi
+
+            # Re-run only if every failed job was left without a runner. Zero
+            # steps is not enough: a job cancelled by hand while it waits also
+            # has none. The annotation tells the two apart.
+            while read -r id steps name; do
+              lost=0
+              if [ "$steps" = 0 ]; then
+                lost=$(api "repos/$REPO/check-runs/$id/annotations" \
+                  --jq '[.[] | select(.message
+                    | contains("was not acquired by Runner"))] | length')
+              fi
+              if [ "$lost" = 0 ]; then
+                echo "Stop: $name did not fail for lack of a runner."
+                exit 0
+              fi
+              echo "No runner: $name"
+            done <<<"$bad"
+
+            echo "Re-run after attempt $attempt."
+            gh run rerun "$RUN_ID" --failed --repo "$REPO"
+            sleep "$POLL"
+          done
