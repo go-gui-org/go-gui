@@ -6,6 +6,7 @@ package ibus
 // client and its input-context calls.
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,6 +14,8 @@ import (
 	"syscall"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/go-gui-org/go-gui/gui/backend/internal/sessionbus"
 )
 
 // connect finds an input method and returns a private connection to it
@@ -35,21 +38,16 @@ func connect() (*dbus.Conn, string, protocol) {
 	}
 	// fcitx5 owns org.freedesktop.IBus on the session bus; the portal
 	// name is what a sandboxed session sees.
-	conn, err := dbus.SessionBusPrivate()
+	conn, err := sessionbus.Open(context.Background(), setupTimeout)
 	if err != nil {
 		return nil, "", protoIBus
 	}
-	if err = conn.Auth(nil); err != nil {
-		_ = conn.Close()
-		return nil, "", protoIBus
-	}
-	if err = conn.Hello(); err != nil {
-		_ = conn.Close()
-		return nil, "", protoIBus
-	}
+	// One deadline for the three name lookups.
+	ctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
+	defer cancel()
 	for _, name := range []string{nameDirect, namePortal} {
 		var has bool
-		if e := conn.BusObject().Call(
+		if e := conn.BusObject().CallWithContext(ctx,
 			"org.freedesktop.DBus.NameHasOwner", 0, name,
 		).Store(&has); e == nil && has {
 			return conn, name, protoIBus
@@ -61,7 +59,7 @@ func connect() (*dbus.Conn, string, protocol) {
 	// daemon's signals on the reused path, and calls fail with
 	// ServiceUnknown, which redials.
 	var owner string
-	if e := conn.BusObject().Call(
+	if e := conn.BusObject().CallWithContext(ctx,
 		"org.freedesktop.DBus.GetNameOwner", 0, nameFcitx,
 	).Store(&owner); e == nil && owner != "" {
 		return conn, owner, protoFcitx
@@ -71,16 +69,8 @@ func connect() (*dbus.Conn, string, protocol) {
 }
 
 func dialPrivate(addr string) *dbus.Conn {
-	conn, err := dbus.Dial(addr)
+	conn, err := sessionbus.Dial(context.Background(), addr, setupTimeout)
 	if err != nil {
-		return nil
-	}
-	if err = conn.Auth(nil); err != nil {
-		_ = conn.Close()
-		return nil
-	}
-	if err = conn.Hello(); err != nil {
-		_ = conn.Close()
 		return nil
 	}
 	return conn

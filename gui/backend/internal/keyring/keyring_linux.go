@@ -3,6 +3,7 @@
 package keyring
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/godbus/dbus/v5"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/sessionbus"
 )
 
 // Secret Service D-Bus API names
@@ -29,7 +31,12 @@ const (
 	schema = "org.go-gui.Secret"
 	// promptTimeout bounds the wait for the user to answer an unlock
 	// prompt. The call blocks the caller, so it must end.
+	// It also bounds each call, since a store can show an access dialog
+	// before it replies.
 	promptTimeout = 2 * time.Minute
+	// connectTimeout bounds connecting to the session bus, and closing
+	// the session.
+	connectTimeout = 5 * time.Second
 )
 
 // ssSecret is the Secret struct of the spec: (oayays).
@@ -54,21 +61,13 @@ type client struct {
 // cannot read; this is what most Secret Service clients use. A missing
 // bus or daemon maps to ErrSecretsUnsupported.
 func open() (*client, error) {
-	conn, err := dbus.SessionBusPrivate()
+	conn, err := sessionbus.Open(context.Background(), connectTimeout)
 	if err != nil {
 		return nil, unsupported{reason: "no D-Bus session bus: " + err.Error()}
 	}
-	if err = conn.Auth(nil); err != nil {
-		_ = conn.Close()
-		return nil, unsupported{reason: "D-Bus auth: " + err.Error()}
-	}
-	if err = conn.Hello(); err != nil {
-		_ = conn.Close()
-		return nil, unsupported{reason: "D-Bus hello: " + err.Error()}
-	}
 	c := &client{conn: conn, svc: conn.Object(ssDest, ssPath)}
 	var output dbus.Variant
-	err = c.svc.Call(ssService+".OpenSession", 0, "plain", dbus.MakeVariant("")).
+	err = call(c.svc, ssService+".OpenSession", "plain", dbus.MakeVariant("")).
 		Store(&output, &c.session)
 	if err != nil {
 		_ = conn.Close()
@@ -78,8 +77,18 @@ func open() (*client, error) {
 }
 
 func (c *client) close() {
-	_ = c.conn.Object(ssDest, c.session).Call(ssSession+".Close", 0).Err
+	ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
+	defer cancel()
+	_ = c.conn.Object(ssDest, c.session).CallWithContext(ctx, ssSession+".Close", 0).Err
 	_ = c.conn.Close()
+}
+
+// call is obj.Call with a deadline: a store or a bus that never replies must
+// not hold the caller for good (#1664).
+func call(obj dbus.BusObject, method string, args ...any) *dbus.Call {
+	ctx, cancel := context.WithTimeout(context.Background(), promptTimeout)
+	defer cancel()
+	return obj.CallWithContext(ctx, method, 0, args...)
 }
 
 // attrs are the lookup attributes of the item for service and key.
@@ -91,7 +100,7 @@ func attrs(service, key string) map[string]string {
 // needed, or "" when there is none.
 func (c *client) find(service, key string) (dbus.ObjectPath, error) {
 	var unlocked, locked []dbus.ObjectPath
-	err := c.svc.Call(ssService+".SearchItems", 0, attrs(service, key)).Store(&unlocked, &locked)
+	err := call(c.svc, ssService+".SearchItems", attrs(service, key)).Store(&unlocked, &locked)
 	if err != nil {
 		return "", mapErr("SearchItems", err)
 	}
@@ -111,7 +120,7 @@ func (c *client) find(service, key string) (dbus.ObjectPath, error) {
 func (c *client) unlock(paths []dbus.ObjectPath) error {
 	var done []dbus.ObjectPath
 	var prompt dbus.ObjectPath
-	if err := c.svc.Call(ssService+".Unlock", 0, paths).Store(&done, &prompt); err != nil {
+	if err := call(c.svc, ssService+".Unlock", paths).Store(&done, &prompt); err != nil {
 		return mapErr("Unlock", err)
 	}
 	return c.prompt(prompt)
@@ -128,16 +137,22 @@ func (c *client) prompt(p dbus.ObjectPath) error {
 		dbus.WithMatchInterface(ssPrompt),
 		dbus.WithMatchMember("Completed"),
 	}
-	if err := c.conn.AddMatchSignal(match...); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
+	defer cancel()
+	if err := c.conn.AddMatchSignalContext(ctx, match...); err != nil {
 		return fmt.Errorf("secret service prompt: %w", err)
 	}
-	defer func() { _ = c.conn.RemoveMatchSignal(match...) }()
+	defer func() {
+		rctx, rcancel := context.WithTimeout(context.Background(), connectTimeout)
+		defer rcancel()
+		_ = c.conn.RemoveMatchSignalContext(rctx, match...)
+	}()
 	ch := make(chan *dbus.Signal, 4)
 	c.conn.Signal(ch)
 	defer c.conn.RemoveSignal(ch)
 
 	po := c.conn.Object(ssDest, p)
-	if err := po.Call(ssPrompt+".Prompt", 0, "").Err; err != nil {
+	if err := call(po, ssPrompt+".Prompt", "").Err; err != nil {
 		return mapErr("Prompt", err)
 	}
 	timer := time.NewTimer(promptTimeout)
@@ -161,7 +176,7 @@ func (c *client) prompt(p dbus.ObjectPath) error {
 			}
 			return nil
 		case <-timer.C:
-			_ = po.Call(ssPrompt+".Dismiss", 0).Err
+			_ = call(po, ssPrompt+".Dismiss").Err
 			return fmt.Errorf("secret service: no answer to the unlock prompt in %v", promptTimeout)
 		}
 	}
@@ -182,7 +197,7 @@ func Load(service, key string) ([]byte, error) {
 		return nil, gui.ErrSecretNotFound
 	}
 	var s ssSecret
-	if err = c.conn.Object(ssDest, item).Call(ssItem+".GetSecret", 0, c.session).Store(&s); err != nil {
+	if err = call(c.conn.Object(ssDest, item), ssItem+".GetSecret", c.session).Store(&s); err != nil {
 		return nil, mapErr("GetSecret", err)
 	}
 	// An item another program wrote can be any size; gui would refuse it
@@ -204,7 +219,7 @@ func Save(service, key string, value []byte) error {
 	}
 	defer c.close()
 	var coll dbus.ObjectPath
-	if err = c.svc.Call(ssService+".ReadAlias", 0, "default").Store(&coll); err != nil {
+	if err = call(c.svc, ssService+".ReadAlias", "default").Store(&coll); err != nil {
 		return mapErr("ReadAlias", err)
 	}
 	if coll == noPrompt || coll == "" {
@@ -225,7 +240,7 @@ func Save(service, key string, value []byte) error {
 	}
 	var item, prompt dbus.ObjectPath
 	// replace=true: an item with the same attributes is overwritten.
-	err = c.conn.Object(ssDest, coll).Call(ssCollection+".CreateItem", 0, props, secret, true).
+	err = call(c.conn.Object(ssDest, coll), ssCollection+".CreateItem", props, secret, true).
 		Store(&item, &prompt)
 	if err != nil {
 		return mapErr("CreateItem", err)
@@ -246,7 +261,7 @@ func Delete(service, key string) error {
 		return err
 	}
 	var prompt dbus.ObjectPath
-	if err = c.conn.Object(ssDest, item).Call(ssItem+".Delete", 0).Store(&prompt); err != nil {
+	if err = call(c.conn.Object(ssDest, item), ssItem+".Delete").Store(&prompt); err != nil {
 		return mapErr("Delete", err)
 	}
 	return c.prompt(prompt)

@@ -65,8 +65,9 @@ asserts the method set at compile time.
   work after the first unlock, and not moved to another device by a restore.
 - **Linux** opens a private session-bus connection and a "plain" session per
   call. The secret crosses only the user's own session bus. A locked collection
-  shows the daemon's unlock prompt; the call waits up to two minutes. No bus, or
-  no daemon that owns `org.freedesktop.secrets`, maps to
+  shows the daemon's unlock prompt; the call waits up to two minutes. Each call
+  to the daemon has the same limit, and connecting to the bus has five seconds
+  (#1664). No bus, or no daemon that owns `org.freedesktop.secrets`, maps to
   `ErrSecretsUnsupported`. A missing default collection does too.
 - **Windows**: `ERROR_NO_SUCH_LOGON_SESSION` (a service account, some remote
   sessions) maps to `ErrSecretsUnsupported`.

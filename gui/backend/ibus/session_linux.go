@@ -22,10 +22,11 @@ var errNoInputMethod = errors.New("ibus: no input method reachable")
 // errDialTimeout is what an abandoned dial is logged as.
 var errDialTimeout = errors.New("ibus: redial took longer than dialTimeout; abandoned")
 
-// dialTimeout is how long a redial may run before the main thread gives
-// up on it and may start another (see abandonDial). Well above what the
-// bounded setup calls can take (CreateInputContext and SetCapabilities,
-// setupTimeout each), so only a dial stuck in connect is abandoned.
+// dialTimeout is how long a dial may run before the main thread gives up on
+// it and may start another (see abandonDial). Every step of a dial has a
+// deadline of setupTimeout (three connect candidates, the name lookups,
+// CreateInputContext, the match rule, SetCapabilities), and their sum stays
+// under this, so it is a backstop only.
 const dialTimeout = 10 * time.Second
 
 // session is one connection to the input method and the input context
@@ -59,12 +60,11 @@ func (s *session) close() {
 }
 
 // dialSession connects to an input method and creates an input context
-// on it. It starts no goroutine and never calls wake, so a redial that
+// on it. It starts no goroutine and never calls wake, so a dial that
 // is abandoned (Close ran meanwhile) needs only its connection closed.
 //
-// Startup runs it on the main thread, as before #1560; a redial runs it
-// on its own goroutine, so a dead socket path or a slow session bus never
-// stalls a frame.
+// It always runs on its own goroutine (see startDial), so a dead socket
+// path or a silent session bus never stalls the window or a frame (#1664).
 func dialSession(clientName string) (*session, error) {
 	conn, dest, proto := connect()
 	if conn == nil {
@@ -221,10 +221,18 @@ func (c *Client) maybeRedial() {
 	if now.Before(c.redialAt) {
 		return
 	}
-	c.dialing = true
-	c.dialStarted = now
 	c.redialAt = now.Add(backoffFor(c.redials))
 	c.redials++
+	c.startDial(now)
+}
+
+// startDial runs one dial on a goroutine of its own and parks the result
+// for adoptPending. It spends no backoff: maybeRedial does that, and the
+// startup dial must not delay the first redial (#1570). Main thread only,
+// with no dial in flight.
+func (c *Client) startDial(now time.Time) {
+	c.dialing = true
+	c.dialStarted = now
 	dial := c.dial
 	c.pendMu.Lock()
 	gen := c.dialGen
@@ -248,17 +256,16 @@ func (c *Client) maybeRedial() {
 			}
 			return
 		}
-		c.pending, c.dialDone = s, true
+		c.pending, c.pendingErr, c.dialDone = s, err, true
 		c.pendMu.Unlock()
 		debugReconnect(err)
 	}()
 }
 
-// abandonDial gives up on a dial that has run past dialTimeout. connect
-// dials, authenticates and says Hello with no deadline (godbus takes no
-// context for them), so a daemon that accepts the socket and never
-// answers would hold the dial forever, and with it every later redial:
-// the client would stay on raw keysyms for good, the bug #1560 fixes.
+// abandonDial gives up on a dial that has run past dialTimeout. Each step
+// of a dial has a deadline, so this is a backstop: a dial that did stick
+// would block every later redial, and the client would stay on raw keysyms
+// for good, the bug #1560 fixes.
 // The stuck goroutine cannot be stopped; bumping dialGen makes it close
 // whatever it gets instead of parking it.
 //
@@ -294,7 +301,8 @@ func (c *Client) abandonDial() bool {
 
 // adoptPending swaps in a session the redial goroutine has finished, if
 // any. Every main-thread entry point calls it first, so the new session
-// is in place before anything is sent. The goroutine does not wake the
+// is in place before anything is sent. A refusal from an input method that
+// never gave a session ends the redials. The goroutine does not wake the
 // loop: the next key, focus change or drain is soon enough, and adopting
 // right before a key means that key reaches the new engine. Main thread
 // only.
@@ -303,8 +311,8 @@ func (c *Client) adoptPending() {
 		return // the common case: no lock taken per key
 	}
 	c.pendMu.Lock()
-	done, s := c.dialDone, c.pending
-	c.dialDone, c.pending = false, nil
+	done, s, err := c.dialDone, c.pending, c.pendingErr
+	c.dialDone, c.pending, c.pendingErr = false, nil, nil
 	c.pendMu.Unlock()
 	if !done {
 		return
@@ -312,6 +320,16 @@ func (c *Client) adoptPending() {
 	c.dialing = false
 	if s != nil {
 		c.adopt(s)
+		return
+	}
+	// The input method refused the context outright with an error reply
+	// (such as the portal's AccessDenied in a sandbox), so a redial would
+	// only be refused again. Anything else (no input method yet, a
+	// timeout, a lost transport, or a reply saying the context's owner is
+	// gone) is a daemon not ready yet, which a redial can fix (#1570). A
+	// client that once had a session keeps redialing.
+	if c.sess == nil && isErrorReply(err) && !fatal(err) {
+		c.dial = nil
 	}
 }
 

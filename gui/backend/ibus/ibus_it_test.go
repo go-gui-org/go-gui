@@ -18,9 +18,9 @@ func requireIBus(t *testing.T) *Client {
 	if os.Getenv("GOGUI_IBUS_IT") != "1" {
 		t.Skip("set GOGUI_IBUS_IT=1 to run the live input-method tests")
 	}
-	c := New("go-gui-test", nil)
-	if c == nil {
-		t.Fatal("New: no input method reachable")
+	c := newReady(t)
+	if c.lost() {
+		t.Fatal("no input method reachable")
 	}
 	t.Cleanup(c.Close)
 	return c
@@ -64,9 +64,7 @@ func TestLiveSignals(t *testing.T) {
 	}
 	var wakes atomic.Int32
 	c := New("go-gui-test", func() { wakes.Add(1) })
-	if c == nil {
-		t.Fatal("New: no input method reachable")
-	}
+	waitDial(t, c)
 	defer c.Close()
 
 	c.FocusIn()
@@ -164,10 +162,7 @@ func TestLivePickupAfterStart(t *testing.T) {
 		}
 	})
 
-	c := New("go-gui-test", nil)
-	if c == nil {
-		t.Fatal("New with the daemon stopped gave nil; want a lost client that redials")
-	}
+	c := newReady(t)
 	t.Cleanup(c.Close)
 	if !c.lost() {
 		t.Skip("the daemon respawned before New ran: nothing to pick up")
