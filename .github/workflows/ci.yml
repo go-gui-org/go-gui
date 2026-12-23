@@ -1,3 +1,5 @@
+# rerun-unstarted.yml watches this workflow by its name. It re-runs jobs that
+# got no runner. If you rename "CI", change the name there too.
 name: CI
 
 on:
