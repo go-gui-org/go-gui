@@ -53,7 +53,8 @@ Immediate-mode pipeline. No virtual DOM, no diffing.
   No `replace` directive. For text work check glyph first. The glyph root
   package is pure Go (`go-text/typesetting` HarfBuzz port, `x/image/vector`); do
   not describe go-gui text as "HarfBuzz + FreeType" or a native text engine. cgo
-  in a go-gui binary comes from the macOS backend, not from text.
+  comes only from the iOS and Android backends and the opt-in `-tags hunspell` /
+  `-tags otoaudio` builds, not from text.
 
 ## Widget and API rules (short form)
 
@@ -181,8 +182,7 @@ in `gui/` doc comments, `docs/`, `examples/` (code, READMEs, the showcase demos
 and `examples/showcase/docs/`), `CHANGELOG.md` and the wiki (`../go-gui.wiki`).
 Fix each place that is now wrong in the same PR. Compile any Go a guide quotes.
 The wiki is a separate repo that the maintainer pushes: the PR description names
-the wiki commit. In #1257 the Form API was described three different ways (code,
-showcase guide, wiki) because earlier changes skipped this pass.
+the wiki commit.
 
 ## Coding Conventions
 
@@ -193,8 +193,7 @@ showcase guide, wiki) because earlier changes skipped this pass.
   alter comment prose (for example, apostrophes in possessives).
 - **Sweep the defect class, not the one site.** When a review flags a wrong
   helper call, an unbounded map, a missing guard or a similar defect, grep every
-  construct of the same shape in the package before calling it fixed. In #534
-  the wrong-helper fix landed at one of three call sites.
+  construct of the same shape in the package before calling it fixed.
 - **Search the repo's own spelling before calling something un-idiomatic.** An
   absent `math.IsNaN` proves nothing: layout and scroll code guard with
   `f32IsFinite` (`gui/math.go`). Grep the repo helper and the files in question.
