@@ -250,6 +250,38 @@ func TestIMENilClientStartStopNoPanic(t *testing.T) {
 	}
 }
 
+// A move sends no frame, so the caret rect must be sent again against the new
+// root origin: an input method with its own preedit causes nothing else that
+// would (#1679).
+func TestIMERectResentOnWindowMove(t *testing.T) {
+	conn, win := newUnmappedXWindow(t)
+	b := &Backend{dpiScale: 1, physW: 200, physH: 100}
+	b.plat.conn = conn
+	b.plat.window = win
+	b.plat.root = xproto.Setup(conn).DefaultScreen(conn).Root
+	b.plat.physW, b.plat.physH = 200, 100
+	b.plat.ime = ibus.New("go-gui test", nil)
+	t.Cleanup(b.plat.ime.Close)
+
+	n := &nativePlatform{b: b}
+	n.IMESetRect(1, 2, 3, 4)
+	if b.plat.imeRect != [4]int32{1, 2, 3, 4} {
+		t.Fatalf("rect at the origin = %v", b.plat.imeRect)
+	}
+
+	if err := xproto.ConfigureWindowChecked(conn, win,
+		xproto.ConfigWindowX|xproto.ConfigWindowY,
+		[]uint32{30, 40}).Check(); err != nil {
+		t.Fatal(err)
+	}
+	b.handleXEvent(xproto.ConfigureNotifyEvent{
+		Window: win, Width: 200, Height: 100,
+	})
+	if want := [4]int32{31, 42, 3, 4}; b.plat.imeRect != want {
+		t.Fatalf("rect after the move = %v, want %v", b.plat.imeRect, want)
+	}
+}
+
 // A hostile engine must not grow the preedit without bound or smuggle
 // decoding failures into the render path: the preedit is sanitized
 // like a commit. An empty preedit still emits — it ends the

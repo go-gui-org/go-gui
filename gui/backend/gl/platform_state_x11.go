@@ -156,11 +156,14 @@ type platformState struct {
 	// is reused by drainIME to keep the handoff allocation-free.
 	// imeRect caches the last caret rect reported to IBus in root
 	// pixels, so the per-frame re-report from the render path costs
-	// a comparison instead of a D-Bus call.
+	// a comparison instead of a D-Bus call. imeLocal is the same rect as
+	// gui reported it, in logical window coordinates: a window move sends
+	// it again against the new origin (imeResendRect).
 	ime         *ibus.Client
 	imeBuf      []ibus.Event
 	imeEvts     []gui.Event
 	imeRect     [4]int32
+	imeLocal    [4]int32
 	imeHaveRect bool
 
 	// Dead-key / Multi_key composition for the raw keysym path (see

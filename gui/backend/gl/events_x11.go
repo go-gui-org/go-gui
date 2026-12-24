@@ -242,6 +242,8 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		}
 		nw, nh := int32(e.Width), int32(e.Height)
 		if !scaleChanged && nw == b.plat.physW && nh == b.plat.physH {
+			// A move only: no frame follows.
+			b.imeResendRect()
 			return
 		}
 		b.plat.physW = nw
@@ -665,13 +667,27 @@ func (n *nativePlatform) IMESetRect(x, y, w, h int32) {
 		imeScaled(w, s),
 		imeScaled(h, s),
 	}
+	// Kept for imeResendRect: the root origin above can change with no
+	// frame to report the rect again.
+	b.plat.imeLocal = [4]int32{x, y, w, h}
 	// Cached like the Win32 rect: the render path re-reports every
-	// frame while composing, and this is a D-Bus call.
+	// frame while an input has focus, and this is a D-Bus call.
 	if b.plat.imeHaveRect && b.plat.imeRect == rc {
 		return
 	}
 	b.plat.imeRect, b.plat.imeHaveRect = rc, true
 	b.plat.ime.SetCursorLocation(rc[0], rc[1], rc[2], rc[3])
+}
+
+// imeResendRect reports the last caret rect again. IBus and fcitx take root
+// coordinates, so a window move makes the sent rect wrong, and an input
+// method with its own preedit causes no frame that would correct it (#1679).
+func (b *Backend) imeResendRect() {
+	if !b.plat.imeHaveRect {
+		return
+	}
+	r := b.plat.imeLocal
+	(&nativePlatform{b: b}).IMESetRect(r[0], r[1], r[2], r[3])
 }
 
 // imeAddOrigin adds a root origin to a scaled coordinate without

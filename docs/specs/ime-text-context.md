@@ -55,6 +55,13 @@ in `buildRenderers` is the first place the answer exists. Reporting platform
 state from the render pass has precedent: `renderText` reports the caret rect
 through `IMESetRect` the same way.
 
+The rect is reported on every rendered frame while an editable field has focus,
+not only while Go-Gui draws a preedit. Sogou on fcitx 4 draws its own pinyin and
+sends no preedit, so a report that waits for one never comes, and its candidate
+window opens at the top-left corner of the screen (#1679). The backends skip a
+rect that did not change. X11 sends root coordinates, so it also sends the rect
+again when the window moves.
+
 ## macOS dead-key rule
 
 `imeSettleAfterKeyWasComposing:` decides who owns a key, in order:

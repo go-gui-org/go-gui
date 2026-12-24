@@ -397,8 +397,8 @@ func imeAssociate(hwnd, flags uintptr) {
 // works in logical points relative to the client area; IMM wants
 // physical client pixels.
 //
-// renderIMEPreeditUnderline calls this every frame while composing, so
-// an unchanged rect skips the three syscalls.
+// The render pass calls this every frame while an input has focus, so an
+// unchanged rect skips the three syscalls.
 func (n *nativePlatform) IMESetRect(x, y, w, h int32) {
 	b := n.b
 	if b.plat.hwnd == 0 {

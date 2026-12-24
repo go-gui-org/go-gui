@@ -171,10 +171,12 @@ func TestQuarterTurnA11yBoundsAtDrawnPosition(t *testing.T) {
 type imeRectSpyPlatform struct {
 	noopNativePlatform
 	x, y, w, h int32
+	calls      int
 }
 
 func (p *imeRectSpyPlatform) IMESetRect(x, y, w, h int32) {
 	p.x, p.y, p.w, p.h = x, y, w, h
+	p.calls++
 }
 
 // The caret rect reaches the platform where the caret is drawn: mapped
