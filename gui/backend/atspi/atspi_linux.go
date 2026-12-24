@@ -225,14 +225,7 @@ func (b *Bridge) setup(ctx context.Context) (err error) {
 		b.exportNew(conn)
 		evs = append(evs[:0], b.pending...)
 		b.pending = nil
-		n := len(evs)
-		evs = b.appendActive(evs)
-		// An activation that arrives after the focus was sent: say the focus
-		// again, as SetActive does once connected.
-		if b.active && len(evs) > n {
-			b.signaledFocus = idNone
-		}
-		evs = b.appendFocus(evs)
+		evs = b.appendWindowState(evs)
 		if len(evs) == 0 {
 			b.conn = conn
 			published = true
@@ -317,13 +310,7 @@ func (b *Bridge) SetActive(active bool) {
 		b.mu.Unlock()
 		return
 	}
-	evs := b.appendActive(nil)
-	// A screen reader takes the focus from the window that it activates, so
-	// say again where the focus is.
-	if active && len(evs) > 0 {
-		b.signaledFocus = idNone
-		evs = b.appendFocus(evs)
-	}
+	evs := b.appendWindowState(nil)
 	b.mu.Unlock()
 	b.emit(conn, evs)
 }

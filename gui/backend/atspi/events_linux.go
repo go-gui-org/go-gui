@@ -220,6 +220,21 @@ func (b *Bridge) appendActive(evs []event) []event {
 		stateEvent(idFrame, "active", b.active))
 }
 
+// appendWindowState signals an activation and a focus change. A screen reader
+// takes the focus from the window that it activates, so after an activation the
+// focus is said even when it did not move. Called under mu.
+func (b *Bridge) appendWindowState(evs []event) []event {
+	n := len(evs)
+	evs = b.appendActive(evs)
+	activated := b.active && len(evs) > n
+	n = len(evs)
+	evs = b.appendFocus(evs)
+	if activated && len(evs) == n && b.signaledFocus != idNone {
+		evs = append(evs, stateEvent(b.signaledFocus, "focused", true))
+	}
+	return evs
+}
+
 // emit sends the signals. Called without mu.
 func (b *Bridge) emit(conn *dbus.Conn, evs []event) {
 	for i := range evs {

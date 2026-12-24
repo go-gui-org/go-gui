@@ -124,6 +124,28 @@ func TestActivationDuringRegistrationSignalsFocus(t *testing.T) {
 	p.wantSignal("", stateSignal, stateIs("focused", 1))
 }
 
+// An activation must not lose the object that was last said to have the focus:
+// it still has to be told that it does not.
+func TestActivationClearsOldFocus(t *testing.T) {
+	b := &Bridge{}
+	b.signaledFocus = idNone
+	b.Sync(form(), len(form()), 1)
+	b.appendFocus(nil) // as setup does before it releases mu
+	old := b.signaledFocus
+	b.Sync(nil, 0, -1)
+	b.active = true
+	cleared := false
+	for _, e := range b.appendWindowState(nil) {
+		cleared = cleared || e.id == old && e.detail == "focused" && e.d1 == 0
+	}
+	if !cleared {
+		t.Error("the removed object was not told that it lost the focus")
+	}
+	if hasBit(b.objs[old].state, stateFocused) {
+		t.Error("the removed object's record is still focused")
+	}
+}
+
 func TestWireWindow(t *testing.T) {
 	b := &Bridge{}
 	b.SetTitle("Notes")
