@@ -4,6 +4,8 @@
 !*.*
 # unignore all dirs
 !*/
+# the container images of the test harnesses
+!scripts/*/Dockerfile
 ### Above combination will ignore all files without extension
 
 # Build outputs belong in build/ or examples/bin/ — never the repo root.
@@ -141,3 +143,6 @@ deep-dive/
 /node_modules/
 /package.json
 /package-lock.json
+
+# Binaries built for scripts/atspi
+.atspi/

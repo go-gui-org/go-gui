@@ -5,6 +5,7 @@ package gl
 import (
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/jezek/xgb"
@@ -12,6 +13,7 @@ import (
 	"github.com/jezek/xgb/xproto"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/atspi"
 	"github.com/go-gui-org/go-gui/gui/backend/ibus"
 )
 
@@ -20,6 +22,13 @@ type platformState struct {
 	// wl is non-nil for a window on the native Wayland backend
 	// (wayland_linux.go). The X11 fields then stay zero.
 	wl *wlWindow
+
+	// a11y is the window's AT-SPI bridge, once A11yInit made it, and focused
+	// is whether the window has the keyboard. The focus and title hooks give
+	// the bridge both (a11y_linux.go). The pointer is atomic because a title
+	// can be set from another goroutine.
+	a11y    atomic.Pointer[atspi.Bridge]
+	focused bool
 
 	// hiddenTitlebar records DecorationHiddenTitlebar, on X11 and Wayland.
 	hiddenTitlebar bool

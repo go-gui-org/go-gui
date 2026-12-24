@@ -10,6 +10,7 @@ import "github.com/go-gui-org/go-gui/gui"
 // these positions, so a value must never be renumbered or guessed.
 // states_linux_test.go pins them against the header's numbers.
 const (
+	stateActive       = 1  // ATSPI_STATE_ACTIVE
 	stateBusy         = 3  // ATSPI_STATE_BUSY
 	stateChecked      = 4  // ATSPI_STATE_CHECKED
 	stateEnabled      = 8  // ATSPI_STATE_ENABLED

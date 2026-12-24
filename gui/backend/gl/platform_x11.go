@@ -370,7 +370,10 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	// Only now: before this, soft could still fail and newX11 go back to GL.
 	noteTransparentSoft(transparentSoft)
 
-	w.SetTitleFn(func(t string) { setWindowTitle(conn, win, &b.plat, t) })
+	w.SetTitleFn(func(t string) {
+		setWindowTitle(conn, win, &b.plat, t)
+		b.a11ySetTitle(t)
+	})
 	w.SetClipboardFn(func(s string) { setClipboard(&b.plat, s) })
 	w.SetClipboardGetFn(func() string { return getClipboard(&b.plat) })
 	w.SetPrimaryFn(func(s string) { setPrimary(&b.plat, s) })

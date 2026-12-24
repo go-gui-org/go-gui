@@ -663,6 +663,7 @@ func (ww *wlWindow) syncFocus() {
 		return
 	}
 	ww.active = ww.pendActive
+	ww.b.a11ySetFocused(ww.active)
 	if ww.active {
 		ww.b.emit(gui.Event{Type: gui.EventFocused})
 	} else {
@@ -685,6 +686,7 @@ func (ww *wlWindow) setOpaque() {
 
 // setTitle is the window's title hook. It may run on any goroutine.
 func (ww *wlWindow) setTitle(t string) {
+	ww.b.a11ySetTitle(t)
 	ww.titleMu.Lock()
 	ww.title, ww.titleDirty = t, true
 	ww.titleMu.Unlock()
