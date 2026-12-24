@@ -18,6 +18,8 @@ and this project adheres to
   first page and dropped both; `RetrySource` works only after a load error. The
   Data Source guide has a section on it. When a page arrives while a cell is
   edited, Escape now puts back what the source holds, not the value from before.
+  While a save runs, the grid loads nothing; a reload, another page or a search
+  waits for its end.
 
 ### Fixed
 

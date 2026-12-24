@@ -584,6 +584,18 @@ func dataGridKeepEditStart(gridID string, rows []GridRow, editingRowID string, c
 		state.OrigCells = cells
 		state.OrigCarried = false
 		state.CarriedBefore = nil
+	} else if state.OrigRowID == editingRowID && !crudEnabled && found {
+		// Without CRUD the app can give new rows during the edit. A cell
+		// no editor has written follows them; a written one can hold the
+		// user's own text by now, so it keeps the value to go back to.
+		cells := maps.Clone(built)
+		for col := range state.Written {
+			if cells == nil {
+				cells = make(map[string]string, len(state.Written))
+			}
+			cells[col] = state.OrigCells[col]
+		}
+		state.OrigCells = cells
 	}
 	if state.OrigRowID != editingRowID {
 		dataGridDropEditStart(&state)

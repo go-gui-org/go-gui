@@ -207,6 +207,143 @@ func TestReloadSourceWhileSaving(t *testing.T) {
 	}
 }
 
+// gatedTable refuses each save once released. With a load channel, a load
+// tells there that it has read the rows, and waits there to go on.
+type gatedTable struct {
+	checkedTable
+	load, save chan struct{}
+}
+
+func (g *gatedTable) FetchData(req datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+	res, err := g.checkedTable.FetchData(req)
+	if load := g.load; load != nil {
+		load <- struct{}{}
+		<-load
+	}
+	return res, err
+}
+
+func (g *gatedTable) MutateData(datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	<-g.save
+	return datagrid.GridMutationResult{}, errors.New("refused")
+}
+
+// While a save runs, the grid loads nothing: a load that began before is
+// given up, and starts again when the save has ended.
+func TestLoadGivesWayToASave(t *testing.T) {
+	w, app, store := crudStatsWindow(t)
+	src := &gatedTable{checkedTable: app.Source.(checkedTable), save: make(chan struct{})}
+	app.Source = src
+	w.TestRender(nil)
+	guideLoad(t, w, "customers")
+	guideSelect(w, app, "640")
+	guideRetype(t, w, "R")
+
+	load := make(chan struct{})
+	src.load = load
+	store.rows[1].Name = "Ran" // what the save then takes back
+	datagrid.ReloadSource(w, "customers")
+	w.TestRender(nil)
+	if !datagrid.GetSourceStats(w, "customers").Loading {
+		t.Fatal("the reload has not started")
+	}
+	<-load
+	src.load = nil // the next load does not wait
+	if err := w.TestClick("customers:crud_save"); err != nil {
+		t.Fatal(err)
+	}
+	load <- struct{}{}
+	time.Sleep(20 * time.Millisecond) // the old load ends now
+	w.FrameFn()
+	w.TestRender(nil)
+	if stats := datagrid.GetSourceStats(w, "customers"); stats.Loading || stats.RequestCount != 2 {
+		t.Errorf("while saving: %d pages asked for, loading %v, want 2 and not loading", stats.RequestCount, stats.Loading)
+	}
+	wantCRUDStats(t, w, "while saving", datagrid.CRUDStats{Saving: true, Changed: 1})
+
+	store.rows[1].Name = "Dan"
+	store.rows[0].Name = "Eve"
+	close(src.save)
+	for deadline := time.Now().Add(10 * time.Second); datagrid.GetCRUDStats(w, "customers").Saving; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the grid still saves after 10 s")
+		}
+		w.FrameFn()
+	}
+	w.TestRender(nil)
+	guideLoad(t, w, "customers")
+	guideWants(t, w, "after the refused save", "Eve", "Ran")
+	wantCRUDStats(t, w, "after the refused save", datagrid.CRUDStats{SaveError: "refused", Changed: 1})
+	if got := datagrid.GetSourceStats(w, "customers").RequestCount; got != 3 {
+		t.Errorf("%d pages asked for, want 3", got)
+	}
+
+	// Another program has saved the same value: nothing is left to save,
+	// and the text of the refused save stays.
+	store.rows[1].Name = "Ran"
+	reload(t, w, "customers")
+	wantCRUDStats(t, w, "after a reload with the same value", datagrid.CRUDStats{SaveError: "refused"})
+}
+
+// Without the CRUD toolbar the app keeps the edits, and Escape sends the
+// cell's old value to OnCellEdit.
+func TestReloadSourceThenEscapeWithoutCRUD(t *testing.T) {
+	for _, tc := range []struct {
+		when      string
+		newName   string // what the source holds at the reload
+		typeAfter bool
+		want      string // the last value OnCellEdit gets
+	}{
+		{"opened, changed outside, then typed", "Dora", true, "Dora"},
+		// The page holds what the user typed, stored by the app. It must
+		// not become the value Escape goes back to.
+		{"typed and stored by the app", "Ran", false, "Dan"},
+	} {
+		t.Run(tc.when, func(t *testing.T) {
+			row := func(name string) []datagrid.GridRow {
+				return []datagrid.GridRow{{ID: "1", Cells: map[string]string{"name": name}}}
+			}
+			src := datagrid.NewInMemoryDataSource(row("Dan"))
+			last := ""
+			w := guideWindow(t, nil, func(w *gui.Window) gui.View {
+				return datagrid.New(w, datagrid.DataGridCfg{
+					ID: "g", Sizing: gui.FillFill, DataSource: src,
+					Columns:    []datagrid.GridColumnCfg{{ID: "name", Title: "Name", Editable: true}},
+					Selection:  datagrid.GridSelection{ActiveRowID: "1", SelectedRowIDs: map[string]bool{"1": true}},
+					OnCellEdit: func(edit datagrid.GridCellEdit, _ gui.EventCtx) { last = edit.Value },
+				})
+			}, "g")
+			editor := gui.ScopeIDN("g", "efocus", 0)
+			press := func(id string, key gui.KeyCode, mods gui.Modifier) {
+				t.Helper()
+				if err := w.TestKey(id, key, mods); err != nil {
+					t.Fatal(err)
+				}
+			}
+			retype := func() {
+				t.Helper()
+				press(editor, gui.KeyA, gui.ModCtrl)
+				if err := w.TestType(editor, "Ran"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			press("g", gui.KeyF2, 0)
+			if !tc.typeAfter {
+				retype()
+			}
+			src.Rows = row(tc.newName)
+			reload(t, w, "g")
+			if tc.typeAfter {
+				retype()
+			}
+			press(editor, gui.KeyEscape, 0)
+			if last != tc.want {
+				t.Errorf("Escape sent %q, want %q", last, tc.want)
+			}
+		})
+	}
+}
+
 // After ▶ failed, the grid shows the page before, but it and the app are
 // on the page asked for. A reload loads that one, as Retry does.
 func TestReloadSourceAfterAFailedMove(t *testing.T) {

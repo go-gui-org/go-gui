@@ -144,14 +144,6 @@ func RetrySource(w *gg.Window, gridID string) {
 // GetSourceStats. Call it when the data has changed: a view that calls
 // it on each frame loads without end (#1672).
 func ReloadSource(w *gg.Window, gridID string) {
-	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
-	if crud, ok := dgCrud.Get(gridID); ok && crud.Saving {
-		// A page loaded now can show what the save then takes back, and
-		// the grid would drop the change as saved.
-		crud.ReloadAsked = true
-		dgCrud.Set(gridID, crud)
-		return
-	}
 	dataGridSourceForceRefetch(gridID, w)
 }
 
@@ -312,7 +304,7 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 	// opens on the app's PageIndex or Cursor.
 	dataGridSourceFollowApp(&state, &cfg)
 	requestKey := dataGridSourceRequestKey(&cfg, state, kind, querySig)
-	if requestKey != state.RequestKey {
+	if requestKey != state.RequestKey && !dataGridCrudSaving(cfg.ID, w) {
 		dataGridSourceStartRequest(cfg, caps, kind, requestKey, &state, w)
 	}
 	dataGridSourceReport(&state, &cfg, w)

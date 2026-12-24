@@ -834,8 +834,10 @@ the other cells as they are now. Rows without an `ID` are known only by their
 position, so the selection can then be on another row.
 
 If a load still runs, the grid gives it up and starts a new one. If the last
-page failed to load, the grid asks for that page, as `Retry` does. While a save
-runs, the reload waits until the save has ended.
+page failed to load, the grid asks for that page, as `Retry` does.
+
+While a save runs, the grid loads nothing. A reload, another page or a search
+waits until the save has ended, and a load that still runs starts again then.
 
 Do not make a new source for this: with another source, the grid starts over on
 the first page and drops the unsaved changes. And do not call `ReloadSource`

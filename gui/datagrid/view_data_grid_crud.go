@@ -532,7 +532,6 @@ func dataGridCrudCancel(gridID string, focusID string, e *gg.Event, w *gg.Window
 	state.Saving = false
 	state.SourceChanged = false
 	state.PageStale = false // loaded again below
-	state.ReloadAsked = false
 	dgCrud.Set(gridID, state)
 	dataGridClearEditingRow(gridID, w)
 	if wasSaving || failed {
