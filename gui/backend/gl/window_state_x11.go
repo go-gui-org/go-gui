@@ -271,36 +271,44 @@ func (n *nativePlatform) MoveWindow(x, y int) {
 	if atom == 0 {
 		return
 	}
-	left, top := p.frameExtents()
+	// A missing property leaves zeros: the corner is then the frame's.
+	in, _ := p.frameExtents()
 	p.sendWMMessage(atom, []uint32{
 		netMoveResizeHasX | netMoveResizeHasY | netMoveResizeSourceBits,
-		uint32(int32(x) - left), uint32(int32(y) - top), 0, 0,
+		uint32(int32(x - in.Left)), uint32(int32(y - in.Top)), 0, 0,
 	})
 }
 
-// frameExtents is the frame's left and top width, zero for a window
-// with no frame or a window manager that does not say.
-func (p *platformState) frameExtents() (left, top int32) {
+// frameExtents is the frame's width on each side. ok is false where the
+// window manager does not say.
+func (p *platformState) frameExtents() (gui.Insets, bool) {
 	atom := internAtom(p.conn, "_NET_FRAME_EXTENTS")
 	if atom == 0 {
-		return 0, 0
+		return gui.Insets{}, false
 	}
 	r, err := xproto.GetProperty(p.conn, false, p.window, atom,
 		xproto.AtomCardinal, 0, 4).Reply()
 	if err != nil || r == nil {
-		return 0, 0
+		return gui.Insets{}, false
 	}
 	return frameExtentsOf(r.Value)
 }
 
 // frameExtentsOf reads a _NET_FRAME_EXTENTS value: left, right, top,
-// bottom.
-func frameExtentsOf(value []byte) (left, top int32) {
-	if len(value) < 12 {
-		return 0, 0
+// bottom. ok is false for a short value and for a width no screen can hold.
+func frameExtentsOf(value []byte) (gui.Insets, bool) {
+	if len(value) < 16 {
+		return gui.Insets{}, false
 	}
-	return int32(binary.LittleEndian.Uint32(value)),
-		int32(binary.LittleEndian.Uint32(value[8:]))
+	c := x11Cards(value[:16])
+	for _, v := range c {
+		if v > maxX11Dim {
+			return gui.Insets{}, false
+		}
+	}
+	return gui.Insets{
+		Left: int(c[0]), Right: int(c[1]), Top: int(c[2]), Bottom: int(c[3]),
+	}, true
 }
 
 // WindowPosition returns the client window's corner in root pixels. An

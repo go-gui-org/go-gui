@@ -356,3 +356,52 @@ func TestWMSizeReportsMaximized(t *testing.T) {
 		t.Error("minimize cleared IsMaximized")
 	}
 }
+
+// Position, the scaled size and the insets add up to the window rect, with a
+// frame and without one, and the work area lies inside the monitor.
+func TestScreenAndFrameInsets(t *testing.T) {
+	b := newPlacedWindow(t)
+	n := &nativePlatform{b: b}
+	hwnd := b.plat.hwnd
+
+	check := func(name string) {
+		t.Helper()
+		x, y, ok := n.WindowPosition()
+		in, inOK := n.WindowFrameInsets()
+		if !ok || !inOK {
+			t.Fatalf("%s: position %v, insets %v", name, ok, inOK)
+		}
+		cw, ch := clientSize(hwnd)
+		got := rectW{
+			left:   int32(x - in.Left),
+			top:    int32(y - in.Top),
+			right:  int32(x+in.Right) + cw,
+			bottom: int32(y+in.Bottom) + ch,
+		}
+		if want := outerRect(hwnd); got != want {
+			t.Errorf("%s: frame = %+v, want %+v", name, got, want)
+		}
+	}
+	check("decorated")
+
+	pSetWindowLongPtrW.Call(hwnd, gwlStyle, uintptr(wsPopup))
+	pSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0,
+		placeFlags|swpNoMove|swpNoSize|swpFrameChanged)
+	check("frameless")
+	if in, _ := n.WindowFrameInsets(); in != (gui.Insets{}) {
+		t.Errorf("frameless insets = %+v, want zeros", in)
+	}
+
+	// No skip here: DEFAULTTONEAREST always finds a monitor for a live window,
+	// so ok false is a fault in WindowScreen.
+	s, ok := n.WindowScreen()
+	if !ok {
+		t.Fatal("WindowScreen ok = false for a live window")
+	}
+	if !s.WorkArea.In(s.Bounds) || s.WorkArea.Empty() {
+		t.Errorf("work area %v outside bounds %v", s.WorkArea, s.Bounds)
+	}
+	if s.DesktopScale != b.dpiScale {
+		t.Errorf("DesktopScale = %v, want %v", s.DesktopScale, b.dpiScale)
+	}
+}

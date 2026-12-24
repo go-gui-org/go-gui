@@ -3,6 +3,7 @@
 package gl
 
 import (
+	"image"
 	"unsafe"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -199,16 +200,71 @@ func (b *Backend) setFullscreen(on bool) {
 	b.syncWindowState()
 }
 
-// monitorRect is the bounds of the monitor the window is mostly on.
-func monitorRect(hwnd uintptr) (rectW, bool) {
+// monitorInfoPrimary is MONITORINFOF_PRIMARY.
+const monitorInfoPrimary = 1
+
+// windowMonitorInfo describes the monitor the window is mostly on.
+func windowMonitorInfo(hwnd uintptr) (monitorInfo, bool) {
+	var mi monitorInfo
 	mon, _, _ := pMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
 	if mon == 0 {
-		return rectW{}, false
+		return mi, false
 	}
-	var mi monitorInfo
 	mi.cbSize = uint32(unsafe.Sizeof(mi))
 	ok, _, _ := pGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi)))
-	return mi.rcMonitor, ok != 0
+	return mi, ok != 0
+}
+
+// monitorRect is the bounds of the monitor the window is mostly on.
+func monitorRect(hwnd uintptr) (rectW, bool) {
+	mi, ok := windowMonitorInfo(hwnd)
+	return mi.rcMonitor, ok
+}
+
+func rectOf(r rectW) image.Rectangle {
+	return image.Rect(int(r.left), int(r.top), int(r.right), int(r.bottom))
+}
+
+// WindowScreen reports the monitor the window is mostly on, in physical
+// desktop pixels. DesktopScale is the factor WindowSize is derived with, so
+// it stays right under GOGUI_DEVICE_SCALE.
+func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
+	if n.b == nil || n.b.plat.hwnd == 0 {
+		return gui.Screen{}, false
+	}
+	mi, ok := windowMonitorInfo(n.b.plat.hwnd)
+	if !ok {
+		return gui.Screen{}, false
+	}
+	return gui.Screen{
+		Bounds:       rectOf(mi.rcMonitor),
+		WorkArea:     rectOf(mi.rcWork),
+		DesktopScale: n.b.dpiScale,
+		Primary:      mi.dwFlags&monitorInfoPrimary != 0,
+	}, true
+}
+
+// WindowFrameInsets is the outer rect minus the client area, invisible
+// resize border included. A frameless window has no non-client area, so it
+// measures as zeros.
+func (n *nativePlatform) WindowFrameInsets() (gui.Insets, bool) {
+	if n.b == nil || n.b.plat.hwnd == 0 || isIconic(n.b.plat.hwnd) {
+		return gui.Insets{}, false
+	}
+	hwnd := n.b.plat.hwnd
+	var outer rectW
+	if r, _, _ := pGetWindowRect.Call(hwnd,
+		uintptr(unsafe.Pointer(&outer))); r == 0 {
+		return gui.Insets{}, false
+	}
+	origin := clientOrigin(hwnd)
+	cw, ch := clientSize(hwnd)
+	return gui.Insets{
+		Top:    int(origin.y - outer.top),
+		Right:  int(outer.right - origin.x - cw),
+		Bottom: int(outer.bottom - origin.y - ch),
+		Left:   int(origin.x - outer.left),
+	}, true
 }
 
 // resizeClient sets the client area to a logical size. The frame is

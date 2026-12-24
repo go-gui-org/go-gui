@@ -20,4 +20,9 @@ go run ./examples/multi_window/
 Two windows with independent state and cross-window messaging. Shows runtime
 window creation.
 
+"Open New Window" puts the new window beside the main window: on the right, or
+on the left when there is no room. `Window.Screen`, `Window.FrameInsets` and
+`Window.Position` give the numbers, and `besidePoint` does the arithmetic.
+Wayland and web do not give them, and the OS then places the window.
+
 See `main.go` for the implementation.

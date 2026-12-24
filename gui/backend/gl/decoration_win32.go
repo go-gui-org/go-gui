@@ -332,14 +332,8 @@ func (b *Backend) clampMaximizeToWorkArea(lparam uintptr) (uintptr, bool) {
 	if lparam == 0 || b.plat.hwnd == 0 {
 		return 0, false
 	}
-	mon, _, _ := pMonitorFromWindow.Call(b.plat.hwnd, monitorDefaultToNearest)
-	if mon == 0 {
-		return 0, false
-	}
-	var mi monitorInfo
-	mi.cbSize = uint32(unsafe.Sizeof(mi))
-	ok, _, _ := pGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi)))
-	if ok == 0 {
+	mi, ok := windowMonitorInfo(b.plat.hwnd)
+	if !ok {
 		return 0, false
 	}
 	mmi := (*minMaxInfo)(ptrFromLParam(lparam))

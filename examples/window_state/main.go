@@ -137,6 +137,21 @@ func button(id, label string, do func(*gui.Window)) gui.View {
 	})
 }
 
+// screenLine describes the monitor the window is on, and its frame.
+func screenLine(w *gui.Window) string {
+	s, ok := w.Screen()
+	if !ok {
+		return "not reported here"
+	}
+	line := fmt.Sprintf("%d × %d, work %d × %d, scale %g",
+		s.Bounds.Dx(), s.Bounds.Dy(), s.WorkArea.Dx(), s.WorkArea.Dy(),
+		s.DesktopScale)
+	if in, ok := w.FrameInsets(); ok {
+		line += fmt.Sprintf(", title bar %d", in.Top)
+	}
+	return line
+}
+
 // readout shows what the getters say this frame.
 func readout(w *gui.Window) gui.View {
 	theme := gui.CurrentTheme()
@@ -150,6 +165,7 @@ func readout(w *gui.Window) gui.View {
 		fmt.Sprintf("Fullscreen: %v", w.IsFullscreen()),
 		fmt.Sprintf("Size: %d × %d", width, height),
 		"Position: " + position,
+		"Screen: " + screenLine(w),
 	}
 	content := make([]gui.View, 0, len(lines))
 	for _, line := range lines {

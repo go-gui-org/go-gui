@@ -6,6 +6,8 @@ package main
 
 import (
 	"fmt"
+	"image"
+	"math"
 	"strings"
 
 	"flag"
@@ -29,6 +31,58 @@ type InspectorState struct {
 // one line per broadcast click, so an unattended run would otherwise
 // grow it without bound.
 const maxInspectorLogLines = 200
+
+// childWidth and childHeight are the size of a window opened from the main
+// one, in logical pixels.
+const (
+	childWidth  = 250
+	childHeight = 150
+)
+
+// besidePoint is where to put the content corner of a new window so that it
+// sits beside its opener, all in desktop units. opener is the opener's content
+// area, child the new content size, frame the frame around a window, and work
+// the monitor's work area. The frames are flush, on the right when there is
+// room, else on the left, else inside the work area over the opener.
+func besidePoint(opener image.Rectangle, child image.Point,
+	frame gui.Insets, work image.Rectangle) image.Point {
+	width := child.X + frame.Left + frame.Right
+	height := child.Y + frame.Top + frame.Bottom
+
+	x := opener.Max.X + frame.Right
+	if x+width > work.Max.X {
+		x = opener.Min.X - frame.Left - width
+		if x < work.Min.X {
+			x = max(work.Max.X-width, work.Min.X)
+		}
+	}
+	// Tops level with the opener's, pulled inside the work area.
+	y := max(min(opener.Min.Y-frame.Top, work.Max.Y-height), work.Min.Y)
+
+	return image.Pt(x+frame.Left, y+frame.Top)
+}
+
+// placeBeside asks the OS about w and returns where a child of it goes. ok is
+// false where the OS does not say (Wayland, web, mobile), and the window then
+// opens where the OS puts it.
+func placeBeside(w *gui.Window) (image.Point, bool) {
+	screen, screenOK := w.Screen()
+	frame, frameOK := w.FrameInsets()
+	x, y, posOK := w.Position()
+	if !screenOK || !frameOK || !posOK {
+		return image.Point{}, false
+	}
+	// WindowSize is logical pixels; the rest is desktop units.
+	units := func(v int) int {
+		return int(math.Round(float64(v) * float64(screen.DesktopScale)))
+	}
+	width, height := w.WindowSize()
+	// The child has no frame yet, so it is taken to be the opener's.
+	return besidePoint(
+		image.Rect(x, y, x+units(width), y+units(height)),
+		image.Pt(units(childWidth), units(childHeight)),
+		frame, screen.WorkArea), true
+}
 
 // trimLogLines keeps the last n lines of a newline-terminated log.
 func trimLogLines(s string, n int) string {
@@ -135,14 +189,18 @@ func mainView(w *gui.Window) gui.View {
 				},
 				OnClick: func(ctx gui.EventCtx) {
 					if a := ctx.Window.App(); a != nil {
+						at, placed := placeBeside(ctx.Window)
 						a.OpenWindow(gui.WindowCfg{
 							State: &InspectorState{
 								Log: "New window opened.\n",
 							},
 							Title:  "Dynamic Window",
-							Width:  250,
-							Height: 150,
+							Width:  childWidth,
+							Height: childHeight,
 							OnInit: func(w *gui.Window) {
+								if placed {
+									w.SetPosition(at.X, at.Y)
+								}
 								w.SetView(inspectorView)
 							},
 						})

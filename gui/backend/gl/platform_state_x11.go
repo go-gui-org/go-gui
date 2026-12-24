@@ -32,6 +32,9 @@ type platformState struct {
 
 	// hiddenTitlebar records DecorationHiddenTitlebar, on X11 and Wayland.
 	hiddenTitlebar bool
+	// noFrame records that the window asked for no window manager frame
+	// (wantsNoFrame), so it has none to measure.
+	noFrame bool
 
 	conn     *xgb.Conn
 	wakeConn *xgb.Conn

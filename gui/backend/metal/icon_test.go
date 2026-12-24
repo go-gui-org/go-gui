@@ -183,6 +183,9 @@ func runMainThreadTests() {
 	}
 	metalWindowDestroy(tw)
 
+	// 5d. Screen and frame insets against real windows (issue #1417).
+	runScreenTests()
+
 	// 6. Window must have a delegate for close/resize/focus
 	//    callbacks. Regression test for single-window close
 	//    button not working.

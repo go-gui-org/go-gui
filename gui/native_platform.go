@@ -124,6 +124,16 @@ type nativeWindowState interface {
 	WindowPosition() (x, y int, ok bool)
 }
 
+// nativeScreen reports the monitor around the window and the window's frame
+// (issue #1417, docs/specs/screen-information.md). Both ask the OS on each
+// call, and ok is false where the OS does not say.
+type nativeScreen interface {
+	// WindowScreen returns the monitor the window is mostly on.
+	WindowScreen() (Screen, bool)
+	// WindowFrameInsets returns the frame around the content area.
+	WindowFrameInsets() (Insets, bool)
+}
+
 // NativeSound plays OS-level alert sounds.
 type nativeSound interface {
 	// Beep plays the user's configured system alert sound, honoring
@@ -188,6 +198,7 @@ type NativePlatform interface {
 	nativeSystemTray
 	nativeWindowVisibility
 	nativeWindowState
+	nativeScreen
 	nativeSound
 	nativeAppearance
 	nativeKeepAwake
