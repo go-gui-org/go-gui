@@ -8,6 +8,8 @@ The container has no sound card, and there a call into speech-dispatcher blocks
 Orca's main loop after the first utterances, so that it reads no further events.
 The calls are replaced by ones that do nothing: the text that Orca would speak
 is in the log ("SPEECH OUTPUT") before it reaches them.
+
+Usage: orca-unbuffered.py LOG
 """
 
 import builtins
@@ -16,7 +18,8 @@ import sys
 
 import speechd
 
-LOG = "/tmp/orca.log"
+# The caller names the log, in a directory of its own.
+LOG = sys.argv[1]
 _open = builtins.open
 
 

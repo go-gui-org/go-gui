@@ -15,7 +15,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 here="$root/scripts/atspi"
-[ $# -gt 0 ] || { sed -n '2,13p' "$0" >&2; exit 2; }
+[[ $# -gt 0 ]] || { sed -n '2,13p' "$0" >&2; exit 2; }
 
 # Tag the image with a hash of the Dockerfile, so that only an edit rebuilds.
 tag=gogui-atspi:$(shasum -a 256 "$here/Dockerfile" | cut -c1-12)

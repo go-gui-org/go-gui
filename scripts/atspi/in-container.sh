@@ -4,7 +4,7 @@
 set -euo pipefail
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 
-if [ -z "${ATSPI_SESSION:-}" ]; then
+if [[ -z "${ATSPI_SESSION:-}" ]]; then
   export ATSPI_SESSION=1
   exec dbus-run-session -- bash "$0" "$@"
 fi
