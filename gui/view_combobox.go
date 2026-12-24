@@ -608,7 +608,8 @@ func applyComboboxDefaults(cfg *ComboboxCfg) {
 		cfg.TextStyle = d.TextStyle
 	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
-		cfg.PlaceholderStyle = d.PlaceholderStyle
+		cfg.PlaceholderStyle = fieldPlaceholderStyle(
+			cfg.TextStyle, d.PlaceholderStyle)
 	}
 	if cfg.MaxDropdownHeight == 0 {
 		cfg.MaxDropdownHeight = d.maxDropdownHeight

@@ -30,6 +30,14 @@ and this project adheres to
 
 ### Fixed
 
+- **A placeholder follows the field's `TextStyle` (#1525).** An empty `Input`,
+  `NumericInput`, `Select`, `Combobox` or `InputDate` with its own `TextStyle`
+  and no `PlaceholderStyle` drew its placeholder at the theme's text size, so
+  the field changed height at the first typed character. The default now takes
+  the font, size and spacing of `TextStyle`. A text color of your own shows
+  dimmed; the theme's text color, or none, gives the theme's placeholder color.
+  `InputDate` now also uses a theme's `ColorTextPlaceholder`.
+
 - **`SuppressSystemEditItems` removes the macOS entries in every language
   (#1589).** It found AutoFill, Writing Tools and Start Dictation by their
   English titles, so they stayed in an app that lists its languages. It now

@@ -145,7 +145,7 @@ that names a disabled day is refused.
 | ColorSelect       | Color                                                  | Selected date highlight                                                                         |
 | ColorTextOnSelect | Color                                                  | Text color over the selected day's fill (unset: the theme's)                                    |
 | TextStyle         | TextStyle                                              | Text styling                                                                                    |
-| PlaceholderStyle  | TextStyle                                              | Placeholder text styling                                                                        |
+| PlaceholderStyle  | TextStyle                                              | Placeholder style; unset takes TextStyle, dimmed                                                |
 | DayStyle          | func(time.Time, DatePickerDayState) DatePickerDayStyle | Per-day calendar colors, as on DatePicker                                                       |
 
 ## Events

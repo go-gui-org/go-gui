@@ -133,7 +133,7 @@ gui.Combobox(gui.ComboboxCfg{
 | ColorHighlight       | Color     | Selected row fill in the dropdown                |
 | ColorHighlightSubtle | Color     | Tint behind the highlighted row                  |
 | TextStyle            | TextStyle | Option text styling                              |
-| PlaceholderStyle     | TextStyle | Placeholder text styling                         |
+| PlaceholderStyle     | TextStyle | Placeholder style; unset takes TextStyle, dimmed |
 
 ## Events
 

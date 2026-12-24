@@ -105,7 +105,7 @@ token definitions).
 | Color            | Color     | Resting fill only; wins over Colors.Base         |
 | Colors           | ColorSet  | Per-state colors: fill, hover, focus, border ... |
 | TextStyle        | TextStyle | Text styling; a Label uses it too                |
-| PlaceholderStyle | TextStyle | Placeholder text styling                         |
+| PlaceholderStyle | TextStyle | Placeholder style; unset takes TextStyle, dimmed |
 
 `Color`, `ColorSet`, `Padding`, `Radius`, `Border`, `Sizing` and `TextStyle` are
 explained in Common Types, at the end of this page.

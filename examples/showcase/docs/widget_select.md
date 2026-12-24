@@ -129,7 +129,7 @@ option.
 | ColorSelectSubtle | Color     | Fill of the highlighted row; wins over ColorSelect           |
 | TextStyle         | TextStyle | Option text styling                                          |
 | SubheadingStyle   | TextStyle | Subheading text styling                                      |
-| PlaceholderStyle  | TextStyle | Placeholder text styling                                     |
+| PlaceholderStyle  | TextStyle | Placeholder style; unset takes TextStyle, dimmed             |
 
 ## Events
 

@@ -18,7 +18,8 @@ type InputDateCfg struct {
 	// theme's field text style.
 	TextStyle TextStyle
 	// PlaceholderStyle styles the placeholder text. Unset takes
-	// the theme's placeholder role.
+	// TextStyle, dimmed: your own color keeps its hue, else the theme's
+	// placeholder color.
 	PlaceholderStyle TextStyle
 	// Date is the selected date for single selection. It applies
 	// only when Dates is empty. The field is controlled: changing
@@ -779,8 +780,8 @@ func applyInputDateDefaults(cfg *InputDateCfg) {
 		cfg.MinWidth = fieldMinWidth(cfg.MinWidth, cfg.Width)
 	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
-		cfg.PlaceholderStyle = withRoleAlpha(
-			d.TextStyle, guiTheme.TextStylePlaceholder)
+		cfg.PlaceholderStyle = fieldPlaceholderStyle(
+			cfg.TextStyle, guiTheme.TextStylePlaceholder)
 	}
 }
 

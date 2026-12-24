@@ -121,8 +121,9 @@ type SelectCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SubheadingStyle TextStyle
-	// PlaceholderStyle styles the Placeholder text. Zero takes the theme
-	// default.
+	// PlaceholderStyle styles the Placeholder text. Zero takes TextStyle,
+	// dimmed: your own color keeps its hue, else the theme's
+	// placeholder color.
 	PlaceholderStyle TextStyle
 	// OnSelect runs with the new list of selected Values when the user
 	// picks an option, by click or by Enter on the highlighted row. A
@@ -739,7 +740,8 @@ func applySelectDefaults(cfg *SelectCfg) {
 		cfg.SubheadingStyle = d.subheadingStyle
 	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
-		cfg.PlaceholderStyle = d.PlaceholderStyle
+		cfg.PlaceholderStyle = fieldPlaceholderStyle(
+			cfg.TextStyle, d.PlaceholderStyle)
 	}
 }
 

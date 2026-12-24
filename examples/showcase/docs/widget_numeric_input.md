@@ -158,7 +158,7 @@ steps nor commits.
 | Color            | Color     | Resting fill only; wins over Colors.Base         |
 | Colors           | ColorSet  | Per-state colors: fill, hover, focus, border ... |
 | TextStyle        | TextStyle | Text styling                                     |
-| PlaceholderStyle | TextStyle | Placeholder text styling                         |
+| PlaceholderStyle | TextStyle | Placeholder style; unset takes TextStyle, dimmed |
 
 ## Events
 
