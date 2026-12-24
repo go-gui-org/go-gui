@@ -79,8 +79,9 @@ func (c *sonarClient) ListIssues(project string) ([]sonarIssue, error) {
 			return nil, fmt.Errorf("query SonarQube: %w", err)
 		}
 		if resp.StatusCode != http.StatusOK {
+			err := responseError("SonarQube", resp)
 			resp.Body.Close()
-			return nil, responseError("SonarQube", resp)
+			return nil, err
 		}
 		var result sonarSearchResponse
 		err = json.NewDecoder(resp.Body).Decode(&result)
