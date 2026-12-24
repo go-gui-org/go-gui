@@ -32,6 +32,11 @@ and this project adheres to
   tray, secret storage and keep-awake calls have deadlines too. None of them,
   nor the input method or accessibility, starts a session bus with `dbus-launch`
   any more when none is running.
+- **A window no longer keeps its old background on Windows with an Intel driver
+  (#1675).** When a frame drew nothing but its background, the next frame's new
+  background could be lost, for example after a theme change. Each frame called
+  `wglMakeCurrent` also when the context was current already, and the clear
+  right after it sometimes had no effect. The call is now left out then.
 - **A translucent custom shader is no longer too bright on the web (#1669).**
   Translucent pixels and anti-aliased edges of a `Shader` covered too little of
   the page behind them.
