@@ -58,20 +58,19 @@ func renderOnlyAnimCases() []struct {
 }
 
 // newRenderOnlyAnimWindow lays out build once, which registers the
-// widget's animations, then stops the animation goroutine. The tests
-// drive the animations by hand: a live tick would write wall-clock
+// widget's animations. The animation goroutine never runs: the tests
+// drive the animations by hand, and a live tick would write wall-clock
 // values between the frames being compared.
 func newRenderOnlyAnimWindow(t *testing.T, build func(*Window) View) *Window {
 	t.Helper()
-	w := NewTestWindow(t, WindowCfg{
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{
 		State:  new(int),
 		Width:  goldenWidth,
 		Height: goldenHeight,
-	})
+	}))
 	w.SetView(wrapGoldenRoot(build))
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	return w
 }
 

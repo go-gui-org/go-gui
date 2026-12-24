@@ -180,7 +180,7 @@ func TestContentTransitionFadeLargeText(t *testing.T) {
 }
 
 func fadeLargeText(t *testing.T, from, to string, mode TextMode) {
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 300, Height: 200})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 300, Height: 200}))
 	w.textMeasurer = blockStubMeasurer{}
 	text := from
 	w.viewGenerator = func(*Window) View {
@@ -194,7 +194,6 @@ func fadeLargeText(t *testing.T, from, to string, mode TextMode) {
 	text = to
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	var oldA, newA uint8
 	for _, c := range renderContentTransitionAt(t, w, 0.5) {
 		// The shaper refuses a layout past its budget, so no draw of

@@ -9,8 +9,9 @@ import (
 
 // newContentTransitionWindow lays out a Text showing from, then the
 // same Text showing to, which starts the transition. The animation
-// goroutine is stopped after that, so the test sets progress by hand:
-// a live tick would write wall-clock values between frames.
+// goroutine never runs, so the test sets progress by hand: a live tick
+// would write wall-clock values between frames, and a slow frame would
+// let the fade end (#1519).
 //
 // The stub measurer gives every byte 8px and every line 16px, so a
 // column sits at 8px per grapheme and a roll moves 16px.
@@ -19,7 +20,7 @@ func newContentTransitionWindow(
 	np NativePlatform,
 ) *Window {
 	t.Helper()
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60}))
 	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 	if np != nil {
 		w.nativePlatform = np
@@ -40,8 +41,22 @@ func newContentTransitionWindow(
 	text = to
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	return w
+}
+
+// The transition is a 300 ms animation. If the live loop runs, a slow
+// frame lets the loop retire the driver before a test reads it (#1519).
+// So the helper must keep the loop from ever starting. This check does
+// not sleep and does not depend on the speed of the machine.
+func TestContentTransitionWindowRunsNoAnimationLoop(t *testing.T) {
+	w := newContentTransitionWindow(t,
+		ContentTransition{Kind: ContentTransitionFade}, "old", "new", nil)
+	if contentTransitionDriver(w) == nil {
+		t.Fatal("the text change started no transition")
+	}
+	if w.animationStarted {
+		t.Error("the animation loop started")
+	}
 }
 
 // contentTransitionDriver returns the window's transition driver, or
@@ -423,7 +438,7 @@ func seedContentTransition(w *Window, from string, cfg TextCfg, v float32) View 
 // No text measurer: with one, both paths draw glyph layouts, which
 // carry their own wrap.
 func TestContentTransitionWrappedFadeKeepsWrapWidth(t *testing.T) {
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60}))
 	text := "one two"
 	w.viewGenerator = func(*Window) View {
 		return Column(ContainerCfg{
@@ -443,7 +458,6 @@ func TestContentTransitionWrappedFadeKeepsWrapWidth(t *testing.T) {
 	text = "three four"
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	got := textCmdsByText(renderContentTransitionAt(t, w, 0.5))
 	old, nw := got["one two"], got["three four"]
 	if old.W <= 0 || nw.W <= 0 || old.W != nw.W {
@@ -521,7 +535,7 @@ func TestContentTransitionColumnsEmptyNewText(t *testing.T) {
 // While a transition runs it draws the text: Anim's shimmer waits.
 // This pins the documented behaviour, so a change to it is a choice.
 func TestContentTransitionPausesShimmer(t *testing.T) {
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60}))
 	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 	text := "41"
 	w.viewGenerator = func(win *Window) View {
@@ -543,7 +557,6 @@ func TestContentTransitionPausesShimmer(t *testing.T) {
 	text = "42"
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	for _, c := range renderContentTransitionAt(t, w, 0.5) {
 		if c.Kind == RenderText && c.TextGradient != nil {
 			t.Fatalf("%q carries a shimmer gradient mid-transition", c.Text)
@@ -554,7 +567,7 @@ func TestContentTransitionPausesShimmer(t *testing.T) {
 // A password never paints in clear. The run draws its texts as given,
 // so a password must start no run at all.
 func TestContentTransitionPasswordNeverDrawsClearText(t *testing.T) {
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60}))
 	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 	text := "hunter1"
 	w.viewGenerator = func(*Window) View {
@@ -573,7 +586,6 @@ func TestContentTransitionPasswordNeverDrawsClearText(t *testing.T) {
 	text = "hunter2"
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	if kf := contentTransitionDriver(w); kf != nil {
 		t.Fatalf("password change started %s", kf.AnimID)
 	}
@@ -638,7 +650,7 @@ func TestContentTransitionNumericColumnsFollowKerning(t *testing.T) {
 // same holds for a password field made visible: no run may start from
 // a text recorded before it.
 func TestContentTransitionStaleEntryStartsNothing(t *testing.T) {
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60}))
 	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 	text, kind, pw := "41", ContentTransitionNumeric, false
 	w.viewGenerator = func(*Window) View {
@@ -668,7 +680,6 @@ func TestContentTransitionStaleEntryStartsNothing(t *testing.T) {
 	frame()
 	text, pw = "visible", false
 	frame()
-	w.stopAnimationLoop()
 	if kf := contentTransitionDriver(w); kf != nil {
 		t.Fatalf("unmasked password started %s from a stale text", kf.AnimID)
 	}
@@ -702,7 +713,7 @@ func TestContentTransitionNoIDReportedBesideAnim(t *testing.T) {
 // transition path does not. So a focused text draws plain: the new text
 // at once, with no old text going out.
 func TestContentTransitionFocusedDrawsPlain(t *testing.T) {
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60}))
 	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 	text := "41"
 	w.viewGenerator = func(*Window) View {
@@ -722,7 +733,6 @@ func TestContentTransitionFocusedDrawsPlain(t *testing.T) {
 	text = "42"
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	for _, c := range renderContentTransitionAt(t, w, 0.5) {
 		if c.Text == "41" {
 			t.Fatalf("focused text drew the old text: %+v", c)
@@ -737,7 +747,7 @@ func TestContentTransitionFadeKeepsOldTextInPlace(t *testing.T) {
 	for _, kind := range []ContentTransitionKind{
 		ContentTransitionFade, ContentTransitionReplace,
 	} {
-		w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60})
+		w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 60}))
 		w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 		text := "Three digits"
 		w.viewGenerator = func(*Window) View {
@@ -765,7 +775,6 @@ func TestContentTransitionFadeKeepsOldTextInPlace(t *testing.T) {
 		text = "Counting"
 		w.markLayoutRefresh(refreshTest)
 		w.FrameFn()
-		w.stopAnimationLoop()
 		var got float32 = -1
 		for _, c := range renderContentTransitionAt(t, w, 0.5) {
 			if c.Text == "Three digits" {
@@ -785,14 +794,14 @@ func TestContentTransitionFadeKeepsOldTextInPlace(t *testing.T) {
 
 // runContentTransitionCfg lays out the Text that mk builds for from,
 // then for to, with the parent aligning its child to halign. It
-// returns the window with the animation goroutine stopped, and the
+// returns the window, whose animation goroutine never runs, and the
 // commands of the first frame.
 func runContentTransitionCfg(
 	t *testing.T, halign HorizontalAlign, from, to string,
 	mk func(text string) TextCfg,
 ) (*Window, []RenderCmd) {
 	t.Helper()
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 80})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 80}))
 	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 	text := from
 	w.viewGenerator = func(*Window) View {
@@ -808,7 +817,6 @@ func runContentTransitionCfg(
 	text = to
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	return w, first
 }
 
@@ -891,7 +899,7 @@ func TestContentTransitionStaleBoxFallsBack(t *testing.T) {
 			Transition: ContentTransition{Kind: ContentTransitionFade},
 		}
 	}
-	w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 80})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 80}))
 	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 	text := "Three digits"
 	w.viewGenerator = func(*Window) View {
@@ -908,7 +916,6 @@ func TestContentTransitionStaleBoxFallsBack(t *testing.T) {
 	text = "Counting"
 	w.markLayoutRefresh(refreshTest)
 	w.FrameFn()
-	w.stopAnimationLoop()
 	var oldX, newX float32 = -1, -1
 	for _, c := range renderContentTransitionAt(t, w, 0.5) {
 		switch c.Text {

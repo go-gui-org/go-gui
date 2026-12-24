@@ -76,6 +76,9 @@ func TestQuickFilterNoDebounceCommitsImmediately(t *testing.T) {
 
 func TestQuickFilterDebounceParksDraft(t *testing.T) {
 	w := gg.NewWindow(gg.WindowCfg{})
+	// The manual clock keeps the live loop down. With the loop, a slow
+	// machine could run the 200 ms debounce before the checks (#1519).
+	w.TestStep(0)
 	var committed []string
 	handler := dataGridQuickFilterOnTextChanged("g1", "g1:quick_filter",
 		GridQueryState{},

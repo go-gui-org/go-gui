@@ -389,8 +389,10 @@ func freezeThemeFade(w *Window) {
 // #1163. A tween tick queued before the test pins the midpoint must
 // not reach the frame. Without freezeThemeFade the queued 0.9 runs in
 // FrameFn's flushCommands and the frame renders at 0.9, not 0.5.
+// The test queues that tick by hand, so no live loop runs: a slow
+// machine could let the fade end before the freeze (#1519).
 func TestThemeFadeFreezeDropsQueuedTicks(t *testing.T) {
-	w := NewWindow(WindowCfg{State: new(int), Width: 200, Height: 100})
+	w := noAnimationLoop(NewWindow(WindowCfg{State: new(int), Width: 200, Height: 100}))
 	t.Cleanup(w.WindowCleanup)
 	w.viewGenerator = func(*Window) View {
 		return Column(ContainerCfg{Sizing: FillFill})
@@ -433,9 +435,11 @@ func TestGoldenThemeFade(t *testing.T) {
 	}
 	for _, d := range dirs {
 		t.Run(d.name, func(t *testing.T) {
-			w := NewWindow(WindowCfg{
+			// No live loop: a slow frame could let the fade end before
+			// freezeThemeFade runs (#1519).
+			w := noAnimationLoop(NewWindow(WindowCfg{
 				State: new(int), Width: goldenWidth, Height: goldenHeight,
-			})
+			}))
 			t.Cleanup(w.WindowCleanup)
 			w.viewGenerator = func(*Window) View {
 				return Column(ContainerCfg{
@@ -454,8 +458,8 @@ func TestGoldenThemeFade(t *testing.T) {
 			w.FrameFn()
 
 			w.SetTheme(d.to)
-			// Pin the midpoint only after the real tween can no longer
-			// step it (#1163).
+			// Pin the midpoint only after ticks can no longer step it
+			// (#1163).
 			freezeThemeFade(w)
 			w.themeFadeStep(w.themeFade.gen, 0.5)
 			w.markLayoutRefresh(refreshTest)

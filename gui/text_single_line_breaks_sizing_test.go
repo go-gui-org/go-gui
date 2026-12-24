@@ -88,7 +88,7 @@ func TestTransitionKeepsEachSidesMode(t *testing.T) {
 		{"multi to single", TextModeMultiline, TextModeSingleLine, "old\nvalue", "new value"},
 		{"single to multi", TextModeSingleLine, TextModeMultiline, "old value", "new\nvalue"},
 	} {
-		w := NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 100})
+		w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 200, Height: 100}))
 		w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
 		text, mode := "old\nvalue", tc.fromMode
 		w.viewGenerator = func(*Window) View {
@@ -102,7 +102,6 @@ func TestTransitionKeepsEachSidesMode(t *testing.T) {
 		text, mode = "new\nvalue", tc.toMode
 		w.markLayoutRefresh(refreshTest)
 		w.FrameFn()
-		w.stopAnimationLoop()
 		st, ok := contentTransitionStates(w).Get("n")
 		if !ok || st.slot == nil || st.slot.run == nil {
 			t.Fatalf("%s: no run", tc.name)

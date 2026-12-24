@@ -27,7 +27,7 @@ func hoverLiftFixture(lift *float32, xfOut *func() Transform) func(*Window) View
 func TestHoverLiftStartsTweenOnHover(t *testing.T) {
 	var lift float32
 	var xf func() Transform
-	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{Width: 800, Height: 800}))
 	w.TestRender(hoverLiftFixture(&lift, &xf))
 	if w.HasAnimation("hl") {
 		t.Fatal("tween started without hover")
@@ -70,7 +70,7 @@ func TestHoverLiftStartsTweenOnHover(t *testing.T) {
 
 func TestHoverLiftReversesOnLeave(t *testing.T) {
 	var lift float32
-	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{Width: 800, Height: 800}))
 	w.TestRender(hoverLiftFixture(&lift, nil))
 	w.EventFn(&Event{Type: EventMouseMove, MouseX: 10, MouseY: 10})
 	w.TestRender(nil)
@@ -113,7 +113,7 @@ func TestHoverLiftNilBuild(t *testing.T) {
 // tween on a non-finite From.
 func TestHoverLiftNonFiniteValueSnapsToTarget(t *testing.T) {
 	var lift float32
-	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 800})
+	w := noAnimationLoop(NewTestWindow(t, WindowCfg{Width: 800, Height: 800}))
 	w.TestRender(hoverLiftFixture(&lift, nil))
 	lift = float32(math.NaN())
 	w.EventFn(&Event{Type: EventMouseMove, MouseX: 10, MouseY: 10})

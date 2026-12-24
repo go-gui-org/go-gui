@@ -180,7 +180,7 @@ func TestContentTransitionFadeGradientLimit(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := NewTestWindow(t, WindowCfg{State: new(int), Width: 300, Height: 200})
+			w := noAnimationLoop(NewTestWindow(t, WindowCfg{State: new(int), Width: 300, Height: 200}))
 			w.textMeasurer = blockStubMeasurer{}
 			text := tc.from
 			g := testTextGradient()
@@ -196,7 +196,6 @@ func TestContentTransitionFadeGradientLimit(t *testing.T) {
 			text = "new text"
 			w.markLayoutRefresh(refreshTest)
 			w.FrameFn()
-			w.stopAnimationLoop()
 			var oldSeen, newSeen bool
 			for _, c := range renderContentTransitionAt(t, w, 0.5) {
 				if c.Kind != RenderLayout {
