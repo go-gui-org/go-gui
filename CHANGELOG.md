@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **A packaged macOS app can list its languages (#1589).** Set
+  `languages = "en;de"` in `appinfo.toml` (`appinfo.Info.Languages`), or give
+  `buildapp -languages "en;de"`. buildapp writes `CFBundleLocalizations`, and
+  the entries that macOS adds to menus, such as Undo and Writing Tools, then
+  show in the user's language. The first code is the fallback. Without the list,
+  nothing changes: macOS shows those entries in English.
+
 - **An app can make a data grid load its page again (#1672).** The new
   `datagrid.ReloadSource(w, gridID)` is for data that changed outside the grid:
   after a rollback, after SQL the app ran itself, or for a Refresh button. The
@@ -23,6 +30,11 @@ and this project adheres to
 
 ### Fixed
 
+- **`SuppressSystemEditItems` removes the macOS entries in every language
+  (#1589).** It found AutoFill, Writing Tools and Start Dictation by their
+  English titles, so they stayed in an app that lists its languages. It now
+  finds them by their AppKit identifier or action. It also cleans an app's own
+  Edit menu that has a translated title, such as "Bearbeiten".
 - **The input method candidate window opens at the caret when there is no
   preedit (#1679).** A focused editable field now reports its caret position on
   every rendered frame, before the first composition key. Before, Go-Gui

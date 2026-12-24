@@ -32,7 +32,7 @@ go run ./cmd/buildapp [flags] <binary>
 buildapp [-platform darwin|windows|linux] [-arch amd64|arm64]
          [-o outdir] [-manifest appinfo.toml]
          [-name Name] [-id bundle.id] [-version 1.0] [-build n]
-         [-icon icon.png|.icns|.ico] [-sign identity]
+         [-icon icon.png|.icns|.ico] [-languages "en;de"] [-sign identity]
          [-build-pkg ./myapp] [-ldflags flags]
          [-dmg] [-entitlements app.entitlements]
          [-notarize -notary-profile profile] <binary>
@@ -57,6 +57,7 @@ macOS). Stage it under a clean name before packaging; `showcase-linux` in,
 | `-icon`           | none                              | `.png` everywhere; also `.icns` (macOS), `.ico` (Windows)                                      |
 | `-version`        | `1.0`                             | `CFBundleShortVersionString`; also the file name version                                       |
 | `-build`          | the version                       | macOS: `CFBundleVersion`                                                                       |
+| `-languages`      | none                              | macOS: languages the app is translated into; see [Languages](#languages)                       |
 | `-bundle-deps`    | `false`                           | macOS: bundle non-system dylibs into `Contents/Frameworks`                                     |
 | `-sign`           | `$BUILDAPP_SIGN_IDENTITY`, `-`    | macOS: `codesign` identity. `-` is ad-hoc                                                      |
 | `-build-pkg`      | none                              | Compile this package for `-platform`/`-arch` first, then package the result                    |
@@ -98,6 +99,7 @@ name    = "Falcon"
 version = "1.4.0"
 build   = "42"                 # optional; default is the version
 icon    = "assets/icon.png"    # relative to this file
+languages = "en;de"            # macOS; the first is the fallback
 
 [darwin]
 category = "public.app-category.developer-tools"  # LSApplicationCategoryType
@@ -134,6 +136,20 @@ A release script can keep `-version "$(git describe --tags)"`. The flag wins in
 the package. But the running app reads the embedded file, so it shows the file's
 version, not the flag. If the app shows its version, bump the file too, or set
 the version at build time with `-ldflags -X`.
+
+### Languages
+
+macOS adds entries of its own to menus, such as Undo and Writing Tools. It shows
+them in the user's language only if the app's `Info.plist` lists that language.
+List the languages the app is translated into with the `languages` key or the
+`-languages` flag. Separate the codes with `;`. A code holds letters, digits and
+`-` only. Write `de`, not `de-DE`, unless you mean the regional form.
+
+buildapp writes the list to `CFBundleLocalizations`, and the first code to
+`CFBundleDevelopmentRegion`. macOS uses that first language when the user speaks
+none of them. Without a list, buildapp writes neither key. macOS picks the
+language when the app starts, so these entries do not follow `gui.SetLocale`.
+Windows and Linux packaging ignore the list.
 
 ## macOS
 

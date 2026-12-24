@@ -273,6 +273,77 @@ func TestStripSystemEditItems(t *testing.T) {
 	})
 }
 
+// systemItems returns the entries that macOS adds, as a German macOS
+// titles them. Only the identifier or the action names each one.
+func systemItems() []objc.ID {
+	dictation := newItem("Diktat starten …", sel("startDictation:"), "")
+	tools := newItem("Schreibtools", 0, "")
+	tools.Send(sel("setIdentifier:"),
+		darwinffi.NSString("__NSTextViewContextSubmenuIdentifierWritingTools"))
+	fill := newItem("Automatisch ausfüllen", 0, "")
+	fill.Send(sel("setIdentifier:"),
+		darwinffi.NSString("_NSMenuItemAutoFillIdentifier"))
+	return []objc.ID{dictation, tools, fill}
+}
+
+// menuItem returns a menubar item whose submenu holds items.
+func menuItem(title string, items ...objc.ID) (top, sub objc.ID) {
+	sub = newMenu(title)
+	for _, it := range items {
+		sub.Send(sel("addItem:"), it)
+	}
+	top = newItem(title, 0, "")
+	top.Send(sel("setSubmenu:"), sub)
+	return top, sub
+}
+
+func TestStripSystemEditItemsAnyLanguage(t *testing.T) {
+	withPool(t, func() {
+		// go-gui's own Edit menu.
+		edit := newMenubar().editMenu()
+		sub := edit.Send(sel("submenu"))
+		want := titles(sub)
+		sub.Send(sel("addItem:"), separator())
+		for _, it := range systemItems() {
+			sub.Send(sel("addItem:"), it)
+		}
+		bar := newMenu("")
+		bar.Send(sel("addItem:"), edit)
+		stripSystemEditItems(bar, sub)
+		if got := titles(sub); !slices.Equal(got, want) {
+			t.Errorf("go-gui edit menu = %q, want %q", got, want)
+		}
+	})
+}
+
+// With no Edit menu of go-gui's, the app's menu can have any title.
+func TestStripSystemEditItemsAppMenu(t *testing.T) {
+	withPool(t, func() {
+		clicked := sel("menuItemClicked:")
+		// An app's own items keep their place, whatever their titles say,
+		// and so does a separator at the end of a menu that lost nothing.
+		otherTop, other := menuItem("Extras",
+			newItem("Writing Tools", clicked, ""),
+			newItem("AutoFill", clicked, ""), separator())
+		items := append([]objc.ID{newItem("Rückgängig", clicked, ""), separator()},
+			systemItems()...)
+		editTop, edit := menuItem("Bearbeiten", items...)
+		bar := newMenu("")
+		bar.Send(sel("addItem:"), otherTop)
+		bar.Send(sel("addItem:"), editTop)
+
+		stripSystemEditItems(bar, 0)
+
+		if got, want := titles(edit), []string{"Rückgängig"}; !slices.Equal(got, want) {
+			t.Errorf("Bearbeiten = %q, want %q", got, want)
+		}
+		want := []string{"Writing Tools", "AutoFill", ""}
+		if got := titles(other); !slices.Equal(got, want) {
+			t.Errorf("Extras = %q, want %q", got, want)
+		}
+	})
+}
+
 func TestImageFromPNG(t *testing.T) {
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 32, 32))); err != nil {
@@ -298,16 +369,16 @@ func TestImageFromPNG(t *testing.T) {
 	})
 }
 
-func TestIsSystemEditItem(t *testing.T) {
+func TestIsSystemEditTitle(t *testing.T) {
 	t.Parallel()
 	for _, s := range []string{"Start Dictation…", "Start Dictation", "Writing Tools", "Writing Tools…", "AutoFill", "AutoFill Contact"} {
-		if !isSystemEditItem(s) {
-			t.Errorf("isSystemEditItem(%q) = false, want true", s)
+		if !isSystemEditTitle(s) {
+			t.Errorf("isSystemEditTitle(%q) = false, want true", s)
 		}
 	}
 	for _, s := range []string{"Copy", "Paste", "Emoji & Symbols", "Start"} {
-		if isSystemEditItem(s) {
-			t.Errorf("isSystemEditItem(%q) = true, want false", s)
+		if isSystemEditTitle(s) {
+			t.Errorf("isSystemEditTitle(%q) = true, want false", s)
 		}
 	}
 }

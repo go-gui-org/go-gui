@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -411,6 +412,67 @@ func TestWritePlistBuildAndCategory(t *testing.T) {
 
 // An empty Build repeats Version, which is what the plist held before
 // the manifest existed; an empty Category writes no key.
+func TestParseLanguages(t *testing.T) {
+	good := []struct {
+		in   string
+		want []string
+	}{
+		{"", nil},
+		{"en", []string{"en"}},
+		{"en;de;", []string{"en", "de"}},
+		{" en ; zh-Hans ", []string{"en", "zh-Hans"}},
+		{"pt-BR;es-419;yue", []string{"pt-BR", "es-419", "yue"}},
+	}
+	for _, c := range good {
+		got, err := parseLanguages(c.in)
+		if err != nil || !slices.Equal(got, c.want) {
+			t.Errorf("parseLanguages(%q) = %q, %v; want %q", c.in, got, err, c.want)
+		}
+	}
+	for _, in := range []string{
+		";", "en;;de", ";en", "en;;", "en;en", "en;EN", "en_US", "en,de", "dé", "<de>",
+	} {
+		if got, err := parseLanguages(in); err == nil {
+			t.Errorf("parseLanguages(%q) = %q, want an error", in, got)
+		}
+	}
+}
+
+func TestWritePlistLanguages(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	read := func(pf plistFields) string {
+		p := filepath.Join(dir, "Info.plist")
+		if err := writePlist(p, pf); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	base := plistFields{Exec: "app", ID: "a.b", Name: "App", Version: "1.0"}
+	without := read(base)
+	for _, key := range []string{"CFBundleLocalizations", "CFBundleDevelopmentRegion"} {
+		if strings.Contains(without, key) {
+			t.Errorf("no languages: plist has %s", key)
+		}
+	}
+	base.Languages = []string{"en", "de"}
+	with := read(base)
+	added := "\n\t<key>CFBundleDevelopmentRegion</key><string>en</string>" +
+		"\n\t<key>CFBundleLocalizations</key>\n\t<array>" +
+		"\n\t\t<string>en</string>\n\t\t<string>de</string>\n\t</array>"
+	// Without this, a template that writes neither key would pass below.
+	if !strings.Contains(with, added) {
+		t.Fatalf("plist lacks the language keys:\n%s", with)
+	}
+	if got := strings.Replace(with, added, "", 1); got != without {
+		t.Errorf("plist with languages:\n%s", with)
+	}
+}
+
 func TestWritePlistBuildDefaultsToVersion(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "Info.plist")
 	if err := writePlist(p, plistFields{Exec: "stub", ID: "id", Name: "Stub", Version: "1.0"}); err != nil {

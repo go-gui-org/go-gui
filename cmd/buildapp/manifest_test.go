@@ -14,6 +14,7 @@ name    = "Falcon"
 version = "1.4.0"
 build   = "42"
 icon    = "assets/icon.png"
+languages = "en;de"
 
 [darwin]
 category = "public.app-category.developer-tools"
@@ -94,6 +95,7 @@ func TestApplyManifestFillsUnsetFlags(t *testing.T) {
 		Icon:       filepath.Join("/src/app", "assets/icon.png"),
 		Category:   "public.app-category.developer-tools",
 		Categories: "Development;",
+		Languages:  "en;de",
 	}
 	if o != want {
 		t.Fatalf("got  %+v\nwant %+v", o, want)
@@ -103,11 +105,13 @@ func TestApplyManifestFillsUnsetFlags(t *testing.T) {
 func TestApplyManifestSetFlagsWin(t *testing.T) {
 	o := bundleOpts{
 		Name: "Flag", ID: "flag.id", Version: "9.9.9", Build: "7", Icon: "flag.png",
+		Languages: "fr",
 	}
-	set := map[string]bool{"name": true, "id": true, "version": true, "build": true, "icon": true}
+	set := map[string]bool{"name": true, "id": true, "version": true, "build": true, "icon": true,
+		"languages": true}
 	applyManifest(&o, appinfo.MustParse([]byte(testManifest)), "/src/app", set)
 	if o.Name != "Flag" || o.ID != "flag.id" || o.Version != "9.9.9" ||
-		o.Build != "7" || o.Icon != "flag.png" {
+		o.Build != "7" || o.Icon != "flag.png" || o.Languages != "fr" {
 		t.Fatalf("a set flag must beat the manifest: %+v", o)
 	}
 	// Keys with no flag still come from the file.

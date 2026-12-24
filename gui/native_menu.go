@@ -42,10 +42,15 @@ type NativeMenubarCfg struct {
 	AppName  string          // "About <AppName>", etc.
 	// AboutActionID, if non-empty, routes the app-menu "About" click through
 	// OnAction with this ID instead of the default system About panel.
-	AboutActionID           string
-	Menus                   []NativeMenuCfg // File, Edit, View, etc.
-	IncludeEditMenu         bool            // auto-wire standard Edit menu
-	SuppressSystemEditItems bool            // remove OS-injected AutoFill/WritingTools/Dictation
+	AboutActionID   string
+	Menus           []NativeMenuCfg // File, Edit, View, etc.
+	IncludeEditMenu bool            // auto-wire standard Edit menu
+	// SuppressSystemEditItems removes the AutoFill, Writing Tools and
+	// Dictation entries that macOS adds to the Edit menu, in any
+	// language. macOS titles those entries, and Undo and Redo, in a
+	// language that the bundle lists (the languages key of
+	// appinfo.toml), not in the locale of SetLocale.
+	SuppressSystemEditItems bool
 	// OmitAboutItem drops "About <AppName>" (and its separator) from the app
 	// menu, leaving Quit alone. For apps that put About under their own Help
 	// menu. Takes precedence over AboutActionID — no About item is created.

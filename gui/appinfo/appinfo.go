@@ -58,6 +58,12 @@ type Info struct {
 	// Icon is the icon file path. A relative path is relative to the
 	// manifest file.
 	Icon string
+	// Languages lists the languages the app is translated into, as
+	// codes separated by ";", for example "en;de;pt-BR". buildapp
+	// writes them into the macOS bundle, so that the entries macOS
+	// adds to menus show in the user's language. The first code is the
+	// fallback. Only macOS packaging reads it.
+	Languages string
 	// Darwin holds the keys of the [darwin] section.
 	Darwin DarwinInfo
 	// Linux holds the keys of the [linux] section.
@@ -178,11 +184,12 @@ func fieldsOf(info *Info, section string) map[string]*string {
 	switch section {
 	case "":
 		return map[string]*string{
-			"id":      &info.ID,
-			"name":    &info.Name,
-			"version": &info.Version,
-			"build":   &info.Build,
-			"icon":    &info.Icon,
+			"id":        &info.ID,
+			"name":      &info.Name,
+			"version":   &info.Version,
+			"build":     &info.Build,
+			"icon":      &info.Icon,
+			"languages": &info.Languages,
 		}
 	case "darwin":
 		return map[string]*string{"category": &info.Darwin.Category}

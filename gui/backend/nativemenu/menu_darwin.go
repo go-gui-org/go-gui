@@ -267,9 +267,30 @@ func buildMenu(title string, items []gui.NativeMenuItemCfg, tag int) objc.ID {
 	return menu
 }
 
-// isSystemEditItem reports whether title names an item that macOS adds
-// to the Edit menu by itself.
-func isSystemEditItem(title string) bool {
+// The marks of the items that macOS adds to an Edit menu. Unlike their
+// titles, they are the same in every language. The identifiers are private
+// to AppKit, seen on macOS 27.3; isSystemEditTitle covers other versions
+// in English.
+const (
+	writingToolsItemID = "__NSTextViewContextSubmenuIdentifierWritingTools"
+	autoFillItemID     = "_NSMenuItemAutoFillIdentifier"
+	dictationAction    = "startDictation:"
+)
+
+// isSystemEditItem reports whether item carries the mark of an item that
+// macOS adds. An app's own items never do: their action is
+// menuItemClicked: or none, and they get no identifier.
+func isSystemEditItem(item objc.ID) bool {
+	if objc.Send[objc.SEL](item, sel("action")) == sel(dictationAction) {
+		return true
+	}
+	id := darwinffi.GoString(uintptr(item.Send(sel("identifier"))))
+	return id == writingToolsItemID || id == autoFillItemID
+}
+
+// isSystemEditTitle reports whether title is the English title of an item
+// that macOS adds.
+func isSystemEditTitle(title string) bool {
 	return title == "Start Dictation…" || title == "Start Dictation" ||
 		strings.HasPrefix(title, "Writing Tools") ||
 		strings.HasPrefix(title, "AutoFill")
@@ -278,29 +299,33 @@ func isSystemEditItem(title string) bool {
 // stripSystemEditItems removes the items that macOS adds (AutoFill,
 // Writing Tools, Start Dictation) from the Edit menu of bar, and then a
 // separator that the removal leaves at the end. added is the Edit submenu
-// that go-gui added, or 0: then the app's own "Edit" is meant.
+// that go-gui added, or 0. With 0 the app's own Edit menu can have any
+// title, so every menu is searched for the marks.
 func stripSystemEditItems(bar, added objc.ID) {
 	n := objc.Send[int](bar, sel("numberOfItems"))
 	for i := range n {
-		top := bar.Send(sel("itemAtIndex:"), i)
-		edit := top.Send(sel("submenu"))
-		if edit == 0 || added != 0 && edit != added ||
-			added == 0 && itemTitle(bar, i) != "Edit" {
+		menu := bar.Send(sel("itemAtIndex:"), i).Send(sel("submenu"))
+		if menu == 0 || added != 0 && menu != added {
 			continue
 		}
+		// Titles alone count only in a menu that is known to be Edit:
+		// elsewhere an app can use the same words.
+		byTitle := menu == added || itemTitle(bar, i) == "Edit"
+		removed := false
 		// Back to front, so a removal does not move the items still to
 		// test.
-		for j := objc.Send[int](edit, sel("numberOfItems")) - 1; j >= 0; j-- {
-			if isSystemEditItem(itemTitle(edit, j)) {
-				edit.Send(sel("removeItemAtIndex:"), j)
+		for j := objc.Send[int](menu, sel("numberOfItems")) - 1; j >= 0; j-- {
+			if isSystemEditItem(menu.Send(sel("itemAtIndex:"), j)) ||
+				byTitle && isSystemEditTitle(itemTitle(menu, j)) {
+				menu.Send(sel("removeItemAtIndex:"), j)
+				removed = true
 			}
 		}
-		last := objc.Send[int](edit, sel("numberOfItems")) - 1
-		if last >= 0 && objc.Send[bool](edit.Send(sel("itemAtIndex:"), last),
-			sel("isSeparatorItem")) {
-			edit.Send(sel("removeItemAtIndex:"), last)
+		last := objc.Send[int](menu, sel("numberOfItems")) - 1
+		if removed && last >= 0 && objc.Send[bool](
+			menu.Send(sel("itemAtIndex:"), last), sel("isSeparatorItem")) {
+			menu.Send(sel("removeItemAtIndex:"), last)
 		}
-		break
 	}
 }
 

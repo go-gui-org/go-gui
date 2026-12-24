@@ -226,8 +226,10 @@ title "Help" or the text of `StrMenuHelp`: the Window menu then goes before it.
 macOS adds entries of its own to the Edit and Window menus, such as Start
 Dictation, and it names Undo and Redo. go-gui does not translate those. macOS
 shows them in the user's language if the app's `Info.plist` lists that language
-under `CFBundleLocalizations`, and in English if the app lists none. macOS picks
-the language when the app starts, so these entries do not follow `SetLocale`.
+under `CFBundleLocalizations`, and in English if the app lists none. `buildapp`
+writes that list from the `languages` key of `appinfo.toml`, or from
+`-languages`. macOS picks the language when the app starts, so these entries do
+not follow `SetLocale`.
 
 ### Names for Screen Readers
 

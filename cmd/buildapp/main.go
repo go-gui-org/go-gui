@@ -9,14 +9,14 @@
 //	buildapp [-platform darwin|windows|linux] [-arch amd64|arm64]
 //	         [-o outdir] [-manifest appinfo.toml]
 //	         [-name Name] [-id bundle.id] [-version v] [-build n]
-//	         [-icon icon.png] [-sign identity]
+//	         [-icon icon.png] [-languages "en;de"] [-sign identity]
 //	         [-build-pkg importpath] [-ldflags flags]
 //	         [-dmg] [-entitlements file.entitlements]
 //	         [-notarize -notary-profile profile] <binary>
 //
 // -build-pkg compiles the package first and packages the result; without
 // it the positional <binary> is packaged as before. -dmg, -entitlements
-// and -notarize are macOS only.
+// and -notarize are macOS only. Only the macOS bundle records -languages.
 //
 // Without -manifest, buildapp reads appinfo.toml from the working
 // directory when one is there. A flag given on the command line wins
@@ -57,6 +57,9 @@ type bundleOpts struct {
 	// Categories is the Linux .desktop Categories value, from the
 	// manifest's [linux] section. Empty means defaultCategories.
 	Categories string
+	// Languages is the ";"-separated language list for the macOS
+	// bundle. Empty writes no language keys.
+	Languages string
 	// BuildPkg is a package path to compile before packaging
 	// (for example ./examples/showcase). Empty means the positional
 	// <binary> is packaged as before; the two are mutually exclusive.
@@ -109,6 +112,8 @@ func run() error {
 	flag.StringVar(&o.Icon, "icon", "", "icon file (.png or .icns)")
 	flag.StringVar(&o.Version, "version", "1.0", "bundle version")
 	flag.StringVar(&o.Build, "build", "", "build number (default: the version)")
+	flag.StringVar(&o.Languages, "languages", "",
+		"macOS: languages the app is translated into, \";\"-separated, fallback first (for example en;de)")
 	flag.BoolVar(&o.BundleDeps, "bundle-deps", false,
 		"copy non-system dylibs into Contents/Frameworks and rewrite paths")
 	flag.StringVar(&o.SignID, "sign", defaultSignIdentity(),
@@ -149,6 +154,10 @@ func run() error {
 	set := map[string]bool{}
 	flag.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	applyManifest(&o, info, dir, set)
+	// A typo in the list fails on every platform, and before a compile.
+	if _, err = parseLanguages(o.Languages); err != nil {
+		return err
+	}
 	if o.BuildPkg != "" {
 		compiled, cerr := compileInTempDir(o)
 		if cerr != nil {
