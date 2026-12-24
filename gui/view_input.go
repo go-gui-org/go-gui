@@ -26,9 +26,9 @@ type InputCfg struct {
 	// uses it.
 	TextStyle TextStyle
 
-	// PlaceholderStyle sets the style of Placeholder, which shows
-	// while Text is empty. The zero value takes the theme's
-	// placeholder style.
+	// PlaceholderStyle styles Placeholder. Zero takes TextStyle's font, size
+	// and spacing. Your own text color keeps its hue at the placeholder
+	// alpha; the theme's color, or none, takes the placeholder color.
 	PlaceholderStyle TextStyle
 
 	// OnTextChanged fires after every text change. Use for
@@ -511,7 +511,7 @@ func applyInputDefaults(cfg *InputCfg) {
 		cfg.TextStyle = DefaultTextStyle
 	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
-		cfg.PlaceholderStyle = defaultInputStyle.PlaceholderStyle
+		cfg.PlaceholderStyle = fieldPlaceholderStyle(cfg.TextStyle, d.PlaceholderStyle)
 	}
 	if !cfg.Radius.IsSet() {
 		cfg.Radius = RadiusPx(d.Radius)

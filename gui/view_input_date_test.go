@@ -104,15 +104,11 @@ func TestInputDatePlaceholderStyle(t *testing.T) {
 		},
 	}
 	applyInputDateDefaults(&cfg)
-	// PlaceholderStyle.Color.A should be < TextStyle.Color.A (100 vs 255).
-	if cfg.PlaceholderStyle.Color.A == 0 && cfg.TextStyle.Color.A == 0 {
-		// Both zero means defaults were wiped (test pollution).
-		// Still valid — placeholder uses DefaultDatePickerStyle.
-		return
-	}
-	if cfg.PlaceholderStyle.Color.A >= cfg.TextStyle.Color.A &&
-		cfg.TextStyle.Color.A > 0 {
-		t.Error("placeholder alpha should be reduced")
+	// A color of the caller's own keeps its hue at the role's alpha.
+	want := RGBA(200, 200, 200, guiTheme.TextStylePlaceholder.Color.A)
+	if cfg.PlaceholderStyle.Color != want {
+		t.Errorf("placeholder color = %v, want %v",
+			cfg.PlaceholderStyle.Color, want)
 	}
 }
 

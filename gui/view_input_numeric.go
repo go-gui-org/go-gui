@@ -15,8 +15,10 @@ type NumericInputCfg struct {
 	Label string
 	// TextStyle styles the value text. Zero takes DefaultTextStyle.
 	TextStyle TextStyle
-	// PlaceholderStyle styles Placeholder. Zero takes the theme's
-	// input placeholder style.
+	// PlaceholderStyle styles Placeholder. Zero
+	// takes the font, size and spacing of TextStyle. Your own text color
+	// keeps its hue at the theme's placeholder alpha; the theme's text
+	// color, or none, takes the theme's placeholder color.
 	PlaceholderStyle TextStyle
 
 	// Callbacks
@@ -679,7 +681,8 @@ func applyNumericInputDefaults(cfg *NumericInputCfg) {
 		cfg.TextStyle = DefaultTextStyle
 	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
-		cfg.PlaceholderStyle = defaultInputStyle.PlaceholderStyle
+		cfg.PlaceholderStyle = fieldPlaceholderStyle(
+			cfg.TextStyle, defaultInputStyle.PlaceholderStyle)
 	}
 	cfg.MinWidth = fieldMinWidth(cfg.MinWidth, cfg.Width)
 	if cfg.CurrencyCfg == (NumericCurrencyModeCfg{}) {

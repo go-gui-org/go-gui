@@ -118,18 +118,22 @@ option.
 
 ## Appearance
 
-| Property          | Type      | Description                                                  |
-| ----------------- | --------- | ------------------------------------------------------------ |
-| Padding           | Padding   | Inner padding                                                |
-| Radius            | Radius    | Corner radius                                                |
-| SizeBorder        | Border    | Border width                                                 |
-| Color             | Color     | Resting fill only; wins over Colors.Base                     |
-| Colors            | ColorSet  | Per-state colors: fill, hover, focus, border ...             |
-| ColorSelect       | Color     | Fill of the highlighted row; set, it replaces the theme wash |
-| ColorSelectSubtle | Color     | Fill of the highlighted row; wins over ColorSelect           |
-| TextStyle         | TextStyle | Option text styling                                          |
-| SubheadingStyle   | TextStyle | Subheading text styling                                      |
-| PlaceholderStyle  | TextStyle | Placeholder text styling                                     |
+| Property          | Type      | Description                                                      |
+| ----------------- | --------- | ---------------------------------------------------------------- |
+| Padding           | Padding   | Inner padding                                                    |
+| Radius            | Radius    | Corner radius                                                    |
+| SizeBorder        | Border    | Border width                                                     |
+| Color             | Color     | Resting fill only; wins over Colors.Base                         |
+| Colors            | ColorSet  | Per-state colors: fill, hover, focus, border ...                 |
+| ColorSelect       | Color     | Fill of the highlighted row; set, it replaces the theme wash     |
+| ColorSelectSubtle | Color     | Fill of the highlighted row; wins over ColorSelect               |
+| TextStyle         | TextStyle | Option text styling                                              |
+| SubheadingStyle   | TextStyle | Subheading text styling                                          |
+| PlaceholderStyle  | TextStyle | Unset: TextStyle's font, size and spacing; color below the table |
+
+An unset `PlaceholderStyle` keeps a text color of your own at the theme's
+placeholder alpha. The theme's text color, or none, takes the theme's
+placeholder color. A gradient or stroke on `TextStyle` is not carried over.
 
 ## Events
 
