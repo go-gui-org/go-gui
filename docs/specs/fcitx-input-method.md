@@ -1,6 +1,6 @@
 # fcitx input on X11
 
-Issue #1646. Status: **implemented**.
+Issues #1646 and #1661. Status: **implemented**.
 
 ## Problem
 
@@ -16,6 +16,24 @@ session selects the names, the arguments and the decoders. The queue, the
 writer, the backoff and the redial are shared.
 
 Discovery tries IBus first, so a system that worked before does not change.
+
+### The classic interface (#1661)
+
+Kylin V10 (juniper) ships fcitx 4.2.9.1 without `fcitx-ipcportal`. The only
+interface on the bus is then the classic `org.fcitx.Fcitx.InputMethod`, which is
+a third `protocol` value and is tried last. It differs from the portal one as
+follows:
+
+- The bus name is `org.fcitx.Fcitx-<display>`. The plain `org.fcitx.Fcitx` goes
+  only to the first daemon on the bus, so it is the second choice.
+- `CreateICv3` returns a number, and the context path is `/inputcontext_<n>`.
+- `ProcessKeyEvent` takes the key type as an `int32` and returns an `int32`.
+- `SetCapacity` takes a `uint32`. It asks for formatted preedit, so fcitx never
+  sends the plain `UpdatePreedit` signal and no decoder for it exists.
+
+fcitx chooses the initial state of a new context. It is inactive by default, but
+the fcitx settings can change that. Go-Gui does not call `ActivateIM`: it would
+override that choice, and the user turns the input method on with their own key.
 
 Two points are not obvious:
 
@@ -34,9 +52,10 @@ Two points are not obvious:
 
 ## Rejected Approaches
 
-- **The classic `org.fcitx.Fcitx-N` interface (`CreateICv3`).** It needs more
-  code and helps only an installation without the portal frontend. No such
-  installation is reported.
+- **The classic interface in place of the portal one.** It is less code, but it
+  changes systems that work today, and sandboxed applications.
+- **The classic interface under fixed names only (`org.fcitx.Fcitx`, then
+  `-0`).** On a second display, it finds the daemon of the first one.
 - **A pure-Go XIM client.** It is a new wire protocol, and a synchronization
   error in it can block all keyboard input. Each known target has D-Bus.
 - **A separate `fcitx` package.** It would copy the session, queue and writer

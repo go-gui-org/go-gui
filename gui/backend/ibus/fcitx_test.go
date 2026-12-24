@@ -243,3 +243,149 @@ func TestFcitxStalePreeditDropped(t *testing.T) {
 		})
 	}
 }
+
+// newClassicClient is newFakeClient for a session that speaks fcitx 4's classic
+// interface (#1661).
+func newClassicClient(f *fakeCtx) *Client {
+	c, _ := newFakeClient(f)
+	c.sess.proto = protoFcitxClassic
+	return c
+}
+
+// The classic interface takes the key type as an int32, not a bool.
+func TestFcitxClassicKeyArgs(t *testing.T) {
+	f := &fakeCtx{body: []any{int32(1)}}
+	c := newClassicClient(f)
+	defer c.Close()
+	c.FocusIn()
+
+	if !c.ProcessKey('a', 30, 1, 5000) {
+		t.Error("consumed press reported unconsumed")
+	}
+	want := []any{uint32('a'), uint32(38), uint32(1), int32(0), uint32(5000)}
+	if got := f.callMethods[0]; got != fcitxClassicContext+".ProcessKeyEvent" {
+		t.Errorf("method = %q", got)
+	}
+	if got := f.callArgs[0]; !reflect.DeepEqual(got, want) {
+		t.Errorf("press args = %#v, want %#v", got, want)
+	}
+
+	c.ProcessKeyRelease('a', 30, 1, 5600)
+	flushWrites(t, c)
+	want = []any{uint32('a'), uint32(38), uint32(1), int32(1), uint32(5600)}
+	if !reflect.DeepEqual(f.lastGo, want) {
+		t.Errorf("release args = %#v, want %#v", f.lastGo, want)
+	}
+}
+
+// The classic reply is an int32. A reply of another shape means "not consumed"
+// and is no reason to back off.
+func TestFcitxClassicReply(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body []any
+		want bool
+	}{
+		{"passed on", []any{int32(0)}, false},
+		{"consumed", []any{int32(1)}, true},
+		{"malformed", []any{"yes"}, false},
+		{"empty", []any{}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newClassicClient(&fakeCtx{body: tc.body})
+			defer c.Close()
+			c.FocusIn()
+			for range failLimit + 1 {
+				if got := c.ProcessKey('a', 30, 0, 0); got != tc.want {
+					t.Errorf("ProcessKey = %v, want %v", got, tc.want)
+				}
+			}
+			if c.failures != 0 || c.backingOff() {
+				t.Errorf("failures = %d, backing off = %v", c.failures, c.backingOff())
+			}
+		})
+	}
+}
+
+func TestFcitxClassicNoKeysWithoutFocus(t *testing.T) {
+	f := &fakeCtx{body: []any{int32(1)}}
+	c := newClassicClient(f)
+	defer c.Close()
+
+	if c.ProcessKey('a', 30, 0, 0) {
+		t.Error("press reported consumed")
+	}
+	c.ProcessKeyRelease('a', 30, 0, 0)
+	if f.calls != 0 || len(f.sent) != 0 {
+		t.Errorf("engine saw %d calls, sent %v", f.calls, f.sent)
+	}
+}
+
+func TestFcitxClassicMethodNames(t *testing.T) {
+	f := &fakeCtx{}
+	c := newClassicClient(f)
+
+	c.FocusIn()
+	c.SetCursorLocation(1, 2, 3, 4)
+	c.FocusOut()
+	c.Close()
+
+	want := []string{
+		fcitxClassicContext + ".FocusIn",
+		fcitxClassicContext + ".SetCursorRect",
+		fcitxClassicContext + ".Reset",
+		fcitxClassicContext + ".FocusOut",
+		fcitxClassicContext + ".DestroyIC",
+	}
+	if !reflect.DeepEqual(f.sent, want) {
+		t.Errorf("sent = %v, want %v", f.sent, want)
+	}
+}
+
+func TestFcitxClassicCapabilities(t *testing.T) {
+	f := &fakeCtx{}
+	if err := sendCapabilities(f, protoFcitxClassic); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.callMethods[0]; got != fcitxClassicContext+".SetCapacity" {
+		t.Errorf("method = %q", got)
+	}
+	if got, want := f.callArgs[0], []any{uint32(1<<1 | 1<<4)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("args = %#v, want %#v", got, want)
+	}
+}
+
+func classicSignal(name string, body ...any) *dbus.Signal {
+	return &dbus.Signal{Name: fcitxClassicContext + "." + name, Body: body}
+}
+
+func TestFcitxClassicSignals(t *testing.T) {
+	c := &Client{}
+	got := readFcitx(c, &session{ctx: &fakeCtx{}, proto: protoFcitxClassic},
+		classicSignal("UpdateFormattedPreedit", segments("ni", 8), int32(2)),
+		classicSignal("CommitString", "你"),
+		classicSignal("ForwardKey", uint32('a'), uint32(4), int32(0)),
+		classicSignal("ForwardKey", uint32('a'), uint32(4), int32(1)),
+		classicSignal("ForwardKey", uint32('a'), uint32(4), "press"),
+	)
+	want := []Event{
+		{Kind: KindPreedit, Text: "ni", Cursor: 2},
+		{Kind: KindPreedit},
+		{Kind: KindCommit, Text: "你"},
+		{Kind: KindForwardKey, Keyval: 'a', State: 4},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("events = %+v\nwant %+v", got, want)
+	}
+}
+
+func TestFcitxClassicStalePreeditDropped(t *testing.T) {
+	c := &Client{}
+	s := &session{ctx: &fakeCtx{}, proto: protoFcitxClassic}
+	s.lost.Store(true)
+	got := readFcitx(c, s,
+		classicSignal("UpdateFormattedPreedit", segments("ni", 8), int32(2)))
+	if len(got) != 0 {
+		t.Errorf("stale preedit queued: %+v", got)
+	}
+}

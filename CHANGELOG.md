@@ -32,6 +32,10 @@ and this project adheres to
   and announcements are signaled. Screen coordinates (mouse review) and the
   AT-SPI Text interface (reading, caret movement and selection) are not yet
   supported.
+- **Chinese input starts with a fcitx 4 that has no `fcitx-ipcportal` module
+  (#1661).** Some systems, such as Kylin V10 (juniper), ship fcitx 4 without it,
+  and Go-Gui found no input method there. On X11, Go-Gui now also speaks fcitx's
+  classic D-Bus interface, and tries it last.
 - **A D-Bus session bus that hangs no longer blocks startup on Linux (#1664).**
   A bus that accepted a connection and never answered left the window blank, or
   stopped it from opening at all. Accessibility and input-method setup now run

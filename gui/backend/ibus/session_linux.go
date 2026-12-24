@@ -5,6 +5,8 @@ package ibus
 import (
 	"context"
 	"errors"
+	"os"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -86,14 +88,10 @@ func dialSession(clientName string) (*session, error) {
 	}
 	match := []dbus.MatchOption{
 		dbus.WithMatchObjectPath(ctxPath),
-		dbus.WithMatchInterface(ifaceContext),
+		dbus.WithMatchInterface(proto.context()),
 	}
-	if proto == protoFcitx {
-		match = []dbus.MatchOption{
-			dbus.WithMatchSender(dest),
-			dbus.WithMatchObjectPath(ctxPath),
-			dbus.WithMatchInterface(fcitxContext),
-		}
+	if proto != protoIBus {
+		match = append(match, dbus.WithMatchSender(dest))
 	}
 	// A failed match rule is not fatal on a direct IBus peer connection,
 	// where signals arrive regardless. fcitx is always on the bus, where no
@@ -102,7 +100,7 @@ func dialSession(clientName string) (*session, error) {
 	// must not leave the rule unsent.
 	mctx, mcancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer mcancel()
-	if err = conn.AddMatchSignalContext(mctx, match...); err != nil && proto == protoFcitx {
+	if err = conn.AddMatchSignalContext(mctx, match...); err != nil && proto != protoIBus {
 		_ = conn.Close()
 		return nil, err
 	}
@@ -120,6 +118,25 @@ func createContext(
 	ctx context.Context, conn *dbus.Conn, dest string, proto protocol, clientName string,
 ) (dbus.ObjectPath, error) {
 	var path dbus.ObjectPath
+	if proto == protoFcitxClassic {
+		// The reply also says whether the input method is on, and gives its
+		// two toggle keys. None of it is needed: fcitx handles its own keys.
+		// fcitx chooses the initial state of a new context (off by default,
+		// but its settings can change that), and the user's key toggles it.
+		// ActivateIM would override that choice.
+		var (
+			id      int32
+			enabled bool
+			k1, s1  uint32
+			k2, s2  uint32
+			pid     = int32(os.Getpid()) //nolint:gosec // Linux pids fit
+		)
+		err := conn.Object(dest, pathFcitxClassic).
+			CallWithContext(ctx, fcitxClassicIM+".CreateICv3", 0, clientName, pid).
+			Store(&id, &enabled, &k1, &s1, &k2, &s2)
+		path = dbus.ObjectPath(pathFcitxClassicContext + strconv.Itoa(int(id)))
+		return path, err
+	}
 	if proto == protoFcitx {
 		var uuid []byte // returned by fcitx, not needed
 		err := conn.Object(dest, pathFcitx).
@@ -146,9 +163,15 @@ func createContext(
 func sendCapabilities(ctx dbus.BusObject, proto protocol) error {
 	cctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
-	if proto == protoFcitx {
+	switch proto {
+	case protoFcitx:
 		return ctx.CallWithContext(cctx, proto.method("SetCapability"), 0,
 			uint64(capFcitxPreedit|capFcitxFormattedPreedit)).Err
+	case protoFcitxClassic:
+		// Both bits in one call: without them fcitx sends no preedit, and
+		// without the formatted one it sends another signal.
+		return ctx.CallWithContext(cctx, proto.method("SetCapacity"), 0,
+			uint32(capFcitxPreedit|capFcitxFormattedPreedit)).Err
 	}
 	return ctx.CallWithContext(cctx, proto.method("SetCapabilities"), 0,
 		uint32(capPreeditText|capFocus)).Err

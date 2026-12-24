@@ -313,7 +313,7 @@ func (c *Client) ProcessKey(keyval, keycode, state, ms uint32) bool {
 // enabled engine would then compose letters meant for a list or a shortcut.
 // Main thread only.
 func (c *Client) unfocusedFcitx() bool {
-	return c.sess.proto == protoFcitx && !c.focused
+	return c.sess.proto != protoIBus && !c.focused
 }
 
 // pressFailed handles a ProcessKeyEvent that got no usable reply and

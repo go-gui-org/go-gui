@@ -223,7 +223,9 @@ func (c *Client) writePress(req writeReq) {
 		// The call went through, so a malformed reply is "not consumed"
 		// but no reason to back off; the main thread resets its counts
 		// on any nil err, as ProcessKey did before the writer.
-		if storeErr := call.Store(&consumed); storeErr != nil {
+		var storeErr error
+		consumed, storeErr = req.sess.proto.consumedReply(call)
+		if storeErr != nil {
 			debugCallFailure(req.method, time.Since(start), storeErr, "reply ignored")
 		}
 	}
