@@ -67,7 +67,9 @@ func mainView(w *gui.Window) gui.View {
   func TestMainViewNoPanic(t *testing.T) {
       t.Parallel()
       gui.SetTheme(gui.ThemeDark)
-      w := gui.NewWindow(gui.WindowCfg{State: &App{}, Width: 800, Height: 600})
+      w := gui.NewTestWindow(t, gui.WindowCfg{
+          State: &App{}, Width: 800, Height: 600,
+      })
       _ = mainView(w).GenerateLayout(w)
   }
   ```
