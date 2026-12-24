@@ -74,6 +74,10 @@ type metalCtx struct {
 	samplerNearest objc.ID
 	quadIdx        objc.ID
 	pipelines      [pipeCount]objc.ID
+	// layerPipelines are the variants for the filter content pass, whose
+	// blend function differs from the one of the window (setFilterLayer). An
+	// entry is 0 for a pipeline that draws the same in both.
+	layerPipelines [pipeCount]objc.ID
 
 	// Per frame. target is the single-sample texture the main pass
 	// resolves into: the drawable texture in a frame, an offscreen
@@ -113,7 +117,8 @@ type metalCtx struct {
 	filterMsaaTex, filterTexA, filterTexB, filterStencilTex objc.ID
 	filterW, filterH                                        int
 	// filterActive records a successful beginFilter. A failed begin
-	// leaves the main encoder open, which endFilter must not end.
+	// leaves the main encoder open, which endFilter must not end. While it is
+	// true, setPipeline and setCustomPipeline bind the layer variants.
 	filterActive bool
 	// filterScissor saves the main-pass scissor across a filter.
 	// Suspending the main pass drops the bound scissor, and the resumed
@@ -124,9 +129,11 @@ type metalCtx struct {
 	stencilIncr, stencilTest, stencilDecr, stencilOff objc.ID
 
 	customPipelines [maxCustomPipelines]objc.ID
-	freeCustom      [maxCustomPipelines]int32
-	freeCustomCount int
-	nextCustomID    int
+	// customLayerPipelines are their filter content variants.
+	customLayerPipelines [maxCustomPipelines]objc.ID
+	freeCustom           [maxCustomPipelines]int32
+	freeCustomCount      int
+	nextCustomID         int
 
 	// Vertex buffers: a list of chunks for each slot of the frame ring.
 	// slot is the slot of the frame being drawn. chunk and chunkOff are
@@ -227,30 +234,32 @@ func newMetalCtx(layer objc.ID, src string) *metalCtx {
 		samples int
 		kind    int
 	}
-	const (
-		blend = iota
-		replace
-		stencilMask
-		// replaceNoStencil writes through like replace, but its pass
-		// has no stencil attachment: the blur and color filter passes.
-		replaceNoStencil
-	)
 	for i, p := range [pipeCount]pdesc{
-		pipeSolid:       {"vs_solid", "fs_solid", mvd, ms, blend},
-		pipeShadow:      {"vs_shadow", "fs_shadow", mvd, ms, blend},
-		pipeBlur:        {"vs_blur", "fs_blur", mvd, ms, blend},
-		pipeGradient:    {"vs_gradient", "fs_gradient", mvd, ms, blend},
-		pipeImageClip:   {"vs_solid", "fs_image_clip", mvd, ms, blend},
-		pipeFilterBlurH: {"vs_filter", "fs_filter_blur_h", mvd, 1, replaceNoStencil},
-		pipeFilterBlurV: {"vs_filter", "fs_filter_blur_v", mvd, 1, replaceNoStencil},
-		pipeFilterTex:   {"vs_filter", "fs_filter_tex", mvd, ms, blend},
-		pipeFilterColor: {"vs_filter", "fs_filter_color", mvd, 1, replaceNoStencil},
-		pipeGlyphTex:    {"vs_glyph", "fs_glyph_tex", gvd, ms, blend},
-		pipeGlyphColor:  {"vs_glyph", "fs_glyph_color", gvd, ms, blend},
-		pipeStencil:     {"vs_solid", "fs_stencil", mvd, ms, stencilMask},
+		pipeSolid:       {"vs_solid", "fs_solid", mvd, ms, kindBlend},
+		pipeShadow:      {"vs_shadow", "fs_shadow", mvd, ms, kindBlend},
+		pipeBlur:        {"vs_blur", "fs_blur", mvd, ms, kindBlend},
+		pipeGradient:    {"vs_gradient", "fs_gradient", mvd, ms, kindBlend},
+		pipeImageClip:   {"vs_solid", "fs_image_clip", mvd, ms, kindBlend},
+		pipeFilterBlurH: {"vs_filter", "fs_filter_blur_h", mvd, 1, kindReplaceNoStencil},
+		pipeFilterBlurV: {"vs_filter", "fs_filter_blur_v", mvd, 1, kindReplaceNoStencil},
+		pipeFilterTex:   {"vs_filter", "fs_filter_tex", mvd, ms, kindBlend},
+		pipeFilterColor: {"vs_filter", "fs_filter_color", mvd, 1, kindReplaceNoStencil},
+		pipeGlyphTex:    {"vs_glyph", "fs_glyph_tex", gvd, ms, kindBlend},
+		pipeGlyphColor:  {"vs_glyph", "fs_glyph_color", gvd, ms, kindBlend},
+		pipeStencil:     {"vs_solid", "fs_stencil", mvd, ms, kindStencilMask},
 	} {
 		c.pipelines[i] = c.makePipeline(lib, p.vs, p.fs, p.vd, p.samples, p.kind)
 		if c.pipelines[i] == 0 {
+			c.destroy()
+			return nil
+		}
+		// The blending pipelines that draw content also draw it inside a
+		// filter. pipeFilterTex only draws the filter result on the window.
+		if p.kind != kindBlend || i == pipeFilterTex {
+			continue
+		}
+		c.layerPipelines[i] = c.makePipeline(lib, p.vs, p.fs, p.vd, p.samples, kindBlendLayer)
+		if c.layerPipelines[i] == 0 {
 			c.destroy()
 			return nil
 		}
@@ -380,12 +389,22 @@ func vertexDesc(stride uintptr, attrs [3][2]uintptr) objc.ID {
 	return d
 }
 
+// Pipeline kinds of makePipeline.
+const (
+	// kindBlend blends source-over into the window (setSourceOver).
+	kindBlend = iota
+	// kindBlendLayer blends source-over into a filter layer (setFilterLayer).
+	kindBlendLayer
+	// kindStencilMask writes no color.
+	kindStencilMask
+	// kindReplaceNoStencil writes through with no blend, where blending would
+	// apply alpha twice. Its pass has no stencil attachment: the blur and color
+	// filter passes.
+	kindReplaceNoStencil
+)
+
 // makePipeline builds a render pipeline, retained, or returns 0 and
-// logs why. kind 0 blends source-over, 1 writes through with no blend
-// (the full-screen filter passes, where blending would apply alpha
-// twice), 2 writes no color (the stencil mask), 3 writes through with
-// no stencil format (the blur and color filter passes, whose pass
-// descriptor has no stencil attachment). A pipeline's sample count must
+// logs why. A pipeline's sample count must
 // equal the sample count of the pass it draws in, and its stencil
 // format must equal the format of the pass's stencil attachment, or
 // Metal rejects the draw with validation on.
@@ -407,15 +426,16 @@ func (c *metalCtx) makePipeline(lib objc.ID, vs, fs string, vd objc.ID, samples,
 	ca := at(objc.ID(msg(desc, rsel.colorAttachments)), 0)
 	msg(ca, rsel.setPixelFormat, mtlPixelFormatBGRA8Unorm)
 	switch kind {
-	case 0:
+	case kindBlend:
 		setSourceOver(ca)
-	case 2:
+	case kindBlendLayer:
+		setFilterLayer(ca)
+	case kindStencilMask:
 		msg(ca, rsel.setWriteMask, mtlColorWriteMaskNone)
 	}
-	// Kind 3 (replaceNoStencil) draws without stencil: its pass has no
-	// stencil attachment, and a pipeline that declares a stencil format
-	// the pass lacks is rejected with validation on.
-	if kind != 3 {
+	// A pipeline that declares a stencil format the pass lacks is rejected
+	// with validation on.
+	if kind != kindReplaceNoStencil {
 		msg(desc, rsel.setStencilAttachmentPixelFormat, mtlPixelFormatStencil8)
 	}
 	c.errOut = 0
@@ -427,13 +447,26 @@ func (c *metalCtx) makePipeline(lib objc.ID, vs, fs string, vd objc.ID, samples,
 	return pso
 }
 
-// setSourceOver turns on source-over blending for a color attachment.
+// setSourceOver sets the blending for draws into the window. Color is
+// source-over with straight source colors. Alpha takes the source at full
+// weight, so the target ends up premultiplied, as a compositor reads it: a
+// translucent draw over an opaque pixel leaves alpha at 1. With SourceAlpha
+// for alpha too, it would leave a² + (1-a), and the desktop would show through
+// the shadows, anti-aliased edges and text of a non-opaque layer (#1669).
 func setSourceOver(ca objc.ID) {
 	msg(ca, rsel.setBlendingEnabled, 1)
 	msg(ca, rsel.setSourceRGBBlendFactor, mtlBlendFactorSourceAlpha)
 	msg(ca, rsel.setDestinationRGBBlendFactor, mtlBlendFactorOneMinusSourceAlpha)
-	msg(ca, rsel.setSourceAlphaBlendFactor, mtlBlendFactorSourceAlpha)
+	msg(ca, rsel.setSourceAlphaBlendFactor, mtlBlendFactorOne)
 	msg(ca, rsel.setDestinationAlphaBlendFactor, mtlBlendFactorOneMinusSourceAlpha)
+}
+
+// setFilterLayer sets the blending for draws into the filter textures. The
+// filter shaders read them back and composite them with SourceAlpha, and the
+// strength of a glow depends on the alpha this leaves there.
+func setFilterLayer(ca objc.ID) {
+	setSourceOver(ca)
+	msg(ca, rsel.setSourceAlphaBlendFactor, mtlBlendFactorSourceAlpha)
 }
 
 // stencilState returns a depth stencil state, retained, that compares
@@ -482,12 +515,12 @@ func (c *metalCtx) destroy() {
 		*o = 0
 	}
 	for i := range c.pipelines {
-		release(c.pipelines[i])
-		c.pipelines[i] = 0
+		setTex(&c.pipelines[i], 0)
+		setTex(&c.layerPipelines[i], 0)
 	}
 	for i := range c.customPipelines {
-		release(c.customPipelines[i])
-		c.customPipelines[i] = 0
+		setTex(&c.customPipelines[i], 0)
+		setTex(&c.customLayerPipelines[i], 0)
 	}
 	c.nextTexID, c.freeTexCount = 1, 0
 	c.nextCustomID, c.freeCustomCount = 0, 0
@@ -618,17 +651,29 @@ func (c *metalCtx) beginMainEncoder(r, g, b, a float64, clear bool) {
 	}
 	c.enc = c.newEncoder(rpd, c.viewW, c.viewH)
 	c.st = encState{}
+	// A truncated command list can end a frame inside a filter.
+	c.filterActive = false
 }
 
 // endMainEncoder flushes the batch, sets the store actions that
 // beginMainEncoder left open, and ends the pass. resume is true when a
 // later pass of this frame loads the attachments again (a filter
 // suspends the main pass), false at the end of the frame.
+//
+// Inside a filter the open pass is the filter pass: a truncated command list
+// ends a frame there, and a nested filter suspends it. Its store actions are
+// set when it starts, and Metal validation rejects a change, so it only ends.
 func (c *metalCtx) endMainEncoder(resume bool) {
 	if c.enc == 0 {
 		return
 	}
 	c.flush()
+	if c.filterActive {
+		msg(c.enc, rsel.endEncoding)
+		c.enc = 0
+		c.st = encState{}
+		return
+	}
 	var color uintptr = mtlStoreActionStore
 	if c.msaaTex != 0 {
 		// A pass with a resolve texture must resolve, even when it is
@@ -653,6 +698,13 @@ func (c *metalCtx) endMainEncoder(resume bool) {
 }
 
 // ─── Frame ────────────────────────────────────────────────────
+
+// layerOpaque reports whether the compositor ignores the alpha of the layer.
+// It is read each frame: vibrancy can change it at run time.
+func (c *metalCtx) layerOpaque() bool {
+	// A BOOL result: only the low byte is defined.
+	return msg(c.layer, rsel.isOpaque)&0xff != 0
+}
 
 // beginFrame opens the frame pool, takes the next drawable and starts
 // the main pass cleared to the color. It returns false when there is no

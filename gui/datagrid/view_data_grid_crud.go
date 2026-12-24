@@ -94,10 +94,12 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 
 	hasUnsaved := dataGridCrudHasUnsaved(state)
 	sourceChanged := state.SourceSignature != 0 && state.SourceSignature != signature
+	committed, replaced := state.CommittedRows, false
 	if cfg.DataSource != nil && hasUnsaved {
 		if !state.PageShown || state.SourceSignature != signature {
 			changed := len(state.DirtyRowIDs)
 			dataGridCrudShowPage(&state, cfg.Rows)
+			replaced = true
 			state.SourceSignature = signature
 			if len(state.DirtyRowIDs) != changed {
 				// The page ended a change. The app's view may have read
@@ -111,6 +113,7 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 		len(state.WorkingRows) != len(cfg.Rows))) ||
 		(len(state.WorkingRows) == 0 && len(state.CommittedRows) == 0 && len(cfg.Rows) > 0) {
 		state.CommittedRows = cloneRows(cfg.Rows)
+		replaced = true
 		state.WorkingRows = cloneRows(cfg.Rows)
 		state.WorkingVersion++
 		state.SourceSignature = signature
@@ -118,6 +121,9 @@ func dataGridCrudResolveCfg(cfg DataGridCfg, w *gg.Window) (DataGridCfg, dataGri
 		dataGridCrudClearPendingChanges(&state)
 	} else if hasUnsaved && sourceChanged {
 		state.SourceChanged = true
+	}
+	if replaced {
+		dataGridRenewEditStart(cfg.ID, committed, state.CommittedRows, w)
 	}
 	state.PageShown = cfg.DataSource != nil
 	dgCrud.Set(cfg.ID, state)

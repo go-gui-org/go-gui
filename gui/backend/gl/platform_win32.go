@@ -304,8 +304,17 @@ func waitMessage(ms uintptr) {
 	pMsgWaitForMulti.Call(0, 0, ms, qsAllInput, mwmoInputAvailable)
 }
 
-func (p *platformState) makeCurrent() { wglMakeCurrent(p.hdc, p.hglrc) }
-func (p *platformState) swap()        { swapBuffers(p.hdc) }
+// makeCurrent makes the window's context current. It does nothing when the
+// context is current already: with an Intel driver, a clear right after a
+// needless wglMakeCurrent could be lost, and the pixels kept the color of the
+// clear before (#1675).
+func (p *platformState) makeCurrent() {
+	if !wglIsCurrent(p.hdc, p.hglrc) {
+		makeCurrentFunc(p.hdc, p.hglrc)
+	}
+}
+
+func (p *platformState) swap() { swapBuffers(p.hdc) }
 
 func (p *platformState) drawableSize() (int32, int32) {
 	return clientSize(p.hwnd)

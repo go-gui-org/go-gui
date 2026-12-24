@@ -132,6 +132,21 @@ func RetrySource(w *gg.Window, gridID string) {
 	}
 }
 
+// ReloadSource loads the page again, for data that has changed outside
+// the grid: after a rollback, after SQL the app ran itself, or for a
+// Refresh button. After a save and with another source the grid does it
+// by itself. The grid stays on its page, and the selection and the
+// changes the user has not saved stay, by the IDs of their rows. After a
+// page that failed to load, it asks for that page, as RetrySource does.
+// A load that still runs is given up, as its rows can be old. While a
+// save runs, the reload waits for its end. For an ID no grid with a data
+// source has had, it does nothing. gridID is the effective ID, as for
+// GetSourceStats. Call it when the data has changed: a view that calls
+// it on each frame loads without end (#1672).
+func ReloadSource(w *gg.Window, gridID string) {
+	dataGridSourceForceRefetch(gridID, w)
+}
+
 // LoadError reports the last backend fetch failure. Kept out of the
 // grid's on-screen status (which shows a generic label) so table
 // names and DSN fragments do not leak into screenshots; read it
@@ -289,8 +304,14 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 	// opens on the app's PageIndex or Cursor.
 	dataGridSourceFollowApp(&state, &cfg)
 	requestKey := dataGridSourceRequestKey(&cfg, state, kind, querySig)
-	if requestKey != state.RequestKey {
+	if wanted := requestKey != state.RequestKey; wanted && !dataGridCrudSaving(cfg.ID, w) {
 		dataGridSourceStartRequest(cfg, caps, kind, requestKey, &state, w)
+	} else if state.ActiveAbort == nil && state.Loading != wanted {
+		// A page that waits for a save counts as loading, so ◀ and ▶ are
+		// off and Jump replaces it, until it loads or is not wanted any
+		// more. One more frame, as when a load starts.
+		state.Loading = wanted
+		w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
 	}
 	dataGridSourceReport(&state, &cfg, w)
 	state.RowsDirty = false

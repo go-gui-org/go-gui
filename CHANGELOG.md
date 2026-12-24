@@ -8,12 +8,54 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **An app can make a data grid load its page again (#1672).** The new
+  `datagrid.ReloadSource(w, gridID)` is for data that changed outside the grid:
+  after a rollback, after SQL the app ran itself, or for a Refresh button. The
+  grid stays on its page, and the selection and unsaved changes stay. Before, an
+  app had to give the grid another `DataSource`, which started it over on the
+  first page and dropped both; `RetrySource` works only after a load error. The
+  Data Source guide has a section on it. When a page arrives while a cell is
+  edited, Escape now puts back what the source holds, not the value from before.
+  While a save runs, the grid loads nothing; a reload, another page or a search
+  waits for its end.
+
 ### Fixed
 
 - **Chinese input starts with a fcitx 4 that has no `fcitx-ipcportal` module
-  (#1661).** Some systems, such as Kylin V10 SP1, ship fcitx 4 without it, and
-  Go-Gui found no input method there. On X11, Go-Gui now also speaks fcitx's
+  (#1661).** Some systems, such as Kylin V10 (juniper), ship fcitx 4 without it,
+  and Go-Gui found no input method there. On X11, Go-Gui now also speaks fcitx's
   classic D-Bus interface, and tries it last.
+- **A D-Bus session bus that hangs no longer blocks startup on Linux (#1664).**
+  A bus that accepted a connection and never answered left the window blank, or
+  stopped it from opening at all. Accessibility and input-method setup now run
+  off the main thread, and every D-Bus connect and setup call has a deadline, so
+  a bad bus costs accessibility or the input method and never the window. A key
+  typed before the input method has connected is typed as plain text. The system
+  tray, secret storage and keep-awake calls have deadlines too. None of them,
+  nor the input method or accessibility, starts a session bus with `dbus-launch`
+  any more when none is running.
+- **A window no longer keeps its old background on Windows with an Intel driver
+  (#1675).** When a frame drew nothing but its background, the next frame's new
+  background could be lost, for example after a theme change. Each frame called
+  `wglMakeCurrent` also when the context was current already, and the clear
+  right after it sometimes had no effect. The call is now left out then.
+- **A translucent custom shader is no longer too bright on the web (#1669).**
+  Translucent pixels and anti-aliased edges of a `Shader` covered too little of
+  the page behind them.
+- **Translucent backgrounds, shadows and text are correct on a non-opaque window
+  on macOS and iOS (#1669).** On a `Transparent` window or a window with
+  vibrancy, a translucent background was too bright, and the desktop showed
+  through drop shadows, anti-aliased edges and text, even inside an opaque
+  panel. A translucent background with vibrancy now looks darker than before,
+  which is the correct result. The pixels now match the GL renderer. Opaque
+  windows do not change.
+- **A translucent background of a `Transparent` window is no longer too bright
+  on OpenGL (#1663).** On Linux and Windows, the clear wrote straight alpha, and
+  the compositor reads premultiplied alpha. So `RGBA(255, 255, 255, 128)` added
+  white to the desktop instead of covering half of it. The GL renderer now
+  matches the soft renderer. Opaque windows do not change.
 - **A `Transparent` window no longer shows the desktop through shadows and text
   on OpenGL (#1662).** On Linux and Windows, each translucent draw over an
   opaque pixel lowered the alpha of the window there. So the desktop showed

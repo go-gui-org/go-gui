@@ -73,6 +73,47 @@ func TestWindowBlendAlpha(t *testing.T) {
 	}
 }
 
+// TestTransparentClearPremultiplied: the clear of a Transparent window writes
+// premultiplied color, as the compositor reads it (#1663). An opaque window keeps
+// the straight color: WindowCfg.BgColor documents that its alpha is discarded
+// there, so a multiply would darken it.
+func TestTransparentClearPremultiplied(t *testing.T) {
+	b := newBatchProbeBackend(t)
+	rt := newReadbackTarget(t, b)
+	saved := b.msaaMain
+	defer func() { b.msaaMain = saved }()
+	for _, tc := range []struct {
+		name        string
+		transparent bool
+		bg          gui.Color
+		want        []byte // RGB, or RGBA when alpha is checked
+	}{
+		{"white half alpha", true, gui.RGBA(255, 255, 255, 128), []byte{128, 128, 128, 128}},
+		{"color half alpha", true, gui.RGBA(200, 100, 50, 128), []byte{100, 50, 25, 128}},
+		{"unset", true, gui.Color{}, []byte{0, 0, 0, 0}},
+		{"opaque color", true, gui.RGB(200, 100, 50), []byte{200, 100, 50, 255}},
+		{"opaque window", false, gui.RGBA(255, 255, 255, 128), []byte{255, 255, 255}},
+	} {
+		// No view and no FrameFn: with no render commands, the frame is only
+		// the clear.
+		w := newBackendTestWindow(t, gui.WindowCfg{
+			State: new(int), Width: 64, Height: 64,
+			Transparent: tc.transparent, BgColor: tc.bg,
+		})
+		// drawFrame draws into msaaMain. resolveChecked keeps a refused
+		// resolve from deleting the framebuffer of the test.
+		b.msaaMain = msaaTarget{fbo: rt.fbo, resolveChecked: true}
+		px := pixelAt(b, rt.render(b, func() { b.drawFrame(w) }),
+			int(b.physW)/2, int(b.physH)/2)
+		for i := range tc.want {
+			if d := int(px[i]) - int(tc.want[i]); d < -1 || d > 1 {
+				t.Errorf("%s: pixel = %v, want %v", tc.name, px, tc.want)
+				break
+			}
+		}
+	}
+}
+
 // truncatedFilterWindow returns a window whose render stream opens a filter and
 // never ends it.
 func truncatedFilterWindow(t *testing.T) *gui.Window {

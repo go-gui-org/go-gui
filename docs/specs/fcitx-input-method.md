@@ -19,9 +19,10 @@ Discovery tries IBus first, so a system that worked before does not change.
 
 ### The classic interface (#1661)
 
-Kylin V10 SP1 ships fcitx 4.2.9.1 without `fcitx-ipcportal`. The only interface
-on the bus is then the classic `org.fcitx.Fcitx.InputMethod`, which is a third
-`protocol` value and is tried last. It differs from the portal one as follows:
+Kylin V10 (juniper) ships fcitx 4.2.9.1 without `fcitx-ipcportal`. The only
+interface on the bus is then the classic `org.fcitx.Fcitx.InputMethod`, which is
+a third `protocol` value and is tried last. It differs from the portal one as
+follows:
 
 - The bus name is `org.fcitx.Fcitx-<display>`. The plain `org.fcitx.Fcitx` goes
   only to the first daemon on the bus, so it is the second choice.

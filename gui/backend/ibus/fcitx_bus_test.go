@@ -120,12 +120,21 @@ func emit(t *testing.T, conn *dbus.Conn, name string, args ...any) {
 	}
 }
 
+// newReady is New with the startup dial finished and adopted.
+func newReady(t *testing.T) *Client {
+	t.Helper()
+	c := New("go-gui-test", nil)
+	waitDial(t, c)
+	c.adoptPending()
+	return c
+}
+
 func TestBusFcitxAlone(t *testing.T) {
 	addr := privateBus(t)
 	daemon := startFcitx(t, addr)
 
-	c := New("go-gui-test", nil)
-	if c == nil || c.lost() {
+	c := newReady(t)
+	if c.lost() {
 		t.Fatal("no session with fcitx on the bus")
 	}
 	defer c.Close()
@@ -157,8 +166,8 @@ func TestBusIBusWins(t *testing.T) {
 	startFcitx(t, addr)
 	startIBus(t, addr)
 
-	c := New("go-gui-test", nil)
-	if c == nil || c.lost() {
+	c := newReady(t)
+	if c.lost() {
 		t.Fatal("no session")
 	}
 	defer c.Close()
@@ -211,8 +220,8 @@ func emitClassic(t *testing.T, conn *dbus.Conn, name string, args ...any) {
 // newBusClient connects through discovery and checks the protocol it chose.
 func newBusClient(t *testing.T, want protocol) *Client {
 	t.Helper()
-	c := New("go-gui-test", nil)
-	if c == nil || c.lost() {
+	c := newReady(t)
+	if c.lost() {
 		t.Fatal("no session")
 	}
 	t.Cleanup(c.Close)
@@ -287,8 +296,8 @@ func testFcitxRestart(
 	addr := privateBus(t)
 	first := start(t, addr)
 
-	c := New("go-gui-test", nil)
-	if c == nil || c.lost() {
+	c := newReady(t)
+	if c.lost() {
 		t.Fatal("no session")
 	}
 	defer c.Close()

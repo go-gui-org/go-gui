@@ -454,6 +454,25 @@ func customersGrid(w *gui.Window) gui.View {
 
 // doc:snippet-end source-editable-grid
 
+// doc:snippet-begin source-reload
+//
+// Quoted in widget_data_source.md under "Data that changes outside the
+// grid".
+
+// refreshButton loads the page of the customers grid again.
+func refreshButton() gui.View {
+	return gui.Button(gui.ButtonCfg{
+		ID:    "refresh",
+		Label: "Refresh",
+		OnClick: func(ctx gui.EventCtx) {
+			datagrid.ReloadSource(ctx.Window, "customers")
+			ctx.Consume()
+		},
+	})
+}
+
+// doc:snippet-end source-reload
+
 // doc:snippet-begin source-save
 //
 // Quoted in widget_data_source.md under "MutateData".

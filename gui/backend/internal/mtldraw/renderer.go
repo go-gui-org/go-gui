@@ -186,9 +186,7 @@ func (r *Renderer) Destroy() {
 // drawable. It takes w's lock for the draw. A frame with no drawable
 // (the layer is hidden, or the GPU is busy) is skipped.
 func (r *Renderer) RenderFrame(w *gui.Window) {
-	bg := w.FrameBackground()
-	if !r.ctx.beginFrame(float32(bg.R)/255, float32(bg.G)/255,
-		float32(bg.B)/255, float32(bg.A)/255) {
+	if !r.beginFrame(w) {
 		return
 	}
 	r.ctx.setPipeline(pipeSolid)
@@ -207,6 +205,29 @@ func (r *Renderer) RenderFrame(w *gui.Window) {
 	r.useGlyphPipeline()
 	r.textSys.Commit()
 	r.ctx.endFrame()
+}
+
+// beginFrame takes the next drawable and starts the main pass, cleared to
+// w's background. It returns false when there is no drawable.
+func (r *Renderer) beginFrame(w *gui.Window) bool {
+	return r.ctx.beginFrame(clearColor(w.FrameBackground(), r.ctx.layerOpaque()))
+}
+
+// clearColor returns the clear color of a frame for the background bg. The
+// compositor reads a layer that is not opaque (a Transparent window, or
+// vibrancy) as premultiplied alpha, so a translucent background must be
+// scaled by its own alpha (#1669). An opaque layer keeps the straight color:
+// its alpha is discarded (see gui.WindowCfg.BgColor), and scaling would darken
+// it. The layer, not Config.Transparent, decides, because vibrancy changes it
+// at run time.
+func clearColor(bg gui.Color, opaque bool) (r, g, b, a float32) {
+	rgbScale := float32(1.0 / 255.0)
+	a = float32(bg.A) / 255
+	if !opaque {
+		rgbScale *= a
+	}
+	return float32(bg.R) * rgbScale, float32(bg.G) * rgbScale,
+		float32(bg.B) * rgbScale, a
 }
 
 // Resize adopts a new drawable size in pixels. A zero or negative size

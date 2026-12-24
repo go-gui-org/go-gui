@@ -66,6 +66,8 @@ kind.
 
 - **A function `ReloadSource(w, gridID)` that the app calls after a swap.** It
   adds exported API, and an app that forgets it sees the old rows, as before.
+  (#1672 added a function of that name for another case: the same source, whose
+  data has changed.)
 - **A setting `SourceKey` that the app changes with the source.** Same problem,
   and one more field on `DataGridCfg`.
 - **Keeping "change the grid's `ID`".** The ticket calls that the bug, and a new

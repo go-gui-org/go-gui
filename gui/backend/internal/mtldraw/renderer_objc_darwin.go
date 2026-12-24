@@ -66,6 +66,7 @@ const (
 	mtlVertexFormatFloat4          = 31
 	mtlVertexStepFunctionPerVertex = 1
 
+	mtlBlendFactorOne                 = 1
 	mtlBlendFactorSourceAlpha         = 4
 	mtlBlendFactorOneMinusSourceAlpha = 5
 	mtlColorWriteMaskNone             = 0
@@ -118,6 +119,7 @@ var rsel struct {
 	setDevice, setPixelFormat, setFramebufferOnly                        objc.SEL
 	setPresentsWithTransaction, presentsWithTransaction, setDrawableSize objc.SEL
 	nextDrawable, texture, present, width, height                        objc.SEL
+	isOpaque                                                             objc.SEL
 	// Descriptors.
 	setLanguageVersion, attributes, layouts, objectAtIndexedSubscript objc.SEL
 	setFormat, setOffset, setBufferIndex, setStride, setStepFunction  objc.SEL
@@ -196,6 +198,7 @@ func loadRenderer() {
 			{&rsel.nextDrawable, "nextDrawable"},
 			{&rsel.texture, "texture"},
 			{&rsel.present, "present"},
+			{&rsel.isOpaque, "isOpaque"},
 			{&rsel.width, "width"},
 			{&rsel.height, "height"},
 			{&rsel.setLanguageVersion, "setLanguageVersion:"},

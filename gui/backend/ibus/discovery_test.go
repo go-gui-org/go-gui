@@ -101,6 +101,8 @@ func TestDisplayNumber(t *testing.T) {
 		{":0", 0},
 		{":1.0", 1},
 		{"host:2", 2},
+		// fcitx splits at the first colon, so an IPv6 display reads as 0.
+		{"[::1]:10.0", 0},
 		{"garbage", 0},
 		{":x", 0},
 		{":-1", 0},
