@@ -14,8 +14,9 @@ func TestBridgesRouteActionsToOwningWindow(t *testing.T) {
 	var got1, got2 [][2]int
 	b1 := &Bridge{}
 	b2 := &Bridge{}
-	// No session bus headless: Init stays transport-less but must
-	// retain the callback.
+	t.Cleanup(b1.Destroy)
+	t.Cleanup(b2.Destroy)
+	// Init returns before any bus answers and must retain the callback.
 	b1.Init(func(action, index int) {
 		got1 = append(got1, [2]int{action, index})
 	})

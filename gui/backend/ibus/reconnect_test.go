@@ -4,6 +4,7 @@ package ibus
 
 import (
 	"context"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -37,7 +38,9 @@ func (d *fakeDialer) dial() (*session, error) {
 // reading dialing here is safe.
 func waitDial(t *testing.T, c *Client) {
 	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
+	// A real dial may use a setupTimeout per step, so wait as long as the
+	// client itself does.
+	deadline := time.Now().Add(dialTimeout)
 	for time.Now().Before(deadline) {
 		if !c.dialing {
 			return
@@ -451,33 +454,93 @@ func TestLostSessionReaderDrawsNothing(t *testing.T) {
 	}
 }
 
-// A daemon still starting at login can miss setupTimeout. That is not
-// a refusal: New must return a client that redials on the first FocusIn,
-// not nil, which would leave raw keysyms for the window's life. Only a
-// refusal returns nil; having nothing to discover yet redials too
-// (TestStartupNoInputMethodRedials).
-func TestStartupSetupFailureRedials(t *testing.T) {
-	// A permanent refusal (the portal denying a sandboxed app) gives no
-	// client either: a redial would be refused again every backoff. Both
-	// error-reply shapes refuse alike.
-	denied := dbus.Error{Name: "org.freedesktop.DBus.Error.AccessDenied"}
-	if c := newClient(nil, func() (*session, error) { return nil, denied }); c != nil {
-		t.Fatal("a refused CreateInputContext must give a nil client")
-	}
-	deniedPtr := &dbus.Error{Name: "org.freedesktop.DBus.Error.AccessDenied"}
-	if c := newClient(nil, func() (*session, error) { return nil, deniedPtr }); c != nil {
-		t.Fatal("a refused CreateInputContext must give a nil client")
-	}
-	// A reply saying the name has no owner yet is a daemon still
-	// starting: that one redials.
-	gone := dbus.Error{Name: "org.freedesktop.DBus.Error.ServiceUnknown"}
-	if c := newClient(nil, func() (*session, error) { return nil, gone }); c == nil {
-		t.Fatal("ServiceUnknown at startup gave no client to redial")
-	}
+// startClient is newClient with the startup dial finished and adopted.
+func startClient(t *testing.T, dial func() (*session, error)) *Client {
+	t.Helper()
+	c := newClient(nil, dial)
+	waitDial(t, c)
+	c.adoptPending()
+	return c
+}
 
+// A permanent refusal (the portal denying a sandboxed app) ends the redials:
+// each one would be refused again. Both error-reply shapes refuse alike. A
+// reply saying the name has no owner yet is a daemon still starting, which
+// redials.
+func TestStartupRefusalStopsRedials(t *testing.T) {
+	const denied = "org.freedesktop.DBus.Error.AccessDenied"
+	for name, tc := range map[string]struct {
+		err   error
+		dials int32
+	}{
+		"value":          {dbus.Error{Name: denied}, 1},
+		"pointer":        {&dbus.Error{Name: denied}, 1},
+		"ServiceUnknown": {dbus.Error{Name: "org.freedesktop.DBus.Error.ServiceUnknown"}, 2},
+	} {
+		var n atomic.Int32
+		c := startClient(t, func() (*session, error) {
+			n.Add(1)
+			return nil, tc.err
+		})
+		c.FocusIn()
+		waitDial(t, c)
+		if got := n.Load(); got != tc.dials {
+			t.Errorf("%s: dialed %d times, want %d", name, got, tc.dials)
+		}
+		c.Close()
+	}
+}
+
+// The key that follows the startup dial adopts the session, and the focus
+// given while it ran reaches the new engine first.
+func TestStartupDialAdoptedWithFocus(t *testing.T) {
+	release := make(chan struct{})
+	fresh := &fakeCtx{consumed: true}
+	engine := &pressOrder{fakeCtx: fresh}
+	c := newClient(nil, func() (*session, error) {
+		<-release
+		return &session{ctx: engine}, nil
+	})
+	defer c.Close()
+	c.FocusIn()
+	if c.ProcessKey('a', 30, 0, 0) {
+		t.Fatal("key consumed while the startup dial still ran")
+	}
+	close(release)
+	waitDial(t, c)
+	if !c.ProcessKey('a', 30, 0, 0) {
+		t.Fatal("key did not reach the engine after the startup dial")
+	}
+	// A press is a call with a reply and FocusIn is a send, so the fake
+	// records them apart. The press waited for its reply, so the writer is
+	// done with both lists.
+	if !slices.Contains(fresh.callMethods, ifaceContext+".ProcessKeyEvent") {
+		t.Fatalf("calls = %v, want the press", fresh.callMethods)
+	}
+	if want := []string{ifaceContext + ".FocusIn"}; !slices.Equal(engine.sentAtPress, want) {
+		t.Errorf("sent before the press = %v, want %v", engine.sentAtPress, want)
+	}
+}
+
+// pressOrder records what had been sent when a press arrived.
+type pressOrder struct {
+	*fakeCtx
+	sentAtPress []string
+}
+
+func (p *pressOrder) CallWithContext(
+	ctx context.Context, method string, flags dbus.Flags, args ...any,
+) *dbus.Call {
+	p.sentAtPress = slices.Clone(p.sent)
+	return p.fakeCtx.CallWithContext(ctx, method, flags, args...)
+}
+
+// A daemon still starting at login can miss setupTimeout. That is not a
+// refusal: the first FocusIn must redial (#1570).
+func TestStartupSetupFailureRedials(t *testing.T) {
 	fresh := &fakeCtx{consumed: true}
 	var n atomic.Int32
-	c := newClient(nil, func() (*session, error) {
+	c := startClient(t, func() (*session, error) {
 		if n.Add(1) == 1 {
 			return nil, context.DeadlineExceeded // the slow first setup
 		}
@@ -501,7 +564,7 @@ func TestStartupSetupFailureRedials(t *testing.T) {
 func TestStartupNoInputMethodRedials(t *testing.T) {
 	fresh := &fakeCtx{consumed: true}
 	var n atomic.Int32
-	c := newClient(nil, func() (*session, error) {
+	c := startClient(t, func() (*session, error) {
 		if n.Add(1) == 1 {
 			return nil, nil // nothing reachable at startup; no error reported
 		}
@@ -532,10 +595,7 @@ func TestStartupNoInputMethodRedials(t *testing.T) {
 func TestStartupWithoutIMStaysRateLimited(t *testing.T) {
 	now := time.Now()
 	d := &fakeDialer{} // every dial fails with errNoInputMethod
-	c := newClient(nil, d.dial)
-	if c == nil {
-		t.Fatal("no input method at startup gave no client")
-	}
+	c := startClient(t, d.dial)
 	c.now = func() time.Time { return now }
 	dials := func() int32 { return d.n.Load() }
 	if got := dials(); got != 1 {

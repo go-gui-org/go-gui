@@ -7,13 +7,16 @@ package sni
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"image/png"
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/sessionbus"
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/introspect"
 )
@@ -30,6 +33,10 @@ const (
 	menuIface = "com.canonical.dbusmenu"
 	menuPath  = "/MenuBar"
 )
+
+// callTimeout bounds connecting to the session bus, and then the calls that
+// Create makes.
+const callTimeout = 2 * time.Second
 
 // Tray manages SNI tray entries on the session bus.
 type Tray struct {
@@ -82,7 +89,7 @@ type menuHandler struct {
 func (t *Tray) Create(
 	cfg gui.SystemTrayCfg, actionCb func(string),
 ) (int, error) {
-	conn, err := openPrivateConn()
+	conn, err := sessionbus.Open(context.Background(), callTimeout)
 	if err != nil {
 		return 0, fmt.Errorf("sni: session bus: %w", err)
 	}
@@ -97,8 +104,14 @@ func (t *Tray) Create(
 
 	busName := fmt.Sprintf(
 		"org.kde.StatusNotifierItem-%d-%d", os.Getpid(), id)
-	reply, reqErr := conn.RequestName(busName,
-		dbus.NameFlagDoNotQueue)
+	// Create runs on the UI thread, so each call has a deadline (#1664).
+	// conn.RequestName takes none.
+	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+	defer cancel()
+	var reply dbus.RequestNameReply
+	reqErr := conn.BusObject().CallWithContext(ctx,
+		"org.freedesktop.DBus.RequestName", 0,
+		busName, dbus.NameFlagDoNotQueue).Store(&reply)
 	// A failed call and a refusal are two cases. Only the first has an
 	// error to wrap; formatting a nil error with %w prints "%!w(<nil>)".
 	if reqErr != nil {
@@ -144,13 +157,12 @@ func (t *Tray) Create(
 	// Register with watcher.
 	watcher := conn.Object(watcherBus,
 		dbus.ObjectPath(watcherPath))
-	call := watcher.Call(watcherReg, 0, busName)
+	call := watcher.CallWithContext(ctx, watcherReg, 0, busName)
 	if call.Err != nil {
 		t.mu.Lock()
 		delete(t.entries, id)
 		t.mu.Unlock()
-		_, _ = conn.ReleaseName(busName)
-		_ = conn.Close()
+		_ = conn.Close() // the bus releases the name
 		return 0, fmt.Errorf("sni: register: %w", call.Err)
 	}
 
@@ -200,7 +212,8 @@ func (t *Tray) Remove(id int) {
 	delete(t.entries, id)
 	t.mu.Unlock()
 
-	_, _ = e.conn.ReleaseName(e.busName)
+	// The bus releases the name when the connection closes. ReleaseName takes
+	// no deadline, so a hung bus would hold the caller (#1664).
 	_ = e.conn.Close()
 }
 
@@ -616,22 +629,6 @@ func menuNodeProps(node *menuNode) map[string]dbus.Variant {
 }
 
 // --- D-Bus helpers ---
-
-func openPrivateConn() (*dbus.Conn, error) {
-	conn, err := dbus.SessionBusPrivate()
-	if err != nil {
-		return nil, err
-	}
-	if err = conn.Auth(nil); err != nil {
-		_ = conn.Close()
-		return nil, err
-	}
-	if err = conn.Hello(); err != nil {
-		_ = conn.Close()
-		return nil, err
-	}
-	return conn, nil
-}
 
 func exportIntrospect(conn *dbus.Conn) {
 	sniIntro := introspect.Node{

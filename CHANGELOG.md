@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A D-Bus session bus that hangs no longer blocks startup on Linux (#1664).**
+  A bus that accepted a connection and never answered left the window blank, or
+  stopped it from opening at all. Accessibility and input-method setup now run
+  off the main thread, and every D-Bus connect and setup call has a deadline, so
+  a bad bus costs accessibility or the input method and never the window. A key
+  typed before the input method has connected is typed as plain text. The system
+  tray, secret storage and keep-awake calls have deadlines too. None of them,
+  nor the input method or accessibility, starts a session bus with `dbus-launch`
+  any more when none is running.
 - **A translucent custom shader is no longer too bright on the web (#1669).**
   Translucent pixels and anti-aliased edges of a `Shader` covered too little of
   the page behind them.
