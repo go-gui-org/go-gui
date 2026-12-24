@@ -838,6 +838,7 @@ page failed to load, the grid asks for that page, as `Retry` does.
 
 While a save runs, the grid loads nothing. A reload, another page or a search
 waits until the save has ended, and a load that still runs starts again then.
+Until then, `Loading` below is true.
 
 Do not make a new source for this: with another source, the grid starts over on
 the first page and drops the unsaved changes. And do not call `ReloadSource`

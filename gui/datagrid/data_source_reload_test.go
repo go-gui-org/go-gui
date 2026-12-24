@@ -165,7 +165,7 @@ func TestReloadSourceWhileSaving(t *testing.T) {
 		store.rows[1].Name = typed // as if the save had written it already
 		datagrid.ReloadSource(w, "customers")
 		w.TestRender(nil)
-		guideLoad(t, w, "customers")
+		w.FrameFn()
 		if got := datagrid.GetSourceStats(w, "customers").RequestCount; got != asked {
 			t.Errorf("%d pages asked for during the save, want 0", got-asked)
 		}
@@ -256,8 +256,8 @@ func TestLoadGivesWayToASave(t *testing.T) {
 	time.Sleep(20 * time.Millisecond) // the old load ends now
 	w.FrameFn()
 	w.TestRender(nil)
-	if stats := datagrid.GetSourceStats(w, "customers"); stats.Loading || stats.RequestCount != 2 {
-		t.Errorf("while saving: %d pages asked for, loading %v, want 2 and not loading", stats.RequestCount, stats.Loading)
+	if stats := datagrid.GetSourceStats(w, "customers"); !stats.Loading || stats.RequestCount != 2 {
+		t.Errorf("while saving: %d pages asked for, loading %v, want 2 and a load that waits", stats.RequestCount, stats.Loading)
 	}
 	wantCRUDStats(t, w, "while saving", datagrid.CRUDStats{Saving: true, Changed: 1})
 
@@ -283,6 +283,84 @@ func TestLoadGivesWayToASave(t *testing.T) {
 	store.rows[1].Name = "Ran"
 	reload(t, w, "customers")
 	wantCRUDStats(t, w, "after a reload with the same value", datagrid.CRUDStats{SaveError: "refused"})
+}
+
+// refusingSource refuses each save once released.
+type refusingSource struct {
+	*datagrid.InMemoryDataSource
+	save chan struct{}
+}
+
+func (s refusingSource) MutateData(datagrid.GridMutationRequest) (datagrid.GridMutationResult, error) {
+	<-s.save
+	return datagrid.GridMutationResult{}, errors.New("refused")
+}
+
+// A page that waits for a save counts as loading: ◀ and ▶ are off, and
+// Jump replaces it, also with a row of the page shown.
+func TestJumpReplacesAPageThatWaits(t *testing.T) {
+	src := refusingSource{datagrid.NewInMemoryDataSource(guideRows(120)), make(chan struct{})}
+	limit := 50
+	sel := datagrid.GridSelection{ActiveRowID: "1", SelectedRowIDs: map[string]bool{"1": true}}
+	w := guideWindow(t, nil, func(w *gui.Window) gui.View {
+		return datagrid.New(w, datagrid.DataGridCfg{
+			ID: "g", Sizing: gui.FillFill, DataSource: src, PageLimit: limit, ShowCRUDToolbar: true,
+			Columns:           []datagrid.GridColumnCfg{{ID: "name", Title: "Name", Editable: true}},
+			Selection:         sel,
+			OnSelectionChange: func(next datagrid.GridSelection, _ gui.EventCtx) { sel = next },
+		})
+	}, "g")
+	if err := w.TestKey("g", gui.KeyF2, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.TestType(gui.ScopeIDN("g", "efocus", 0), "x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.TestClick("g:crud_save"); err != nil {
+		t.Fatal(err)
+	}
+
+	// A page size that changes and changes back leaves nothing to load.
+	for _, step := range []struct {
+		limit   int
+		loading bool
+	}{{20, true}, {50, false}} {
+		limit = step.limit
+		w.TestRender(nil)
+		if got := datagrid.GetSourceStats(w, "g").Loading; got != step.loading {
+			t.Errorf("page size %d: loading %v, want %v", limit, got, step.loading)
+		}
+	}
+
+	if err := w.TestClick("g:src_next"); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	if stats := datagrid.GetSourceStats(w, "g"); !stats.Loading || stats.CanPrev || stats.CanNext {
+		t.Errorf("after ▶ during the save: %+v, want loading, with ◀ and ▶ off", stats)
+	}
+	if err := w.TestType("g:jump", "7"); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.TestKey("g:jump", gui.KeyEnter, 0); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	close(src.save)
+	for deadline := time.Now().Add(10 * time.Second); datagrid.GetCRUDStats(w, "g").Saving; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the grid still saves after 10 s")
+		}
+		w.FrameFn()
+	}
+	w.TestRender(nil)
+	renderAgain(t, w)
+	w.FrameFn() // the grid tells the app the selection
+	guideWants(t, w, "after the refused save", "Rows 1-50/120", "no-7")
+	if !sel.SelectedRowIDs["7"] || len(sel.SelectedRowIDs) != 1 {
+		t.Errorf("selected %v, want the row Jump went to", sel.SelectedRowIDs)
+	}
+	wantCRUDStatsOf(t, w, "g", "after the refused save", datagrid.CRUDStats{SaveError: "refused", Changed: 1})
 }
 
 // Without the CRUD toolbar the app keeps the edits, and Escape sends the
