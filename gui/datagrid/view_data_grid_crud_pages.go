@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+
+	gg "github.com/go-gui-org/go-gui/gui"
 )
 
 // The working copy of a source grid holds one page. Unsaved changes
@@ -56,6 +58,43 @@ func dataGridCrudShowPage(state *dataGridCrudState, rows []GridRow) {
 	state.KeptRows = kept
 	state.PageStale = false
 	state.WorkingVersion++
+}
+
+// dataGridRenewEditStart brings the copy kept for Escape up to date when
+// a page replaces the rows the grid had from its source: before and after
+// are those rows. A cell the user had not changed when the edit started
+// takes its new value, or Escape would write the old one back as a change.
+// A change made before the edit stays in the copy (#1672).
+func dataGridRenewEditStart(gridID string, before, after []GridRow, w *gg.Window) {
+	dgES := gg.StateMap[string, dataGridEditState](w, nsDgEdit, capModerate)
+	state, ok := dgES.Get(gridID)
+	if !ok || state.OrigRowID == "" {
+		return
+	}
+	was, inBefore := dataGridCellsOf(before, state.OrigRowID)
+	now, inAfter := dataGridCellsOf(after, state.OrigRowID)
+	if !inBefore || !inAfter {
+		return
+	}
+	cells := maps.Clone(now)
+	for _, edit := range dataGridCrudCellEdits(state.OrigRowID, was, state.OrigCells) {
+		if cells == nil {
+			cells = make(map[string]string)
+		}
+		cells[edit.ColID] = edit.Value
+	}
+	state.OrigCells = cells
+	state.OrigDirty = state.OrigDirty && !dataGridCellsEqual(cells, now)
+	dgES.Set(gridID, state)
+}
+
+func dataGridCellsOf(rows []GridRow, rowID string) (map[string]string, bool) {
+	for idx, row := range rows {
+		if dataGridRowID(row, idx) == rowID {
+			return row.Cells, true
+		}
+	}
+	return nil, false
 }
 
 // dataGridCrudKeepChanges returns the changed rows of all pages: those

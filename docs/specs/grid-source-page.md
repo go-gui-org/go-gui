@@ -119,7 +119,13 @@ count as new), left to #1619: `OnLoadError` runs once for each failed fetch.
   gives values", but as a command it is awkward, and a value that does not
   change does nothing.
 - **A general `ReloadSource`.** A reload while there are unsaved edits needs
-  rules of its own; a retry has only a failed page to load.
+  rules of its own; a retry has only a failed page to load. _Added later
+  (#1672):_ the rules came with #1578, which carries unsaved changes over to
+  each page that arrives, by row ID. While a save runs, the grid loads nothing,
+  whatever asked for it: a page loaded then could show a value the save takes
+  back, and the change would count as saved. After a page that failed, it asks
+  for that page: the app was told of it, and after a failed search the old
+  position means nothing.
 - **`SourceStats.NextCursor` and `PrevCursor`, for an app's own buttons to set
   `Cursor`.** Built first, then dropped for the steps: a second way to do what
   `SourceNextPage` does, and no help by position.

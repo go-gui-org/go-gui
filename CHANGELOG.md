@@ -8,6 +8,19 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **An app can make a data grid load its page again (#1672).** The new
+  `datagrid.ReloadSource(w, gridID)` is for data that changed outside the grid:
+  after a rollback, after SQL the app ran itself, or for a Refresh button. The
+  grid stays on its page, and the selection and unsaved changes stay. Before, an
+  app had to give the grid another `DataSource`, which started it over on the
+  first page and dropped both; `RetrySource` works only after a load error. The
+  Data Source guide has a section on it. When a page arrives while a cell is
+  edited, Escape now puts back what the source holds, not the value from before.
+  While a save runs, the grid loads nothing; a reload, another page or a search
+  waits for its end.
+
 ### Fixed
 
 - **A D-Bus session bus that hangs no longer blocks startup on Linux (#1664).**

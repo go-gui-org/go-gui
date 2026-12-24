@@ -180,6 +180,11 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 		// (see dataGridCrudApplyCellEdit), so an editor left open would
 		// take keystrokes that go nowhere.
 		dataGridClearEditingRow(gridID, w)
+		// A load that still runs starts again after the save
+		// (dataGridCrudSaving).
+		if src, ok := dataGridSourceStateOf(w, gridID); ok && src.Loading {
+			dataGridSourceForceRefetch(gridID, w)
+		}
 		go func() {
 			result := dataGridCrudMutationResult{newRows: createRows, requestID: nextRequestID, run: ctrl}
 			if res, err := source.MutateData(req); err != nil {
@@ -201,6 +206,18 @@ func dataGridCrudSave(ctx dataGridCrudSaveContext, e *gg.Event, w *gg.Window) {
 		dataGridCrudFinishSave(gridID, ctx.onRowsChange, ctx.hasSource, ctx.focusID, e, w)
 	}
 	e.IsHandled = true
+}
+
+// dataGridCrudSaving reports a running save. The grid loads nothing until
+// it ends: a page loaded meanwhile can show what the save then takes back,
+// and the grid would drop the change as saved (#1672).
+func dataGridCrudSaving(gridID string, w *gg.Window) bool {
+	dgCrud := gg.StateMapRead[string, dataGridCrudState](w, nsDgCrud)
+	if dgCrud == nil {
+		return false
+	}
+	state, _ := dgCrud.Get(gridID)
+	return state.Saving
 }
 
 func dataGridCrudApplySaveResult(gridID string, result dataGridCrudMutationResult, onCRUDError func(string, gg.EventCtx), onRowsChange func([]GridRow, gg.EventCtx), selection GridSelection, onSelectionChange func(GridSelection, gg.EventCtx), focusID string, errCue gg.SoundCue, w *gg.Window) {
