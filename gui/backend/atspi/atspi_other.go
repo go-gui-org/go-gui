@@ -20,3 +20,9 @@ func (b *Bridge) Destroy() {}
 
 // Announce is a no-op on non-Linux platforms.
 func (b *Bridge) Announce(_ string) {}
+
+// SetTitle is a no-op on non-Linux platforms.
+func (b *Bridge) SetTitle(_ string) {}
+
+// SetActive is a no-op on non-Linux platforms.
+func (b *Bridge) SetActive(_ bool) {}

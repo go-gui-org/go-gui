@@ -113,6 +113,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon0 xkb-data
 
+      # The accessibility bridge is tested against the real AT-SPI registry
+      # (#1677), which needs an X server. GOGUI_REQUIRE_ATSPI below makes that
+      # test fail instead of skip if either is missing.
+      - name: Install at-spi2-core and Xvfb
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends at-spi2-core xvfb
+
       - name: Test
         # -race needs cgo, and mingw is not on PATH on Windows runners.
         # Windows runs the suite un-raced (the suite only reached Windows
@@ -121,6 +128,7 @@ jobs:
         env:
           GODEBUG: ${{ matrix.preempt == 'off' && 'asyncpreemptoff=1,clobberfree=1' || '' }}
           GOGUI_REQUIRE_XKB: ${{ runner.os == 'Linux' && '1' || '' }}
+          GOGUI_REQUIRE_ATSPI: ${{ runner.os == 'Linux' && '1' || '' }}
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
             # #886: the suite sometimes kills the Go runtime on Windows

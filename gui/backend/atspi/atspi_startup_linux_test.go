@@ -93,16 +93,13 @@ func TestNodesSyncedBeforeConnectAreServed(t *testing.T) {
 	registry := fakeBus(t, addr, registryBus)
 	embed := make(chan string, 1)
 	release := make(chan struct{})
-	// The argument type is what the bridge sends today, an array of variants.
-	// The real registry wants (so) and rejects it, a separate defect.
 	if err := registry.ExportMethodTable(map[string]any{
-		"Embed": func(plug []dbus.Variant) *dbus.Error {
-			name, _ := plug[0].Value().(string)
-			embed <- name
+		"Embed": func(plug objRef) (objRef, *dbus.Error) {
+			embed <- plug.Name
 			<-release
-			return nil
+			return objRef{registryBus, rootPath}, nil
 		},
-	}, registryObj, socketIface); err != nil {
+	}, rootPath, socketIface); err != nil {
 		t.Fatal(err)
 	}
 	b := &Bridge{}
@@ -116,17 +113,15 @@ func TestNodesSyncedBeforeConnectAreServed(t *testing.T) {
 		t.Fatal("the bridge did not register")
 	}
 	sessionbustest.Within(t, atOnce, "Sync", func() {
-		b.Sync([]gui.A11yNode{{ParentIdx: -1, Label: "save"}}, 1, 0)
+		b.Sync([]gui.A11yNode{button}, 1, 0)
 	})
 	close(release)
 
-	// Focus signals are no use as a marker: their member names are not valid
-	// D-Bus names, so godbus refuses to send them (a separate defect).
-	var name string
+	var v dbus.Variant
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		err := bus.Object(app, "/org/gui/a11y/0").
-			Call(ifaceAccessible+".GetName", 0).Store(&name)
+		err := bus.Object(app, "/org/gui/a11y/0_1").
+			Call(ifaceProperties+".Get", 0, ifaceAccessible, "Name").Store(&v)
 		if err == nil {
 			break
 		}
@@ -135,10 +130,12 @@ func TestNodesSyncedBeforeConnectAreServed(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if name != "save" {
-		t.Errorf("GetName = %q, want %q", name, "save")
+	if v.Value() != "save" {
+		t.Errorf("Name = %v, want save", v)
 	}
 }
+
+var button = gui.A11yNode{Role: gui.AccessRoleButton, ParentIdx: -1, Label: "save"}
 
 // A method call that the registry's peer had in flight can run after a failed
 // setup dropped the snapshot. It must find no nodes, not index a nil slice.
@@ -146,7 +143,7 @@ func TestHandlerAfterFailedSetup(t *testing.T) {
 	sessionbustest.Silent(t)
 	b := &Bridge{}
 	b.Init(nil)
-	b.Sync([]gui.A11yNode{{ParentIdx: -1, Label: "save"}}, 1, 0)
+	b.Sync([]gui.A11yNode{button}, 1, 0)
 	b.cancel() // fails the setup, as a refused registration does
 
 	deadline := time.Now().Add(5 * time.Second)
@@ -163,12 +160,11 @@ func TestHandlerAfterFailedSetup(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 
-	h := &nodeHandler{bridge: b, index: 0}
-	if name, _ := h.GetName(); name != "" {
-		t.Errorf("GetName = %q, want empty", name)
+	o := obj{b: b, id: int(gui.AccessRoleButton)}
+	if name := o.read().name; name != "" {
+		t.Errorf("name = %q, want empty", name)
 	}
-	root := &nodeHandler{bridge: b, index: -1}
-	if n, _ := root.GetChildCount(); n != 0 {
-		t.Errorf("GetChildCount = %d, want 0", n)
+	if kids, _ := (accessible{obj{b: b, id: idFrame}}).GetChildren(); len(kids) != 0 {
+		t.Errorf("frame children = %v, want none", kids)
 	}
 }

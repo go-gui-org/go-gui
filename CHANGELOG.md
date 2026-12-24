@@ -23,6 +23,14 @@ and this project adheres to
 
 ### Fixed
 
+- **Screen readers on Linux now see Go-Gui apps (#1677).** The AT-SPI bridge
+  never registered, because the registry rejected its call, so Orca and other
+  clients found no application. It now registers and answers as `at-spi2-core`
+  defines: the tree has the window as a frame with its title and active state,
+  widgets have the right roles, names and direct children, a button with only a
+  text child takes its name from it, and focus, value, name and child changes
+  and announcements are signaled. Screen coordinates (mouse review) and text
+  caret reading are not yet supported.
 - **A D-Bus session bus that hangs no longer blocks startup on Linux (#1664).**
   A bus that accepted a connection and never answered left the window blank, or
   stopped it from opening at all. Accessibility and input-method setup now run

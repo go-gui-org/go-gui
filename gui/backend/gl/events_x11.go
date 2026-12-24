@@ -293,6 +293,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 
 	case xproto.FocusInEvent:
 		if focusRealChange(e.Mode, e.Detail) {
+			b.a11ySetFocused(true)
 			b.emit(gui.Event{Type: gui.EventFocused})
 		}
 
@@ -304,6 +305,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 			// A key held across the change may be released unseen; its
 			// press must not be reported for a later release (#1188).
 			b.plat.pressed = [len(b.plat.pressed)]pressedKey{}
+			b.a11ySetFocused(false)
 			b.emit(gui.Event{Type: gui.EventUnfocused})
 		}
 
