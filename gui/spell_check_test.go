@@ -18,11 +18,13 @@ func (m *mockSpellPlatform) SpellCheck(text string) []SpellRange {
 
 func newSpellCheckWindow(t *testing.T, spellChk bool, text string) *Window {
 	type appState struct{ text string }
-	w := NewWindow(WindowCfg{
+	// No live loop: the spell check delay is a 300 ms animation, which
+	// could fire and retire before the test reads it (#1519).
+	w := noAnimationLoop(NewWindow(WindowCfg{
 		State:  &appState{text: text},
 		Width:  400,
 		Height: 200,
-	})
+	}))
 	t.Cleanup(w.WindowCleanup)
 	w.SetNativePlatform(&mockSpellPlatform{})
 	w.viewGenerator = func(w *Window) View {

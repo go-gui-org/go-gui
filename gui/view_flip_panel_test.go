@@ -15,14 +15,15 @@ type flipTest struct {
 	cfg     FlipPanelCfg
 }
 
-// noAnimationLoop keeps w's animation loop from ever running. The first
-// frame that flips a panel adds a spring, and AnimationAdd starts the
-// loop, which would tick the spring alongside the tests that step it by
-// hand: a data race, and motion between their checks. Started and
-// stopped here, the loop stays down: its start runs once per window.
+// noAnimationLoop keeps w's animation loop from ever running. A frame
+// that adds an animation starts the loop, which then ticks on the wall
+// clock while the test steps the animation by hand. That is a data
+// race, motion between checks, and on a slow machine a finite animation
+// that ends before the test reads it (#1163, #1519). The loop's one
+// start is used up here, so AnimationAdd still registers the driver but
+// nothing ticks it. Call this before the first frame.
 func noAnimationLoop(w *Window) *Window {
-	w.ensureAnimationLoop()
-	w.stopAnimationLoop()
+	w.animationStartOnce.Do(func() {})
 	return w
 }
 
