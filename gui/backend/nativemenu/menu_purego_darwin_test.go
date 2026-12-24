@@ -344,6 +344,29 @@ func TestStripSystemEditItemsAppMenu(t *testing.T) {
 	})
 }
 
+// An app's own "Edit" menu can use the words that macOS uses. Those items
+// stay, with or without a submenu.
+func TestStripSystemEditItemsKeepsAppItems(t *testing.T) {
+	withPool(t, func() {
+		own := buildMenu("Edit", []gui.NativeMenuItemCfg{
+			{Text: "AutoFill", ID: "fill"},
+			{Text: "Writing Tools", Submenu: []gui.NativeMenuItemCfg{{Text: "A"}}},
+			{Text: "Start Dictation"},
+		}, 0)
+		top := newItem("Edit", 0, "")
+		top.Send(sel("setSubmenu:"), own)
+		bar := newMenu("")
+		bar.Send(sel("addItem:"), top)
+
+		stripSystemEditItems(bar, 0)
+
+		want := []string{"AutoFill", "Writing Tools", "Start Dictation"}
+		if got := titles(own); !slices.Equal(got, want) {
+			t.Errorf("app Edit menu = %q, want %q", got, want)
+		}
+	})
+}
+
 func TestImageFromPNG(t *testing.T) {
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 32, 32))); err != nil {

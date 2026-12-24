@@ -149,7 +149,8 @@ buildapp writes the list to `CFBundleLocalizations`, and the first code to
 `CFBundleDevelopmentRegion`. macOS uses that first language when the user speaks
 none of them. Without a list, buildapp writes neither key. macOS picks the
 language when the app starts, so these entries do not follow `gui.SetLocale`.
-Windows and Linux packaging ignore the list.
+Every platform checks the list and stops on a bad code, but only macOS packaging
+writes it.
 
 ## macOS
 

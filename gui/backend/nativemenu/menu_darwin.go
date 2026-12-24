@@ -242,6 +242,11 @@ func buildMenu(title string, items []gui.NativeMenuItemCfg, tag int) objc.ID {
 			action = clicked
 		}
 		mi := newItem(it.Text, action, key)
+		// Marks the item as the app's, so that a title such as
+		// "AutoFill" does not get it removed as one that macOS added.
+		// A submenu item has no other mark: macOS gives it the same
+		// action as its own.
+		mi.Send(sel("setIdentifier:"), darwinffi.NSString(appItemID))
 		mi.Send(sel("setKeyEquivalentModifierMask:"), modifierMask(mods))
 		mi.Send(sel("setEnabled:"), !it.Disabled)
 		state := 0
@@ -277,15 +282,22 @@ const (
 	dictationAction    = "startDictation:"
 )
 
+// appItemID is the identifier of every item that buildMenu makes.
+const appItemID = "org.go-gui.menu-item"
+
 // isSystemEditItem reports whether item carries the mark of an item that
-// macOS adds. An app's own items never do: their action is
-// menuItemClicked: or none, and they get no identifier.
+// macOS adds. An app's own items never do.
 func isSystemEditItem(item objc.ID) bool {
 	if objc.Send[objc.SEL](item, sel("action")) == sel(dictationAction) {
 		return true
 	}
 	id := darwinffi.GoString(uintptr(item.Send(sel("identifier"))))
 	return id == writingToolsItemID || id == autoFillItemID
+}
+
+// isAppItem reports whether buildMenu made item.
+func isAppItem(item objc.ID) bool {
+	return darwinffi.GoString(uintptr(item.Send(sel("identifier")))) == appItemID
 }
 
 // isSystemEditTitle reports whether title is the English title of an item
@@ -315,8 +327,9 @@ func stripSystemEditItems(bar, added objc.ID) {
 		// Back to front, so a removal does not move the items still to
 		// test.
 		for j := objc.Send[int](menu, sel("numberOfItems")) - 1; j >= 0; j-- {
-			if isSystemEditItem(menu.Send(sel("itemAtIndex:"), j)) ||
-				byTitle && isSystemEditTitle(itemTitle(menu, j)) {
+			item := menu.Send(sel("itemAtIndex:"), j)
+			if isSystemEditItem(item) ||
+				byTitle && !isAppItem(item) && isSystemEditTitle(itemTitle(menu, j)) {
 				menu.Send(sel("removeItemAtIndex:"), j)
 				removed = true
 			}
