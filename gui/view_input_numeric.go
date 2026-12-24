@@ -15,8 +15,10 @@ type NumericInputCfg struct {
 	Label string
 	// TextStyle styles the value text. Zero takes DefaultTextStyle.
 	TextStyle TextStyle
-	// PlaceholderStyle styles Placeholder. Zero takes TextStyle, dimmed:
-	// your own color keeps its hue, else the theme's placeholder color.
+	// PlaceholderStyle styles Placeholder. Zero
+	// takes the font, size and spacing of TextStyle. Your own text color
+	// keeps its hue at the theme's placeholder alpha; the theme's text
+	// color, or none, takes the theme's placeholder color.
 	PlaceholderStyle TextStyle
 
 	// Callbacks

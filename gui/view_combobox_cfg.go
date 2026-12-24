@@ -10,8 +10,10 @@ type ComboboxCfg struct {
 	// TextStyle styles the field text and the option rows. Zero takes the
 	// theme default.
 	TextStyle TextStyle
-	// PlaceholderStyle styles Placeholder. Zero takes TextStyle, dimmed:
-	// your own color keeps its hue, else the theme's placeholder color.
+	// PlaceholderStyle styles Placeholder. Zero
+	// takes the font, size and spacing of TextStyle. Your own text color
+	// keeps its hue at the theme's placeholder alpha; the theme's text
+	// color, or none, takes the theme's placeholder color.
 	PlaceholderStyle TextStyle
 	// OnSelect receives the Value of the picked option, on a click on a
 	// row or on Enter for the highlighted row. The combobox keeps no

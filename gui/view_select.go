@@ -121,9 +121,10 @@ type SelectCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SubheadingStyle TextStyle
-	// PlaceholderStyle styles the Placeholder text. Zero takes TextStyle,
-	// dimmed: your own color keeps its hue, else the theme's
-	// placeholder color.
+	// PlaceholderStyle styles the Placeholder text. Zero
+	// takes the font, size and spacing of TextStyle. Your own text color
+	// keeps its hue at the theme's placeholder alpha; the theme's text
+	// color, or none, takes the theme's placeholder color.
 	PlaceholderStyle TextStyle
 	// OnSelect runs with the new list of selected Values when the user
 	// picks an option, by click or by Enter on the highlighted row. A

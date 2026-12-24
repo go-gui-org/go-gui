@@ -17,9 +17,10 @@ type InputDateCfg struct {
 	// TextStyle styles the date text in the field. Unset takes the
 	// theme's field text style.
 	TextStyle TextStyle
-	// PlaceholderStyle styles the placeholder text. Unset takes
-	// TextStyle, dimmed: your own color keeps its hue, else the theme's
-	// placeholder color.
+	// PlaceholderStyle styles the placeholder text. Zero
+	// takes the font, size and spacing of TextStyle. Your own text color
+	// keeps its hue at the theme's placeholder alpha; the theme's text
+	// color, or none, takes the theme's placeholder color.
 	PlaceholderStyle TextStyle
 	// Date is the selected date for single selection. It applies
 	// only when Dates is empty. The field is controlled: changing
