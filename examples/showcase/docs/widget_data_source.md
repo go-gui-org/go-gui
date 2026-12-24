@@ -830,8 +830,12 @@ func refreshButton() gui.View {
 
 The grid stays on its page, and the selection stays. Changes the user has not
 saved stay too: the grid finds their rows in the new page by the `ID`, and shows
-the other cells as they are now. If a load still runs, the grid gives it up and
-starts a new one.
+the other cells as they are now. Rows without an `ID` are known only by their
+position, so the selection can then be on another row.
+
+If a load still runs, the grid gives it up and starts a new one. If the last
+page failed to load, the grid asks for that page, as `Retry` does. While a save
+runs, the reload waits until the save has ended.
 
 Do not make a new source for this: with another source, the grid starts over on
 the first page and drops the unsaved changes. And do not call `ReloadSource`

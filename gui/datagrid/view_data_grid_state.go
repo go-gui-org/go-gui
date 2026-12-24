@@ -97,7 +97,10 @@ type dataGridCrudState struct {
 	// PageStale: a save failed, perhaps because someone else changed a
 	// row. Cancel then loads the page again. It stays set when a later
 	// edit clears SaveError.
-	PageStale   bool
+	PageStale bool
+	// ReloadAsked: ReloadSource was called while a save ran. The reload
+	// waits for the end of the save.
+	ReloadAsked bool
 	ActiveAbort *gg.GridAbortController
 	RequestID   uint64
 	// CloneVersion guards ClonedRows: the published copy of

@@ -261,6 +261,7 @@ func dataGridCrudFinishSave(gridID string, onRowsChange func([]GridRow, gg.Event
 	state.ActiveAbort = nil
 	state.SaveError = ""
 	state.PageStale = false // loaded again below
+	state.ReloadAsked = false
 	state.SourceChanged = false
 	state.SourceSignature = dataGridRowsSignature(state.CommittedRows, nil)
 	dgCrud.Set(gridID, state)
@@ -288,7 +289,12 @@ func dataGridCrudSaveFailed(gridID, errMsg string, onCRUDError func(string, gg.E
 	state.ActiveAbort = nil
 	state.SaveError = errMsg
 	state.PageStale = true
+	reload := state.ReloadAsked
+	state.ReloadAsked = false
 	dgCrud.Set(gridID, state)
+	if reload {
+		dataGridSourceForceRefetch(gridID, w)
+	}
 	w.InvalidateLayout()
 	// Every CRUD failure funnels through here, so this is the one emit
 	// site. Before the callback, like every other cue. datagrid is

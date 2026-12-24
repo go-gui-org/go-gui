@@ -136,12 +136,22 @@ func RetrySource(w *gg.Window, gridID string) {
 // the grid: after a rollback, after SQL the app ran itself, or for a
 // Refresh button. After a save and with another source the grid does it
 // by itself. The grid stays on its page, and the selection and the
-// changes the user has not saved stay, by the IDs of their rows. A load
-// that still runs is given up, as its rows can be old. For an ID no grid
-// with a data source has had, it does nothing. gridID is the effective
-// ID, as for GetSourceStats. Call it when the data has changed: a view
-// that calls it on each frame loads without end (#1672).
+// changes the user has not saved stay, by the IDs of their rows. After a
+// page that failed to load, it asks for that page, as RetrySource does.
+// A load that still runs is given up, as its rows can be old. While a
+// save runs, the reload waits for its end. For an ID no grid with a data
+// source has had, it does nothing. gridID is the effective ID, as for
+// GetSourceStats. Call it when the data has changed: a view that calls
+// it on each frame loads without end (#1672).
 func ReloadSource(w *gg.Window, gridID string) {
+	dgCrud := gg.StateMap[string, dataGridCrudState](w, nsDgCrud, capModerate)
+	if crud, ok := dgCrud.Get(gridID); ok && crud.Saving {
+		// A page loaded now can show what the save then takes back, and
+		// the grid would drop the change as saved.
+		crud.ReloadAsked = true
+		dgCrud.Set(gridID, crud)
+		return
+	}
 	dataGridSourceForceRefetch(gridID, w)
 }
 

@@ -3,6 +3,7 @@ package datagrid_test
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,8 +67,86 @@ func TestReloadSourceKeepsUnsavedChanges(t *testing.T) {
 	guideStored(t, store, "Eve Ran Ada", "UPDATE customers SET name = Ran WHERE id = 640")
 }
 
-// A reload during a save loses neither the save nor, when the source
-// refuses it, the change and the text that says why.
+// Escape puts back what the source holds now, not what it held when the
+// edit started, and leaves no unsaved change behind.
+func TestReloadSourceThenEscape(t *testing.T) {
+	const name, city = 0, 1
+	for _, tc := range []struct {
+		when         string
+		cityBefore   string // typed in an edit that ended before
+		typeAfter    bool   // typed after the reload
+		inCity       bool   // typed in the city, not in the name
+		newName      string // what the source holds at the reload
+		newCity      string
+		want         string // the row after Escape
+		stillChanged int
+	}{
+		{when: "another cell is new", newName: "Dan", newCity: "Rome", want: "Dan Rome"},
+		{when: "the same cell is new", newName: "Dora", newCity: "Oslo", want: "Dora Oslo"},
+		{when: "typed after the reload", typeAfter: true, newName: "Dora", newCity: "Oslo", want: "Dora Oslo"},
+		{when: "an earlier change stays", cityBefore: "Bonn", newName: "Dan", newCity: "Rome", want: "Dan Bonn", stillChanged: 1},
+		{when: "Escape in the cell changed earlier", cityBefore: "Bonn", inCity: true, newName: "Dan", newCity: "Rome", want: "Dan Bonn", stillChanged: 1},
+		{when: "the source has the earlier change", cityBefore: "Bonn", newName: "Dan", newCity: "Bonn", want: "Dan Bonn"},
+	} {
+		t.Run(tc.when, func(t *testing.T) {
+			row := func(name, city string) []datagrid.GridRow {
+				return []datagrid.GridRow{{ID: "1", Cells: map[string]string{"name": name, "city": city}}}
+			}
+			src := datagrid.NewInMemoryDataSource(row("Dan", "Oslo"))
+			w := guideWindow(t, nil, func(w *gui.Window) gui.View {
+				return datagrid.New(w, datagrid.DataGridCfg{
+					ID: "g", Sizing: gui.FillFill, DataSource: src, ShowCRUDToolbar: true,
+					Columns: []datagrid.GridColumnCfg{
+						{ID: "name", Title: "Name", Editable: true},
+						{ID: "city", Title: "City", Editable: true},
+					},
+					Selection: datagrid.GridSelection{ActiveRowID: "1", SelectedRowIDs: map[string]bool{"1": true}},
+				})
+			}, "g")
+			press := func(id string, key gui.KeyCode, mods gui.Modifier) {
+				t.Helper()
+				if err := w.TestKey(id, key, mods); err != nil {
+					t.Fatal(err)
+				}
+			}
+			retype := func(col int, text string) {
+				t.Helper()
+				editor := gui.ScopeIDN("g", "efocus", col)
+				press(editor, gui.KeyA, gui.ModCtrl)
+				if err := w.TestType(editor, text); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.cityBefore != "" {
+				press("g", gui.KeyF2, 0)
+				retype(city, tc.cityBefore)
+				press(gui.ScopeIDN("g", "efocus", city), gui.KeyEnter, 0)
+			}
+			col := name
+			if tc.inCity {
+				col = city
+			}
+			press("g", gui.KeyF2, 0)
+			if !tc.typeAfter {
+				retype(col, "Ran")
+			}
+			src.Rows = row(tc.newName, tc.newCity)
+			reload(t, w, "g")
+			if tc.typeAfter {
+				retype(col, "Ran")
+			}
+			wantCRUDStatsOf(t, w, "g", "before Escape", datagrid.CRUDStats{Changed: 1})
+
+			press(gui.ScopeIDN("g", "efocus", col), gui.KeyEscape, 0)
+			guideWants(t, w, "after Escape", strings.Fields(tc.want)...)
+			wantCRUDStatsOf(t, w, "g", "after Escape", datagrid.CRUDStats{Changed: tc.stillChanged})
+		})
+	}
+}
+
+// A reload asked for during a save runs once the save has ended. Before,
+// the page could show a value the save then takes back, and the grid took
+// the change for saved.
 func TestReloadSourceWhileSaving(t *testing.T) {
 	for _, first := range []string{"R", "d"} { // the source refuses "dan"
 		w, app, store := crudStatsWindow(t)
@@ -81,9 +160,19 @@ func TestReloadSourceWhileSaving(t *testing.T) {
 			t.Fatal(err)
 		}
 		w.TestRender(nil)
-		reload(t, w, "customers")
+		asked := datagrid.GetSourceStats(w, "customers").RequestCount
+		typed := first + "an"
+		store.rows[1].Name = typed // as if the save had written it already
+		datagrid.ReloadSource(w, "customers")
+		w.TestRender(nil)
+		guideLoad(t, w, "customers")
+		if got := datagrid.GetSourceStats(w, "customers").RequestCount; got != asked {
+			t.Errorf("%d pages asked for during the save, want 0", got-asked)
+		}
 		wantCRUDStats(t, w, "while saving", datagrid.CRUDStats{Saving: true, Changed: 1})
 
+		store.rows[1].Name = "Dan"
+		store.rows[0].Name = "Eve"
 		close(release)
 		for deadline := time.Now().Add(10 * time.Second); datagrid.GetCRUDStats(w, "customers").Saving; time.Sleep(time.Millisecond) {
 			if time.Now().After(deadline) {
@@ -91,17 +180,54 @@ func TestReloadSourceWhileSaving(t *testing.T) {
 			}
 			w.FrameFn()
 		}
+		w.TestRender(nil)
 		guideLoad(t, w, "customers")
+		if got := datagrid.GetSourceStats(w, "customers").RequestCount; got != asked+1 {
+			t.Errorf("%d pages asked for after the save, want 1", got-asked)
+		}
+		guideWants(t, w, "after the save", "Eve", typed)
 		if first == "R" {
 			wantCRUDStats(t, w, "after the save", datagrid.CRUDStats{})
-			guideStored(t, store, "Eva Ran Ada", "UPDATE customers SET name = Ran WHERE id = 640")
-			continue
+			guideStored(t, store, "Eve Ran Ada", "UPDATE customers SET name = Ran WHERE id = 640")
+			guideRetype(t, w, "d")
 		}
-		stats := datagrid.GetCRUDStats(w, "customers")
-		if stats.SaveError == "" || stats.Changed != 1 {
-			t.Errorf("after the refused save: %+v, want its text and the change", stats)
+		if first == "d" {
+			stats := datagrid.GetCRUDStats(w, "customers")
+			if stats.SaveError == "" || stats.Changed != 1 {
+				t.Errorf("after the refused save: %+v, want its text and the change", stats)
+			}
+			guideStored(t, store, "Eve Dan Ada")
 		}
-		guideStored(t, store, "Eva Dan Ada")
+
+		// The reload is done: a refused save does not bring one.
+		guideSave(t, w, "customers")
+		if got := datagrid.GetSourceStats(w, "customers").RequestCount; got != asked+1 {
+			t.Errorf("%d pages asked for after the second save, want 1", got-asked)
+		}
+	}
+}
+
+// After ▶ failed, the grid shows the page before, but it and the app are
+// on the page asked for. A reload loads that one, as Retry does.
+func TestReloadSourceAfterAFailedMove(t *testing.T) {
+	for _, kind := range []datagrid.GridPaginationKind{datagrid.GridPaginationOffset, datagrid.GridPaginationCursor} {
+		w, cfg, told := followGrid(t, kind)
+		mem := cfg.DataSource.(*datagrid.InMemoryDataSource)
+		src := &guideFake{caps: mem.Capabilities(), fetch: mem.FetchData}
+		swapSource(t, w, cfg, src)
+		src.fetch = func(datagrid.GridDataRequest) (datagrid.GridDataResult, error) {
+			return datagrid.GridDataResult{}, errors.New("page fails")
+		}
+		guideClick(t, w, "g", "g:src_next")
+		guideWants(t, w, "after the failed move", "no-1")
+		moves := len(*told)
+
+		src.fetch = mem.FetchData
+		reload(t, w, "g")
+		guideWants(t, w, "after the reload", "no-51")
+		if len(*told) != moves {
+			t.Errorf("kind %v: the reload told the app %q, want nothing", kind, (*told)[moves:])
+		}
 	}
 }
 

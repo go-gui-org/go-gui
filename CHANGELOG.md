@@ -16,7 +16,8 @@ and this project adheres to
   grid stays on its page, and the selection and unsaved changes stay. Before, an
   app had to give the grid another `DataSource`, which started it over on the
   first page and dropped both; `RetrySource` works only after a load error. The
-  Data Source guide has a section on it.
+  Data Source guide has a section on it. When a page arrives while a cell is
+  edited, Escape now puts back what the source holds, not the value from before.
 
 ### Fixed
 
