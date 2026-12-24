@@ -20,6 +20,11 @@ type nativePlatform struct {
 	canvas   js.Value
 	a11y     a11yState
 	imeInput js.Value
+	// imePos is the position last written to imeInput. The render pass
+	// reports the caret on every frame, and each write goes to the DOM.
+	// IMEStart and IMEStop clear imeHavePos: a new input starts at 0,0.
+	imePos     [2]int32
+	imeHavePos bool
 	// appearanceMQ and appearanceListener track the
 	// prefers-color-scheme subscription (issue #752).
 	// appearanceActive reports a live listener: a released
@@ -557,38 +562,6 @@ func isIMEInput(target js.Value) bool {
 		target.Call("hasAttribute", imeInputAttr).Bool()
 }
 
-func (n *nativePlatform) IMEStart() {
-	if n.imeInput.Truthy() {
-		return
-	}
-	input := n.doc.Call("createElement", "input")
-	input.Set("type", "text")
-	input.Call("setAttribute", imeInputAttr, "")
-	st := input.Get("style")
-	st.Set("position", "absolute")
-	st.Set("opacity", "0")
-	st.Set("width", "1px")
-	st.Set("height", "1px")
-	st.Set("pointerEvents", "none")
-	st.Set("left", "0px")
-	st.Set("top", "0px")
-	n.doc.Get("body").Call("appendChild", input)
-	n.imeInput = input
-	// Not focused here. The gui side calls ShowSoftKeyboard right
-	// after IMEStart, and that sets inputmode before the first focus:
-	// a mobile browser picks its keyboard at focus, so focusing first
-	// would open the text keyboard and then swap it (issue #770).
-}
-
-func (n *nativePlatform) IMEStop() {
-	if !n.imeInput.Truthy() {
-		return
-	}
-	n.imeInput.Call("remove")
-	n.imeInput = js.Value{}
-	n.canvas.Call("focus")
-}
-
 // webKeyboardAttrs maps a soft-keyboard request to the hidden input's
 // inputmode and type attributes (issue #770). Mobile browsers pick the
 // on-screen keyboard from inputmode; "none" keeps it down while the
@@ -656,15 +629,6 @@ func (n *nativePlatform) HideSoftKeyboard() {
 	n.imeInput.Set("inputMode", "none")
 	n.imeInput.Call("blur")
 	n.imeInput.Call("focus")
-}
-
-func (n *nativePlatform) IMESetRect(x, y, _, _ int32) {
-	if !n.imeInput.Truthy() {
-		return
-	}
-	st := n.imeInput.Get("style")
-	st.Set("left", itoa(int(x))+"px")
-	st.Set("top", itoa(int(y))+"px")
 }
 
 // --- Window appearance (issue #752) ---

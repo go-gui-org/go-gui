@@ -211,7 +211,7 @@ func (ww *wlWindow) imeStop() {
 
 // imeSetRect reports the caret, in logical pixels relative to the window,
 // which is the surface-local unit text-input-v3 takes. gui reports it
-// every frame while composing, so an unchanged rect sends nothing.
+// every frame while an input has focus, so an unchanged rect sends nothing.
 func (ww *wlWindow) imeSetRect(x, y, w, h int32) {
 	r := [4]int32{x, y, max(w, 1), max(h, 1)}
 	if ww.imeHaveRect && ww.imeRect == r {

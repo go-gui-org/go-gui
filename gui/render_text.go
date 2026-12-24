@@ -345,6 +345,11 @@ func emitTextLayoutCmd(
 // transparent while the blink state is off — so a blink tick can
 // toggle its visibility in place without rebuilding the render
 // list (issue #404).
+//
+// In an editable field the caret rect also goes to the platform,
+// on every rendered frame and with the blink off. An input method
+// that draws its own preedit sends none, so this is the only
+// position it gets for its candidate window (#1679).
 func renderInputCursor(shape *Shape, text string, baseX, baseY float32,
 	blk *textBlock, hasBlk bool, w *Window) {
 	if !textShapeFocused(shape, w) {
@@ -372,33 +377,35 @@ func renderInputCursor(shape *Shape, text string, baseX, baseY float32,
 	if !w.inputCursorOn() || !w.hasFocus() {
 		color = ColorTransparent
 	}
+	var caret drawClip
+	placed := false
 	if hasBlk {
 		if cp, ok := blk.cursorPosTrailing(byteIdx, is.cursorTrailing); ok {
-			emitCaretCmd(RenderCmd{
-				Kind:  RenderRect,
-				X:     baseX + cp.X,
-				Y:     baseY + cp.Y,
-				W:     cursorW,
-				H:     cp.Height,
-				Color: color,
-				Fill:  true,
-			}, style.Color, w)
-			return
+			caret = drawClip{X: baseX + cp.X, Y: baseY + cp.Y,
+				Width: cursorW, Height: cp.Height}
+			placed = true
 		}
 	}
-
-	// Fallback for nil textMeasurer (tests).
-	fh := fontHeight(style, w)
-	cx := textWidthFallback(text, byteIdx, shape.TC, style, w, true)
+	if !placed {
+		// Fallback for nil textMeasurer (tests).
+		cx := textWidthFallback(text, byteIdx, shape.TC, style, w, true)
+		caret = drawClip{X: baseX + cx, Y: baseY,
+			Width: cursorW, Height: fontHeight(style, w)}
+	}
 	emitCaretCmd(RenderCmd{
 		Kind:  RenderRect,
-		X:     baseX + cx,
-		Y:     baseY,
-		W:     cursorW,
-		H:     fh,
+		X:     caret.X,
+		Y:     caret.Y,
+		W:     caret.Width,
+		H:     caret.Height,
 		Color: color,
 		Fill:  true,
 	}, style.Color, w)
+	// A read-only field and a selectable text draw a caret too, but
+	// no composition can go into them.
+	if shapeIsIMEEditTarget(shape) {
+		imeSetRectDrawn(caret, w)
+	}
 }
 
 // caretCmdState locates the focused caret's RenderCmd inside the

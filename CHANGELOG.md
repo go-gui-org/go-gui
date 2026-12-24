@@ -23,6 +23,12 @@ and this project adheres to
 
 ### Fixed
 
+- **The input method candidate window opens at the caret when there is no
+  preedit (#1679).** A focused editable field now reports its caret position on
+  every rendered frame, before the first composition key. Before, Go-Gui
+  reported it only while it drew a preedit. Sogou on fcitx 4 draws its own
+  pinyin and sends no preedit, so its candidate window opened at the top-left
+  corner of the screen. On X11 the position also follows a moved window.
 - **Screen readers on Linux now see Go-Gui apps (#1677).** The AT-SPI bridge
   never registered, because the registry rejected its call, so Orca and other
   clients found no application. It now registers and answers as `at-spi2-core`

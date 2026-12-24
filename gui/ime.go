@@ -109,6 +109,12 @@ func imeCoord(v float32) int32 {
 
 // IMESetRect reports the cursor rect to the platform so the
 // candidate window positions correctly. No-ops if no backend.
+//
+// Go-Gui calls this for its own focused input on every rendered
+// frame, so a backend must make an unchanged rect cheap: store it, or
+// compare it and skip the call to the system. A custom
+// editor (ContainerCfg.AcceptsTextInput) calls it for its own caret,
+// also when no composition is in progress.
 func (w *Window) IMESetRect(x, y, width, height float32) {
 	if np := w.nativePlatform; np != nil {
 		np.IMESetRect(
