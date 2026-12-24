@@ -353,23 +353,26 @@ policy from code that drifts.
   State and placement are runtime calls too: `Minimize`, `Maximize`, `Restore`,
   `SetFullscreen`, `SetWindowSize`, `SetPosition`. Their native methods must not
   deliver events before they return, because gui calls them from event handlers.
-  `Hide` / `Show` take the window off the screen and bring it back. `IsVisible`
-  reports the app's own `Hide`, `IsOccluded` what the OS does (minimized, app in
-  the background), and `EventVisibilityChanged` each change of the two together.
-  Backends report the OS side through `gui.DispatchWindowOccluded`, on the UI
-  thread. A platform that cannot hide a window has `CanHideWindow() bool`
-  returning false, and `Hide` does nothing there. `KeepAwake` keeps the display
-  on while a window with a request is on screen; gui counts the requests and
-  calls `SetKeepAwake` only when the whole app's state changes.
+  `Screen` and `FrameInsets` read the monitor and the frame from the OS on each
+  call, and cache nothing. `Hide` / `Show` take the window off the screen and
+  bring it back. `IsVisible` reports the app's own `Hide`, `IsOccluded` what the
+  OS does (minimized, app in the background), and `EventVisibilityChanged` each
+  change of the two together. Backends report the OS side through
+  `gui.DispatchWindowOccluded`, on the UI thread. A platform that cannot hide a
+  window has `CanHideWindow() bool` returning false, and `Hide` does nothing
+  there. `KeepAwake` keeps the display on while a window with a request is on
+  screen; gui counts the requests and calls `SetKeepAwake` only when the whole
+  app's state changes.
 - **Where to change:** `gui/window_cfg.go` for config, `gui/window_opacity.go`,
-  `gui/window_decoration.go`, `gui/window_placement.go` and
+  `gui/window_decoration.go`, `gui/window_placement.go`, `gui/window_screen.go`,
   `gui/window_visibility.go` and `gui/keep_awake.go` for runtime, one
   `NativePlatform` method per capability, implemented per backend.
 - **Catches:** `gui.Debug` (category `DebugWindowDegraded`) reports a refused
   feature. Specs: `docs/specs/transparent-windows.md`,
   `docs/specs/window-opacity.md`, `docs/specs/window-size-limits.md`,
   `docs/specs/frameless-windows.md`, `docs/specs/window-state.md`,
-  `docs/specs/window-visibility-event.md`, `docs/specs/keep-awake.md`.
+  `docs/specs/screen-information.md`, `docs/specs/window-visibility-event.md`,
+  `docs/specs/keep-awake.md`.
 
 ### Widget Cfg invariants
 

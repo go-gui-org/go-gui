@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Added
 
+- **An app can read the monitor around a window and the window's frame
+  (#1417).** `Window.Screen()` gives the bounds of the monitor, its work area
+  (without the taskbar, menu bar, Dock or panels), `DesktopScale` (desktop units
+  per logical pixel) and `Primary`. `Window.FrameInsets()` gives the width of
+  the frame on each side. Both use the desktop units of `Window.Position`, so an
+  app can put a second window beside the first. Before, an app had to guess the
+  scale and the frame. Windows, macOS and X11 answer. Wayland, web, iOS and
+  Android report `ok` false. `examples/multi_window` now opens its new window
+  beside the main one.
+
 - **A packaged macOS app can list its languages (#1589).** Set
   `languages = "en;de"` in `appinfo.toml` (`appinfo.Info.Languages`), or give
   `buildapp -languages "en;de"`. buildapp writes `CFBundleLocalizations`, and

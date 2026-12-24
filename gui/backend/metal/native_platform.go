@@ -211,6 +211,16 @@ func (n *nativePlatform) WindowPosition() (x, y int, ok bool) {
 	return metalWindowGetPosition(n.window)
 }
 
+// WindowScreen returns the screen the window is on, in y-down points.
+func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
+	return metalWindowScreen(n.window)
+}
+
+// WindowFrameInsets returns the title bar and frame around the content.
+func (n *nativePlatform) WindowFrameInsets() (gui.Insets, bool) {
+	return metalWindowFrameInsets(n.window)
+}
+
 // --- Spell check ---
 
 func (n *nativePlatform) SpellCheck(text string) []gui.SpellRange {

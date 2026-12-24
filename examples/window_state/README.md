@@ -28,6 +28,8 @@ the desktop's keyboard shortcuts.
   `SetFullscreen(false)` ends that.
 - A window maximized before fullscreen returns to maximized.
 - `Position` is in OS desktop units, not the logical pixels of `WindowSize`.
+- The "Screen" line shows `Screen` (the monitor, its work area and the desktop
+  scale) and `FrameInsets` (the title bar). Windows, macOS and X11 report them.
 
 ## Platforms
 

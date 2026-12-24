@@ -285,7 +285,8 @@ Phases 5 to 7 finish #1171. The plan there came from device tests.
 - **Deferring in gui through `QueueCommand`.** Web's `requestFullscreen` needs
   the user gesture on the stack, so the call has to reach the backend
   synchronously. The deferral belongs to the backends that need it.
-- **Monitor enumeration and always-on-top.** Nobody has asked for them.
+- **Monitor enumeration and always-on-top.** Nobody has asked for them. Issue
+  #1417 later asked for monitor information: see `screen-information.md`.
 - **The Android fill settings always on.** It would avoid the resize on Android
   9 to 14 and match 15, but it puts every app under the bars there, whether it
   pads by `SafeAreaPadding` or not, and the safe area stays opt-in.

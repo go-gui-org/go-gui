@@ -178,8 +178,8 @@ stdin and stdout. No port is opened. The helper quits when the pipe closes.
 - **Placement.** `Cfg.Position` (`gui.Opt[image.Point]`) opens the web window at
   a point in the desktop units `gui.Window.Position` reports, so an app can put
   it beside its own window. Windows and macOS only: GTK 4 has no call to place a
-  window. Go-Gui exports no display scale, so on Windows an app that turns
-  `WindowSize` into desktop pixels reads the DPI itself.
+  window. `gui.Window.Screen` gives the display scale that turns `WindowSize`
+  into desktop units (`screen-information.md`).
 - **macOS Edit menu.** WKWebView gets Cmd+C and Cmd+V only through an Edit menu
   wired to `copy:`, `paste:` and the related actions. The helper installs one.
   The Go-Gui default menu bar has only the app menu and the Window menu

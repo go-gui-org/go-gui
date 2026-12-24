@@ -39,6 +39,12 @@ func (n *nativePlatform) ResizeWindow(_, _ int)            {}
 func (n *nativePlatform) MoveWindow(_, _ int)              {}
 func (n *nativePlatform) WindowPosition() (int, int, bool) { return 0, 0, false }
 
+// No monitor or frame to report here.
+func (n *nativePlatform) WindowScreen() (gui.Screen, bool) { return gui.Screen{}, false }
+func (n *nativePlatform) WindowFrameInsets() (gui.Insets, bool) {
+	return gui.Insets{}, false
+}
+
 // No window frame here to switch to dark.
 func (n *nativePlatform) TitlebarDark(_ bool) {}
 
