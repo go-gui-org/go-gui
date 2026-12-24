@@ -31,8 +31,9 @@ follows:
 - `SetCapacity` takes a `uint32`. It asks for formatted preedit, so fcitx never
   sends the plain `UpdatePreedit` signal and no decoder for it exists.
 
-A new context starts inactive. Go-Gui does not call `ActivateIM`: it changes
-global state, and the user turns the input method on with their own key.
+fcitx chooses the initial state of a new context. It is inactive by default, but
+the fcitx settings can change that. Go-Gui does not call `ActivateIM`: it would
+override that choice, and the user turns the input method on with their own key.
 
 Two points are not obvious:
 

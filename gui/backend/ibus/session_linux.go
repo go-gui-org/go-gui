@@ -121,8 +121,9 @@ func createContext(
 	if proto == protoFcitxClassic {
 		// The reply also says whether the input method is on, and gives its
 		// two toggle keys. None of it is needed: fcitx handles its own keys.
-		// A new context starts off, and it stays that way until the user
-		// turns it on. ActivateIM would change that for every application.
+		// fcitx chooses the initial state of a new context (off by default,
+		// but its settings can change that), and the user's key toggles it.
+		// ActivateIM would override that choice.
 		var (
 			id      int32
 			enabled bool

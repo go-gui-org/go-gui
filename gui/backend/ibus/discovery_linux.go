@@ -91,11 +91,12 @@ func nameOwner(ctx context.Context, conn *dbus.Conn, name string) string {
 // reads it for its own bus name.
 func displayNumber() int {
 	disp := os.Getenv("DISPLAY")
-	i := strings.IndexByte(disp, ':')
-	if i < 0 {
+	// The first colon, as fcitx does.
+	_, rest, found := strings.Cut(disp, ":")
+	if !found {
 		return 0
 	}
-	num, _, _ := strings.Cut(disp[i+1:], ".")
+	num, _, _ := strings.Cut(rest, ".")
 	n, err := strconv.Atoi(num)
 	if err != nil || n < 0 {
 		return 0

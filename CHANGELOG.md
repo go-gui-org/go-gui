@@ -23,6 +23,15 @@ and this project adheres to
 
 ### Fixed
 
+- **Screen readers on Linux now see Go-Gui apps (#1677).** The AT-SPI bridge
+  never registered, because the registry rejected its call, so Orca and other
+  clients found no application. It now registers and answers as `at-spi2-core`
+  defines: the tree has the window as a frame with its title and active state,
+  widgets have the right roles, names and direct children, a button with only a
+  text child takes its name from it, and focus, value, name and child changes
+  and announcements are signaled. Screen coordinates (mouse review) and the
+  AT-SPI Text interface (reading, caret movement and selection) are not yet
+  supported.
 - **Chinese input starts with a fcitx 4 that has no `fcitx-ipcportal` module
   (#1661).** Some systems, such as Kylin V10 (juniper), ship fcitx 4 without it,
   and Go-Gui found no input method there. On X11, Go-Gui now also speaks fcitx's

@@ -156,7 +156,8 @@ func TestBusFcitxAlone(t *testing.T) {
 	}
 	emit(t, daemon, "CommitString", "中文")
 	got = waitEvents(t, c, 2)
-	if got[1].Kind != KindCommit || got[1].Text != "中文" {
+	if got[0].Kind != KindPreedit || got[0].Text != "" ||
+		got[1].Kind != KindCommit || got[1].Text != "中文" {
 		t.Errorf("events = %+v, want a clear and the commit", got)
 	}
 }
