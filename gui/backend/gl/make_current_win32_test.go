@@ -36,17 +36,24 @@ func TestMakeCurrentOnlyWhenNeeded(t *testing.T) {
 		}
 	}
 
+	setUp := func(hdc, hglrc uintptr) {
+		t.Helper()
+		wglMakeCurrent(hdc, hglrc)
+		if !wglIsCurrent(hdc, hglrc) {
+			t.Fatal("setup: wglMakeCurrent failed")
+		}
+		calls = 0
+	}
+
 	// The context alone is not enough: it can be current with another
 	// window's DC.
-	wglMakeCurrent(second.plat.hdc, first.plat.hglrc)
-	calls = 0
+	setUp(second.plat.hdc, first.plat.hglrc)
 	first.plat.makeCurrent()
 	if calls != 1 || !wglIsCurrent(first.plat.hdc, first.plat.hglrc) {
 		t.Errorf("current with another window's DC: %d calls, want 1, and the window's DC current", calls)
 	}
 
-	wglMakeCurrent(0, 0)
-	calls = 0
+	setUp(0, 0)
 	second.plat.makeCurrent()
 	if calls != 1 || !wglIsCurrent(second.plat.hdc, second.plat.hglrc) {
 		t.Errorf("no context current: %d calls, want 1, and the window's context current", calls)
