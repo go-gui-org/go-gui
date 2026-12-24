@@ -104,6 +104,10 @@ def main():
                     ok = node.queryAction().doAction(0)
                 except NotImplementedError:
                     continue
+                except GLib.Error as error:
+                    problems.append(
+                        "press of %r failed: %s" % (want, error.message))
+                    return True
                 print("press %r -> %s" % (want, ok), flush=True)
                 if not ok:
                     problems.append("press of %r was refused" % want)

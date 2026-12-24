@@ -160,6 +160,18 @@ func TestHandlerAfterFailedSetup(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 
+	// Nothing sends what a failed bridge would keep, so it keeps nothing.
+	b.mu.Lock()
+	b.exported = map[int]bool{} // as after a refused Embed
+	b.mu.Unlock()
+	b.SetTitle("changed")
+	b.mu.Lock()
+	kept := len(b.pending)
+	b.mu.Unlock()
+	if kept != 0 {
+		t.Errorf("a failed bridge queued %d events", kept)
+	}
+
 	o := obj{b: b, id: int(gui.AccessRoleButton)}
 	if name := o.read().name; name != "" {
 		t.Errorf("name = %q, want empty", name)

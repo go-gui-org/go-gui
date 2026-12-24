@@ -108,7 +108,10 @@ type Bridge struct {
 	events []event // reused; only the GUI thread's Sync appends to it
 	// pending holds the changes made while the registry has not answered. The
 	// objects are exported by then, so a client can have read the old values.
-	pending   []event
+	pending []event
+	// setupConn is the connection while setup still runs, for Sync to export
+	// the objects that pending refers to.
+	setupConn *dbus.Conn
 	failed    bool
 	destroyed bool
 }
@@ -192,6 +195,7 @@ func (b *Bridge) setup(ctx context.Context) (err error) {
 	// Export before registering: the registry may call back at once.
 	b.mu.Lock()
 	b.busName = conn.Names()[0]
+	b.setupConn = conn
 	b.exported = map[int]bool{}
 	b.export(conn, idRoot)
 	b.export(conn, idFrame)
@@ -221,7 +225,13 @@ func (b *Bridge) setup(ctx context.Context) (err error) {
 		b.exportNew(conn)
 		evs = append(evs[:0], b.pending...)
 		b.pending = nil
+		n := len(evs)
 		evs = b.appendActive(evs)
+		// An activation that arrives after the focus was sent: say the focus
+		// again, as SetActive does once connected.
+		if b.active && len(evs) > n {
+			b.signaledFocus = idNone
+		}
 		evs = b.appendFocus(evs)
 		if len(evs) == 0 {
 			b.conn = conn
@@ -258,6 +268,9 @@ func (b *Bridge) Sync(nodes []gui.A11yNode, count, focusedIdx int) {
 			b.events = b.update(b.events[:0])
 		} else {
 			b.pending = b.update(b.pending)
+			// A client can follow a reference in these changes before they
+			// are sent, and one of them can name a node that is gone by then.
+			b.exportNew(b.setupConn)
 		}
 		b.mu.Unlock()
 		return
@@ -284,7 +297,8 @@ func (b *Bridge) SetTitle(title string) {
 		id: idFrame, member: "PropertyChange", detail: "accessible-name",
 		value: b.frameName(),
 	}
-	if conn == nil && b.exported != nil {
+	// After a failed setup or Destroy nothing would send it.
+	if conn == nil && b.exported != nil && !b.failed && !b.destroyed {
 		b.pending = append(b.pending, change) // setup sends it
 	}
 	b.mu.Unlock()

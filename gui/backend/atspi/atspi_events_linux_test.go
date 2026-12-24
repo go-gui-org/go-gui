@@ -99,6 +99,31 @@ func TestChangeDuringRegistrationIsSignaled(t *testing.T) {
 	}
 }
 
+// A node that appears while the registry has not answered is referenced by the
+// signals that setup sends later, so it must be readable at once.
+func TestNodeAddedDuringRegistrationIsExported(t *testing.T) {
+	b := &Bridge{}
+	connectDuring(t, b, form(), -1, func(p *peer) {
+		nodes := append(form(), gui.A11yNode{
+			Role: gui.AccessRoleButton, ParentIdx: -1, Label: "new",
+		})
+		b.Sync(nodes, len(nodes), -1)
+		frame := p.child(wireRoot, 0)
+		if got := p.name(p.child(frame, 1)); got != "new" {
+			t.Errorf("name = %q, want new", got)
+		}
+	})
+}
+
+// The screen reader is told the focus again when the window is activated, also
+// when the activation arrives before the registry has answered.
+func TestActivationDuringRegistrationSignalsFocus(t *testing.T) {
+	b := &Bridge{}
+	p := connectDuring(t, b, form(), 1, func(*peer) { b.SetActive(true) })
+	p.wantSignal("", "org.a11y.atspi.Event.Window.Activate", nil)
+	p.wantSignal("", stateSignal, stateIs("focused", 1))
+}
+
 func TestWireWindow(t *testing.T) {
 	b := &Bridge{}
 	b.SetTitle("Notes")
