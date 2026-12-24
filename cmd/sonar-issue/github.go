@@ -68,7 +68,7 @@ func (c *githubClient) CreateIssue(repo, title, body, sonarKey string) (githubIs
 }
 
 func (c *githubClient) findDuplicate(repo, sonarKey string) (string, bool, error) {
-	query := "repo:" + repo + " in:body \"sonar-issue-key:" + sonarKey + "\""
+	query := "repo:" + repo + " in:body \"sonar-issue-key: " + sonarKey + "\""
 	u := "https://api.github.com/search/issues?q=" + url.QueryEscape(query) + "&per_page=10"
 	req, err := http.NewRequest(http.MethodGet, u, nil)
 	if err != nil {
