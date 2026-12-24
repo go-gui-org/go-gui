@@ -4,6 +4,7 @@ package gl
 
 import (
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -280,6 +281,22 @@ func TestIMERectResentOnWindowMove(t *testing.T) {
 	if want := [4]int32{31, 42, 3, 4}; b.plat.imeRect != want {
 		t.Fatalf("rect after the move = %v, want %v", b.plat.imeRect, want)
 	}
+	// imeRect is written before the call to the client, so it alone does
+	// not show that the input method got the rect.
+	want := [4]int32{31, 42, 3, 4}
+	if got := ibusLastRect(b.plat.ime); got != want {
+		t.Fatalf("client rect after the move = %v, want %v", got, want)
+	}
+}
+
+// ibusLastRect reads the last rect given to the client. The field is private
+// to package ibus, and a test is no reason to export it.
+func ibusLastRect(c *ibus.Client) (r [4]int32) {
+	v := reflect.ValueOf(c).Elem().FieldByName("lastRect")
+	for i := range r {
+		r[i] = int32(v.Index(i).Int())
+	}
+	return r
 }
 
 // A hostile engine must not grow the preedit without bound or smuggle
