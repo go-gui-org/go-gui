@@ -298,10 +298,16 @@ func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
 	if err != nil || g == nil {
 		return gui.Screen{}, false
 	}
+	// The client size is asked for too: physW and physH change only when the
+	// ConfigureNotify is read, so they can lag behind the origin above.
+	wg, err := xproto.GetGeometry(p.conn, xproto.Drawable(p.window)).Reply()
+	if err != nil || wg == nil {
+		return gui.Screen{}, false
+	}
 	root := image.Pt(int(g.Width), int(g.Height))
 	monitors, primary := p.monitorRects(image.Rectangle{Max: root})
 	x, y := int(t.DstX), int(t.DstY)
-	i := pickMonitor(image.Rect(x, y, x+int(p.physW), y+int(p.physH)), monitors)
+	i := pickMonitor(image.Rect(x, y, x+int(wg.Width), y+int(wg.Height)), monitors)
 	return gui.Screen{
 		Bounds:   monitors[i],
 		WorkArea: p.workArea(monitors[i], root, len(monitors)),

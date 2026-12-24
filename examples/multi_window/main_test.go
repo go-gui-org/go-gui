@@ -44,6 +44,11 @@ func TestBesidePoint(t *testing.T) {
 			image.Pt(504, 848)},
 		{"wider than the work area", image.Rect(10, 100, 190, 400),
 			image.Rect(0, 25, 200, 1000), child, image.Pt(2, 100)},
+		// An opener dragged partly off screen, past a panel on either side.
+		{"opener off the left", image.Rect(-350, 100, 50, 400),
+			image.Rect(80, 0, 1600, 1000), child, image.Pt(82, 100)},
+		{"opener off the right", image.Rect(1900, 100, 2300, 400), work, child,
+			image.Pt(1348, 100)},
 		// Scale 1.5: the caller scales every size, and a monitor left of the
 		// primary one has negative coordinates.
 		{"scale 1.5, negative", image.Rect(-1800, 100, -1200, 550),

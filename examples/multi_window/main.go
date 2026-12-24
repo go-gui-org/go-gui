@@ -56,6 +56,9 @@ func besidePoint(opener image.Rectangle, child image.Point,
 			x = max(work.Max.X-width, work.Min.X)
 		}
 	}
+	// An opener partly off screen puts either side outside the work area. The
+	// left edge wins when the child is wider than the work area.
+	x = max(min(x, work.Max.X-width), work.Min.X)
 	// Tops level with the opener's, pulled inside the work area.
 	y := max(min(opener.Min.Y-frame.Top, work.Max.Y-height), work.Min.Y)
 

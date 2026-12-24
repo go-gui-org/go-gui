@@ -291,13 +291,14 @@ func (p *platformState) frameExtents() (gui.Insets, bool) {
 	if err != nil || r == nil {
 		return gui.Insets{}, false
 	}
-	return frameExtentsOf(r.Value)
+	return frameExtentsOf(r.Format, r.Value)
 }
 
 // frameExtentsOf reads a _NET_FRAME_EXTENTS value: left, right, top,
-// bottom. ok is false for a short value and for a width no screen can hold.
-func frameExtentsOf(value []byte) (gui.Insets, bool) {
-	if len(value) < 16 {
+// bottom. ok is false for a value that is not 32-bit words, for a short one and
+// for a width no screen can hold.
+func frameExtentsOf(format byte, value []byte) (gui.Insets, bool) {
+	if format != 32 || len(value) < 16 {
 		return gui.Insets{}, false
 	}
 	c := x11Cards(value[:16])

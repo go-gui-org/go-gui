@@ -28,8 +28,9 @@ beside the first.
   carries theme roles. Insets are whole desktop units from the OS.
 - **`DesktopScale` is the scale that Go-Gui draws at,** in desktop units per
   logical pixel. It is 1 on macOS. On Windows it is the factor behind
-  `WindowSize`, also under `GOGUI_DEVICE_SCALE`. On X11 it is `Xft.dpi`, or the
-  RandR scale when `Xft.dpi` is not set (`pickDPIScale`). The issue says "always
+  `WindowSize`, also under `GOGUI_DEVICE_SCALE`. On X11 it is `Xft.dpi`. When
+  that is not set, it is the RandR scale, or 1 if the server is XWayland or
+  RandR gives no usable scale (`pickDPIScale`). The issue says "always
   `Xft.dpi`". That is not correct, and a second value would not match the size
   of the window.
 

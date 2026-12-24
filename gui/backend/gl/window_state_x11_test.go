@@ -59,15 +59,19 @@ func TestFrameExtentsOf(t *testing.T) {
 		value = binary.LittleEndian.AppendUint32(value, v)
 	}
 	want := gui.Insets{Left: 1, Right: 2, Top: 20, Bottom: 4}
-	if got, ok := frameExtentsOf(value); !ok || got != want {
+	if got, ok := frameExtentsOf(32, value); !ok || got != want {
 		t.Errorf("extents = %+v, %v, want %+v, true", got, ok, want)
 	}
 	// No property, a short one, and a hostile width.
 	hostile := binary.LittleEndian.AppendUint32(value[:12:12], 1<<31)
 	for _, bad := range [][]byte{nil, value[:15], hostile} {
-		if got, ok := frameExtentsOf(bad); ok || got != (gui.Insets{}) {
+		if got, ok := frameExtentsOf(32, bad); ok || got != (gui.Insets{}) {
 			t.Errorf("frameExtentsOf(%v) = %+v, %v, want none", bad, got, ok)
 		}
+	}
+	// CARDINAL does not require 32-bit words.
+	if got, ok := frameExtentsOf(8, value); ok || got != (gui.Insets{}) {
+		t.Errorf("format 8: %+v, %v, want none", got, ok)
 	}
 }
 
