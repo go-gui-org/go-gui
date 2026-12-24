@@ -30,12 +30,14 @@ var (
 // DLL could not be loaded; the procedures then panic when called, so
 // newGLWin32 reports it before it calls one.
 type openGL32Procs struct {
-	dll            *windows.LazyDLL
-	loadErr        error
-	createContext  *windows.LazyProc
-	makeCurrent    *windows.LazyProc
-	deleteContext  *windows.LazyProc
-	getProcAddress *windows.LazyProc
+	dll               *windows.LazyDLL
+	loadErr           error
+	createContext     *windows.LazyProc
+	makeCurrent       *windows.LazyProc
+	getCurrentContext *windows.LazyProc
+	getCurrentDC      *windows.LazyProc
+	deleteContext     *windows.LazyProc
+	getProcAddress    *windows.LazyProc
 }
 
 var (
@@ -52,12 +54,14 @@ func openGL32() *openGL32Procs {
 	openGL32Once.Do(func() {
 		dll, err := initOpenGL32()
 		openGL32Lib = openGL32Procs{
-			dll:            dll,
-			loadErr:        err,
-			createContext:  dll.NewProc("wglCreateContext"),
-			makeCurrent:    dll.NewProc("wglMakeCurrent"),
-			deleteContext:  dll.NewProc("wglDeleteContext"),
-			getProcAddress: dll.NewProc("wglGetProcAddress"),
+			dll:               dll,
+			loadErr:           err,
+			createContext:     dll.NewProc("wglCreateContext"),
+			makeCurrent:       dll.NewProc("wglMakeCurrent"),
+			getCurrentContext: dll.NewProc("wglGetCurrentContext"),
+			getCurrentDC:      dll.NewProc("wglGetCurrentDC"),
+			deleteContext:     dll.NewProc("wglDeleteContext"),
+			getProcAddress:    dll.NewProc("wglGetProcAddress"),
 		}
 	})
 	return &openGL32Lib
@@ -207,6 +211,18 @@ const (
 
 func wglMakeCurrent(hdc, hglrc uintptr) {
 	openGL32().makeCurrent.Call(hdc, hglrc)
+}
+
+// makeCurrentFunc is the seam a test overrides to count the calls.
+var makeCurrentFunc = wglMakeCurrent
+
+// wglIsCurrent reports whether the context is current on this thread, with
+// that DC.
+func wglIsCurrent(hdc, hglrc uintptr) bool {
+	wgl := openGL32()
+	context, _, _ := wgl.getCurrentContext.Call()
+	dc, _, _ := wgl.getCurrentDC.Call()
+	return context == hglrc && dc == hdc
 }
 
 func wglDeleteContext(hglrc uintptr) {
