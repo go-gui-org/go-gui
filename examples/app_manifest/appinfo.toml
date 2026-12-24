@@ -8,6 +8,9 @@ name    = "App Manifest Demo"
 version = "1.0.0"
 build   = "1"
 icon    = "../../gui/default_icon.png" # relative to this file
+# This app is English only. A translated app lists its languages, fallback
+# first, so that macOS shows its own menu entries in them:
+# languages = "en;de"
 
 [darwin]
 category = "public.app-category.developer-tools"

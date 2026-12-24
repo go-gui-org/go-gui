@@ -15,6 +15,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -37,6 +38,15 @@ const infoPlistTmpl = `<?xml version="1.0" encoding="UTF-8"?>
 {{- end}}
 {{- if .Category}}
 	<key>LSApplicationCategoryType</key><string>{{xml .Category}}</string>
+{{- end}}
+{{- if .Languages}}
+	<key>CFBundleDevelopmentRegion</key><string>{{xml (index .Languages 0)}}</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+{{- range .Languages}}
+		<string>{{xml .}}</string>
+{{- end}}
+	</array>
 {{- end}}
 </dict>
 </plist>
@@ -65,9 +75,44 @@ func validateMachO(path string) error {
 
 // plistFields are the values infoPlistTmpl substitutes. Icon is the
 // .icns basename in Resources; empty omits the key, as does an empty
-// Category. An empty Build repeats Version.
+// Category. An empty Build repeats Version. An empty Languages writes
+// no language keys; otherwise its first entry is the fallback.
 type plistFields struct {
 	Exec, ID, Name, Version, Build, Icon, Category string
+	Languages                                      []string
+}
+
+// parseLanguages splits a ";"-separated list of language codes, such as
+// "en;de;pt-BR". One trailing ";" is allowed, as in a .desktop list. A
+// code holds ASCII letters, digits and "-" only, which catches the
+// "en_US" and "en,de" spellings that macOS would silently ignore. An
+// empty list is nil.
+func parseLanguages(list string) ([]string, error) {
+	if strings.TrimSpace(list) == "" {
+		return nil, nil
+	}
+	codes := strings.Split(strings.TrimSuffix(strings.TrimSpace(list), ";"), ";")
+	for i, c := range codes {
+		c = strings.TrimSpace(c)
+		if c == "" {
+			return nil, fmt.Errorf("languages %q: empty entry", list)
+		}
+		if strings.ContainsFunc(c, func(r rune) bool {
+			return r != '-' && (r < '0' || r > '9') &&
+				(r < 'a' || r > 'z') && (r < 'A' || r > 'Z')
+		}) {
+			return nil, fmt.Errorf(
+				"languages: %q may hold only letters, digits and '-'", c)
+		}
+		// Language codes do not depend on case.
+		if slices.ContainsFunc(codes[:i], func(p string) bool {
+			return strings.EqualFold(p, c)
+		}) {
+			return nil, fmt.Errorf("languages: %q is listed twice", c)
+		}
+		codes[i] = c
+	}
+	return codes, nil
 }
 
 // #nosec G304 — path is developer-controlled CLI flag
@@ -335,6 +380,10 @@ func buildMacOS(o bundleOpts) error {
 			return fmt.Errorf("entitlements file %q not found", o.Entitlements)
 		}
 	}
+	languages, err := parseLanguages(o.Languages)
+	if err != nil {
+		return err
+	}
 	if err := validateMachO(o.Binary); err != nil {
 		return err
 	}
@@ -370,6 +419,7 @@ func buildMacOS(o bundleOpts) error {
 	if err = writePlist(filepath.Join(contents, "Info.plist"), plistFields{
 		Exec: execName, ID: o.ID, Name: o.Name, Version: o.Version,
 		Build: o.Build, Icon: iconField, Category: o.Category,
+		Languages: languages,
 	}); err != nil {
 		return err
 	}

@@ -33,7 +33,7 @@ bookmarks. Add `-platform linux` or `-platform windows` for the other packages.
 ## What it demonstrates
 
 - `appinfo.toml` holds the ID, name, version, build number, icon and the
-  per-platform keys.
+  per-platform keys. A translated app also sets `languages` there.
 - `main.go` embeds the file with `//go:embed` and parses it with
   `appinfo.MustParse`.
 - `gui.WindowCfg.AppInfo` gives the window its title. It also gives the app its

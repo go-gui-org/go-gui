@@ -197,6 +197,10 @@ This code is from `examples/app_manifest/main.go`. The format and the flag
 precedence are in
 [`cmd/buildapp/README.md`](../cmd/buildapp/README.md#app-manifest).
 
+A translated app also sets `languages = "en;de"`, so that macOS shows its own
+menu entries in the user's language. See
+[Languages](../cmd/buildapp/README.md#languages).
+
 ## Step 3: package with buildapp
 
 Run buildapp from the directory that holds `appinfo.toml`, or pass

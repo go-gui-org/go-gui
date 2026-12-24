@@ -12,6 +12,7 @@ name    = "Falcon"   # shown in the title bar
 version = "1.4.0"
 build   = "42"
 icon    = "assets/icon.png"
+languages = "en;de"
 
 [darwin]
 category = "public.app-category.developer-tools"
@@ -24,13 +25,14 @@ categories = "Development;Utility;"
 		t.Fatal(err)
 	}
 	want := Info{
-		ID:      "org.go-gui.falcon",
-		Name:    "Falcon",
-		Version: "1.4.0",
-		Build:   "42",
-		Icon:    "assets/icon.png",
-		Darwin:  DarwinInfo{Category: "public.app-category.developer-tools"},
-		Linux:   LinuxInfo{Categories: "Development;Utility;"},
+		ID:        "org.go-gui.falcon",
+		Name:      "Falcon",
+		Version:   "1.4.0",
+		Build:     "42",
+		Icon:      "assets/icon.png",
+		Languages: "en;de",
+		Darwin:    DarwinInfo{Category: "public.app-category.developer-tools"},
+		Linux:     LinuxInfo{Categories: "Development;Utility;"},
 	}
 	if info != want {
 		t.Fatalf("got %+v\nwant %+v", info, want)
@@ -112,6 +114,7 @@ func TestParseErrors(t *testing.T) {
 		{"lone CR at EOF", "name = \"a\"\r", "line 1"},
 		{"duplicate key", "name = \"a\"\nname = \"b\"", `line 2: duplicate key "name"`},
 		{"duplicate section", "[darwin]\n[linux]\n[darwin]", `line 3: duplicate section "darwin"`},
+		{"duplicate languages", "languages = \"en\"\nlanguages = \"de\"", `line 2: duplicate key "languages"`},
 		{"bad id", `id = "my app"`, "line 1"},
 		{"invalid utf8", "name = \"\xff\"", "UTF-8"},
 		{"too large", "# " + strings.Repeat("x", maxSize), "larger than"},

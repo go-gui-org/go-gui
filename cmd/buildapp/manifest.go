@@ -63,6 +63,7 @@ func applyManifest(o *bundleOpts, info appinfo.Info, dir string, set map[string]
 	fill("version", &o.Version, info.Version)
 	fill("build", &o.Build, info.Build)
 	fill("icon", &o.Icon, icon)
+	fill("languages", &o.Languages, info.Languages)
 	// Platform keys have no flag, so the file always supplies them.
 	fill("", &o.Category, info.Darwin.Category)
 	fill("", &o.Categories, info.Linux.Categories)

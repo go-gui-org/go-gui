@@ -43,10 +43,10 @@ A strict subset of TOML. Every file that the parser accepts is also valid TOML.
 4. No arrays, numbers, nesting or multi-line values.
 5. An unknown key or section, or a duplicate, is an error with its line number.
 
-Top-level keys: `id`, `name`, `version`, `build`, `icon`. `id` may hold only
-letters, digits, `.` and `-`, because it is a `CFBundleIdentifier` and a Linux
-file name. A relative `icon` is relative to the manifest file. The input is
-capped at 64 KiB.
+Top-level keys: `id`, `name`, `version`, `build`, `icon`, `languages` (#1589).
+`id` may hold only letters, digits, `.` and `-`, because it is a
+`CFBundleIdentifier` and a Linux file name. A relative `icon` is relative to the
+manifest file. The input is capped at 64 KiB.
 
 ### Version
 
@@ -61,8 +61,24 @@ The app reads the embedded file on iOS and Android too. The package ID comes
 from the host Xcode or Gradle project. The Go tools build a library and do not
 write those files, so the manifest `id` is copied there by hand.
 
+### Languages
+
+`languages` is a `;`-separated string of language codes. buildapp writes it to
+the macOS `CFBundleLocalizations` and takes the first code as
+`CFBundleDevelopmentRegion`. It is a top-level key with a `-languages` flag, so
+an app without a manifest can set it too.
+
 ## Rejected Approaches
 
+- **An array for `Info.Languages`.** The grammar has no arrays, and a slice
+  makes `Info` non-comparable.
+- **A `[darwin]` key with no flag.** An app that uses only flags could not set
+  it.
+- **A flag only.** Each Makefile and workflow would repeat the list.
+- **Empty `.lproj` folders.** More files to sign for the same result.
+- **Translated title tables to strip the macOS menu entries.** They break when
+  Apple rewords an entry.
+- **The list from the registered locales.** buildapp cannot run the binary.
 - **Packaging-only manifest** (buildapp reads it, the runtime does not). It
   removes the repetition, but the runtime still spells the ID by hand, so the
   mismatch stays.

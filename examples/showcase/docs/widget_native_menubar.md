@@ -52,7 +52,10 @@ registered command, give the item that command's ID as its `ID`.
 
 The texts of the menus that go-gui adds follow the app locale. The texts in
 `Menus` are yours: after a locale change, call `SetNativeMenubar` again with new
-ones. macOS names Undo, Redo and its own items; see the Native Platform Matrix.
+ones. macOS names Undo, Redo and its own items. For those in the user's
+language, list the app's languages with the `languages` key of `appinfo.toml`
+(see `cmd/buildapp/README.md`). They do not follow `SetLocale` while the app
+runs.
 
 ## Items
 
