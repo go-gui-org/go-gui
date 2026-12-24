@@ -321,14 +321,22 @@ func TestJumpReplacesAPageThatWaits(t *testing.T) {
 	}
 
 	// A page size that changes and changes back leaves nothing to load.
+	// An app that shows Loading reads it before the grid is built, so each
+	// change needs one more frame, and no further one.
 	for _, step := range []struct {
 		limit   int
 		loading bool
 	}{{20, true}, {50, false}} {
+		for w.FrameFn() {
+		}
 		limit = step.limit
-		w.TestRender(nil)
+		w.InvalidateLayout()
+		w.FrameFn()
 		if got := datagrid.GetSourceStats(w, "g").Loading; got != step.loading {
 			t.Errorf("page size %d: loading %v, want %v", limit, got, step.loading)
+		}
+		if again, further := w.FrameFn(), w.FrameFn(); !again || further {
+			t.Errorf("page size %d: one more frame %v, a further one %v, want only one", limit, again, further)
 		}
 	}
 

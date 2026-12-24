@@ -831,7 +831,8 @@ func refreshButton() gui.View {
 The grid stays on its page, and the selection stays. Changes the user has not
 saved stay too: the grid finds their rows in the new page by the `ID`, and shows
 the other cells as they are now. Rows without an `ID` are known only by their
-position, so the selection can then be on another row.
+position, so the selection or an open editor can then be on another row. Give
+every row an `ID` if your app stores the edits itself, through `OnCellEdit`.
 
 If a load still runs, the grid gives it up and starts a new one. If the last
 page failed to load, the grid asks for that page, as `Retry` does.

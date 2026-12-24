@@ -304,21 +304,14 @@ func dataGridSourceResolveState(cfg DataGridCfg, caps GridDataCapabilities, dgSr
 	// opens on the app's PageIndex or Cursor.
 	dataGridSourceFollowApp(&state, &cfg)
 	requestKey := dataGridSourceRequestKey(&cfg, state, kind, querySig)
-	switch {
-	case requestKey == state.RequestKey:
-		if state.ActiveAbort == nil {
-			state.Loading = false // the page that waited is not needed now
-		}
-	case dataGridCrudSaving(cfg.ID, w):
-		// The page waits for the save. It counts as loading, so ◀ and ▶
-		// are off and Jump replaces it.
-		if !state.Loading {
-			state.Loading = true
-			// One more frame, as when a load starts.
-			w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
-		}
-	default:
+	if wanted := requestKey != state.RequestKey; wanted && !dataGridCrudSaving(cfg.ID, w) {
 		dataGridSourceStartRequest(cfg, caps, kind, requestKey, &state, w)
+	} else if state.ActiveAbort == nil && state.Loading != wanted {
+		// A page that waits for a save counts as loading, so ◀ and ▶ are
+		// off and Jump replaces it, until it loads or is not wanted any
+		// more. One more frame, as when a load starts.
+		state.Loading = wanted
+		w.QueueCommand(func(w *gg.Window) { w.InvalidateLayout() })
 	}
 	dataGridSourceReport(&state, &cfg, w)
 	state.RowsDirty = false
