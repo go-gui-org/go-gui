@@ -36,6 +36,15 @@ func TestMakeCurrentOnlyWhenNeeded(t *testing.T) {
 		}
 	}
 
+	// The context alone is not enough: it can be current with another
+	// window's DC.
+	wglMakeCurrent(second.plat.hdc, first.plat.hglrc)
+	calls = 0
+	first.plat.makeCurrent()
+	if calls != 1 || !wglIsCurrent(first.plat.hdc, first.plat.hglrc) {
+		t.Errorf("current with another window's DC: %d calls, want 1, and the window's DC current", calls)
+	}
+
 	wglMakeCurrent(0, 0)
 	calls = 0
 	second.plat.makeCurrent()
