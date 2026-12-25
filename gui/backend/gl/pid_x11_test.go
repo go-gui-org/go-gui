@@ -8,7 +8,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/xproto"
 )
 
@@ -54,26 +53,7 @@ func TestSetWindowPIDGuards(t *testing.T) {
 //
 //	GOGUI_X11_IT=1 go test -run TestSetWindowPID ./gui/backend/gl/
 func TestSetWindowPID(t *testing.T) {
-	if os.Getenv("GOGUI_X11_IT") == "" {
-		t.Skip("set GOGUI_X11_IT=1 to run X11 integration tests")
-	}
-	if os.Getenv("DISPLAY") == "" {
-		t.Skip("no DISPLAY")
-	}
-	conn, err := xgb.NewConn()
-	if err != nil {
-		t.Skipf("x11 connect: %v", err)
-	}
-	defer conn.Close()
-	root := xproto.Setup(conn).DefaultScreen(conn).Root
-	wid, err := conn.NewId()
-	if err != nil {
-		t.Fatalf("new id: %v", err)
-	}
-	win := xproto.Window(wid)
-	xproto.CreateWindow(conn, 0, win, root, 0, 0, 1, 1, 0,
-		xproto.WindowClassInputOnly, 0, 0, nil)
-	defer xproto.DestroyWindow(conn, win)
+	conn, win := openTestX11Window(t)
 
 	setWindowPID(conn, win)
 
