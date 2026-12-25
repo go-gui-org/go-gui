@@ -762,8 +762,10 @@ func testAXWindowFrameNotAnimated() {
 	}
 }
 
-// testAXForwardUnderKVO sends an attribute that must reach NSApplication while
-// the appearance observer is installed. A forward that recurses never returns.
+// testAXForwardUnderKVO hides NSApp through accessibility while the appearance
+// observer is installed, and checks that the app becomes hidden. Only the
+// NSApplication implementation can do that, so this proves that the override
+// forwards the attribute. A forward that recurses never returns.
 func testAXForwardUnderKVO() {
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
@@ -774,5 +776,25 @@ func testAXForwardUnderKVO() {
 	if objs.app.Class() == appClass {
 		panic("KVO did not replace the runtime class of NSApp")
 	}
-	testAXSet(objs.app, "AXHidden", testAXBool(false))
+	hidden := func() bool {
+		return objc.Send[bool](objs.app, darwinffi.Sel("isHidden"))
+	}
+	if hidden() {
+		panic("NSApp is hidden before the test")
+	}
+	testAXSet(objs.app, "AXHidden", testAXBool(true))
+	// Show the app again, also on failure: later tests need visible windows.
+	defer func() {
+		testAXSet(objs.app, "AXHidden", testAXBool(false))
+		for until := time.Now().Add(2 * time.Second); hidden() && time.Now().Before(until); {
+			metalPollEvent(50)
+		}
+	}()
+	// Hiding completes only while the application processes its events.
+	for until := time.Now().Add(2 * time.Second); !hidden() && time.Now().Before(until); {
+		metalPollEvent(50)
+	}
+	if !hidden() {
+		panic("AXHidden did not reach NSApplication")
+	}
 }
