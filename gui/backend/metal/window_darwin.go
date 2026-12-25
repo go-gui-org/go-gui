@@ -239,10 +239,10 @@ func registerWindowClasses() {
 	guiWindowClass = mustClass("GUIWindow", "NSWindow", nil, guiWindowMethods())
 	contentViewClass = mustClass("MetalContentView", "NSView",
 		[]string{"NSTextInputClient"}, contentViewMethods())
-	// GUIApplication has no methods of its own. It exists so that
-	// [GUIApplication sharedApplication] makes NSApp of this class, as the
-	// cgo code did: code that checks isKindOfClass: on NSApp sees it.
-	appClass = mustClass("GUIApplication", "NSApplication", nil, nil)
+	// GUIApplication exists so that [GUIApplication sharedApplication] makes
+	// NSApp of this class, as the cgo code did: code that checks isKindOfClass:
+	// on NSApp sees it. Its one method is in guiApplicationMethods.
+	appClass = mustClass("GUIApplication", "NSApplication", nil, guiApplicationMethods())
 	delegateClass = mustClass("GoGuiAppDelegate", "NSObject",
 		[]string{"NSApplicationDelegate"}, appDelegateMethods())
 	pumpTargetClass = mustClass("GoGuiFramePumpTarget", "NSObject", nil,
