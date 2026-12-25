@@ -305,6 +305,9 @@ type Window struct {
 	platformID atomic.Uint32
 	closeReq   atomic.Bool
 
+	// screenWatch backs EventScreensChanged (window_screen.go).
+	screenWatch screenWatch
+
 	// windowPlacement holds hidden, maximized and fullscreen.
 	windowPlacement
 	// destroyed latches in WindowCleanup. Hide/Show check it so a

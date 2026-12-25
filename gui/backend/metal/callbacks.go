@@ -99,6 +99,17 @@ func pumpWindows(pump func(*windowState)) {
 	}
 }
 
+// signalScreensChanged tells every window that the monitors may have
+// changed. DispatchScreensChanged only queues a check and runs no app code, so
+// the registry lock can stay held.
+func signalScreensChanged() {
+	windowRegistryMu.Lock()
+	defer windowRegistryMu.Unlock()
+	for _, ws := range windowRegistry {
+		gui.DispatchScreensChanged(ws.attachedWindow)
+	}
+}
+
 // ─── Window callbacks (from the GUIWindow methods) ────────────
 
 func goMetalWindowResized(wid uint32, width, height int) {

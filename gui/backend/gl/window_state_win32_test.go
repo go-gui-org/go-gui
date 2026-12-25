@@ -3,6 +3,7 @@
 package gl
 
 import (
+	"slices"
 	"testing"
 	"unsafe"
 
@@ -403,5 +404,18 @@ func TestScreenAndFrameInsets(t *testing.T) {
 	}
 	if s.DesktopScale != b.dpiScale {
 		t.Errorf("DesktopScale = %v, want %v", s.DesktopScale, b.dpiScale)
+	}
+	list := n.WindowScreens()
+	if !slices.Contains(list, s) {
+		t.Errorf("WindowScreens = %+v, does not contain %+v", list, s)
+	}
+	primaries := 0
+	for _, m := range list {
+		if m.Primary {
+			primaries++
+		}
+	}
+	if primaries != 1 {
+		t.Errorf("WindowScreens has %d primary monitors: %+v", primaries, list)
 	}
 }

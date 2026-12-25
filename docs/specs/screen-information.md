@@ -1,6 +1,6 @@
 # Screen information
 
-Issue #1417. Status: **step 1 done**, steps 2 and 3 not started.
+Issue #1417. Status: **steps 1 and 2a done**, steps 2b and 3 not started.
 
 An app knew the position and the size of its window, but not the monitor around
 it, the display scale, or the frame. So it could not place a second window
@@ -8,11 +8,12 @@ beside the first.
 
 ## Phases
 
-| Step | Content                                                                         | Status      |
-| ---- | ------------------------------------------------------------------------------- | ----------- |
-| 1    | `Window.Screen`, `Window.FrameInsets` (Windows, macOS, X11)                     | done        |
-| 2    | `Window.Screens`, a change event, `Name` and the fields that describe a monitor | not started |
-| 3    | Wayland monitors through xdg-output: scales and names                           | not started |
+| Step | Content                                                     | Status      |
+| ---- | ----------------------------------------------------------- | ----------- |
+| 1    | `Window.Screen`, `Window.FrameInsets` (Windows, macOS, X11) | done        |
+| 2a   | `Window.Screens`, `EventScreensChanged`                     | done        |
+| 2b   | `Name` and the other fields that describe a monitor         | not started |
+| 3    | Wayland monitors through xdg-output: scales and names       | not started |
 
 ## Decisions
 
@@ -56,6 +57,27 @@ X11 has no call for a work area. The first source that answers is used:
 Any client can write these properties. So the reads have caps, each value has a
 range check, and an empty or impossible result is ignored.
 
+## The change event
+
+`EventScreensChanged` is sent only when the result of `Screens` changes. A
+window that moves to another monitor sends nothing. The event has no data,
+because data would be old by the time an app reads it.
+
+A backend calls `DispatchScreensChanged` for any OS signal that can mean a
+change. These signals are frequent and come in groups, so `gui` queues one check
+and compares the new list with the last one. The first call only stores the
+list. A time-travel freeze keeps the old list, and resume checks again.
+
+| OS      | Signals                                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows | `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_DPICHANGED`                                                                               |
+| macOS   | `applicationDidChangeScreenParameters:`                                                                                               |
+| X11     | RandR screen change, root `ConfigureNotify`, `_NET_WORKAREA`, `_GTK_WORKAREAS_D<n>`, desktop switches, `RESOURCE_MANAGER` (`Xft.dpi`) |
+
+Known gap on X11: under a bare window manager with several monitors, a new panel
+that changes none of these properties sends no event. `Screens` still reads its
+strut.
+
 ## Rejected
 
 - **A placement helper** (`PlaceBeside`) as the only API. Each new layout needs
@@ -70,3 +92,10 @@ range check, and an empty or impossible result is ignored.
 - **RandR physical DPI as the X11 scale** when `Xft.dpi` is set (#871, #918).
 - **A work area on Wayland.** There is no protocol for it, and a guess is wrong
   on every compositor with a panel.
+- **Each backend compares and sends the event.** Three copies of the compare and
+  of the freeze handling.
+- **`OnScreensChanged(cb)`,** like `OnSystemAppearance`. A second way to get
+  window events, with a subscription to manage.
+- **An event when the window changes monitor.** It gives one event two meanings,
+  and on X11 it needs a monitor lookup during each drag.
+- **Data on the event.** It is old by the time the app reads it.

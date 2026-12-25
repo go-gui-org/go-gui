@@ -293,6 +293,7 @@ func shouldSnapshot(t EventType) bool {
 		EventFocused,
 		EventUnfocused,
 		EventVisibilityChanged,
+		EventScreensChanged,
 		EventResized:
 		return false
 	}
@@ -472,6 +473,8 @@ func (w *Window) resume() {
 	// A visibility change while frozen was not reported (issue #1170).
 	// Queued, not called: resume may run on any goroutine.
 	w.QueueCommand(func(win *Window) { win.reportVisibility() })
+	// The same for a monitor change while frozen (issue #1417).
+	DispatchScreensChanged(w)
 	w.InvalidateLayout()
 }
 

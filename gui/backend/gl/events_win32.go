@@ -369,6 +369,10 @@ func (b *Backend) handleMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 		// message leaves text and geometry pinned to the DPI the
 		// window was created at (issue #490).
 		//
+		// The scale in Screens can change with it. The check is queued, so it
+		// reads the scale after the resize below.
+		gui.DispatchScreensChanged(b.plat.w)
+		//
 		// GOGUI_DEVICE_SCALE pins the scale, so the window keeps its size.
 		// The suggested rect is scaled by the real DPI ratio and would
 		// change the logical size (#971).
@@ -392,6 +396,7 @@ func (b *Backend) handleMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 		// A soft window paces to the display's frequency, which this
 		// changes. Unhandled, so DefWindowProc still sees it.
 		b.displayChangedWin32()
+		gui.DispatchScreensChanged(b.plat.w)
 		return 0, false
 
 	case wmSettingChange:
@@ -400,6 +405,9 @@ func (b *Backend) handleMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 		// keep the theme (issue #752). Unhandled on purpose, so
 		// DefWindowProc still sees it.
 		systemAppearanceChanged()
+		// A moved or resized taskbar arrives here too (SPI_SETWORKAREA).
+		// No filter: gui compares the list and drops the noise.
+		gui.DispatchScreensChanged(b.plat.w)
 		return 0, false
 
 	case wmSetFocus:

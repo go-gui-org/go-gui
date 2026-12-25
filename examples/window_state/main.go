@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/backend"
@@ -36,7 +37,7 @@ func main() {
 		State:  &App{},
 		Title:  "window state",
 		Width:  520,
-		Height: 360,
+		Height: 440,
 		OnInit: func(w *gui.Window) {
 			w.SetView(mainView)
 		},
@@ -137,47 +138,62 @@ func button(id, label string, do func(*gui.Window)) gui.View {
 	})
 }
 
-// screenLine describes the monitor the window is on, and its frame.
-func screenLine(w *gui.Window) string {
+// screenRows describes the monitor the window is on, its frame and the number
+// of monitors. EventScreensChanged rebuilds the view, so the rows follow a
+// monitor that is plugged in or removed with no handler here.
+func screenRows(w *gui.Window) [][2]string {
 	s, ok := w.Screen()
 	if !ok {
-		return "not reported here"
+		return [][2]string{{"Screen", "not reported here"}}
 	}
-	line := fmt.Sprintf("%d × %d, work %d × %d, scale %g",
-		s.Bounds.Dx(), s.Bounds.Dy(), s.WorkArea.Dx(), s.WorkArea.Dy(),
-		s.DesktopScale)
+	rows := [][2]string{
+		{"Screen", fmt.Sprintf("%d × %d", s.Bounds.Dx(), s.Bounds.Dy())},
+		{"Work area", fmt.Sprintf("%d × %d", s.WorkArea.Dx(), s.WorkArea.Dy())},
+		{"Desktop scale", fmt.Sprintf("%g", s.DesktopScale)},
+	}
 	if in, ok := w.FrameInsets(); ok {
-		line += fmt.Sprintf(", title bar %d", in.Top)
+		rows = append(rows, [2]string{"Title bar", strconv.Itoa(in.Top)})
 	}
-	return line
+	return append(rows, [2]string{"Monitors", strconv.Itoa(len(w.Screens()))})
 }
 
-// readout shows what the getters say this frame.
-func readout(w *gui.Window) gui.View {
-	theme := gui.CurrentTheme()
+// infoRows is what the getters say this frame, as label and value pairs.
+func infoRows(w *gui.Window) [][2]string {
 	width, height := w.WindowSize()
 	position := "not reported here"
 	if x, y, ok := w.Position(); ok {
 		position = fmt.Sprintf("%d, %d", x, y)
 	}
-	lines := []string{
-		fmt.Sprintf("Maximized: %v", w.IsMaximized()),
-		fmt.Sprintf("Fullscreen: %v", w.IsFullscreen()),
-		fmt.Sprintf("Size: %d × %d", width, height),
-		"Position: " + position,
-		"Screen: " + screenLine(w),
+	rows := [][2]string{
+		{"Maximized", strconv.FormatBool(w.IsMaximized())},
+		{"Fullscreen", strconv.FormatBool(w.IsFullscreen())},
+		{"Size", fmt.Sprintf("%d × %d", width, height)},
+		{"Position", position},
 	}
-	content := make([]gui.View, 0, len(lines))
-	for _, line := range lines {
-		content = append(content, gui.Text(gui.TextCfg{
-			Text:      line,
-			TextStyle: theme.TextStyleSecondary,
-		}))
+	return append(rows, screenRows(w)...)
+}
+
+// readout shows infoRows in a Grid: the labels set the width of the first
+// column, and the values line up in the second.
+func readout(w *gui.Window) gui.View {
+	theme := gui.CurrentTheme()
+	rows := infoRows(w)
+	content := make([]gui.View, 0, 2*len(rows))
+	for _, row := range rows {
+		content = append(content,
+			gui.Label(row[0], theme.TextStyleSecondary),
+			gui.Label(row[1], theme.TextStyleDef))
 	}
-	return gui.Column(gui.ContainerCfg{
-		Sizing:     gui.FillFit,
-		SizeBorder: gui.NoBorder,
-		Padding:    gui.PaddingNone,
-		Content:    content,
+	return gui.Grid(gui.GridCfg{
+		ContainerCfg: gui.ContainerCfg{
+			ID:         gui.ScopeID(stateScope, "info"),
+			Sizing:     gui.FillFit,
+			SizeBorder: gui.NoBorder,
+			Padding:    gui.PaddingNone,
+			Spacing:    gui.SpacingLarge,
+			Content:    content,
+		},
+		Columns:    []gui.GridTrack{gui.TrackFit(), gui.TrackFill()},
+		RowSpacing: gui.SpacingSmall,
 	})
 }

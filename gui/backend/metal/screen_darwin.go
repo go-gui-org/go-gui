@@ -51,9 +51,31 @@ func metalWindowScreen(w *macWindow) (gui.Screen, bool) {
 	if screen == 0 {
 		return gui.Screen{}, false
 	}
+	return screenOf(screen, desktopHeight()), true
+}
+
+// metalScreens lists NSScreen.screens. It needs no window.
+func metalScreens() []gui.Screen {
+	pool := darwinffi.PoolPush()
+	defer darwinffi.PoolPop(pool)
+	screens := darwinffi.Class("NSScreen").Send(darwinffi.Sel("screens"))
+	n := objc.Send[uint](screens, darwinffi.Sel("count"))
+	if n == 0 {
+		return nil
+	}
+	desktopH := desktopHeight()
+	list := make([]gui.Screen, 0, n)
+	for i := range n {
+		list = append(list, screenOf(
+			screens.Send(darwinffi.Sel("objectAtIndex:"), i), desktopH))
+	}
+	return list
+}
+
+// screenOf describes one NSScreen. The caller holds an autorelease pool.
+func screenOf(screen objc.ID, desktopH float64) gui.Screen {
 	frame := msgRect(screen, sels.frame)
 	visible := msgRect(screen, darwinffi.Sel("visibleFrame"))
-	desktopH := desktopHeight()
 	// The primary screen is the one at the origin of AppKit's desktop, the
 	// first entry of NSScreen.screens.
 	return gui.Screen{
@@ -62,7 +84,7 @@ func metalWindowScreen(w *macWindow) (gui.Screen, bool) {
 		// A desktop unit is a point, which is also go-gui's logical pixel.
 		DesktopScale: 1,
 		Primary:      frame.X == 0 && frame.Y == 0,
-	}, true
+	}
 }
 
 // metalWindowFrameInsets measures the frame against the content rect that

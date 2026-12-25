@@ -68,6 +68,14 @@ const (
 	// reports as an occlusion still sends one. It reaches
 	// Window.OnEvent, also while the window has no focus.
 	EventVisibilityChanged
+	// EventScreensChanged reports that the result of Window.Screens
+	// changed: a monitor was added, removed, moved or rescaled, or a
+	// work area changed. A window that moves to another monitor sends
+	// nothing. The event carries no data: read Window.Screens. It
+	// reaches Window.OnEvent, also while the window has no focus. On
+	// X11 under a bare window manager with several monitors, a new
+	// panel that changes no root window property sends nothing.
+	EventScreensChanged
 )
 
 // MouseButton identifies which mouse button was pressed/released.

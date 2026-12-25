@@ -335,6 +335,8 @@ func (b *Backend) initSoftX11(w *gui.Window, depth byte, crtc randr.Crtc) error 
 	sp.setMonitor(b.plat.root, b.plat.haveRandr, crtc)
 	b.plat.soft = sp
 	w.SetNativePlatform(&nativePlatform{b: b})
+	// Stores the monitor list that EventScreensChanged compares with.
+	gui.DispatchScreensChanged(w)
 	gui.SetWindowRendersShaders(w, false)
 	return nil
 }

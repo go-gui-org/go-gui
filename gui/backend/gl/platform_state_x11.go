@@ -3,6 +3,7 @@
 package gl
 
 import (
+	"image"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -136,6 +137,10 @@ type platformState struct {
 
 	physW, physH int32
 	scale        float32
+	// scaleAt is the root point scale was read at: 0,0 for a new window, then
+	// the origin maybeRescaleDPI used. lastRootX/Y can differ, because other
+	// callers refresh them without a rescale.
+	scaleAt image.Point
 
 	// limits holds the configured resize bounds in logical pixels, kept
 	// so a DPI change can rewrite WM_NORMAL_HINTS at the new scale
@@ -146,7 +151,9 @@ type platformState struct {
 	// the max-size hint was last written for, and maximized and
 	// stateHidden what _NET_WM_STATE last said. unmapped is true between
 	// UnmapNotify and MapNotify.
-	stateAtoms  x11StateAtoms
+	stateAtoms x11StateAtoms
+	// screenAtoms: root properties behind EventScreensChanged.
+	screenAtoms x11ScreenAtoms
 	fullscreen  bool
 	maximized   bool
 	stateHidden bool

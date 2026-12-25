@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **An app can list the monitors and learn when they change (#1417).**
+  `Window.Screens()` gives every monitor, with the same fields as
+  `Window.Screen()`. `EventScreensChanged` reaches `Window.OnEvent` when a
+  monitor is added, removed, moved or rescaled, or a work area changes, also
+  while the window has no focus. A window that moves to another monitor sends
+  nothing. So an app can check that a saved window position is still on a
+  screen. Windows, macOS and X11 answer. Wayland, web, iOS and Android report
+  `nil` and send no event.
+
 - **An app can read the monitor around a window and the window's frame
   (#1417).** `Window.Screen()` gives the bounds of the monitor, its work area
   (without the taskbar, menu bar, Dock or panels), `DesktopScale` (desktop units
@@ -37,6 +46,12 @@ and this project adheres to
   edited, Escape now puts back what the source holds, not the value from before.
   While a save runs, the grid loads nothing; a reload, another page or a search
   waits for its end.
+
+### Changed
+
+- **BREAKING: `NativePlatform` has a new method (#1417).** A backend outside
+  this repo must add `WindowScreens() []gui.Screen`. Return `nil` where the OS
+  does not list the monitors. Apps need no change.
 
 ### Fixed
 

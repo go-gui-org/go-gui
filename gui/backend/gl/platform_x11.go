@@ -288,6 +288,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	b.plat.atomUTF8 = internAtom(conn, "UTF8_STRING")
 	b.plat.atomNetWMName = internAtom(conn, "_NET_WM_NAME")
 	b.plat.internStateAtoms()
+	b.plat.watchScreens()
 	setWindowTitle(conn, win, &b.plat, title)
 	// Hints are in physical pixels, matching the CreateWindow call.
 	b.plat.limits = gui.WindowSizeLimits(cfg)

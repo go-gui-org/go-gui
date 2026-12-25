@@ -5,6 +5,7 @@ package metal
 import (
 	"fmt"
 	"image"
+	"slices"
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -74,6 +75,16 @@ func runScreenTests() {
 		}
 		if s.WorkArea.Empty() || !s.WorkArea.In(s.Bounds) || s.DesktopScale != 1 {
 			panic(fmt.Sprintf("%s: bad screen %+v", c.name, s))
+		}
+		list := metalScreens()
+		primaries := 0
+		for _, m := range list {
+			if m.Primary {
+				primaries++
+			}
+		}
+		if !slices.Contains(list, s) || primaries != 1 {
+			panic(fmt.Sprintf("%s: screens %+v, window on %+v", c.name, list, s))
 		}
 		in, ok := metalWindowFrameInsets(w)
 		if !ok || (in.Top > 0) != c.titled ||

@@ -4,8 +4,10 @@ package gl
 
 import (
 	"bytes"
+	"image"
 	"strconv"
 
+	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/backend/internal/devscale"
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/randr"
@@ -219,12 +221,16 @@ func (b *Backend) maybeRescaleDPI() bool {
 	scale, crtc := dpiScaleForWindow(b.plat.conn, b.plat.root, true, false,
 		int32(t.DstX), int32(t.DstY))
 	b.plat.curCrtc = crtc
+	b.plat.scaleAt = image.Pt(int(t.DstX), int(t.DstY))
 	b.monitorChangedX11(crtc)
 	if scale == b.plat.scale {
 		return false
 	}
 	b.plat.scale = scale
 	b.applyScaleX11(scale)
+	// The entry of this monitor in Screens holds the window's scale, so it
+	// changed too. After a live Xft.dpi change no other signal says so.
+	gui.DispatchScreensChanged(b.plat.w)
 	// The hints were written in physical pixels for the old scale, so a
 	// monitor move would otherwise leave the floor enforcing the wrong
 	// logical size.

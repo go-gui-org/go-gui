@@ -119,6 +119,11 @@ func appDelegateMethods() []objc.MethodDef {
 				deliverOpen(openApp.Load(), items, isFile)
 			}
 		}},
+		// A monitor added, removed, moved or rescaled, and a work area
+		// change. Every window has its own EventScreensChanged.
+		{Cmd: darwinffi.Sel("applicationDidChangeScreenParameters:"), Fn: func(objc.ID, objc.SEL, objc.ID) {
+			signalScreensChanged()
+		}},
 		// Stops the [NSApp run] that metalAppFinishLaunch started, so the
 		// Go event loop can take over. stop: takes effect only after the
 		// next event is dequeued, so post a wake event to force a return.

@@ -4,9 +4,12 @@ package gl
 
 import (
 	"image"
+	"sync"
+	"syscall"
 	"unsafe"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/devscale"
 )
 
 // Window state and placement (#1171, #1220, docs/specs/window-state.md).
@@ -205,14 +208,60 @@ const monitorInfoPrimary = 1
 
 // windowMonitorInfo describes the monitor the window is mostly on.
 func windowMonitorInfo(hwnd uintptr) (monitorInfo, bool) {
-	var mi monitorInfo
 	mon, _, _ := pMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
+	return monitorInfoOf(mon)
+}
+
+// monitorInfoOf describes one HMONITOR. ok is false for zero and for a
+// monitor that is gone.
+func monitorInfoOf(mon uintptr) (monitorInfo, bool) {
+	var mi monitorInfo
 	if mon == 0 {
 		return mi, false
 	}
 	mi.cbSize = uint32(unsafe.Sizeof(mi))
 	ok, _, _ := pGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi)))
 	return mi, ok != 0
+}
+
+// enumMonitors collects the handles of one EnumDisplayMonitors run. UI thread
+// only, like every screen query.
+var enumMonitors []uintptr
+
+// enumMonitorsCallback is created once: Go never frees a Windows callback.
+var enumMonitorsCallback = sync.OnceValue(func() uintptr {
+	return syscall.NewCallback(func(mon, _, _, _ uintptr) uintptr {
+		enumMonitors = append(enumMonitors, mon)
+		return 1 // continue
+	})
+})
+
+// monitorScale is the scale a window takes on mon. fallback covers a failed
+// query.
+func monitorScale(mon uintptr, fallback float32) float32 {
+	if s, pinned := devscale.Override(); pinned {
+		return s
+	}
+	if pGetDpiForMonitor.Find() != nil {
+		return fallback
+	}
+	const mdtEffectiveDPI = 0
+	var x, y uint32
+	hr, _, _ := pGetDpiForMonitor.Call(mon, mdtEffectiveDPI,
+		uintptr(unsafe.Pointer(&x)), uintptr(unsafe.Pointer(&y)))
+	if hr != 0 || x == 0 {
+		return fallback
+	}
+	return float32(x) / 96.0
+}
+
+func screenFrom(mi monitorInfo, scale float32) gui.Screen {
+	return gui.Screen{
+		Bounds:       rectOf(mi.rcMonitor),
+		WorkArea:     rectOf(mi.rcWork),
+		DesktopScale: scale,
+		Primary:      mi.dwFlags&monitorInfoPrimary != 0,
+	}
 }
 
 // monitorRect is the bounds of the monitor the window is mostly on.
@@ -236,12 +285,33 @@ func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
 	if !ok {
 		return gui.Screen{}, false
 	}
-	return gui.Screen{
-		Bounds:       rectOf(mi.rcMonitor),
-		WorkArea:     rectOf(mi.rcWork),
-		DesktopScale: n.b.dpiScale,
-		Primary:      mi.dwFlags&monitorInfoPrimary != 0,
-	}, true
+	return screenFrom(mi, n.b.dpiScale), true
+}
+
+// WindowScreens lists all monitors. The window's own monitor keeps the
+// window's scale, so its entry equals WindowScreen.
+func (n *nativePlatform) WindowScreens() []gui.Screen {
+	if n.b == nil || n.b.plat.hwnd == 0 {
+		return nil
+	}
+	own, _, _ := pMonitorFromWindow.Call(n.b.plat.hwnd, monitorDefaultToNearest)
+	enumMonitors = enumMonitors[:0]
+	if r, _, _ := pEnumDisplayMonitors.Call(0, 0, enumMonitorsCallback(), 0); r == 0 {
+		return nil
+	}
+	list := make([]gui.Screen, 0, len(enumMonitors))
+	for _, mon := range enumMonitors {
+		mi, ok := monitorInfoOf(mon)
+		if !ok {
+			continue
+		}
+		scale := n.b.dpiScale
+		if mon != own {
+			scale = monitorScale(mon, scale)
+		}
+		list = append(list, screenFrom(mi, scale))
+	}
+	return list
 }
 
 // WindowFrameInsets is the outer rect minus the client area, invisible

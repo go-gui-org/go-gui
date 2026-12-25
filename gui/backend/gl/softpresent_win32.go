@@ -704,6 +704,8 @@ func (b *Backend) initSoftWin32(w *gui.Window, commit func()) error {
 		commit()
 	}
 	w.SetNativePlatform(&nativePlatform{b: b})
+	// Stores the monitor list that EventScreensChanged compares with.
+	gui.DispatchScreensChanged(w)
 	gui.SetWindowRendersShaders(w, false)
 	return nil
 }

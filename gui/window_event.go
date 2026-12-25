@@ -429,6 +429,9 @@ func (w *Window) eventAllowed(e *Event) bool {
 		// A minimized window has lost focus before it is hidden, and
 		// on web blur comes before visibilitychange (issue #1170).
 		e.Type == EventVisibilityChanged ||
+		// Monitors change while the user is in another app, for
+		// example in the display settings (issue #1417).
+		e.Type == EventScreensChanged ||
 		(e.Type == EventMouseDown && e.MouseButton == MouseRight)
 }
 
