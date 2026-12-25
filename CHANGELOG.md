@@ -64,6 +64,11 @@ and this project adheres to
 
 ### Fixed
 
+- **A password is no longer in the accessibility tree.** The text of an `Input`
+  with `IsPassword` was the accessible name of its text shape, unmasked, so a
+  screen reader or any other program that reads the tree got the password. The
+  name is now the bullets that are on screen. A placeholder is still read.
+
 - **macOS window managers can restore a window's frame (#1697).** An assistive
   app can set `AXEnhancedUserInterface` on an app. AppKit then animated each
   accessibility move and resize, and the two requests overwrote each other, so
