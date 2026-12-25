@@ -64,6 +64,12 @@ and this project adheres to
 
 ### Fixed
 
+- **X11 windows now publish `_NET_WM_PID` and `WM_CLIENT_MACHINE` (#1689).** The
+  Linux X11 backend did not set either property on created windows, so tools
+  such as `wmctrl -lp` reported PID `0` and window managers could not match a
+  window to its owning process. Both properties are now written during window
+  creation when the host name and PID are available.
+
 - **macOS window managers can restore a window's frame (#1697).** An assistive
   app can set `AXEnhancedUserInterface` on an app. AppKit then animated each
   accessibility move and resize, and the two requests overwrote each other, so

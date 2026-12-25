@@ -299,6 +299,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	if cfg.WMClass != "" {
 		setWMClass(conn, win, cfg.WMClass)
 	}
+	setWindowPID(conn, win)
 	b.plat.wmDelete = setupCloseProtocol(conn, win)
 	b.plat.wakeAtom = internAtom(conn, "_GOGUI_WAKE")
 	b.plat.atomClipboard = internAtom(conn, "CLIPBOARD")
