@@ -238,6 +238,10 @@ func TestDryRun(t *testing.T) {
 		{"n --jobserver-fds=3,4 -j", true},
 		{"kI /opt/n", false},
 		{"-I/usr/include", false},
+		// The word after a bare -I is its folder, whatever it looks like.
+		{"I -n", false},
+		// -j has an optional argument, so the word after it is still a flag.
+		{"j -n", true},
 		{"A=a\\ n", false},
 	}
 	for _, c := range cases {

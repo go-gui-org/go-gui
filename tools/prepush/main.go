@@ -56,7 +56,12 @@ func main() {
 // letters with no dash first ("kn"), or long options first and the letters
 // after them (" --no-print-directory -n"). Variable settings follow "--".
 func dryRun(makeflags string) bool {
+	argNext := false // the word is the argument of the option before it
 	for i, word := range strings.Fields(makeflags) {
+		if argNext {
+			argNext = false
+			continue
+		}
 		if word == "--" {
 			break
 		}
@@ -66,12 +71,15 @@ func dryRun(makeflags string) bool {
 		if strings.HasPrefix(letters, "-") || strings.Contains(word, "=") || (!dashed && i > 0) {
 			continue
 		}
-		for _, c := range letters {
+		for j, c := range letters {
 			if c == 'n' {
 				return true
 			}
-			// The rest of the word is the argument of this option.
+			// The rest of the word is the argument of this option. If there is
+			// no rest, an option that must have an argument takes the next word.
+			// -j, -l and -O can stand alone, so the next word can be a flag.
 			if strings.ContainsRune("CfIjlOoW", c) {
+				argNext = j == len(letters)-1 && strings.ContainsRune("CfIoW", c)
 				break
 			}
 		}
