@@ -34,14 +34,41 @@ func (r NativeDialogResult) PathStrings() []string {
 	return out
 }
 
-// NativeFileFilter groups file extensions for native dialogs.
+// NativeFileFilter is one file type choice of a file dialog, such as
+// "Images" with "png" and "jpg".
+//
+// The system dialog (the file window of Windows, macOS or Linux) joins all
+// filters, so it shows the files of every filter together. If one filter
+// takes every file, it shows every file. The in-window browser (see
+// Window.InWindowOpenDialog) keeps the filters apart: the user picks one
+// from a list.
 type NativeFileFilter struct {
-	Name       string
+	// Name is the text of the choice in the in-window browser. The system
+	// dialog does not show it.
+	Name string
+	// Extensions lists the file extensions to show. "pdf", ".pdf" and
+	// "*.pdf" mean the same, and so does "PDF". "*" or "*.*" takes
+	// every file, and so does a filter with no extensions.
+	//
+	// Do not use "" for "All files". The system dialog ignores a filter
+	// that holds only "", but the in-window browser shows every file for
+	// it. Beside other extensions, "" is skipped in both.
+	//
+	// The zenity dialog on Linux compares names exactly and gets the
+	// extension in lower case, so "pdf" does not show "REPORT.PDF" there.
+	//
+	// An extension holds only the letters a to z, digits, "_", "-" and
+	// "+". Use the last part of a double extension: "gz", not "tar.gz".
+	// For any other text, no dialog opens and OnDone gets DialogError
+	// with the code "invalid_cfg".
 	Extensions []string
 }
 
 // NativeOpenDialogCfg configures the native open-file dialog.
 type NativeOpenDialogCfg struct {
+	// OnDone runs once with the result: the chosen paths, a cancel, or an
+	// error (an invalid extension in Filters reports the code
+	// "invalid_cfg").
 	OnDone func(NativeDialogResult, *Window)
 	Title  string
 	// StartDir is the directory the picker opens in. Empty (the zero
@@ -50,7 +77,13 @@ type NativeOpenDialogCfg struct {
 	// with "-", or holding a NUL) is screened back to that default; see
 	// safeStartDir.
 	// exportaudit:keep — caller-facing config (issue #372)
-	StartDir      string
+	StartDir string
+	// Filters lists the file types the dialog offers. Leave it empty to
+	// show every file. See NativeFileFilter for the extensions it takes.
+	//
+	// When the user chooses a shortcut in the Windows system dialog, the
+	// result is the path of the file it points to, with and without
+	// Filters. The in-window browser gives the path of the .lnk file.
 	Filters       []NativeFileFilter
 	AllowMultiple bool
 }
@@ -72,9 +105,23 @@ type NativeSaveDialogCfg struct {
 	DefaultName string
 	// DefaultExtension is added to a name typed with none. The leading dot
 	// is optional and case is ignored: "txt", ".TXT" and ".txt" are the
-	// same.
+	// same. It is one extension, so a wildcard such as "*" or "*.txt" is an
+	// error here.
+	//
+	// The Linux dialogs (zenity, kdialog) do not get it. The macOS dialog
+	// learns the extension only from the file types it is limited to, so
+	// it may not add one when a filter takes every file. Put the extension
+	// in DefaultName too, so that every dialog starts with it.
 	DefaultExtension string
-	// Filters lists the file types the dialog offers.
+	// Filters lists the file types the dialog offers. When it is empty,
+	// the system dialog shows only files with DefaultExtension, or every file
+	// if that is empty too. The in-window browser then shows every file.
+	// See NativeFileFilter for the extensions it takes.
+	//
+	// When the user chooses a shortcut in the Windows system dialog, the
+	// result is the path of the file it points to, with and without
+	// Filters. The app then overwrites that file, not the shortcut. The
+	// in-window browser gives the path of the .lnk file.
 	Filters []NativeFileFilter
 	// ConfirmOverwrite asks before the dialog accepts the name of a file
 	// that exists.
@@ -424,24 +471,70 @@ func nativeNormalizeExtension(raw string) (string, error) {
 	return ext, nil
 }
 
-func nativeExtensionsFromFilters(filters []NativeFileFilter) ([]string, error) {
-	var all []string
+// nativeFilterExtension reads one NativeFileFilter extension. It takes the
+// wildcard forms that nativeNormalizeExtension rejects: "*.pdf" is "pdf",
+// and "*" and "*.*" set anyFile.
+func nativeFilterExtension(raw string) (ext string, anyFile bool, err error) {
+	pattern := strings.ToLower(strings.TrimSpace(raw))
+	if pattern == "*" || pattern == "*.*" {
+		return "", true, nil
+	}
+	suffix, wildcard := strings.CutPrefix(pattern, "*.")
+	if !wildcard {
+		ext, err = nativeNormalizeExtension(raw)
+		return ext, false, err
+	}
+	// Checked as it is: nativeNormalizeExtension would trim more dots and
+	// spaces, and so take "*..pdf".
+	if !nativeIsValidExtension(suffix) {
+		return "", false, fmt.Errorf("invalid extension: %s", raw)
+	}
+	return suffix, false, nil
+}
+
+// nativeFilterExtensions returns the extensions of all filters as one
+// list. anyFile reports that a filter takes every file: it has a wildcard
+// or no Extensions at all. The list is then empty. Dropping only that
+// filter would hide the files it stands for (#1690).
+//
+// An empty text in Extensions, such as "", is skipped. It does not make
+// the filter take every file, or one stray "" would remove the limit of
+// the other filters. The in-window browser shows every file for a filter
+// that holds nothing else (fileBrowserInit).
+func nativeFilterExtensions(filters []NativeFileFilter) (exts []string, anyFile bool, err error) {
 	for _, f := range filters {
+		if len(f.Extensions) == 0 {
+			anyFile = true
+		}
 		for _, raw := range f.Extensions {
-			ext, err := nativeNormalizeExtension(raw)
-			if err != nil {
-				return nil, err
+			ext, wildcard, extErr := nativeFilterExtension(raw)
+			if extErr != nil {
+				return nil, false, extErr
+			}
+			if wildcard {
+				anyFile = true
 			}
 			if ext != "" {
-				all = append(all, ext)
+				exts = append(exts, ext)
 			}
 		}
 	}
-	return all, nil
+	// Checked last, so an invalid extension after a wildcard still reports.
+	if anyFile {
+		return nil, true, nil
+	}
+	return exts, false, nil
+}
+
+// nativeExtensionsFromFilters returns the extensions a dialog is limited
+// to. An empty list means every file.
+func nativeExtensionsFromFilters(filters []NativeFileFilter) ([]string, error) {
+	exts, _, err := nativeFilterExtensions(filters)
+	return exts, err
 }
 
 func nativeSaveExtensions(filters []NativeFileFilter, defaultExt string) ([]string, error) {
-	all, err := nativeExtensionsFromFilters(filters)
+	all, anyFile, err := nativeFilterExtensions(filters)
 	if err != nil {
 		return nil, err
 	}
@@ -450,7 +543,9 @@ func nativeSaveExtensions(filters []NativeFileFilter, defaultExt string) ([]stri
 		if err != nil {
 			return nil, err
 		}
-		if ext != "" && !slices.Contains(all, ext) {
+		// When a filter takes every file, the default extension must not
+		// limit the dialog again.
+		if ext != "" && !anyFile && !slices.Contains(all, ext) {
 			all = append(all, ext)
 		}
 	}

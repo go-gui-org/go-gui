@@ -162,6 +162,16 @@ func fileBrowserAnyExtFilter(st *fileBrowserState) bool {
 	return false
 }
 
+// fileBrowserAnyOpenFilter reports whether some filter takes every file.
+func fileBrowserAnyOpenFilter(st *fileBrowserState) bool {
+	for _, exts := range st.filterExts {
+		if len(exts) == 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // fileBrowserHasTypeSelect reports whether the toolbar shows the file
 // type select: there is more than one filter to pick from, or one that
 // "All files" can undo.

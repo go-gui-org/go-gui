@@ -430,6 +430,27 @@ func init() {
 	}
 }
 
+// fileDialogGuideSnippets pins the file dialog Go blocks of the dialog
+// guide to gui/file_dialog_doc_example_test.go (#1690), in the same form.
+var fileDialogGuideSnippets = [][3]string{
+	{"file-dialog-open", "w.NativeOpenDialog(", "## File Dialogs"},
+	{"file-dialog-filters", `Extensions: []string{"*"}`, "### File Type Filters"},
+	{"file-dialog-save", `DefaultExtension: "txt",`, "### Default Extension"},
+}
+
+func init() {
+	for _, s := range fileDialogGuideSnippets {
+		snippetEntries = append(snippetEntries, snippetEntry{
+			sourceFile: "../../gui/file_dialog_doc_example_test.go",
+			beginMark:  "// doc:snippet-begin " + s[0],
+			endMark:    "// doc:snippet-end " + s[0],
+			anchor:     s[1],
+			heading:    s[2],
+			guides:     []string{"docs/widget_dialog.md"},
+		})
+	}
+}
+
 // markedRegion returns the source between the snippet markers, minus
 // the marker's own explanatory comment block (which ends at the
 // first blank line) and minus surrounding blank lines.
