@@ -341,3 +341,34 @@ func TestX11ScalePerMonitor(t *testing.T) {
 		}
 	}
 }
+
+// A move off the monitor that Screens gave the window's scale to has to queue
+// a check, also when the scale is the same.
+func TestNoteScaleReadReportsANewOwner(t *testing.T) {
+	t.Parallel()
+	a := image.Rect(0, 0, 1920, 1080)
+	p := platformState{curCrtc: 1, ownerRect: a}
+	if p.noteScaleRead(image.Pt(10, 10), 1, false) {
+		t.Error("same monitor and source reported as changed")
+	}
+	if !p.noteScaleRead(image.Pt(2000, 10), 2, false) {
+		t.Error("new monitor not reported")
+	}
+	if p.scaleAt != image.Pt(2000, 10) || p.curCrtc != 2 {
+		t.Errorf("recorded %v crtc %d", p.scaleAt, p.curCrtc)
+	}
+	// The monitors moved under the window: the last read named b while the
+	// CRTC stayed 1. A move back onto a is then a change of owner.
+	p = platformState{curCrtc: 1, ownerRect: image.Rect(1920, 0, 3840, 1080)}
+	if !p.noteScaleRead(image.Pt(10, 10), 1, false) {
+		t.Error("owner change with the same CRTC not reported")
+	}
+	// With one Xft scale for all, a move changes no entry.
+	p = platformState{scaleFromXft: true, ownerRect: a}
+	if p.noteScaleRead(image.Pt(2000, 10), 0, true) {
+		t.Error("move under Xft.dpi reported")
+	}
+	if !p.noteScaleRead(image.Pt(2000, 10), 2, false) {
+		t.Error("new source not reported")
+	}
+}

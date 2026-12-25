@@ -108,6 +108,18 @@ func (p *platformState) scaleMonitor(monitors []image.Rectangle) int {
 	return originMonitor(p.scaleAt, monitors)
 }
 
+// noteScaleRead records where the window's scale was just read, and reports
+// whether Screens may now give that scale to another entry, or compute the
+// others another way, although the scale itself is the same. The test is the
+// monitor the last Screens read gave it to (ownerRect), not the CRTC: after a
+// live layout change, that read can name a monitor the window's CRTC never was.
+func (p *platformState) noteScaleRead(at image.Point, crtc randr.Crtc,
+	fromXft bool) bool {
+	changed := fromXft != p.scaleFromXft || !fromXft && !at.In(p.ownerRect)
+	p.scaleAt, p.curCrtc, p.scaleFromXft = at, crtc, fromXft
+	return changed
+}
+
 // gtkWorkArea picks from a _GTK_WORKAREAS_D<n> value, one rect per monitor,
 // the one that overlaps mon the most.
 func gtkWorkArea(cards []uint32, mon image.Rectangle) (image.Rectangle, bool) {
@@ -434,6 +446,10 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 	}
 	monitors, primary := p.monitorRects(image.Rectangle{Max: root})
 	own := p.scaleMonitor(monitors)
+	p.ownerRect = image.Rectangle{}
+	if own >= 0 {
+		p.ownerRect = monitors[own]
+	}
 	src := p.workAreaSource(len(monitors))
 	list := make([]gui.Screen, len(monitors))
 	for i, m := range monitors {

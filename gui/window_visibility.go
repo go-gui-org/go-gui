@@ -82,7 +82,9 @@ func (w *Window) reportVisibility() (shown bool) {
 		return false
 	}
 	e := Event{Type: EventVisibilityChanged}
-	w.EventFn(&e)
+	// Not EventFn: a Freeze from another goroutine after the check above could
+	// drop the event, and the state is already recorded.
+	w.deliverEvent(&e)
 	return !notShown
 }
 

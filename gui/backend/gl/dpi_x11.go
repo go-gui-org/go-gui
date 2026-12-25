@@ -231,14 +231,12 @@ func (b *Backend) maybeRescaleDPI() bool {
 
 	scale, crtc, fromXft := dpiScaleForWindow(b.plat.conn, b.plat.root, true, false,
 		int32(t.DstX), int32(t.DstY))
-	b.plat.curCrtc = crtc
-	b.plat.scaleAt = image.Pt(int(t.DstX), int(t.DstY))
+	ownerChanged := b.plat.noteScaleRead(
+		image.Pt(int(t.DstX), int(t.DstY)), crtc, fromXft)
 	b.monitorChangedX11(crtc)
-	sourceChanged := fromXft != b.plat.scaleFromXft
-	b.plat.scaleFromXft = fromXft
 	if scale == b.plat.scale {
-		// The other entries in Screens follow the source.
-		if sourceChanged {
+		// Screens can differ even so.
+		if ownerChanged {
 			gui.DispatchScreensChanged(b.plat.w)
 		}
 		return false

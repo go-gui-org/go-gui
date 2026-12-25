@@ -13,6 +13,13 @@ func (w *Window) EventFn(e *Event) {
 	if w.frozen.Load() {
 		return
 	}
+	w.deliverEvent(e)
+}
+
+// deliverEvent is EventFn past the freeze gate. A caller that has already
+// read frozen as false uses it, so that a Freeze from another goroutine after
+// that read cannot drop the event.
+func (w *Window) deliverEvent(e *Event) {
 	e.FrameCount = w.frameCount
 
 	if !w.eventAllowed(e) {

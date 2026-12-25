@@ -458,8 +458,6 @@ func (w *Window) Freeze() {
 	if w == nil || w.history == nil {
 		return
 	}
-	// Before the flag: a reader that sees an unchanged count saw no freeze.
-	w.freezeCount.Add(1)
 	w.frozen.Store(true)
 }
 

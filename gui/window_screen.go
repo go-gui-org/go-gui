@@ -113,7 +113,6 @@ func (w *Window) checkScreens() {
 	w.screenWatch.pending.Store(false)
 	// A frozen window drops events, so the old baseline stays and resume
 	// checks again.
-	freezes := w.freezeCount.Load()
 	if w.destroyed.Load() || w.frozen.Load() {
 		return
 	}
@@ -127,12 +126,7 @@ func (w *Window) checkScreens() {
 	// A copy: a platform may reuse the slice it returns.
 	w.screenWatch.last = slices.Clone(list)
 	e := Event{Type: EventScreensChanged}
-	w.EventFn(&e)
-	// Freeze can be called from another goroutine, and then EventFn drops the
-	// event. The old baseline makes resume send it, also when the window has
-	// resumed by now: resume queued a check. If the freeze came after the
-	// delivery, the app gets it twice, which is harmless: it has no data.
-	if w.frozen.Load() || w.freezeCount.Load() != freezes {
-		w.screenWatch.last = prev
-	}
+	// Not EventFn: the freeze gate was passed above. A second read of the flag
+	// could drop the event after the baseline moved, and then nothing sends it.
+	w.deliverEvent(&e)
 }

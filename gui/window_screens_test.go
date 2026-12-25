@@ -9,9 +9,16 @@ import (
 type screensPlatform struct {
 	noopNativePlatform
 	screens []Screen
+	// onRead, if set, runs inside each read.
+	onRead func()
 }
 
-func (p *screensPlatform) WindowScreens() []Screen { return p.screens }
+func (p *screensPlatform) WindowScreens() []Screen {
+	if p.onRead != nil {
+		p.onRead()
+	}
+	return p.screens
+}
 
 func testScreen(x int) Screen {
 	r := image.Rect(x, 0, x+1920, 1080)
@@ -147,47 +154,22 @@ func TestScreensChangedSinceFirstRead(t *testing.T) {
 	}
 }
 
-// A freeze that lands during the send can have dropped the event, so resume
-// sends it again.
-func TestScreensChangedFreezeDuringSend(t *testing.T) {
+// A Freeze from another goroutine that lands after the check read the flag
+// does not drop the event: the baseline has moved, so nothing would resend it.
+func TestScreensChangedFreezeDuringCheck(t *testing.T) {
 	t.Parallel()
 	w, np, events := screensWindow(t)
-	count := w.OnEvent
-	w.OnEvent = func(e *Event, win *Window) {
-		count(e, win)
-		if e.Type == EventScreensChanged && *events == 1 {
-			win.frozen.Store(true)
-		}
-	}
 	np.screens = []Screen{testScreen(1920)}
+	np.onRead = func() { w.frozen.Store(true) }
 	DispatchScreensChanged(w)
 	w.flushCommands()
+	if *events != 1 {
+		t.Fatalf("sent %d events, want 1", *events)
+	}
+	np.onRead = nil
 	w.resume()
 	w.flushCommands()
-	if *events != 2 {
-		t.Errorf("sent %d events, want 2", *events)
-	}
-}
-
-// A freeze and a resume during the send leave the window unfrozen, but the
-// event can still have been dropped, so it is sent again.
-func TestScreensChangedFreezeAndResumeDuringSend(t *testing.T) {
-	t.Parallel()
-	w, np, events := screensWindow(t)
-	w.history = &snapshotRing{}
-	count := w.OnEvent
-	w.OnEvent = func(e *Event, win *Window) {
-		count(e, win)
-		if e.Type == EventScreensChanged && *events == 1 {
-			win.Freeze()
-			win.resume()
-		}
-	}
-	np.screens = []Screen{testScreen(1920)}
-	DispatchScreensChanged(w)
-	w.flushCommands()
-	w.flushCommands()
-	if *events != 2 {
-		t.Errorf("sent %d events, want 2", *events)
+	if *events != 1 {
+		t.Errorf("after resume: %d events, want 1", *events)
 	}
 }

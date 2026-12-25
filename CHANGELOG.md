@@ -55,6 +55,10 @@ and this project adheres to
 
 ### Fixed
 
+- **A freeze of the window no longer loses a visibility change (#1417).**
+  `Window.Freeze` from another goroutine, just as the window was hidden or
+  shown, could drop `EventVisibilityChanged` for good. The event is now sent.
+
 - **A placeholder follows the field's `TextStyle` (#1525).** An empty `Input`,
   `NumericInput`, `Select`, `Combobox` or `InputDate` with its own `TextStyle`
   and no `PlaceholderStyle` drew its placeholder at the theme's text size, so
