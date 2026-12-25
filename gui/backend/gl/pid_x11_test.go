@@ -19,8 +19,9 @@ func TestEncodePID(t *testing.T) {
 			t.Errorf("encodePID(%d) succeeded, want rejection", bad)
 		}
 	}
+	tooLarge64 := uint64(math.MaxUint32) + 1
 	if uint64(math.MaxInt) > math.MaxUint32 {
-		tooLarge := int(uint64(math.MaxUint32) + 1)
+		tooLarge := int(tooLarge64)
 		if _, ok := encodePID(tooLarge); ok {
 			t.Errorf("encodePID(%d) succeeded, want rejection", tooLarge)
 		}
@@ -31,9 +32,15 @@ func TestEncodePID(t *testing.T) {
 		if !ok {
 			t.Fatalf("encodePID(%d) failed", pid)
 		}
-		if got := binary.NativeEndian.Uint32(buf[:]); got != uint32(pid) {
+		if got := binary.LittleEndian.Uint32(buf[:]); got != uint32(pid) {
 			t.Errorf("encodePID(%d) decoded to %d, want %d", pid, got, pid)
 		}
+	}
+
+	// The wire bytes must be little-endian regardless of host order.
+	wire, ok := encodePID(12345)
+	if !ok || wire != [4]byte{0x39, 0x30, 0x00, 0x00} {
+		t.Errorf("encodePID(12345) = % x, %v; want 39 30 00 00, true", wire, ok)
 	}
 }
 
@@ -71,7 +78,7 @@ func TestSetWindowPID(t *testing.T) {
 			netWMPIDProp, pidReply.Type, pidReply.Format, len(pidReply.Value), xproto.AtomCardinal)
 	}
 	wantPID := uint32(os.Getpid())
-	if gotPID := binary.NativeEndian.Uint32(pidReply.Value); gotPID != wantPID {
+	if gotPID := binary.LittleEndian.Uint32(pidReply.Value); gotPID != wantPID {
 		t.Errorf("%s = %d, want %d", netWMPIDProp, gotPID, wantPID)
 	}
 

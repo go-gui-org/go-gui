@@ -15,16 +15,16 @@ import (
 // on a top-level X11 window.
 const netWMPIDProp = "_NET_WM_PID"
 
-// encodePID formats pid as a single 32-bit CARDINAL in native byte order
-// (matching the local-connection convention used for _NET_WM_ICON and
-// _NET_WM_WINDOW_OPACITY). It reports ok false when pid does not fit in a
-// positive uint32.
+// encodePID formats pid as a single 32-bit CARDINAL in the wire byte order
+// xgb negotiates (it always sends the LSBFirst setup request, so property
+// data is little-endian regardless of the client's native order). It reports
+// ok false when pid does not fit in a positive uint32.
 func encodePID(pid int) ([4]byte, bool) {
 	var buf [4]byte
 	if pid <= 0 || uint64(pid) > math.MaxUint32 {
 		return buf, false
 	}
-	binary.NativeEndian.PutUint32(buf[:], uint32(pid))
+	binary.LittleEndian.PutUint32(buf[:], uint32(pid))
 	return buf, true
 }
 
@@ -53,8 +53,12 @@ func setWindowPIDAndHost(conn *xgb.Conn, win xproto.Window, pidAtom xproto.Atom,
 	// EWMH requires WM_CLIENT_MACHINE whenever _NET_WM_PID is set, so write
 	// it first and a window manager never mistakes a remote client's PID for
 	// a local one.
-	xproto.ChangeProperty(conn, xproto.PropModeReplace, win,
-		xproto.AtomWmClientMachine, xproto.AtomString, 8, uint32(len(host)), []byte(host))
+	// The host write is checked: if the server rejects it, skip the PID so
+	// the pair never appears half-written.
+	if err := xproto.ChangePropertyChecked(conn, xproto.PropModeReplace, win,
+		xproto.AtomWmClientMachine, xproto.AtomString, 8, uint32(len(host)), []byte(host)).Check(); err != nil {
+		return
+	}
 	xproto.ChangeProperty(conn, xproto.PropModeReplace, win,
 		pidAtom, xproto.AtomCardinal, 32, 1, pidBuf)
 }
