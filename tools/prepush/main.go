@@ -57,7 +57,11 @@ func main() {
 // after them (" --no-print-directory -n"). Variable settings follow "--".
 func dryRun(makeflags string) bool {
 	argNext := false // the word is the argument of the option before it
-	for i, word := range strings.Fields(makeflags) {
+	// Make writes a space inside an argument as "\ ", and a backslash as "\\".
+	// Replace both before the split, so that such an argument stays one word.
+	// What the argument holds does not matter here.
+	joined := strings.NewReplacer(`\\`, "_", `\ `, "_").Replace(makeflags)
+	for i, word := range strings.Fields(joined) {
 		if argNext {
 			argNext = false
 			continue

@@ -238,6 +238,10 @@ func TestDryRun(t *testing.T) {
 		{"n --jobserver-fds=3,4 -j", true},
 		{"kI /opt/n", false},
 		{"-I/usr/include", false},
+		// Make writes a space inside an argument as "\\ ".
+		{`-Iinclude\ -n`, false},
+		{`I include\ -n`, false},
+		{`n -Iinclude\ -n`, true},
 		// The word after a bare -I is its folder, whatever it looks like.
 		{"I -n", false},
 		// -j has an optional argument, so the word after it is still a flag.
