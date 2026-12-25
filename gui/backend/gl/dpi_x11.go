@@ -83,8 +83,9 @@ const (
 // Otherwise the scale comes from the RandR physical size of the monitor
 // containing (x,y), and falls back to 1.0 when RandR is unavailable or
 // reports no usable physical size. The CRTC is resolved either way. See pickDPIScale for the order. Returns
-// the scale and the CRTC the point lands on (0 when none was resolved).
-func dpiScaleForWindow(conn *xgb.Conn, root xproto.Window, haveRandr, xwayland bool, x, y int32) (float32, randr.Crtc) {
+// the scale, the CRTC the point lands on (0 when none was resolved) and whether
+// the scale came from Xft.dpi. Both come from one read, so they agree.
+func dpiScaleForWindow(conn *xgb.Conn, root xproto.Window, haveRandr, xwayland bool, x, y int32) (float32, randr.Crtc, bool) {
 	xft, xftOK := parseXftDPIScale(readXResource(conn, root, "Xft.dpi"))
 	scale, crtc := pickDPIScale(xft, xftOK, haveRandr, xwayland, func() (float32, randr.Crtc, bool) {
 		return randrDPIScale(conn, root, x, y)
@@ -92,7 +93,7 @@ func dpiScaleForWindow(conn *xgb.Conn, root xproto.Window, haveRandr, xwayland b
 	// GOGUI_DEVICE_SCALE replaces the monitor's scale here, so window
 	// creation and monitor moves both use it (#971). The window keeps its
 	// logical size and gets more physical pixels.
-	return devscale.Apply(scale), crtc
+	return devscale.Apply(scale), crtc, xftOK
 }
 
 // xwaylandExt is the extension name Xwayland 23.1 and later advertise.
@@ -125,12 +126,6 @@ func detectXWayland(conn *xgb.Conn, root xproto.Window, haveRandr bool) bool {
 // gives its outputs (XWAYLAND0, XWAYLAND1, ...).
 func isXWaylandOutputName(name []byte) bool {
 	return bytes.HasPrefix(name, []byte(xwaylandExt))
-}
-
-// xftScaleSet reports whether Xft.dpi gives the scale now.
-func xftScaleSet(conn *xgb.Conn, root xproto.Window) bool {
-	_, ok := parseXftDPIScale(readXResource(conn, root, "Xft.dpi"))
-	return ok
 }
 
 // randrOnlyScale is the scale a window takes at (x,y) from the RandR DPI,
@@ -234,12 +229,11 @@ func (b *Backend) maybeRescaleDPI() bool {
 	b.plat.lastRootX, b.plat.lastRootY = t.DstX, t.DstY
 	b.plat.haveLastPos = true
 
-	scale, crtc := dpiScaleForWindow(b.plat.conn, b.plat.root, true, false,
+	scale, crtc, fromXft := dpiScaleForWindow(b.plat.conn, b.plat.root, true, false,
 		int32(t.DstX), int32(t.DstY))
 	b.plat.curCrtc = crtc
 	b.plat.scaleAt = image.Pt(int(t.DstX), int(t.DstY))
 	b.monitorChangedX11(crtc)
-	fromXft := xftScaleSet(b.plat.conn, b.plat.root)
 	sourceChanged := fromXft != b.plat.scaleFromXft
 	b.plat.scaleFromXft = fromXft
 	if scale == b.plat.scale {

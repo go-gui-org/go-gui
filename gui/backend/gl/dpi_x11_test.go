@@ -159,7 +159,7 @@ func TestDPIScaleForWindowLive(t *testing.T) {
 	root := xproto.Setup(conn).DefaultScreen(conn).Root
 	haveRandr := randr.Init(conn) == nil
 	xwayland := detectXWayland(conn, root, haveRandr)
-	scale, crtc := dpiScaleForWindow(conn, root, haveRandr, xwayland, 0, 0)
+	scale, crtc, _ := dpiScaleForWindow(conn, root, haveRandr, xwayland, 0, 0)
 	t.Logf("dpiScaleForWindow(0,0) = %.4f crtc=%d haveRandr=%v xwayland=%v",
 		scale, crtc, haveRandr, xwayland)
 	if scale <= 0 {

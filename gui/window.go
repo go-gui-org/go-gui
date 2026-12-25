@@ -322,6 +322,9 @@ type Window struct {
 	BackingScale float32
 
 	frozen atomic.Bool
+	// freezeCount counts Freeze calls, so a send can tell that a freeze came
+	// and went while it ran (window_screen.go).
+	freezeCount atomic.Uint32
 
 	// refresh holds the pending rebuild requests as refreshReason bits
 	// (refresh_reason.go). Atomic: InvalidateLayout and InvalidateRender

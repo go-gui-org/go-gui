@@ -168,3 +168,26 @@ func TestScreensChangedFreezeDuringSend(t *testing.T) {
 		t.Errorf("sent %d events, want 2", *events)
 	}
 }
+
+// A freeze and a resume during the send leave the window unfrozen, but the
+// event can still have been dropped, so it is sent again.
+func TestScreensChangedFreezeAndResumeDuringSend(t *testing.T) {
+	t.Parallel()
+	w, np, events := screensWindow(t)
+	w.history = &snapshotRing{}
+	count := w.OnEvent
+	w.OnEvent = func(e *Event, win *Window) {
+		count(e, win)
+		if e.Type == EventScreensChanged && *events == 1 {
+			win.Freeze()
+			win.resume()
+		}
+	}
+	np.screens = []Screen{testScreen(1920)}
+	DispatchScreensChanged(w)
+	w.flushCommands()
+	w.flushCommands()
+	if *events != 2 {
+		t.Errorf("sent %d events, want 2", *events)
+	}
+}
