@@ -157,3 +157,92 @@ func TestSnapshotSeesARacilyCleanFile(t *testing.T) {
 		t.Errorf("snapshot %q, want %q: the change to a is missing", got, want)
 	}
 }
+
+// noMake makes every make that the gate starts fail, so a test sees from the
+// error whether the gate tried to run a target.
+func noMake(t *testing.T) {
+	t.Helper()
+	t.Setenv("MAKE", filepath.Join(t.TempDir(), "no-make"))
+}
+
+// writeStamp puts a record in the repo of the working directory, as an earlier
+// passed run does, and returns its path.
+func writeStamp(t *testing.T) string {
+	t.Helper()
+	path, err := stampPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// `make -n prepush` still starts this tool, because the recipe holds $(MAKE).
+// The inner makes inherit -n and pass with no work, so the gate must not run
+// them, and must not record the tree as tested.
+func TestGateDryRunTestsAndRecordsNothing(t *testing.T) {
+	dir, _, _ := testRepo(t)
+	t.Chdir(dir)
+	noMake(t)
+	t.Setenv("MAKEFLAGS", "n")
+
+	if err := gate(); err != nil {
+		t.Fatalf("gate ran a target in a dry run: %v", err)
+	}
+	path, err := stampPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("dry run wrote a stamp (stat error: %v)", err)
+	}
+}
+
+// A run that fails or stops must not leave the record of an earlier run.
+func TestGateRemovesTheOldStamp(t *testing.T) {
+	dir, _, _ := testRepo(t)
+	t.Chdir(dir)
+	noMake(t)
+	t.Setenv("MAKEFLAGS", "")
+	path := writeStamp(t)
+
+	if err := gate(); err == nil {
+		t.Fatal("gate passed with no make")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("old stamp is still there (stat error: %v)", err)
+	}
+}
+
+func TestDryRun(t *testing.T) {
+	cases := []struct {
+		makeflags string
+		want      bool
+	}{
+		{"n", true},
+		{"kn", true},
+		{"n -- X=1", true},
+		{"n --no-print-directory", true},
+		{"", false},
+		{"k", false},
+		{" -- NAME=n", false},
+		{"NAME=n", false},
+		{" --no-print-directory", false},
+		{"--warn-undefined-variables", false},
+		// Make 3.81 (macOS) forms.
+		{" --no-print-directory -nk", true},
+		{" --no-print-directory -n -- X=1", true},
+		{"nI /usr/include", true},
+		{"n --jobserver-fds=3,4 -j", true},
+		{"kI /opt/n", false},
+		{"-I/usr/include", false},
+		{"A=a\\ n", false},
+	}
+	for _, c := range cases {
+		if got := dryRun(c.makeflags); got != c.want {
+			t.Errorf("dryRun(%q) = %v, want %v", c.makeflags, got, c.want)
+		}
+	}
+}
