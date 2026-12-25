@@ -64,6 +64,12 @@ and this project adheres to
 
 ### Fixed
 
+- **macOS window managers can restore a window's frame (#1697).** An assistive
+  app can set `AXEnhancedUserInterface` on an app. AppKit then animated each
+  accessibility move and resize, and the two requests overwrote each other, so
+  Display Maid and similar tools left the window with the wrong position and
+  size. Go-Gui now ignores that attribute.
+
 - **The web save dialog no longer doubles the file extension (#1693).** The
   browser backend added `DefaultExtension` to the suggested name even when
   `DefaultName` already ended in it. So an app that follows the documented

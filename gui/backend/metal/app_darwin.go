@@ -134,6 +134,37 @@ func appDelegateMethods() []objc.MethodDef {
 	}
 }
 
+// guiApplicationMethods are the methods of GUIApplication, the class of NSApp.
+//
+// The one method drops AXEnhancedUserInterface. Some assistive apps set it on
+// each app that they watch. AppKit then animates each window move and resize
+// from accessibility. A window manager sends position, then size. The size
+// request reads the frame before the move is complete, so the two animations
+// overwrite each other and the window ends up in the wrong place. Go-Gui does
+// not read the attribute, and it publishes its accessibility tree without it.
+// All other attributes go to NSApplication.
+func guiApplicationMethods() []objc.MethodDef {
+	setValue := darwinffi.Sel("accessibilitySetValue:forAttribute:")
+	// The NSApplication implementation, looked up once. SendSuper is not
+	// usable here: purego starts the search at the runtime class of the
+	// receiver. The KVO observer of appearance_darwin.go makes that class a
+	// subclass of GUIApplication, so the search would find this method again
+	// and recurse until the stack overflows.
+	getImp := darwinffi.Func(darwinffi.Open(darwinffi.PathObjC), "class_getMethodImplementation")
+	superImp, _, _ := purego.SyscallN(getImp,
+		uintptr(objc.GetClass("NSApplication")), uintptr(setValue))
+	return []objc.MethodDef{{
+		Cmd: setValue,
+		Fn: func(self objc.ID, cmd objc.SEL, value, attribute objc.ID) {
+			if goStr(attribute) == "AXEnhancedUserInterface" {
+				return
+			}
+			purego.SyscallN(superImp, uintptr(self), uintptr(cmd),
+				uintptr(value), uintptr(attribute))
+		},
+	}}
+}
+
 // focusedWindow is the window that gets focus events: the key window,
 // then the main window, then any visible window of this backend.
 func focusedWindow() *macWindow {

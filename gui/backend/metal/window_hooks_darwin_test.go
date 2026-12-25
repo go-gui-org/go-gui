@@ -11,12 +11,14 @@ package metal
 // touch only Go state and run from any test.
 
 import (
+	"fmt"
 	"sync"
 	"time"
 	"unsafe"
 
 	"github.com/ebitengine/purego/objc"
 
+	"github.com/go-gui-org/go-gui/gui"
 	"github.com/go-gui-org/go-gui/gui/internal/darwinffi"
 )
 
@@ -699,4 +701,100 @@ func testPressAndHoldRegistered() int {
 		return 1
 	}
 	return 0
+}
+
+// testAXSet sends the accessibility set request that an assistive app sends.
+func testAXSet(target objc.ID, attribute string, value objc.ID) {
+	target.Send(darwinffi.Sel("accessibilitySetValue:forAttribute:"),
+		value, darwinffi.NSString(attribute))
+}
+
+// testAXBool returns the NSNumber for b.
+func testAXBool(b bool) objc.ID {
+	return darwinffi.Class("NSNumber").Send(darwinffi.Sel("numberWithBool:"), b)
+}
+
+// testRunLoopFor runs the main run loop, so that an animation can proceed.
+func testRunLoopFor(sec float64) {
+	until := darwinffi.Class("NSDate").Send(
+		darwinffi.Sel("dateWithTimeIntervalSinceNow:"), sec)
+	darwinffi.Class("NSRunLoop").Send(darwinffi.Sel("currentRunLoop")).
+		Send(darwinffi.Sel("runUntilDate:"), until)
+}
+
+// testAXWindowFrameNotAnimated moves and sizes a real window through
+// accessibility with AXEnhancedUserInterface set, and checks that both
+// changes are complete when the calls return.
+func testAXWindowFrameNotAnimated() {
+	pool := darwinffi.PoolPush()
+	defer darwinffi.PoolPop(pool)
+	w := metalWindowCreate("ax frame", 300, 200, false, 0, false)
+	if w == nil {
+		panic("metalWindowCreate ax frame failed")
+	}
+	defer metalWindowDestroy(w)
+	testRunLoopFor(0.5) // Let the order-front animation end.
+
+	testAXSet(objs.app, "AXEnhancedUserInterface", testAXBool(true))
+	defer testAXSet(objs.app, "AXEnhancedUserInterface", testAXBool(false))
+
+	nsValue := darwinffi.Class("NSValue")
+	// The size change keeps the top edge, so the position must leave room below
+	// for the new height. AppKit cuts the height at the bottom of the screen.
+	start := msgRect(w.ns, darwinffi.Sel("frame"))
+	pos := nsPoint{X: 120, Y: 300}
+	size := nsSize{W: 520, H: 410}
+	// The same order as a window manager: position, then size.
+	testAXSet(w.ns, "AXPosition", nsValue.Send(darwinffi.Sel("valueWithPoint:"), pos))
+	testAXSet(w.ns, "AXSize", nsValue.Send(darwinffi.Sel("valueWithSize:"), size))
+
+	now := msgRect(w.ns, darwinffi.Sel("frame"))
+	testRunLoopFor(0.5)
+	later := msgRect(w.ns, darwinffi.Sel("frame"))
+	if now != later {
+		panic(fmt.Sprintf("AX move and size is animated: frame %+v, then %+v", now, later))
+	}
+	if now.W != size.W || now.H != size.H {
+		panic(fmt.Sprintf("AX size: frame %+v, want size %+v", now, size))
+	}
+	if top := pos.Y + start.H; now.X != pos.X || now.Y+now.H != top {
+		panic(fmt.Sprintf("AX position: frame %+v, want left %v, top %v", now, pos.X, top))
+	}
+}
+
+// testAXForwardUnderKVO hides NSApp through accessibility while the appearance
+// observer is installed, and checks that the app becomes hidden. Only the
+// NSApplication implementation can do that, so this proves that the override
+// forwards the attribute. A forward that recurses never returns.
+func testAXForwardUnderKVO() {
+	pool := darwinffi.PoolPush()
+	defer darwinffi.PoolPop(pool)
+	n := &nativePlatform{}
+	n.SetSystemAppearanceCallback(func(gui.Appearance) {})
+	defer n.SetSystemAppearanceCallback(nil)
+	// Without the runtime subclass, this test would prove nothing.
+	if objs.app.Class() == appClass {
+		panic("KVO did not replace the runtime class of NSApp")
+	}
+	hidden := func() bool {
+		return objc.Send[bool](objs.app, darwinffi.Sel("isHidden"))
+	}
+	if hidden() {
+		panic("NSApp is hidden before the test")
+	}
+	testAXSet(objs.app, "AXHidden", testAXBool(true))
+	// Show the app again, also on failure: later tests need visible windows.
+	defer func() {
+		testAXSet(objs.app, "AXHidden", testAXBool(false))
+		for until := time.Now().Add(2 * time.Second); hidden() && time.Now().Before(until); {
+			metalPollEvent(50)
+		}
+	}()
+	// Hiding completes only while the application processes its events.
+	for until := time.Now().Add(2 * time.Second); !hidden() && time.Now().Before(until); {
+		metalPollEvent(50)
+	}
+	if !hidden() {
+		panic("AXHidden did not reach NSApplication")
+	}
 }

@@ -270,6 +270,16 @@ func runMainThreadTests() {
 	//      the pin, so NSApp follows the system again.
 	testAppearanceObserver()
 
+	// 8c3. An assistive app sets AXEnhancedUserInterface on NSApp, then moves
+	//      and sizes a window. AppKit must apply each change at once. With
+	//      animated changes, the two requests overwrite each other and a window
+	//      manager cannot restore the window.
+	testAXWindowFrameNotAnimated()
+
+	// 8c4. The NSApplication forward must return while the KVO observer has
+	//      replaced the runtime class of NSApp.
+	testAXForwardUnderKVO()
+
 	// 8d. TitlebarDark must pin the NSWindow's appearance, and only
 	//     once asked: a window never pinned follows the system. Light
 	//     must pin Aqua, not clear the pin, or a dark desktop would
