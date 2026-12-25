@@ -276,6 +276,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	}
 	b.plat.eglConfig = config
 	b.plat.scale = scale
+	b.plat.scaleFromXft = xftScaleSet(conn, screen.Root)
 	b.plat.physW = physW
 	b.plat.physH = physH
 	b.plat.root = screen.Root

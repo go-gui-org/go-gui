@@ -127,6 +127,22 @@ func isXWaylandOutputName(name []byte) bool {
 	return bytes.HasPrefix(name, []byte(xwaylandExt))
 }
 
+// xftScaleSet reports whether Xft.dpi gives the scale now.
+func xftScaleSet(conn *xgb.Conn, root xproto.Window) bool {
+	_, ok := parseXftDPIScale(readXResource(conn, root, "Xft.dpi"))
+	return ok
+}
+
+// randrOnlyScale is the scale a window takes at (x,y) from the RandR DPI,
+// whatever Xft.dpi says.
+func randrOnlyScale(conn *xgb.Conn, root xproto.Window, x, y int32) float32 {
+	scale, _ := pickDPIScale(0, false, true, false,
+		func() (float32, randr.Crtc, bool) {
+			return randrDPIScale(conn, root, x, y)
+		})
+	return devscale.Apply(scale)
+}
+
 // randrDPIScale finds the CRTC covering (x,y) and derives a UI scale from
 // its output's physical size. ok is false when RandR data is missing or
 // implausible; the CRTC is still returned once (x,y) has landed on one.
@@ -223,13 +239,20 @@ func (b *Backend) maybeRescaleDPI() bool {
 	b.plat.curCrtc = crtc
 	b.plat.scaleAt = image.Pt(int(t.DstX), int(t.DstY))
 	b.monitorChangedX11(crtc)
+	fromXft := xftScaleSet(b.plat.conn, b.plat.root)
+	sourceChanged := fromXft != b.plat.scaleFromXft
+	b.plat.scaleFromXft = fromXft
 	if scale == b.plat.scale {
+		// The other entries in Screens follow the source.
+		if sourceChanged {
+			gui.DispatchScreensChanged(b.plat.w)
+		}
 		return false
 	}
 	b.plat.scale = scale
 	b.applyScaleX11(scale)
-	// The entry of this monitor in Screens holds the window's scale, so it
-	// changed too. After a live Xft.dpi change no other signal says so.
+	// Screens holds the window's scale, so it changed too. After a live
+	// Xft.dpi change no other signal says so.
 	gui.DispatchScreensChanged(b.plat.w)
 	// The hints were written in physical pixels for the old scale, so a
 	// monitor move would otherwise leave the floor enforcing the wrong

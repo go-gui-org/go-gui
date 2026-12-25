@@ -93,6 +93,13 @@ func originMonitor(at image.Point, monitors []image.Rectangle) int {
 	return slices.IndexFunc(monitors, at.In)
 }
 
+// scalePerMonitor reports whether each monitor can give the window its own
+// scale. It answers for the scale the window has now: after a live change of
+// Xft.dpi, that stays until the window rescales.
+func (p *platformState) scalePerMonitor() bool {
+	return p.perMonitorDPI() && !p.scaleFromXft
+}
+
 // scaleMonitor is the index of the monitor the window's scale comes from, or
 // -1. That is the monitor under the window's corner when the scale was read,
 // which is not always the one pickMonitor returns. It does not ask the server:
@@ -413,8 +420,9 @@ func (p *platformState) rootSize() (image.Point, bool) {
 	return image.Pt(int(g.Width), int(g.Height)), true
 }
 
-// WindowScreens lists all monitors. nil on Wayland. Where the scale comes from
-// the RandR DPI, each other monitor has the scale a window takes there.
+// WindowScreens lists all monitors. nil on Wayland. Where the window's scale
+// comes from the RandR DPI, each other monitor has the scale a window takes
+// there. With Xft.dpi all have the window's scale.
 func (n *nativePlatform) WindowScreens() []gui.Screen {
 	p := n.plat()
 	if p.wl != nil || p.conn == nil {
@@ -429,12 +437,10 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 	src := p.workAreaSource(len(monitors))
 	list := make([]gui.Screen, len(monitors))
 	for i, m := range monitors {
-		scale := x11ScreenScale(i, own, p.dpiScale(), p.perMonitorDPI(),
+		scale := x11ScreenScale(i, own, p.dpiScale(), p.scalePerMonitor(),
 			func() float32 {
 				c := m.Min.Add(m.Max).Div(2)
-				s, _ := dpiScaleForWindow(p.conn, p.root, true, false,
-					int32(c.X), int32(c.Y))
-				return s
+				return randrOnlyScale(p.conn, p.root, int32(c.X), int32(c.Y))
 			})
 		list[i] = x11Screen(&src, m, root, i == primary, scale)
 	}
@@ -442,15 +448,13 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 }
 
 // x11ScreenAtoms are the root window properties that change the monitor list.
-// RESOURCE_MANAGER changes it too: it holds Xft.dpi, which sets DesktopScale.
-// Its atom is predefined, so it has no field here.
 type x11ScreenAtoms struct {
 	workArea, currentDesktop, gtkWorkAreas xproto.Atom
 }
 
 func (a x11ScreenAtoms) signals(atom xproto.Atom) bool {
 	return atom != 0 && (atom == a.workArea || atom == a.currentDesktop ||
-		atom == a.gtkWorkAreas || atom == xproto.AtomResourceManager)
+		atom == a.gtkWorkAreas)
 }
 
 // watchScreens asks for the events that can change the monitor list. The event

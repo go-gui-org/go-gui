@@ -64,19 +64,27 @@ func (w *Window) FrameInsets() (Insets, bool) {
 
 // Screens lists the monitors, in the order the OS gives. It is nil where the
 // OS does not say (Wayland, web, iOS and Android), on a destroyed window, and
-// before the backend attaches. EventScreensChanged reports a change. Nil-safe.
+// before the backend attaches. EventScreensChanged reports a change. Call it
+// on the UI thread. Nil-safe.
 func (w *Window) Screens() []Screen {
 	if w == nil || w.destroyed.Load() || w.nativePlatform == nil {
 		return nil
 	}
-	return w.nativePlatform.WindowScreens()
+	list := w.nativePlatform.WindowScreens()
+	// A read before the first check, from OnInit for one, is the baseline:
+	// a change after it is then reported. A copy, because a platform may
+	// reuse the slice it returns.
+	if !w.screenWatch.known {
+		w.screenWatch.last, w.screenWatch.known = slices.Clone(list), true
+	}
+	return list
 }
 
 // screenWatch is what EventScreensChanged compares against.
 type screenWatch struct {
 	// last is a copy of the list at the last check. UI thread only.
 	last []Screen
-	// known is false until the first check stored a baseline. UI thread only.
+	// known is false until a check or a read stored a baseline. UI thread only.
 	known bool
 	// pending is set while a check is in the command queue.
 	pending atomic.Bool
@@ -85,7 +93,8 @@ type screenWatch struct {
 // DispatchScreensChanged tells the window that the monitors may have changed.
 // The window reads Screens and sends EventScreensChanged only if the list
 // differs from the last one, so a backend can call it for any OS signal that
-// might mean a change. The first call stores the baseline and sends nothing.
+// might mean a change. The baseline is the list of the first check, or of an
+// earlier Screens call. Storing it sends nothing.
 //
 // Intended for backend use. The check is queued, so it does not run inside the
 // OS callback, and a burst of signals makes one check. Safe from any
@@ -107,16 +116,21 @@ func (w *Window) checkScreens() {
 	if w.destroyed.Load() || w.frozen.Load() {
 		return
 	}
+	prev := w.screenWatch.last
+	// With no baseline yet, this read stores one.
+	known := w.screenWatch.known
 	list := w.Screens()
-	if w.screenWatch.known && slices.Equal(list, w.screenWatch.last) {
+	if !known || slices.Equal(list, prev) {
 		return
 	}
-	first := !w.screenWatch.known
 	// A copy: a platform may reuse the slice it returns.
-	w.screenWatch.last, w.screenWatch.known = slices.Clone(list), true
-	if first {
-		return
-	}
+	w.screenWatch.last = slices.Clone(list)
 	e := Event{Type: EventScreensChanged}
 	w.EventFn(&e)
+	// Freeze can be called from another goroutine, and then EventFn drops the
+	// event. The old baseline makes resume send it. If the freeze came after
+	// the delivery, the app gets it twice, which is harmless: it has no data.
+	if w.frozen.Load() {
+		w.screenWatch.last = prev
+	}
 }

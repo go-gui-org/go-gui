@@ -141,6 +141,8 @@ type platformState struct {
 	// the origin maybeRescaleDPI used. lastRootX/Y can differ, because other
 	// callers refresh them without a rescale.
 	scaleAt image.Point
+	// scaleFromXft is set when scale came from Xft.dpi, not from RandR.
+	scaleFromXft bool
 
 	// limits holds the configured resize bounds in logical pixels, kept
 	// so a DPI change can rewrite WM_NORMAL_HINTS at the new scale

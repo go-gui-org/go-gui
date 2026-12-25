@@ -363,7 +363,8 @@ func (b *Backend) initSoftWayland(w *gui.Window) error {
 		free:  freeShmSlot,
 	}}
 	w.SetNativePlatform(&nativePlatform{b: b})
-	// Stores the monitor list that EventScreensChanged compares with.
+	// Queues the first check, which stores the list EventScreensChanged
+	// compares with.
 	gui.DispatchScreensChanged(w)
 	gui.SetWindowRendersShaders(w, false)
 	return nil

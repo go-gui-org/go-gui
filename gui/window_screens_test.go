@@ -124,3 +124,47 @@ func TestScreensChangedWaitsForResume(t *testing.T) {
 		t.Errorf("resume sent %d events, want 1", *events)
 	}
 }
+
+// A monitor change between an app's first read and the first check is
+// reported: the read is the baseline.
+func TestScreensChangedSinceFirstRead(t *testing.T) {
+	t.Parallel()
+	w := NewTestWindow(t, WindowCfg{})
+	np := &screensPlatform{screens: []Screen{testScreen(0)}}
+	w.SetNativePlatform(np)
+	events := 0
+	w.OnEvent = func(e *Event, _ *Window) {
+		if e.Type == EventScreensChanged {
+			events++
+		}
+	}
+	DispatchScreensChanged(w)
+	w.Screens() // as from OnInit, before the queued check runs
+	np.screens = []Screen{testScreen(1920)}
+	w.flushCommands()
+	if events != 1 {
+		t.Errorf("sent %d events, want 1", events)
+	}
+}
+
+// A freeze that lands during the send can have dropped the event, so resume
+// sends it again.
+func TestScreensChangedFreezeDuringSend(t *testing.T) {
+	t.Parallel()
+	w, np, events := screensWindow(t)
+	count := w.OnEvent
+	w.OnEvent = func(e *Event, win *Window) {
+		count(e, win)
+		if e.Type == EventScreensChanged && *events == 1 {
+			win.frozen.Store(true)
+		}
+	}
+	np.screens = []Screen{testScreen(1920)}
+	DispatchScreensChanged(w)
+	w.flushCommands()
+	w.resume()
+	w.flushCommands()
+	if *events != 2 {
+		t.Errorf("sent %d events, want 2", *events)
+	}
+}

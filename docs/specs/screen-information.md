@@ -68,11 +68,15 @@ change. These signals are frequent and come in groups, so `gui` queues one check
 and compares the new list with the last one. The first call only stores the
 list. A time-travel freeze keeps the old list, and resume checks again.
 
-| OS      | Signals                                                                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows | `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_DPICHANGED`                                                                               |
-| macOS   | `applicationDidChangeScreenParameters:`                                                                                               |
-| X11     | RandR screen change, root `ConfigureNotify`, `_NET_WORKAREA`, `_GTK_WORKAREAS_D<n>`, desktop switches, `RESOURCE_MANAGER` (`Xft.dpi`) |
+| OS      | Signals                                                                                               |
+| ------- | ----------------------------------------------------------------------------------------------------- |
+| Windows | `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_DPICHANGED`                                               |
+| macOS   | `applicationDidChangeScreenParameters:`                                                               |
+| X11     | RandR screen change, root `ConfigureNotify`, `_NET_WORKAREA`, `_GTK_WORKAREAS_D<n>`, desktop switches |
+
+On X11 a live change of `Xft.dpi` reaches a window when it next rescales, on its
+next move. `Screens` keeps the window's scale until then, and the event is sent
+at that time.
 
 Known gap on X11: under a bare window manager with several monitors, a new panel
 that changes none of these properties sends no event. `Screens` still reads its

@@ -227,8 +227,6 @@ func TestX11ScreenAtomsSignal(t *testing.T) {
 	a := x11ScreenAtoms{workArea: 10, currentDesktop: 11, gtkWorkAreas: 12}
 	for atom, want := range map[xproto.Atom]bool{
 		10: true, 11: true, 12: true, 13: false, 0: false,
-		// Xft.dpi lives there, and it sets DesktopScale.
-		xproto.AtomResourceManager: true,
 	} {
 		if got := a.signals(atom); got != want {
 			t.Errorf("signals(%d) = %v, want %v", atom, got, want)
@@ -320,5 +318,26 @@ func TestX11RootConfigureNotifyIsNotAResize(t *testing.T) {
 	b.handleXEvent(xproto.ConfigureNotifyEvent{Window: 1, Width: 3840, Height: 1080})
 	if b.plat.physW != 300 || b.plat.physH != 200 {
 		t.Errorf("window size = %d x %d, want 300 x 200", b.plat.physW, b.plat.physH)
+	}
+}
+
+// With Xft.dpi the window has one scale for all monitors, so Screens lists the
+// window's scale for each. A live change of Xft.dpi then shows when the window
+// rescales, all monitors at once.
+func TestX11ScalePerMonitor(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		p    *platformState
+		want bool
+	}{
+		{"RandR", &platformState{haveRandr: true}, true},
+		{"Xft.dpi", &platformState{haveRandr: true, scaleFromXft: true}, false},
+		{"no RandR", &platformState{}, false},
+		{"XWayland", &platformState{haveRandr: true, xwayland: true}, false},
+	} {
+		if got := c.p.scalePerMonitor(); got != c.want {
+			t.Errorf("%s: scalePerMonitor = %v, want %v", c.name, got, c.want)
+		}
 	}
 }
