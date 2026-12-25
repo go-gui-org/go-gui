@@ -305,16 +305,21 @@ func alertIcon(level gui.NativeAlertLevel) uint32 {
 // Uses unicode/utf16 directly because the string contains
 // embedded NUL separators that syscall.UTF16FromString cannot
 // handle.
+//
+// No extensions gives an "All files" filter, not nil. With no filter,
+// Windows returns the path of a chosen shortcut (.lnk). With a filter it
+// returns the file that the shortcut points to (#1690).
 func buildFilter(extensions []string) *uint16 {
-	if len(extensions) == 0 {
-		return nil
+	loc := gui.CurrentLocale()
+	desc, pattern := loc.StrAllFiles, "*.*"
+	if len(extensions) > 0 {
+		globs := make([]string, len(extensions))
+		for i, ext := range extensions {
+			globs[i] = "*." + ext
+		}
+		desc = loc.StrFiles + " (" + strings.Join(globs, ", ") + ")"
+		pattern = strings.Join(globs, ";")
 	}
-	globs := make([]string, len(extensions))
-	for i, ext := range extensions {
-		globs[i] = "*." + ext
-	}
-	desc := gui.CurrentLocale().StrFiles + " (" + strings.Join(globs, ", ") + ")"
-	pattern := strings.Join(globs, ";")
 
 	descU := utf16.Encode([]rune(desc))
 	patternU := utf16.Encode([]rune(pattern))

@@ -106,6 +106,152 @@ w.Drawer(gui.DrawerCfg{
 | EscapeDisabled       | bool                          | Escape no longer closes it                                                                                                  |
 | OnDismiss            | func(DismissReason, \*Window) | Runs when Escape (DismissEscape) or a click outside (DismissOutside) starts to close it. Not called for `w.DialogDismiss()` |
 
+## File Dialogs
+
+A file dialog asks the user for a file or a folder. Go-Gui has two kinds:
+
+- The **system dialog** is the normal file window of Windows, macOS or Linux.
+  `w.NativeOpenDialog`, `w.NativeSaveDialog` and `w.NativeFolderDialog` open it.
+- The **in-window browser** is Go-Gui's own file list, drawn inside your app's
+  window. The calls above show it when there is no system dialog: on iOS, on
+  Android, and on Linux without zenity and kdialog. `w.InWindowOpenDialog`,
+  `w.InWindowSaveDialog` and `w.InWindowFolderDialog` show it on every system.
+
+Each call returns at once. The answer comes later, in `OnDone`.
+
+```go
+// openDocument asks for a file and keeps its path.
+func openDocument(w *gui.Window) {
+	w.NativeOpenDialog(gui.NativeOpenDialogCfg{
+		Title: "Open document",
+		Filters: []gui.NativeFileFilter{
+			{Name: "Documents", Extensions: []string{"pdf", "txt", "md"}},
+		},
+		OnDone: func(r gui.NativeDialogResult, w *gui.Window) {
+			app := gui.State[fileDialogApp](w)
+			switch r.Status {
+			case gui.DialogOK:
+				app.Path = r.Paths[0].Path
+			case gui.DialogError:
+				app.Error = r.ErrorCode + ": " + r.ErrorMessage
+			}
+		},
+	})
+}
+```
+
+`Status` tells what happened:
+
+| Status       | Meaning                                                      |
+| ------------ | ------------------------------------------------------------ |
+| DialogOK     | The user chose. `Paths` holds the paths, one or more         |
+| DialogCancel | The user closed the dialog                                   |
+| DialogError  | No dialog, or it failed. Read `ErrorCode` and `ErrorMessage` |
+
+Always handle `DialogError`. If you write a filter wrong, no dialog opens, and
+the error is the only sign of it.
+
+### File Type Filters
+
+`Filters` limits which files the dialog shows. Each filter has a name and a list
+of extensions.
+
+```go
+// sourceFilters offers Go files, web files, or every file.
+var sourceFilters = []gui.NativeFileFilter{
+	{Name: "Go source", Extensions: []string{"go"}},
+	{Name: "Web pages", Extensions: []string{"html", "css"}},
+	{Name: "All files", Extensions: []string{"*"}},
+}
+```
+
+To show every file, leave `Filters` empty. To offer every file beside other
+types, add a filter with `"*"`, as above.
+
+| You write                             | It shows                                   |
+| ------------------------------------- | ------------------------------------------ |
+| `"pdf"`, `".pdf"`, `"*.pdf"`, `"PDF"` | PDF files                                  |
+| `"*"`, `"*.*"`                        | Every file                                 |
+| No extensions in the filter           | Every file                                 |
+| `"gz"`                                | Every `.gz` file, `.tar.gz` files included |
+| `"tar.gz"`, `"p?f"`, `"a*b"`          | Error: no dialog opens                     |
+
+An extension can hold the letters a to z, digits, `_`, `-` and `+`. For anything
+else, `OnDone` gets `DialogError` with the code `invalid_cfg`, and the message
+names the extension.
+
+#### The two dialogs use filters differently
+
+| Your filters                | System dialog                     | In-window browser                              |
+| --------------------------- | --------------------------------- | ---------------------------------------------- |
+| "Go source" and "Web pages" | Go, HTML and CSS files together   | The user picks one. It starts on the first one |
+| The same and "All files"    | Every file. The others do nothing | The user picks one. It starts on the first one |
+| One filter with only `""`   | That filter is ignored            | That filter shows every file                   |
+
+The system dialog joins all filters into one. It does not show their names, and
+the user cannot switch between them. So add an "All files" filter only if every
+file is a fine choice.
+
+The in-window browser adds its own "All files" to the end of the list when none
+of your filters shows every file.
+
+**Use `"*"` for "All files", not `""`.** `"*"` works in both dialogs. An empty
+text beside other extensions, as in `{"pdf", ""}`, is skipped in both.
+
+#### Good to know
+
+- **Check the file in `OnDone`.** A filter helps the user to find a file. It
+  does not guarantee the type of the file.
+- **Upper and lower case.** `"PDF"` and `"pdf"` are the same filter. It shows
+  `report.pdf` and `REPORT.PDF` on Windows, on macOS and in the in-window
+  browser. The zenity dialog on Linux compares names exactly, so it hides
+  `REPORT.PDF`.
+- **Shortcuts on Windows.** When the user chooses a shortcut in the system
+  dialog, your app gets the path of the file it points to, with and without
+  `Filters`. In a save dialog, your app then overwrites that file, not the
+  shortcut. The in-window browser gives the path of the shortcut itself, the
+  `.lnk` file.
+
+### Default Extension
+
+`DefaultExtension` in a save dialog is added to a name that the user typed with
+no extension. It is one extension, such as `"txt"` or `".txt"`. A wildcard
+(`"*"`, `"*.txt"`) is an error here.
+
+Not every dialog adds it. The system dialogs on Linux do not get it. The one on
+macOS may not add it when a filter shows every file. So put the extension in
+`DefaultName` too:
+
+```go
+// saveNotes asks where to save. The suggested name has the extension, so
+// every dialog starts with it.
+func saveNotes(w *gui.Window) {
+	w.NativeSaveDialog(gui.NativeSaveDialogCfg{
+		Title:            "Save notes",
+		DefaultName:      "notes.txt",
+		DefaultExtension: "txt",
+		ConfirmOverwrite: true,
+		OnDone: func(r gui.NativeDialogResult, w *gui.Window) {
+			if r.Status != gui.DialogOK {
+				return
+			}
+			gui.State[fileDialogApp](w).Path = r.Paths[0].Path
+		},
+	})
+}
+```
+
+In a web browser, the suggested name then shows the extension twice
+(`notes.txt.txt`), because the browser version always adds it.
+
+The user can still delete the extension. If you then add it to the path in
+`OnDone`, check first that no file has the new name: `ConfirmOverwrite` asked
+only about the name the dialog returned. In a sandboxed macOS app, you may write
+only to the path the dialog returned.
+
+With no `Filters`, the system dialog shows only files with the default
+extension. The in-window browser shows every file.
+
 ## Behaviour
 
 - **One dialog.** `w.Dialog` replaces any dialog that is open. The window
@@ -127,13 +273,19 @@ w.Drawer(gui.DrawerCfg{
 
 ## API
 
-| Method                   | Description                |
-| ------------------------ | -------------------------- |
-| w.Dialog(cfg)            | Show modal dialog          |
-| w.Alert(cfg)             | Show modal alert           |
-| w.Drawer(cfg)            | Show modal edge drawer     |
-| w.DialogDismiss()        | Close current dialog       |
-| w.DialogIsVisible() bool | Check if dialog is showing |
+| Method                      | Description                    |
+| --------------------------- | ------------------------------ |
+| w.Dialog(cfg)               | Show modal dialog              |
+| w.Alert(cfg)                | Show modal alert               |
+| w.Drawer(cfg)               | Show modal edge drawer         |
+| w.DialogDismiss()           | Close current dialog           |
+| w.DialogIsVisible() bool    | Check if dialog is showing     |
+| w.NativeOpenDialog(cfg)     | Ask for one or more files      |
+| w.NativeSaveDialog(cfg)     | Ask where to save a file       |
+| w.NativeFolderDialog(cfg)   | Ask for a folder               |
+| w.InWindowOpenDialog(cfg)   | Same, in the in-window browser |
+| w.InWindowSaveDialog(cfg)   | Same, in the in-window browser |
+| w.InWindowFolderDialog(cfg) | Same, in the in-window browser |
 
 ## Dialog Types
 

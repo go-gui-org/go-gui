@@ -39,8 +39,14 @@ grant.
 - **No I/O in the view.** The folder is read when it changes, in an event
   handler. The view reads the cached entries.
 - **Same filter checks as the native path.** The browser uses
-  `nativeExtensionsFromFilters` and `nativeNormalizeExtension`, so the two
-  cannot drift.
+  `nativeExtensionsFromFilters` and `nativeFilterExtension`, so the two cannot
+  drift. `"*"` and `"*.*"` take every file, as does a filter with no extensions,
+  and `"*.pdf"` is `"pdf"` (#1690). The OS pickers get one list for all filters,
+  so one filter that takes every file removes the limit there. Dropping only the
+  wildcard would hide the files the app asked to show.
+- **A filter that holds only `""` differs on purpose.** The browser lists every
+  file for it, and the OS pickers skip it. Both did so before #1690, when `"*"`
+  was an error and `""` was a way to get an "All files" choice in the browser.
 
 ## Behaviour
 
@@ -78,16 +84,17 @@ grant.
   list. A folder change clears the box.
 - **Toolbar.** A row of pills: Name, Date, Size and Hidden. At the right end is
   the file type select: one option per filter the app gave, then "All files"
-  when a filter limits extensions. It shows when there is a choice: two or more
-  filters, or one with extensions. It was a full-width row under the filter box,
-  where it read as a second search field. Picking a filter again leaves "All
-  files". The places, the toolbar and Refresh are all one pill helper over
-  `Button`: `ButtonPrimary` when active, `ButtonGhost` with the secondary text
-  role when not, so inactive pills read quieter than the file names. The active
-  sort pill shows the direction arrow; a second click on it reverses the order.
-  Folders always come before files. A new key takes its natural direction: names
-  A to Z, dates newest first, sizes largest first. The sort and the toggles stay
-  as the folder changes.
+  when every filter limits extensions (an app filter that takes every file is
+  that choice already). It shows when there is a choice: two or more filters, or
+  one with extensions. It was a full-width row under the filter box, where it
+  read as a second search field. Picking a filter again leaves "All files". The
+  places, the toolbar and Refresh are all one pill helper over `Button`:
+  `ButtonPrimary` when active, `ButtonGhost` with the secondary text role when
+  not, so inactive pills read quieter than the file names. The active sort pill
+  shows the direction arrow; a second click on it reverses the order. Folders
+  always come before files. A new key takes its natural direction: names A to Z,
+  dates newest first, sizes largest first. The sort and the toggles stay as the
+  folder changes.
 - **Rows.** The list has the theme's list fill and border, as the filter box
   has. Without them the rows ran into the toolbar and the crumbs. Neither alone
   is enough: the light theme's list fill is the dialog's white, and a borderless
