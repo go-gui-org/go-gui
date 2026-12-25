@@ -271,6 +271,11 @@ func fileBrowserInit(w *Window, cfg fileBrowserCfg) {
 	for _, f := range cfg.filters {
 		// The impls validated the filters before this point, so the
 		// error is always nil here.
+		//
+		// A filter that holds only empty texts gets an empty set, so it
+		// lists every file. The OS pickers skip it instead. The two differ
+		// on purpose: before "*" was valid, an app could use "" as its
+		// "All files" choice here (#1690).
 		exts, _ := nativeExtensionsFromFilters([]NativeFileFilter{f})
 		st.filterExts = append(st.filterExts, exts)
 	}

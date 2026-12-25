@@ -38,7 +38,30 @@ and this project adheres to
   While a save runs, the grid loads nothing; a reload, another page or a search
   waits for its end.
 
+### Changed
+
+- **Windows file dialogs with no `Filters` resolve shortcuts (#1690).** When the
+  user chooses a shortcut, `OnDone` now gets the path of the file it points to.
+  Before, a dialog with no `Filters` gave the path of the `.lnk` file itself. A
+  dialog with filters already gave the file, so both now do the same. This also
+  holds for a save dialog with no `Filters` and no `DefaultExtension`: if the
+  user picks an existing shortcut there, the app overwrites the file it points
+  to, not the shortcut. An app that needs the path of the `.lnk` file can no
+  longer get it from the Windows dialog; `InWindowOpenDialog` still gives it.
+  The dialog also shows "All files" as its file type, where the box was empty.
+
 ### Fixed
+
+- **File dialog filters take `"*"`, `"*.*"` and `"*.pdf"` (#1690).** An "All
+  files" filter with `"*"` opened no dialog, and `OnDone` got `invalid_cfg`. Now
+  `"*"` and `"*.*"` show every file, and `"*.pdf"` means `"pdf"`. The dialog of
+  the operating system joins all filters into one, so one filter that shows
+  every file makes it show every file. That now also holds for a filter with no
+  extensions, which that dialog ignored when another filter had some. The
+  in-window browser keeps the filters apart, and adds its own "All files" only
+  when no filter of the app shows every file. `"tar.gz"`, `"a*b"` and a wildcard
+  in `DefaultExtension` are still errors. The Dialog guide has a new section on
+  file dialogs, filters and the default extension.
 
 - **A placeholder follows the field's `TextStyle` (#1525).** An empty `Input`,
   `NumericInput`, `Select`, `Combobox` or `InputDate` with its own `TextStyle`

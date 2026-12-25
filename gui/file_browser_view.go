@@ -343,7 +343,8 @@ func fileBrowserToolbarView(st *fileBrowserState, loc Locale) View {
 const fileBrowserAllFilesValue = "all"
 
 // fileBrowserTypeSelect is the file type select: one option per filter
-// the app gave, then "All files" when a filter limits extensions. It is
+// the app gave, then "All files" when every filter limits extensions. An
+// app filter that takes every file is that choice already. The select is
 // in the toolbar, not under the filter box, so it does not read as a
 // second search field.
 func fileBrowserTypeSelect(st *fileBrowserState, loc Locale) View {
@@ -352,7 +353,7 @@ func fileBrowserTypeSelect(st *fileBrowserState, loc Locale) View {
 		opts = append(opts, SelectOption{Label: fileBrowserFilterLabel(f), Value: strconv.Itoa(i)})
 	}
 	selected := strconv.Itoa(st.filterIdx)
-	if fileBrowserAnyExtFilter(st) {
+	if fileBrowserAnyExtFilter(st) && !fileBrowserAnyOpenFilter(st) {
 		opts = append(opts, SelectOption{Label: loc.StrAllFiles, Value: fileBrowserAllFilesValue})
 		if st.showAllFiles {
 			selected = fileBrowserAllFilesValue
@@ -435,16 +436,24 @@ func fileBrowserEntryIcon(e fileBrowserEntry) string {
 }
 
 // fileBrowserFilterLabel shows a filter as its name plus its patterns,
-// "Text (*.txt)", or just the patterns when it has no name.
+// "Text (*.txt)", or just the patterns when it has no name. A filter that
+// takes every file has no patterns: it shows its name, or "All files".
 func fileBrowserFilterLabel(f NativeFileFilter) string {
 	pats := make([]string, 0, len(f.Extensions))
 	for _, raw := range f.Extensions {
-		if ext, err := nativeNormalizeExtension(raw); err == nil && ext != "" {
+		ext, anyFile, err := nativeFilterExtension(raw)
+		if anyFile {
+			pats = pats[:0]
+			break
+		}
+		if err == nil && ext != "" {
 			pats = append(pats, "*."+ext)
 		}
 	}
 	p := strings.Join(pats, ", ")
 	switch {
+	case f.Name == "" && p == "":
+		return CurrentLocale().StrAllFiles
 	case f.Name == "":
 		return p
 	case p == "":
