@@ -64,6 +64,13 @@ and this project adheres to
 
 ### Fixed
 
+- **The web save dialog no longer doubles the file extension (#1693).** The
+  browser backend added `DefaultExtension` to the suggested name even when
+  `DefaultName` already ended in it. So an app that follows the documented
+  pattern, `DefaultName: "notes.txt"` with `DefaultExtension: "txt"`, offered
+  `notes.txt.txt`. The extension is now appended only when the name does not end
+  in it, ignoring case. This holds for the browser save picker and for the
+  fallback that answers when the browser has no picker.
 - **A freeze of the window no longer loses a visibility change (#1417).**
   `Window.Freeze` from another goroutine, just as the window was hidden or
   shown, could drop `EventVisibilityChanged` for good. The event is now sent.

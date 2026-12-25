@@ -241,9 +241,6 @@ func saveNotes(w *gui.Window) {
 }
 ```
 
-In a web browser, the suggested name then shows the extension twice
-(`notes.txt.txt`), because the browser version always adds it.
-
 The user can still delete the extension. If you then add it to the path in
 `OnDone`, check first that no file has the new name: `ConfirmOverwrite` asked
 only about the name the dialog returned. In a sandboxed macOS app, you may write
