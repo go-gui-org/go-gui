@@ -9,7 +9,8 @@
 // The record is a hash of the tree that was tested (committed or not) plus the
 // Go version and the state of each go.work sibling. It lives in the git
 // directory. It is written only if the gate passes and nothing changed while it
-// ran. A tree says nothing about history, so the hook still runs
+// ran. Each run removes the old record when it starts, and a dry run (make -n)
+// changes nothing. A tree says nothing about history, so the hook still runs
 // changelog-entry-check, which reads commits and their messages.
 //
 // A branch that changes only Markdown and .github/ files gets a light gate:
@@ -18,9 +19,11 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -45,8 +48,63 @@ func main() {
 	}
 }
 
+// dryRun reports whether MAKEFLAGS holds -n. The `make prepush` recipe holds
+// $(MAKE), so make runs it even in a dry run. The inner makes inherit -n and
+// pass with no work, so a gate that ran them would record an untested tree.
+//
+// Make 3.81 (macOS) and 4.x write the value in different ways: a bundle of
+// letters with no dash first ("kn"), or long options first and the letters
+// after them (" --no-print-directory -n"). Variable settings follow "--".
+func dryRun(makeflags string) bool {
+	argNext := false // the word is the argument of the option before it
+	// Make writes a space inside an argument as "\ ", and a backslash as "\\".
+	// Replace both before the split, so that such an argument stays one word.
+	// What the argument holds does not matter here.
+	joined := strings.NewReplacer(`\\`, "_", `\ `, "_").Replace(makeflags)
+	for i, word := range strings.Fields(joined) {
+		if argNext {
+			argNext = false
+			continue
+		}
+		if word == "--" {
+			break
+		}
+		letters, dashed := strings.CutPrefix(word, "-")
+		// Without a dash, only the first word is a bundle of letters. Later
+		// words are option arguments, such as the folder of -I.
+		if strings.HasPrefix(letters, "-") || strings.Contains(word, "=") || (!dashed && i > 0) {
+			continue
+		}
+		for j, c := range letters {
+			if c == 'n' {
+				return true
+			}
+			// The rest of the word is the argument of this option. If there is
+			// no rest, an option that must have an argument takes the next word.
+			// -j, -l and -O can stand alone, so the next word can be a flag.
+			if strings.ContainsRune("CfIjlOoW", c) {
+				argNext = j == len(letters)-1 && strings.ContainsRune("CfIoW", c)
+				break
+			}
+		}
+	}
+	return false
+}
+
 // gate runs `make check`, then the full or the light test stage.
 func gate() error {
+	if dryRun(os.Getenv("MAKEFLAGS")) {
+		fmt.Println("prepush: dry run (-n): the gate does not run and records nothing")
+		return nil
+	}
+	// Remove the old record first, so that a run that fails or stops leaves none.
+	path, err := stampPath()
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
 	before, beforeErr := key()
 	// check goes first and alone: it is fast, and generate-check and tidy-check
 	// rewrite files that the other steps read.
@@ -64,10 +122,6 @@ func gate() error {
 	after, afterErr := key()
 	if beforeErr != nil || afterErr != nil || before != after {
 		return nil // passed, but there is nothing safe to record
-	}
-	path, err := stampPath()
-	if err != nil {
-		return err
 	}
 	return os.WriteFile(path, []byte(after), 0o600)
 }
