@@ -160,6 +160,123 @@ func TestStorageUnavailableIsError(t *testing.T) {
 	}
 }
 
+// --- ShowSaveDialog (issue #1693) ---
+
+// fakeSavePicker installs a window.showSaveFilePicker that captures the
+// options it is called with and returns a promise-like object whose then
+// reports the given file name right away, so the channel in saveFilePicker
+// resolves. The returned restore func removes the global and releases the
+// fakes; a released js.Func must never be called or released twice.
+func fakeSavePicker(t *testing.T, fileName string) (opts func() js.Value, restore func()) {
+	t.Helper()
+	var captured js.Value
+	promise := jsObject()
+	then := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		file := jsObject()
+		file.Set("name", fileName)
+		args[0].Invoke(file)
+		return promise
+	})
+	catch := js.FuncOf(func(_ js.Value, _ []js.Value) any {
+		return promise
+	})
+	promise.Set("then", then)
+	promise.Set("catch", catch)
+	picker := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		captured = args[0]
+		return promise
+	})
+	js.Global().Set("showSaveFilePicker", picker)
+	return func() js.Value { return captured },
+		func() {
+			js.Global().Delete("showSaveFilePicker")
+			then.Release()
+			catch.Release()
+			picker.Release()
+		}
+}
+
+// The suggested name must not repeat the extension when DefaultName
+// already ends in it (issue #1693).
+func TestShowSaveDialogPickerSuggestedName(t *testing.T) {
+	opts, restore := fakeSavePicker(t, "notes.txt")
+	defer restore()
+
+	n := &nativePlatform{}
+	res := n.ShowSaveDialog("Save", "", "notes.txt", "txt", nil, false)
+	if res.Status != gui.DialogOK {
+		t.Fatalf("status = %v, want DialogOK", res.Status)
+	}
+	suggested := opts().Get("suggestedName")
+	if suggested.Type() != js.TypeString {
+		t.Fatalf("suggestedName type = %v, want string", suggested.Type())
+	}
+	if got := suggested.String(); got != "notes.txt" {
+		t.Fatalf("suggestedName = %q, want %q", got, "notes.txt")
+	}
+}
+
+// Node has no showSaveFilePicker, so the fallback answers. The chosen
+// name must carry the extension exactly once (issue #1693).
+func TestShowSaveDialogFallbackName(t *testing.T) {
+	// Independent of test order: the picker fake above must not leak.
+	js.Global().Delete("showSaveFilePicker")
+
+	n := &nativePlatform{}
+	tests := []struct {
+		name, ext, want string
+	}{
+		{"notes.txt", "txt", "notes.txt"},
+		{"notes.TXT", "txt", "notes.TXT"},
+		{"notes", "txt", "notes.txt"},
+		{"", "txt", "download.txt"},
+		{"", "", "download"},
+		{"notes.txt", "", "notes.txt"},
+	}
+	for _, tt := range tests {
+		res := n.ShowSaveDialog("Save", "", tt.name, tt.ext, nil, false)
+		if res.Status != gui.DialogOK || len(res.Paths) != 1 {
+			t.Fatalf("(%q, %q): status = %v, %d paths, want DialogOK and 1",
+				tt.name, tt.ext, res.Status, len(res.Paths))
+		}
+		if got := res.Paths[0].Path; got != tt.want {
+			t.Errorf("(%q, %q): path = %q, want %q",
+				tt.name, tt.ext, got, tt.want)
+		}
+	}
+}
+
+// --- ensureExtension ---
+
+func TestEnsureExtension(t *testing.T) {
+	tests := []struct {
+		name, ext, want string
+	}{
+		{"notes", "txt", "notes.txt"},
+		{"notes.txt", "txt", "notes.txt"},
+		{"notes.TXT", "txt", "notes.TXT"},
+		// A different extension stays: only the default one is checked
+		// for, which is what the File System Access API does with a
+		// suggestedName (issue #1693).
+		{"notes.md", "txt", "notes.md.txt"},
+		{"txt", "txt", "txt.txt"},
+		{"archive.tar.gz", "gz", "archive.tar.gz"},
+		{"notes", "", "notes"},
+		{"notes.txt", "", "notes.txt"},
+		{"", "txt", ".txt"},
+		// The helper trims and folds the extension itself, so it stays
+		// correct when a test calls it directly.
+		{"notes", ".TXT", "notes.txt"},
+	}
+	for _, tt := range tests {
+		got := ensureExtension(tt.name, tt.ext)
+		if got != tt.want {
+			t.Errorf("ensureExtension(%q, %q) = %q, want %q",
+				tt.name, tt.ext, got, tt.want)
+		}
+	}
+}
+
 // The settings hook in gui is unexported and found by a type assertion,
 // so a changed method set here would silently drop web back to the file
 // store, which fails on js. This assertion makes that a compile error.

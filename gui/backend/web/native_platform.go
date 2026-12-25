@@ -171,13 +171,27 @@ func (n *nativePlatform) ShowSaveDialog(
 	if name == "" {
 		name = "download"
 	}
-	if defaultExt != "" {
-		name += "." + defaultExt
-	}
 	return gui.PlatformDialogResult{
 		Status: gui.DialogOK,
-		Paths:  []gui.PlatformPath{{Path: name}},
+		Paths:  []gui.PlatformPath{{Path: ensureExtension(name, defaultExt)}},
 	}
+}
+
+// ensureExtension appends "." + ext to name, unless name already ends with
+// that extension. Case is ignored (issue #1693). The gui layer normalizes
+// ext to lower case with no dot before the backend sees it; the trim and
+// the fold keep the helper correct when a test calls it directly.
+func ensureExtension(name, ext string) string {
+	ext = strings.ToLower(strings.TrimPrefix(ext, "."))
+	if ext == "" {
+		return name
+	}
+	suffix := "." + ext
+	if len(name) >= len(suffix) &&
+		strings.EqualFold(name[len(name)-len(suffix):], suffix) {
+		return name
+	}
+	return name + suffix
 }
 
 func (n *nativePlatform) saveFilePicker(
@@ -198,11 +212,7 @@ func (n *nativePlatform) saveFilePicker(
 	}()
 	opts := jsObject()
 	if defaultName != "" {
-		suggested := defaultName
-		if defaultExt != "" {
-			suggested += "." + defaultExt
-		}
-		opts.Set("suggestedName", suggested)
+		opts.Set("suggestedName", ensureExtension(defaultName, defaultExt))
 	}
 	if len(extensions) > 0 {
 		types := js.Global().Get("Array").New()
