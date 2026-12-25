@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/jezek/xgb/randr"
+	"github.com/jezek/xgb/xproto"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -168,8 +169,206 @@ func TestScreenQueriesNoConnection(t *testing.T) {
 		if s, ok := n.WindowScreen(); ok || s != (gui.Screen{}) {
 			t.Errorf("%s: WindowScreen = %+v, %v", name, s, ok)
 		}
+		if list := n.WindowScreens(); list != nil {
+			t.Errorf("%s: WindowScreens = %+v", name, list)
+		}
 		if in, ok := n.WindowFrameInsets(); ok || in != (gui.Insets{}) {
 			t.Errorf("%s: WindowFrameInsets = %+v, %v", name, in, ok)
 		}
+	}
+}
+
+// Mirrored outputs appear once, and stay primary if one of them was.
+func TestMonitorListDropsMirrors(t *testing.T) {
+	t.Parallel()
+	mon := func(x int16, primary bool) randr.MonitorInfo {
+		return randr.MonitorInfo{X: x, Width: 1920, Height: 1080, Primary: primary}
+	}
+	for _, c := range []struct {
+		name        string
+		infos       []randr.MonitorInfo
+		count, want int
+	}{
+		{"mirror of the primary", []randr.MonitorInfo{mon(0, true), mon(0, false)}, 1, 0},
+		{"primary is the mirror", []randr.MonitorInfo{mon(0, false), mon(0, true)}, 1, 0},
+		{"primary after a mirror", []randr.MonitorInfo{
+			mon(0, false), mon(0, false), mon(1920, true)}, 2, 1},
+		{"none marked", []randr.MonitorInfo{mon(0, false), mon(0, false)}, 1, -1},
+	} {
+		rects, primary := monitorList(c.infos, image.Rect(0, 0, 3840, 1080))
+		if len(rects) != c.count || primary != c.want {
+			t.Errorf("%s: %v, primary %d, want %d rects, primary %d",
+				c.name, rects, primary, c.count, c.want)
+		}
+	}
+}
+
+// _GTK_WORKAREAS is one rect per monitor, so each monitor gets its own.
+func TestWorkAreaSourcePerMonitor(t *testing.T) {
+	t.Parallel()
+	src := workAreaSource{
+		gtk: []uint32{0, 30, 1920, 1050, 1920, 0, 1920, 1040},
+		// Set, so the test needs no X connection.
+		haveStruts: true,
+	}
+	root := image.Pt(3840, 1080)
+	for mon, want := range map[image.Rectangle]image.Rectangle{
+		image.Rect(0, 0, 1920, 1080):    image.Rect(0, 30, 1920, 1080),
+		image.Rect(1920, 0, 3840, 1080): image.Rect(1920, 0, 3840, 1040),
+	} {
+		if got := src.area(mon, root); got != want {
+			t.Errorf("area(%v) = %v, want %v", mon, got, want)
+		}
+	}
+}
+
+func TestX11ScreenAtomsSignal(t *testing.T) {
+	t.Parallel()
+	a := x11ScreenAtoms{workArea: 10, currentDesktop: 11, gtkWorkAreas: 12}
+	for atom, want := range map[xproto.Atom]bool{
+		10: true, 11: true, 12: true, 13: false, 0: false,
+	} {
+		if got := a.signals(atom); got != want {
+			t.Errorf("signals(%d) = %v, want %v", atom, got, want)
+		}
+	}
+	// An atom that failed to intern is 0 and matches nothing.
+	if (x11ScreenAtoms{}).signals(0) {
+		t.Error("zero atoms signal")
+	}
+}
+
+// The window's own monitor keeps the window's scale, so its entry equals
+// WindowScreen also after Xft.dpi changed and the window has not moved.
+func TestX11ScreenScale(t *testing.T) {
+	t.Parallel()
+	at := func() float32 { return 2 }
+	for _, c := range []struct {
+		name       string
+		i, own     int
+		perMonitor bool
+		want       float32
+	}{
+		{"own monitor", 1, 1, true, 1.5},
+		{"other monitor", 0, 1, true, 2},
+		{"one scale for all", 0, 1, false, 1.5},
+		{"window monitor unknown", 0, -1, true, 2},
+	} {
+		if got := x11ScreenScale(c.i, c.own, 1.5, c.perMonitor, at); got != c.want {
+			t.Errorf("%s: scale = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// A window across two monitors takes the scale of the one under its corner, not
+// of the one it overlaps most. So Screens gives the same list during a drag as
+// at rest, and a move sends no event.
+func TestX11ScreenScaleWindowAcrossMonitors(t *testing.T) {
+	t.Parallel()
+	monitors := []image.Rectangle{
+		image.Rect(0, 0, 1920, 1080),
+		image.Rect(1920, 0, 3840, 1080),
+	}
+	scales := []float32{1, 2}
+	// The corner is on the left monitor, most of the window on the right one.
+	win := image.Rect(1820, 100, 2420, 500)
+	own := originMonitor(win.Min, monitors)
+	if own != 0 || pickMonitor(win, monitors) != 1 {
+		t.Fatalf("own = %d, pick = %d, want 0 and 1", own, pickMonitor(win, monitors))
+	}
+	for i := range monitors {
+		got := x11ScreenScale(i, own, scales[own], true,
+			func() float32 { return scales[i] })
+		if got != scales[i] {
+			t.Errorf("monitor %d: scale = %v, want %v", i, got, scales[i])
+		}
+	}
+	if got := originMonitor(image.Pt(-10, -10), monitors); got != -1 {
+		t.Errorf("corner off screen: %d, want -1", got)
+	}
+}
+
+// The own monitor is the one the window's scale was read at. A window that the
+// window manager moved, with the ConfigureNotify not yet read, still has the
+// scale of the old point.
+func TestX11ScaleMonitorFollowsScalePoint(t *testing.T) {
+	t.Parallel()
+	monitors := []image.Rectangle{
+		image.Rect(0, 0, 1920, 1080),
+		image.Rect(1920, 0, 3840, 1080),
+	}
+	p := platformState{scaleAt: image.Pt(2000, 10)}
+	if got := p.scaleMonitor(monitors); got != 1 {
+		t.Errorf("scaleMonitor = %d, want 1", got)
+	}
+	// A new window reads its scale at 0,0.
+	if got := (&platformState{}).scaleMonitor(monitors); got != 0 {
+		t.Errorf("new window: scaleMonitor = %d, want 0", got)
+	}
+}
+
+// The root window's ConfigureNotify reports a monitor change. It must not
+// resize this window to the size of the root.
+func TestX11RootConfigureNotifyIsNotAResize(t *testing.T) {
+	t.Parallel()
+	b := &Backend{}
+	b.plat.w = gui.NewTestWindow(t, gui.WindowCfg{})
+	b.plat.window, b.plat.root = 2, 1
+	b.plat.physW, b.plat.physH = 300, 200
+	b.handleXEvent(xproto.ConfigureNotifyEvent{Window: 1, Width: 3840, Height: 1080})
+	if b.plat.physW != 300 || b.plat.physH != 200 {
+		t.Errorf("window size = %d x %d, want 300 x 200", b.plat.physW, b.plat.physH)
+	}
+}
+
+// With Xft.dpi the window has one scale for all monitors, so Screens lists the
+// window's scale for each. A live change of Xft.dpi then shows when the window
+// rescales, all monitors at once.
+func TestX11ScalePerMonitor(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		p    *platformState
+		want bool
+	}{
+		{"RandR", &platformState{haveRandr: true}, true},
+		{"Xft.dpi", &platformState{haveRandr: true, scaleFromXft: true}, false},
+		{"no RandR", &platformState{}, false},
+		{"XWayland", &platformState{haveRandr: true, xwayland: true}, false},
+	} {
+		if got := c.p.scalePerMonitor(); got != c.want {
+			t.Errorf("%s: scalePerMonitor = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// A move off the monitor that Screens gave the window's scale to has to queue
+// a check, also when the scale is the same.
+func TestNoteScaleReadReportsANewOwner(t *testing.T) {
+	t.Parallel()
+	a := image.Rect(0, 0, 1920, 1080)
+	p := platformState{curCrtc: 1, ownerRect: a}
+	if p.noteScaleRead(image.Pt(10, 10), 1, false) {
+		t.Error("same monitor and source reported as changed")
+	}
+	if !p.noteScaleRead(image.Pt(2000, 10), 2, false) {
+		t.Error("new monitor not reported")
+	}
+	if p.scaleAt != image.Pt(2000, 10) || p.curCrtc != 2 {
+		t.Errorf("recorded %v crtc %d", p.scaleAt, p.curCrtc)
+	}
+	// The monitors moved under the window: the last read named b while the
+	// CRTC stayed 1. A move back onto a is then a change of owner.
+	p = platformState{curCrtc: 1, ownerRect: image.Rect(1920, 0, 3840, 1080)}
+	if !p.noteScaleRead(image.Pt(10, 10), 1, false) {
+		t.Error("owner change with the same CRTC not reported")
+	}
+	// With one Xft scale for all, a move changes no entry.
+	p = platformState{scaleFromXft: true, ownerRect: a}
+	if p.noteScaleRead(image.Pt(2000, 10), 0, true) {
+		t.Error("move under Xft.dpi reported")
+	}
+	if !p.noteScaleRead(image.Pt(2000, 10), 2, false) {
+		t.Error("new source not reported")
 	}
 }

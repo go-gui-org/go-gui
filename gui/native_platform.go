@@ -125,13 +125,15 @@ type nativeWindowState interface {
 }
 
 // nativeScreen reports the monitor around the window and the window's frame
-// (issue #1417, docs/specs/screen-information.md). Both ask the OS on each
-// call, and ok is false where the OS does not say.
+// (issue #1417, docs/specs/screen-information.md). Each asks the OS on each
+// call. Where the OS does not say, ok is false, or the list is nil.
 type nativeScreen interface {
 	// WindowScreen returns the monitor the window is mostly on.
 	WindowScreen() (Screen, bool)
 	// WindowFrameInsets returns the frame around the content area.
 	WindowFrameInsets() (Insets, bool)
+	// WindowScreens lists all monitors.
+	WindowScreens() []Screen
 }
 
 // NativeSound plays OS-level alert sounds.

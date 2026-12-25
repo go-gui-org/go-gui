@@ -516,6 +516,9 @@ func injectInterfaces(w *gui.Window, ws *windowState) {
 		metalWindowSetTitle(ws.window, t)
 	})
 	w.SetNativePlatform(&nativePlatform{window: ws.window})
+	// Queues the first check, which stores the list EventScreensChanged
+	// compares with.
+	gui.DispatchScreensChanged(w)
 }
 
 func (ws *windowState) destroy() {

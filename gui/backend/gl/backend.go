@@ -233,6 +233,9 @@ func (b *Backend) attachGLWindow(w *gui.Window) {
 	w.SetTextMeasurer(b.measurer)
 	w.SetSvgParser(svg.New())
 	w.SetNativePlatform(&nativePlatform{b: b})
+	// Queues the first check, which stores the list EventScreensChanged
+	// compares with.
+	gui.DispatchScreensChanged(w)
 	gui.SetWindowRendersShaders(w, true)
 	gui.SetWindowImportsDMABuf(w, b.dmabuf != nil)
 }

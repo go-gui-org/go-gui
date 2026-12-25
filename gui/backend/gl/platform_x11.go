@@ -215,7 +215,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	xwayland := detectXWayland(conn, screen.Root, haveRandr)
 	// The window is created at 0,0, so its initial monitor is whichever
 	// CRTC covers the origin.
-	scale, crtc := dpiScaleForWindow(conn, screen.Root, haveRandr, xwayland, 0, 0)
+	scale, crtc, scaleFromXft := dpiScaleForWindow(conn, screen.Root, haveRandr, xwayland, 0, 0)
 	physW := x11Extent(width, scale)
 	physH := x11Extent(height, scale)
 
@@ -276,6 +276,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	}
 	b.plat.eglConfig = config
 	b.plat.scale = scale
+	b.plat.scaleFromXft = scaleFromXft
 	b.plat.physW = physW
 	b.plat.physH = physH
 	b.plat.root = screen.Root
@@ -288,6 +289,7 @@ func newX11Pick(w *gui.Window, forced *rendererChoice) (*Backend, rendererChoice
 	b.plat.atomUTF8 = internAtom(conn, "UTF8_STRING")
 	b.plat.atomNetWMName = internAtom(conn, "_NET_WM_NAME")
 	b.plat.internStateAtoms()
+	b.plat.watchScreens()
 	setWindowTitle(conn, win, &b.plat, title)
 	// Hints are in physical pixels, matching the CreateWindow call.
 	b.plat.limits = gui.WindowSizeLimits(cfg)

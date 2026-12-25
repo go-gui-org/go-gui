@@ -28,8 +28,12 @@ the desktop's keyboard shortcuts.
   `SetFullscreen(false)` ends that.
 - A window maximized before fullscreen returns to maximized.
 - `Position` is in OS desktop units, not the logical pixels of `WindowSize`.
-- The "Screen" line shows `Screen` (the monitor, its work area and the desktop
-  scale) and `FrameInsets` (the title bar). Windows, macOS and X11 report them.
+- The readout is a `Grid`: a `TrackFit` column for the labels and a `TrackFill`
+  column for the values.
+- The "Screen", "Work area" and "Desktop scale" rows come from `Screen`, "Title
+  bar" from `FrameInsets`, and "Monitors" from `Screens`. Windows, macOS and X11
+  report them. `EventScreensChanged` redraws them when a monitor or a work area
+  changes.
 
 ## Platforms
 

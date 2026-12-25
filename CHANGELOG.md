@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **An app can list the monitors and learn when they change (#1417).**
+  `Window.Screens()` gives every monitor, with the same fields as
+  `Window.Screen()`. `EventScreensChanged` reaches `Window.OnEvent` when a
+  monitor is added, removed, moved or rescaled, or a work area changes, also
+  while the window has no focus. A window that moves to another monitor sends
+  nothing. So an app can check that a saved window position is still on a
+  screen. Windows, macOS and X11 answer. Wayland, web, iOS and Android report
+  `nil` and send no event.
+
 - **An app can read the monitor around a window and the window's frame
   (#1417).** `Window.Screen()` gives the bounds of the monitor, its work area
   (without the taskbar, menu bar, Dock or panels), `DesktopScale` (desktop units
@@ -40,6 +49,9 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: `NativePlatform` has a new method (#1417).** A backend outside
+  this repo must add `WindowScreens() []gui.Screen`. Return `nil` where the OS
+  does not list the monitors. Apps need no change.
 - **Windows file dialogs with no `Filters` resolve shortcuts (#1690).** When the
   user chooses a shortcut, `OnDone` now gets the path of the file it points to.
   Before, a dialog with no `Filters` gave the path of the `.lnk` file itself. A
@@ -52,6 +64,9 @@ and this project adheres to
 
 ### Fixed
 
+- **A freeze of the window no longer loses a visibility change (#1417).**
+  `Window.Freeze` from another goroutine, just as the window was hidden or
+  shown, could drop `EventVisibilityChanged` for good. The event is now sent.
 - **File dialog filters take `"*"`, `"*.*"` and `"*.pdf"` (#1690).** An "All
   files" filter with `"*"` opened no dialog, and `OnDone` got `invalid_cfg`. Now
   `"*"` and `"*.*"` show every file, and `"*.pdf"` means `"pdf"`. The dialog of

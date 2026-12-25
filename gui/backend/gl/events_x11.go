@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jezek/xgb"
+	"github.com/jezek/xgb/randr"
 	"github.com/jezek/xgb/xproto"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -233,6 +234,12 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		b.emit(gui.Event{Type: gui.EventMouseLeave})
 
 	case xproto.ConfigureNotifyEvent:
+		// The root window's: RandR sends it for a logical monitor that was
+		// set or deleted (xrandr --setmonitor), with no screen change event.
+		if e.Window == b.plat.root {
+			gui.DispatchScreensChanged(w)
+			return
+		}
 		scaleChanged := b.maybeRescaleDPI()
 		if !b.plat.perMonitorDPI() {
 			// maybeRescaleDPI refreshes the cached root position only
@@ -282,10 +289,11 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 			b.syncOccluded()
 		}
 
+	case randr.ScreenChangeNotifyEvent:
+		gui.DispatchScreensChanged(w)
+
 	case xproto.PropertyNotifyEvent:
-		if e.Window == b.plat.window && e.Atom == b.plat.stateAtoms.state {
-			b.syncWindowState()
-		}
+		b.propertyChangedX11(e)
 
 	case xproto.ClientMessageEvent:
 		if e.Format == 32 && len(e.Data.Data32) > 0 &&
@@ -343,6 +351,17 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		// window (#1265) on a server without backing store would stay
 		// damaged until something redraws, so it puts its last frame back.
 		b.exposeX11(e.Count)
+	}
+}
+
+// propertyChangedX11 handles a property change on the root window or on this
+// window.
+func (b *Backend) propertyChangedX11(e xproto.PropertyNotifyEvent) {
+	if e.Window == b.plat.root {
+		b.rootPropertyChanged(e.Atom)
+	}
+	if e.Window == b.plat.window && e.Atom == b.plat.stateAtoms.state {
+		b.syncWindowState()
 	}
 }
 

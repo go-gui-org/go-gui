@@ -85,7 +85,7 @@ func clampEventCoord(v float32, maxVal float32) float32 {
 // eventTypeCount is the number of EventType values, for a fuzzer to
 // pick one from. It follows the last constant, so a new event type is
 // fuzzed as soon as it is appended there.
-const eventTypeCount = uint32(EventVisibilityChanged) + 1
+const eventTypeCount = uint32(EventScreensChanged) + 1
 
 func FuzzEventDispatch(f *testing.F) {
 	f.Add(uint8(2), uint8(5), uint32(0x01), float32(400), float32(300))

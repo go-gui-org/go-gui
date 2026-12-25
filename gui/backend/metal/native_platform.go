@@ -216,6 +216,9 @@ func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
 	return metalWindowScreen(n.window)
 }
 
+// WindowScreens lists all screens, in y-down points.
+func (n *nativePlatform) WindowScreens() []gui.Screen { return metalScreens() }
+
 // WindowFrameInsets returns the title bar and frame around the content.
 func (n *nativePlatform) WindowFrameInsets() (gui.Insets, bool) {
 	return metalWindowFrameInsets(n.window)

@@ -13,6 +13,13 @@ func (w *Window) EventFn(e *Event) {
 	if w.frozen.Load() {
 		return
 	}
+	w.deliverEvent(e)
+}
+
+// deliverEvent is EventFn past the freeze gate. A caller that has already
+// read frozen as false uses it, so that a Freeze from another goroutine after
+// that read cannot drop the event.
+func (w *Window) deliverEvent(e *Event) {
 	e.FrameCount = w.frameCount
 
 	if !w.eventAllowed(e) {
@@ -429,6 +436,9 @@ func (w *Window) eventAllowed(e *Event) bool {
 		// A minimized window has lost focus before it is hidden, and
 		// on web blur comes before visibilitychange (issue #1170).
 		e.Type == EventVisibilityChanged ||
+		// Monitors change while the user is in another app, for
+		// example in the display settings (issue #1417).
+		e.Type == EventScreensChanged ||
 		(e.Type == EventMouseDown && e.MouseButton == MouseRight)
 }
 

@@ -6,11 +6,16 @@ import (
 	"unsafe"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"golang.org/x/sys/windows"
 )
 
 var (
 	pMonitorFromWindow = user32.NewProc("MonitorFromWindow")
 	pGetMonitorInfoW   = user32.NewProc("GetMonitorInfoW")
+
+	pEnumDisplayMonitors = user32.NewProc("EnumDisplayMonitors")
+	shcore               = windows.NewLazySystemDLL("shcore.dll")
+	pGetDpiForMonitor    = shcore.NewProc("GetDpiForMonitor")
 
 	pDwmSetWindowAttribute = dwmapi.NewProc("DwmSetWindowAttribute")
 
