@@ -258,3 +258,37 @@ func TestFilterInputBorderFollowsInputPatch(t *testing.T) {
 		}
 	})
 }
+
+// A toolbar without the quick filter has no input, so a thick InputPatch
+// border does not make it taller (issue #1507).
+func TestToolbarWithoutInputIgnoresInputPatchBorder(t *testing.T) {
+	prior := gg.CurrentTheme()
+	t.Cleanup(func() { gg.SetTheme(prior) })
+
+	for _, tc := range []struct {
+		name string
+		mut  func(*DataGridCfg)
+	}{
+		{"column chooser", func(cfg *DataGridCfg) { cfg.ShowColumnChooser = true }},
+		{"CRUD buttons", func(cfg *DataGridCfg) {
+			cfg.ShowCRUDToolbar = true
+			cfg.OnRowsChange = func([]GridRow, gg.EventCtx) {}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			height := func(theme gg.Theme) float32 {
+				gg.SetTheme(theme)
+				_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
+					cfg.HeaderHeight = 14
+					tc.mut(cfg)
+				})
+				return rowLinesFind(t, layout, gg.ScopeID("g", "toolbar")).Shape.Height
+			}
+			want := height(gg.ThemeDark)
+			got := height(gg.ThemeDark.With(gg.InputPatch{SizeBorder: gg.BorderPx(12)}))
+			if got != want {
+				t.Errorf("toolbar height = %v with a 12 px input border, want %v", got, want)
+			}
+		})
+	}
+}

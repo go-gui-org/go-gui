@@ -69,8 +69,9 @@ and this project adheres to
   alone, so the filter row's inputs kept the theme's base border while the
   toolbar's quick filter took the patched border. `applyInputPatch` now updates
   `DataGridStyle.SizeBorderFilter` as well (unless the grid sets
-  `SizeBorderFilter` itself), and the toolbar's minimum line height counts the
-  patched input border so thicker input borders still fit their text.
+  `SizeBorderFilter` itself), and a toolbar that shows the quick filter counts
+  the patched input border in its minimum line height, so thicker input borders
+  still fit their text.
 
 - **A password is no longer in the accessibility tree.** The text of an `Input`
   with `IsPassword` was the accessible name of its text shape, unmasked, so a
