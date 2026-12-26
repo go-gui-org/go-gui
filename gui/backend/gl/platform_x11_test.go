@@ -4,7 +4,11 @@ package gl
 
 import (
 	"math"
+	"os"
 	"testing"
+
+	"github.com/jezek/xgb"
+	"github.com/jezek/xgb/xproto"
 )
 
 // The physical window side must stay inside what CreateWindow takes. A
@@ -34,4 +38,43 @@ func TestX11ExtentClamps(t *testing.T) {
 				tt.name, tt.logical, tt.scale, got, tt.want)
 		}
 	}
+}
+
+// createTestX11Window opens an X11 connection and creates a 1x1 InputOnly
+// window for opt-in integration tests. Callers own destroying win and closing
+// conn.
+func createTestX11Window(t *testing.T) (*xgb.Conn, xproto.Window) {
+	t.Helper()
+	conn, err := xgb.NewConn()
+	if err != nil {
+		t.Skipf("x11 connect: %v", err)
+	}
+	root := xproto.Setup(conn).DefaultScreen(conn).Root
+	wid, err := conn.NewId()
+	if err != nil {
+		conn.Close()
+		t.Fatalf("new id: %v", err)
+	}
+	win := xproto.Window(wid)
+	xproto.CreateWindow(conn, 0, win, root, 0, 0, 1, 1, 0,
+		xproto.WindowClassInputOnly, 0, 0, nil)
+	return conn, win
+}
+
+// openTestX11Window gates an X11 integration test on GOGUI_X11_IT=1 and
+// DISPLAY, creates a scratch InputOnly window, and cleans both up on exit.
+func openTestX11Window(t *testing.T) (*xgb.Conn, xproto.Window) {
+	t.Helper()
+	if os.Getenv("GOGUI_X11_IT") == "" {
+		t.Skip("set GOGUI_X11_IT=1 to run X11 integration tests")
+	}
+	if os.Getenv("DISPLAY") == "" {
+		t.Skip("no DISPLAY")
+	}
+	conn, win := createTestX11Window(t)
+	t.Cleanup(func() {
+		xproto.DestroyWindow(conn, win)
+		conn.Close()
+	})
+	return conn, win
 }
