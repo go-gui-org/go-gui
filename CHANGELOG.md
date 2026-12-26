@@ -69,6 +69,13 @@ and this project adheres to
 
 ### Fixed
 
+- **A toast is now drawn above an open dialog (#1688).** Before, a dialog, alert
+  or drawer dimmed or hid a toast, its buttons got no events, and hover did not
+  pause its timer. Now a toast is visible and usable over them. A click on a
+  toast over a drawer's dimmed window does not close the drawer, and Tab reaches
+  the toast's buttons. A toast can cover a dialog button in its corner until the
+  toast goes away.
+
 - **A submenu item under a disabled parent does not run (#1705).** When a parent
   item became disabled with its submenu open, Enter still ran the selected
   child. The selection now moves to an item that can be used.

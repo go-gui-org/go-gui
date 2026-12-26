@@ -55,15 +55,7 @@ func layoutArrange(layout *Layout, w *Window) []Layout {
 	layoutRemoveFloatingLayouts(layout, w, &floatingLayouts)
 	extracted := len(floatingLayouts)
 
-	// Inject toast container as floating layer.
-	if len(w.toasts) > 0 {
-		injectFloatingLayer(toastContainerView(w), w, &floatingLayouts)
-		if n := len(floatingLayouts); n > 0 {
-			liftOverlayFloats(floatingLayouts[n-1], w, &floatingLayouts)
-		}
-	}
-
-	// Inject dialog above the app and its toasts.
+	// Inject dialog above the app.
 	var dialogLayer *Layout
 	dialogAboveIdx := -1
 	if w.dialogCfg.visible {
@@ -79,9 +71,22 @@ func layoutArrange(layout *Layout, w *Window) []Layout {
 			dialogLayer = floatingLayouts[n-1]
 			// Layers above the dialog start here: extraction below
 			// appends the dialog's own floats first, then the
-			// inspector injection appends after them.
+			// toast, Input menu and inspector injections append
+			// after them.
 			dialogAboveIdx = n
 			liftOverlayFloats(dialogLayer, w, &floatingLayouts)
+		}
+	}
+
+	// The toast layer goes above the dialog (#1688). A toast under a modal
+	// is dimmed or hidden, and its buttons get no events, because
+	// dialogRoute starts at the dialog layer. Above it, the toast is
+	// clickable, pauses its timer on hover, and can hold focus. A toast can
+	// cover a dialog control in its corner until it is dismissed.
+	if len(w.toasts) > 0 {
+		injectFloatingLayer(toastContainerView(w), w, &floatingLayouts)
+		if n := len(floatingLayouts); n > 0 {
+			liftOverlayFloats(floatingLayouts[n-1], w, &floatingLayouts)
 		}
 	}
 
@@ -128,8 +133,8 @@ func layoutArrange(layout *Layout, w *Window) []Layout {
 
 	// Layer order: extracted floats by Z (stable, so equal Z keeps
 	// extraction order), then the injected overlays in the order they were
-	// added: toasts, dialog, inspector. cmp.Compare, not subtraction,
-	// which overflows for extreme Z values.
+	// added: dialog, toasts, Input menu, inspector. cmp.Compare, not
+	// subtraction, which overflows for extreme Z values.
 	slices.SortStableFunc(layouts[1:1+extracted],
 		func(a, b Layout) int {
 			return cmp.Compare(a.Shape.FloatZIndex, b.Shape.FloatZIndex)

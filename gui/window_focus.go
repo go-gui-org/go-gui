@@ -140,8 +140,8 @@ func (w *Window) fixupFocusLocked() {
 // tab stop behind the modal. A Menubar there selected its first item
 // and opened its menu with the dialog still up (#1242). The layers
 // above the dialog are left out too. They hold the dialog's own popups,
-// the inspector and the Input context menu, and the repair belongs in
-// the dialog itself.
+// the toasts, the inspector and the Input context menu, and the repair
+// belongs in the dialog itself.
 func (w *Window) focusRepairRoot() *Layout {
 	if w.dialogCfg.visible {
 		if d := dialogLayerIndex(w.layout.Children); d >= 0 {

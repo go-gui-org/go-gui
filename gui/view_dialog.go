@@ -565,11 +565,12 @@ func (w *Window) DialogIsVisible() bool {
 // own SetFocus with DialogIsVisible.
 //
 // dialog is the dialog's layout for this frame. above holds the layers
-// above the dialog — its lifted floats (a Select dropdown, a menu) and
-// the inspector panel — or nil when there are none. Focus on any of
-// them is left alone: a dropdown the dialog opened is not an escape
-// from the dialog, and neither is a dev tool (#811, #819). Called from
-// layoutArrange under w.mu.
+// above the dialog — its lifted floats (a Select dropdown, a menu), the
+// toasts, the Input context menu and the inspector panel — or nil when
+// there are none. Focus on any of them is left alone: a dropdown the
+// dialog opened is not an escape from the dialog, and neither is a toast
+// button or a dev tool (#811, #819, #1688). Called from layoutArrange
+// under w.mu.
 func (w *Window) retainDialogFocus(dialog *Layout, above []*Layout) {
 	// A malformed/empty dialog layer has no focusable target; leave focus
 	// untouched rather than blindly reasserting (which could steal it).

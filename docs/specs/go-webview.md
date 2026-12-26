@@ -44,8 +44,8 @@ the system browser, PKCE and a loopback redirect, opened with
 These facts from the current source decide the design.
 
 1. **Go-Gui draws all layers into one GPU surface.** `layoutArrange` lifts the
-   floats out of the tree. Then it adds the toast layer and the dialog layer on
-   top (`gui/layout_arrange.go:45-80`). `composeLayout` puts all layers under
+   floats out of the tree. Then it adds the dialog layer and the toast layer on
+   top (`gui/layout_arrange.go:58-91`). `composeLayout` puts all layers under
    one root, and `buildRenderers` walks that root into one renderer list
    (`gui/window_update.go:485-516`). A native child view sits above this
    surface. Thus it covers every Go-Gui popup.
