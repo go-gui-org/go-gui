@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 )
 
@@ -101,7 +102,8 @@ type MenuPatch struct {
 }
 
 // With returns t carrying patch for one widget class. The result has
-// a fresh theme id. A patch of the same type replaces the stored one.
+// a fresh theme id. A patch of the same type replaces the stored one
+// and restores the original values of fields the replacement omits.
 // A patch of another type coexists with it. Any other type panics:
 // an ignored patch would look applied while it changed nothing.
 //
@@ -110,41 +112,50 @@ type MenuPatch struct {
 //
 // exportaudit:keep — per-widget override surface (issue #754).
 func (t Theme) With(patch any) Theme {
-	// Each case sanitizes, stores (WithExt stamps the fresh id and
-	// clones the map, so the parent keeps its own patches), then
-	// applies. The stored value is the sanitized one, so rebuild
-	// paths that re-apply from the slot see the same clean values.
 	switch p := patch.(type) {
 	case ButtonPatch:
-		p = ButtonPatch(patchGeometry(p).sanitized())
-		t = WithExt(t, p)
-		applyButtonPatch(&t, p)
+		return withWidgetPatch(t, ButtonPatch(patchGeometry(p).sanitized()), applyButtonPatch)
 	case InputPatch:
-		p = InputPatch(patchGeometry(p).sanitized())
-		t = WithExt(t, p)
-		applyInputPatch(&t, p)
+		return withWidgetPatch(t, InputPatch(patchGeometry(p).sanitized()), applyInputPatch)
 	case SelectPatch:
-		p = SelectPatch(patchGeometry(p).sanitized())
-		t = WithExt(t, p)
-		applySelectPatch(&t, p)
+		return withWidgetPatch(t, SelectPatch(patchGeometry(p).sanitized()), applySelectPatch)
 	case DialogPatch:
-		p = DialogPatch(patchGeometry(p).sanitized())
-		t = WithExt(t, p)
-		applyDialogPatch(&t, p)
+		return withWidgetPatch(t, DialogPatch(patchGeometry(p).sanitized()), applyDialogPatch)
 	case ContainerPatch:
-		p = ContainerPatch(patchGeometry(p).sanitized())
-		t = WithExt(t, p)
-		applyContainerPatch(&t, p)
+		return withWidgetPatch(t, ContainerPatch(patchGeometry(p).sanitized()), applyContainerPatch)
 	case MenuPatch:
-		p = p.sanitized()
-		t = WithExt(t, p)
-		applyMenuPatch(&t, p)
+		return withWidgetPatch(t, p.sanitized(), applyMenuPatch)
 	default:
 		// %T names the wrong type, so the panic points at the misspelled
 		// override instead of only saying that one exists.
 		panic(fmt.Sprintf("gui: Theme.With: unknown patch type %T", patch))
 	}
+}
+
+// widgetPatchRestore stores the original values for one patch type.
+// The functions capture values and take the theme to edit as an argument,
+// so derived themes can share the records without sharing writable styles.
+type widgetPatchRestore[P any] struct {
+	fields []func(*Theme)
+}
+
+func withWidgetPatch[P any](t Theme, p P, apply func(*patchApplication, P)) Theme {
+	if old, ok := patchFor[widgetPatchRestore[P]](&t); ok {
+		for _, restore := range old.fields {
+			restore(&t)
+		}
+	}
+	t = WithExt(t, p)
+	recordWidgetPatch(&t, p, apply)
 	return t
+}
+
+// recordWidgetPatch applies p and records its original field values in
+// an extension map owned by t.
+func recordWidgetPatch[P any](t *Theme, p P, apply func(*patchApplication, P)) {
+	a := patchApplication{theme: t}
+	apply(&a, p)
+	t.ext[reflect.TypeFor[widgetPatchRestore[P]]()] = widgetPatchRestore[P]{fields: a.restore}
 }
 
 // patchFor reads the stored patch of type T without copying the
@@ -173,23 +184,20 @@ func applyWidgetPatches(t *Theme) {
 	if len(t.ext) == 0 {
 		return
 	}
-	if p, ok := patchFor[ButtonPatch](t); ok {
-		applyButtonPatch(t, p)
-	}
-	if p, ok := patchFor[InputPatch](t); ok {
-		applyInputPatch(t, p)
-	}
-	if p, ok := patchFor[SelectPatch](t); ok {
-		applySelectPatch(t, p)
-	}
-	if p, ok := patchFor[DialogPatch](t); ok {
-		applyDialogPatch(t, p)
-	}
-	if p, ok := patchFor[ContainerPatch](t); ok {
-		applyContainerPatch(t, p)
-	}
-	if p, ok := patchFor[MenuPatch](t); ok {
-		applyMenuPatch(t, p)
+	// ThemeMaker has already built fresh styles. Capture their geometry
+	// for any future replacements, without changing the source theme's map.
+	t.ext = maps.Clone(t.ext)
+	replayWidgetPatch(t, applyButtonPatch)
+	replayWidgetPatch(t, applyInputPatch)
+	replayWidgetPatch(t, applySelectPatch)
+	replayWidgetPatch(t, applyDialogPatch)
+	replayWidgetPatch(t, applyContainerPatch)
+	replayWidgetPatch(t, applyMenuPatch)
+}
+
+func replayWidgetPatch[P any](t *Theme, apply func(*patchApplication, P)) {
+	if p, ok := patchFor[P](t); ok {
+		recordWidgetPatch(t, p, apply)
 	}
 }
 
@@ -232,53 +240,78 @@ func patchLength(v float32) float32 {
 	return v
 }
 
-// apply writes each set field of g into the style fields it points at.
-// A role resolves against t, the theme being patched, not guiTheme:
-// With builds a theme that is not installed yet, and the rebuild paths
-// (WithBorders, AdjustFontSize) re-apply the patch to a fresh ladder.
-func (g patchGeometry) apply(t *Theme, padding *Padding, sizeBorder, radius *float32) {
+type patchApplication struct {
+	theme   *Theme
+	restore []func(*Theme)
+}
+
+func setPatchedField[V any](a *patchApplication, field func(*Theme) *V, value V) {
+	target := field(a.theme)
+	original := *target
+	*target = value
+	a.restore = append(a.restore, func(t *Theme) { *field(t) = original })
+}
+
+type geometryFields struct {
+	padding    *Padding
+	sizeBorder *float32
+	radius     *float32
+}
+
+// apply resolves each set field against the theme being built and
+// records the value to restore if a later patch omits that field.
+func (g patchGeometry) apply(a *patchApplication, fields func(*Theme) geometryFields) {
 	if g.Padding.IsSet() {
-		*padding = g.Padding
+		setPatchedField(a, func(t *Theme) *Padding { return fields(t).padding }, g.Padding)
 	}
 	if g.SizeBorder.IsSet() {
-		*sizeBorder = g.SizeBorder.resolve(t)
+		setPatchedField(a, func(t *Theme) *float32 { return fields(t).sizeBorder }, g.SizeBorder.resolve(a.theme))
 	}
 	if g.Radius.IsSet() {
-		*radius = g.Radius.resolve(t)
+		setPatchedField(a, func(t *Theme) *float32 { return fields(t).radius }, g.Radius.resolve(a.theme))
 	}
 }
 
 // applyButtonPatch moves all four button variants together: they share
 // one geometry.
-func applyButtonPatch(t *Theme, p ButtonPatch) {
+func applyButtonPatch(a *patchApplication, p ButtonPatch) {
 	g := patchGeometry(p)
-	g.apply(t, &t.buttonStyle.Padding, &t.buttonStyle.SizeBorder, &t.buttonStyle.Radius)
-	g.apply(t, &t.buttonStylePrimary.Padding, &t.buttonStylePrimary.SizeBorder,
-		&t.buttonStylePrimary.Radius)
-	g.apply(t, &t.buttonStyleGhost.Padding, &t.buttonStyleGhost.SizeBorder,
-		&t.buttonStyleGhost.Radius)
-	g.apply(t, &t.buttonStyleDanger.Padding, &t.buttonStyleDanger.SizeBorder,
-		&t.buttonStyleDanger.Radius)
+	g.apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.buttonStyle.Padding, &t.buttonStyle.SizeBorder, &t.buttonStyle.Radius}
+	})
+	g.apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.buttonStylePrimary.Padding, &t.buttonStylePrimary.SizeBorder, &t.buttonStylePrimary.Radius}
+	})
+	g.apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.buttonStyleGhost.Padding, &t.buttonStyleGhost.SizeBorder, &t.buttonStyleGhost.Radius}
+	})
+	g.apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.buttonStyleDanger.Padding, &t.buttonStyleDanger.SizeBorder, &t.buttonStyleDanger.Radius}
+	})
 }
 
-func applyInputPatch(t *Theme, p InputPatch) {
-	patchGeometry(p).apply(t, &t.inputStyle.Padding, &t.inputStyle.SizeBorder,
-		&t.inputStyle.Radius)
+func applyInputPatch(a *patchApplication, p InputPatch) {
+	patchGeometry(p).apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.inputStyle.Padding, &t.inputStyle.SizeBorder, &t.inputStyle.Radius}
+	})
 }
 
-func applySelectPatch(t *Theme, p SelectPatch) {
-	patchGeometry(p).apply(t, &t.selectStyle.Padding, &t.selectStyle.SizeBorder,
-		&t.selectStyle.Radius)
+func applySelectPatch(a *patchApplication, p SelectPatch) {
+	patchGeometry(p).apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.selectStyle.Padding, &t.selectStyle.SizeBorder, &t.selectStyle.Radius}
+	})
 }
 
-func applyDialogPatch(t *Theme, p DialogPatch) {
-	patchGeometry(p).apply(t, &t.dialogStyle.Padding, &t.dialogStyle.SizeBorder,
-		&t.dialogStyle.Radius)
+func applyDialogPatch(a *patchApplication, p DialogPatch) {
+	patchGeometry(p).apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.dialogStyle.Padding, &t.dialogStyle.SizeBorder, &t.dialogStyle.Radius}
+	})
 }
 
-func applyContainerPatch(t *Theme, p ContainerPatch) {
-	patchGeometry(p).apply(t, &t.containerStyle.Padding, &t.containerStyle.SizeBorder,
-		&t.containerStyle.Radius)
+func applyContainerPatch(a *patchApplication, p ContainerPatch) {
+	patchGeometry(p).apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.containerStyle.Padding, &t.containerStyle.SizeBorder, &t.containerStyle.Radius}
+	})
 }
 
 // sanitized returns p with every set length made finite and
@@ -309,17 +342,18 @@ func (p MenuPatch) sanitized() MenuPatch {
 // which is what a popup menu and a submenu draw. The bar's own
 // Padding and radiusBorder are left alone. SizeBorder is shared with
 // the bar: a Menubar passes one border width to its strip and its panes.
-func applyMenuPatch(t *Theme, p MenuPatch) {
-	s := &t.menubarStyle
-	patchGeometry{Padding: p.Padding, SizeBorder: p.SizeBorder, Radius: p.Radius}.
-		apply(t, &s.paddingSubmenu, &s.SizeBorder, &s.radiusSubmenu)
+func applyMenuPatch(a *patchApplication, p MenuPatch) {
+	g := patchGeometry{Padding: p.Padding, SizeBorder: p.SizeBorder, Radius: p.Radius}
+	g.apply(a, func(t *Theme) geometryFields {
+		return geometryFields{&t.menubarStyle.paddingSubmenu, &t.menubarStyle.SizeBorder, &t.menubarStyle.radiusSubmenu}
+	})
 	if p.PaddingMenuItem.IsSet() {
-		s.paddingMenuItem = p.PaddingMenuItem
+		setPatchedField(a, func(t *Theme) *Padding { return &t.menubarStyle.paddingMenuItem }, p.PaddingMenuItem)
 	}
 	if p.RadiusMenuItem.IsSet() {
-		s.radiusMenuItem = p.RadiusMenuItem.resolve(t)
+		setPatchedField(a, func(t *Theme) *float32 { return &t.menubarStyle.radiusMenuItem }, p.RadiusMenuItem.resolve(a.theme))
 	}
 	if p.SpacingItems.IsSet() {
-		s.spacingSubmenu = p.SpacingItems.resolve(t)
+		setPatchedField(a, func(t *Theme) *float32 { return &t.menubarStyle.spacingSubmenu }, p.SpacingItems.resolve(a.theme))
 	}
 }
