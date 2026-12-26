@@ -67,8 +67,10 @@ range check, and an empty or impossible result is ignored.
 | `Model`     | EDID product code           | `CGDisplayModelNumber`   | EDID product code |
 | `Serial`    | EDID                        | `CGDisplaySerialNumber`  | EDID              |
 
-- An empty field means that the OS does not say. No field stands in for another.
+- An empty field means that no value is available. No field stands in for
+  another.
 - `Serial` is the EDID text serial (0xFF), else the 32-bit number in decimal.
+  macOS has only the number, also for a monitor with a text serial.
 - Windows reads the EDID from the device's registry key. If that fails, `Maker`
   and `Model` come from the display configuration target.
 - The EDID comes from the monitor, so `gui/backend/internal/edid` keeps only

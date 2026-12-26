@@ -32,8 +32,8 @@ type Screen struct {
 	Primary bool
 
 	// The five fields below describe the monitor, for a label or a settings
-	// file. An empty field means that the OS does not say; no field stands in
-	// for another. They are not an identity: two monitors can have equal
+	// file. An empty field means that no value is available; no field stands
+	// in for another. They are not an identity: two monitors can have equal
 	// values. Mirrored displays are one Screen, and the fields describe one of
 	// them.
 
@@ -47,7 +47,7 @@ type Screen struct {
 	// Model is the product code as four hex digits, for example "A061".
 	Model string
 	// Serial is the serial text of the monitor, else its serial number in
-	// decimal.
+	// decimal. macOS gives only the number.
 	Serial string
 }
 

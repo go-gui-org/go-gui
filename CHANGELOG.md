@@ -12,7 +12,7 @@ and this project adheres to
 
 - **An app can show which monitor is which (#1417).** `gui.Screen` has five new
   string fields: `Name`, `Connector` (for example `DP-2`), `Maker` (for example
-  `DEL`), `Model` and `Serial`. An empty field means that the OS does not say:
+  `DEL`), `Model` and `Serial`. An empty field means that no value is available:
   macOS has no `Connector`, and a virtual X11 display has only a `Connector`.
   The fields are not an identity, because two monitors can have equal values.
   `EventScreensChanged` now also reports a monitor that is swapped for another
