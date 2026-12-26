@@ -35,7 +35,9 @@ type ButtonPatch struct {
 	Radius     Radius
 }
 
-// InputPatch overrides the geometry of text inputs.
+// InputPatch overrides the geometry of text inputs. SizeBorder also sets
+// the default border of DataGrid filter-row inputs unless the grid sets
+// SizeBorderFilter itself.
 //
 // exportaudit:keep — per-widget override surface (issue #754).
 type InputPatch struct {
@@ -261,9 +263,15 @@ func applyButtonPatch(t *Theme, p ButtonPatch) {
 		&t.buttonStyleDanger.Radius)
 }
 
+// applyInputPatch moves inputStyle and keeps DataGridStyle.SizeBorderFilter
+// in step with SizeBorder so a DataGrid's filter row matches every other
+// input unless the grid sets SizeBorderFilter itself (issue #1507).
 func applyInputPatch(t *Theme, p InputPatch) {
 	patchGeometry(p).apply(t, &t.inputStyle.Padding, &t.inputStyle.SizeBorder,
 		&t.inputStyle.Radius)
+	if p.SizeBorder.IsSet() {
+		t.dataGridStyle.SizeBorderFilter = t.inputStyle.SizeBorder
+	}
 }
 
 func applySelectPatch(t *Theme, p SelectPatch) {

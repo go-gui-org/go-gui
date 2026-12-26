@@ -544,3 +544,83 @@ func TestThemeWithMenuPatchRolesFollowLadder(t *testing.T) {
 		t.Errorf("roles not resolved: %+v", m)
 	}
 }
+
+// An InputPatch border reaches DataGridStyle.SizeBorderFilter so a grid's
+// filter-row inputs match every other input, while leaving the grid's own
+// cell border, filter padding and radius alone (issue #1507).
+func TestThemeWithInputPatchMovesDataGridFilterBorder(t *testing.T) {
+	base := ThemeMaker(themeDarkCfg)
+	patched := base.With(InputPatch{SizeBorder: BorderPx(4)})
+
+	if patched.inputStyle.SizeBorder != 4 {
+		t.Fatalf("inputStyle.SizeBorder = %v, want 4", patched.inputStyle.SizeBorder)
+	}
+	if patched.dataGridStyle.SizeBorderFilter != 4 {
+		t.Errorf("dataGridStyle.SizeBorderFilter = %v, want 4", patched.dataGridStyle.SizeBorderFilter)
+	}
+	if patched.dataGridStyle.SizeBorder != base.dataGridStyle.SizeBorder {
+		t.Errorf("dataGridStyle.SizeBorder = %v, want %v",
+			patched.dataGridStyle.SizeBorder, base.dataGridStyle.SizeBorder)
+	}
+	if patched.dataGridStyle.PaddingFilter != base.dataGridStyle.PaddingFilter {
+		t.Errorf("dataGridStyle.PaddingFilter = %v, want %v",
+			patched.dataGridStyle.PaddingFilter, base.dataGridStyle.PaddingFilter)
+	}
+	if patched.dataGridStyle.Radius != base.dataGridStyle.Radius {
+		t.Errorf("dataGridStyle.Radius = %v, want %v",
+			patched.dataGridStyle.Radius, base.dataGridStyle.Radius)
+	}
+	if base.dataGridStyle.SizeBorderFilter != 1 {
+		t.Errorf("patch leaked into parent theme: SizeBorderFilter = %v, want 1",
+			base.dataGridStyle.SizeBorderFilter)
+	}
+
+	// NoBorder clears the filter input border; a patch without SizeBorder
+	// keeps the theme's border; a negative length sanitizes to 0.
+	if got := base.With(InputPatch{SizeBorder: NoBorder}).dataGridStyle.SizeBorderFilter; got != 0 {
+		t.Errorf("NoBorder: SizeBorderFilter = %v, want 0", got)
+	}
+	if got := base.With(InputPatch{Padding: PadAll(3), Radius: RadiusPx(7)}).dataGridStyle.SizeBorderFilter; got != base.dataGridStyle.SizeBorderFilter {
+		t.Errorf("unset SizeBorder moved SizeBorderFilter to %v, want %v",
+			got, base.dataGridStyle.SizeBorderFilter)
+	}
+	if got := base.With(InputPatch{SizeBorder: BorderPx(-1)}).dataGridStyle.SizeBorderFilter; got != 0 {
+		t.Errorf("negative SizeBorder: SizeBorderFilter = %v, want 0", got)
+	}
+
+	// BorderThin resolves against the theme's own border ladder.
+	thin := base.With(InputPatch{SizeBorder: BorderThin})
+	if thin.dataGridStyle.SizeBorderFilter != thin.SizeBorder {
+		t.Errorf("BorderThin: SizeBorderFilter = %v, want %v",
+			thin.dataGridStyle.SizeBorderFilter, thin.SizeBorder)
+	}
+	if got := thin.WithBorders(false).dataGridStyle.SizeBorderFilter; got != 0 {
+		t.Errorf("BorderThin + WithBorders(false): SizeBorderFilter = %v, want 0", got)
+	}
+
+	// A fixed-px InputPatch border survives every theme rebuild path.
+	sized, err := patched.AdjustFontSize(1, 1, 100)
+	if err != nil {
+		t.Fatalf("AdjustFontSize = %v", err)
+	}
+	for name, th := range map[string]Theme{
+		"WithColors":     patched.WithColors(ColorOverrides{}),
+		"WithPadding":    patched.WithPadding(false),
+		"WithBorders":    patched.WithBorders(false),
+		"AdjustFontSize": sized,
+	} {
+		if th.dataGridStyle.SizeBorderFilter != 4 {
+			t.Errorf("%s lost dataGridStyle.SizeBorderFilter = %v, want 4",
+				name, th.dataGridStyle.SizeBorderFilter)
+		}
+	}
+
+	// Replacing InputPatch updates SizeBorderFilter without mutating the prior theme.
+	replaced := patched.With(InputPatch{SizeBorder: BorderPx(2)})
+	if replaced.dataGridStyle.SizeBorderFilter != 2 {
+		t.Errorf("replaced SizeBorderFilter = %v, want 2", replaced.dataGridStyle.SizeBorderFilter)
+	}
+	if patched.dataGridStyle.SizeBorderFilter != 4 {
+		t.Errorf("replaced patch leaked into prior theme: %v", patched.dataGridStyle.SizeBorderFilter)
+	}
+}
