@@ -89,11 +89,11 @@ func dialogLayerIndex(layers []Layout) int {
 // path, so it re-derives the route at fire time instead of
 // capturing a layout that a later frame may have rebuilt.
 //
-// The layers above the dialog ride along: the inspector panel, the
-// one layer injected above the dialog (layoutArrange), so a dev tool
-// stays usable while a modal dialog is open (#811) — and the floats
+// The layers above the dialog ride along (layoutArrange): the floats
 // lifted out of the dialog itself, so a Select dropdown or menu in
-// the dialog stays clickable (#819). The route is a root whose
+// the dialog stays clickable (#819); the toasts (#1688); the Input
+// context menu; and the inspector panel, so a dev tool stays usable
+// while a modal dialog is open (#811). The route is a root whose
 // children are those layers. Reverse dispatch reaches the topmost
 // first, and each layer consumes the presses that land on it.
 func dialogRoute(w *Window) *Layout {
@@ -108,7 +108,7 @@ func dialogRoute(w *Window) *Layout {
 	top := n - 1
 	// No dialog layer yet: a dialog opened since the last frame is
 	// visible but not yet arranged. Route the top layer alone, or a
-	// click leaks past the modal onto the app or a toast below. That
+	// click leaks past the modal onto the app. That
 	// one stale event goes to the top layer alone, as before #811.
 	d := dialogLayerIndex(w.layout.Children)
 	if d < 0 || d == top {
