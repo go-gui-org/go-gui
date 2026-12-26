@@ -2,6 +2,7 @@ package gui
 
 import (
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -139,6 +140,94 @@ func TestThemeWithOverwriteSameType(t *testing.T) {
 	}
 	if first.buttonStyle.Radius != 2 {
 		t.Errorf("first radius = %v, want 2 (clone on write)", first.buttonStyle.Radius)
+	}
+}
+
+func TestThemeWithReplacementRestoresOmittedGeometry(t *testing.T) {
+	first := patchGeometry{Padding: PadAll(23), SizeBorder: BorderPx(12), Radius: RadiusPx(17)}
+	next := patchGeometry{SizeBorder: NoBorder}
+	base := ThemeMaker(themeDarkCfg)
+	for _, tc := range []struct {
+		name        string
+		first, next any
+		style       func(Theme) any
+	}{
+		{"button", ButtonPatch(first), ButtonPatch(next), func(t Theme) any {
+			return [4]buttonStyle{t.buttonStyle, t.buttonStylePrimary, t.buttonStyleGhost, t.buttonStyleDanger}
+		}},
+		{"input", InputPatch(first), InputPatch(next), func(t Theme) any { return t.inputStyle }},
+		{"select", SelectPatch(first), SelectPatch(next), func(t Theme) any { return t.selectStyle }},
+		{"dialog", DialogPatch(first), DialogPatch(next), func(t Theme) any { return t.dialogStyle }},
+		{"container", ContainerPatch(first), ContainerPatch(next), func(t Theme) any { return t.containerStyle }},
+		{"menu", MenuPatch{
+			Padding: first.Padding, SizeBorder: first.SizeBorder, Radius: first.Radius,
+			PaddingMenuItem: PadAll(24), RadiusMenuItem: RadiusPx(18), SpacingItems: SpacingPx(19),
+		}, MenuPatch{SizeBorder: next.SizeBorder}, func(t Theme) any { return t.menubarStyle }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parent := base.With(tc.first)
+			replaced := parent.With(tc.next)
+			direct := base.With(tc.next)
+			if got, want := tc.style(replaced), tc.style(direct); !reflect.DeepEqual(got, want) {
+				t.Errorf("replacement style = %+v, want %+v", got, want)
+			}
+			if got, want := tc.style(replaced.WithPadding(true)), tc.style(direct); !reflect.DeepEqual(got, want) {
+				t.Errorf("rebuilt replacement style = %+v, want %+v", got, want)
+			}
+			if got, want := tc.style(parent), tc.style(base.With(tc.first)); !reflect.DeepEqual(got, want) {
+				t.Errorf("parent style = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestThemeWithReplacementAfterRebuild(t *testing.T) {
+	base := ThemeMaker(themeDarkCfg)
+	patched := base.With(ButtonPatch{Padding: PadAll(10), SizeBorder: BorderPx(4), Radius: RadiusPx(12)}).
+		With(InputPatch{Radius: RadiusPx(9)})
+	colored := patched.WithColors(ColorOverrides{ColorInterior: Red})
+	replacement := ButtonPatch{Padding: PadAll(3)}
+	if got, want := colored.With(replacement).buttonStyle, base.
+		WithColors(ColorOverrides{ColorInterior: Red}).With(replacement).buttonStyle; got != want {
+		t.Errorf("replacement after recolor = %+v, want %+v", got, want)
+	}
+
+	for _, tc := range []struct {
+		name string
+		edit func(Theme) Theme
+	}{
+		{"padding", func(t Theme) Theme { return t.WithPadding(false) }},
+		{"borders", func(t Theme) Theme { return t.WithBorders(false) }},
+		{"font size", func(th Theme) Theme {
+			out, err := th.AdjustFontSize(2, 1, 100)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return out
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.edit(patched).With(replacement)
+			want := tc.edit(base).With(replacement)
+			if got.buttonStyle != want.buttonStyle {
+				t.Errorf("button style = %+v, want %+v", got.buttonStyle, want.buttonStyle)
+			}
+			if got.inputStyle.Radius != 9 {
+				t.Errorf("coexisting input radius = %v, want 9", got.inputStyle.Radius)
+			}
+		})
+	}
+	if got := patched.With(replacement).buttonStyle; got != base.With(replacement).buttonStyle {
+		t.Error("rebuild changed the original theme's replacement baseline")
+	}
+}
+
+func TestThemeWithEmptyReplacementRestoresCustomGeometry(t *testing.T) {
+	base := ThemeDark.withInputStyle(inputStyle{SizeBorder: 7, Radius: 9})
+	replaced := base.With(InputPatch{Padding: PadAll(11), SizeBorder: NoBorder, Radius: RadiusPx(2)}).
+		With(InputPatch{})
+	if replaced.inputStyle != base.inputStyle {
+		t.Errorf("input style = %+v, want original %+v", replaced.inputStyle, base.inputStyle)
 	}
 }
 
