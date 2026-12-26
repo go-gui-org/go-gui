@@ -34,9 +34,11 @@ gui.Menubar(w, gui.MenubarCfg{
   move in a submenu, Enter and Space choose, Escape closes.
 - **IDs.** Item IDs must be unique across the whole tree, submenus included.
   `Menubar` panics on a duplicate. Separators and subtitles are exempt.
-- **Disabled items.** There is no `Disabled` field on an item. An item bound to
-  a `CommandID` is disabled while the command's `CanExecute` returns false.
-  Subtitles cannot be selected. Disabled items are skipped by the keyboard.
+- **Disabled items.** Set `Disabled` to grey an item. It ignores the mouse, the
+  keyboard and assistive technology, and its submenu cannot be used. An item
+  bound to a `CommandID` is also disabled while the command's `CanExecute`
+  returns false. `Disabled: false` does not override that. Subtitles cannot be
+  selected.
 - **Commands.** With a `CommandID` the item takes the command's label (if `Text`
   is empty) and shortcut, and runs `Execute` when it has no `Action`.
 - **Check and radio items.** `MenuItemCheck` and `MenuItemRadio` draw a check
@@ -63,6 +65,7 @@ gui.Menubar(w, gui.MenubarCfg{
 | CommandID  | string                       | Registered command: label, shortcut and action  |
 | Check      | MenuCheckKind                | `MenuCheckCheckbox` or `MenuCheckRadio` item    |
 | Checked    | bool                         | Shows the mark of a check item; the app owns it |
+| Disabled   | bool                         | Greys the item and ignores input                |
 | Padding    | Padding                      | Overrides the menu's item padding               |
 | Action     | func(*MenuItemCfg, EventCtx) | Runs when the item is chosen, before the bar's  |
 

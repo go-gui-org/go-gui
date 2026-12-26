@@ -111,6 +111,12 @@ gui.ContextMenu(w, gui.ContextMenuCfg{
 | MenuSubtitle(text)                   | Non-interactive section heading |
 | MenuSubmenu(id, text, []MenuItemCfg) | Nested submenu                  |
 
+## Disabled Items
+
+Set `Disabled` on a `MenuItemCfg` to grey an item that does not apply now, such
+as `{ID: "paste", Text: "Paste", Disabled: !canPaste}`. The item ignores input,
+and its submenu cannot be used.
+
 ## Keyboard Navigation
 
 | Key         | Action                           |

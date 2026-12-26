@@ -54,7 +54,9 @@ func mainView(w *gui.Window) gui.View {
 			gui.MenuSubtitle("Actions"),
 			{ID: "cut", Text: "Cut"},
 			{ID: "copy", Text: "Copy"},
-			{ID: "paste", Text: "Paste"},
+			// Disabled greys an item that does not apply now. An app sets it from
+			// its own state when it builds the menu.
+			{ID: "paste", Text: "Paste", Disabled: true},
 			gui.MenuSeparator(),
 			gui.MenuSubmenu("more", "More", []gui.MenuItemCfg{
 				{ID: "selectall", Text: "Select All"},

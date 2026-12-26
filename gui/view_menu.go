@@ -106,8 +106,8 @@ func menuOnKeyDown(cfg MenubarCfg,
 		if sel == "" {
 			return
 		}
-		item, found := findMenuItemCfg(items, sel)
-		if !found || item.disabled {
+		item, found := findEnabledMenuItem(items, sel)
+		if !found {
 			return
 		}
 		// Keyboard activation reaches the item's Action directly,
@@ -249,7 +249,7 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 				}
 				configured.shortcutText = cmd.Shortcut.String()
 				if cmd.CanExecute != nil && !cmd.CanExecute(w) {
-					configured.disabled = true
+					configured.Disabled = true
 				}
 				if configured.Action == nil {
 					cmdExec := cmd.Execute
@@ -327,9 +327,9 @@ func menuItemsResolved(w *Window, items []MenuItemCfg) []MenuItemCfg {
 	for i := range items {
 		item := items[i]
 		changed := false
-		if !item.disabled && item.CommandID != "" {
+		if !item.Disabled && item.CommandID != "" {
 			if cmd, ok := w.CommandByID(item.CommandID); ok && !cmd.canExecute(w) {
-				item.disabled = true
+				item.Disabled = true
 				changed = true
 			}
 		}
@@ -365,7 +365,7 @@ func menuFocusSelection(w *Window, id string, cfgItems []MenuItemCfg) {
 	sel := StateReadOr(w, nsMenu, id, "")
 	items := menuItemsResolved(w, cfgItems)
 	if sel != "" {
-		if item, ok := findMenuItemCfg(items, sel); ok && selectableMenuItem(item) {
+		if item, ok := findEnabledMenuItem(items, sel); ok && selectableMenuItem(item) {
 			return
 		}
 	}
@@ -384,6 +384,24 @@ func findMenuItemCfg(items []MenuItemCfg, id string) (MenuItemCfg, bool) {
 			return item, true
 		}
 		if found, ok := findMenuItemCfg(item.Submenu, id); ok {
+			return found, true
+		}
+	}
+	return MenuItemCfg{}, false
+}
+
+// findEnabledMenuItem is findMenuItemCfg for the keyboard: it finds only an item that
+// can be used now. A disabled item disables its whole submenu, as layoutDisables does
+// for the drawn tree, so the search does not enter it.
+func findEnabledMenuItem(items []MenuItemCfg, id string) (MenuItemCfg, bool) {
+	for _, item := range items {
+		if item.Disabled {
+			continue
+		}
+		if item.ID == id {
+			return item, true
+		}
+		if found, ok := findEnabledMenuItem(item.Submenu, id); ok {
 			return found, true
 		}
 	}

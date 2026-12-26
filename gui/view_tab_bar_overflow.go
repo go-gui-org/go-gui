@@ -141,7 +141,7 @@ func (tv *tabBarView) tabOverflowViews(
 		items = append(items, MenuItemCfg{
 			ID:       rowID,
 			Text:     item.Label,
-			disabled: disabled || item.Disabled,
+			Disabled: disabled || item.Disabled,
 			Action: func(_ *MenuItemCfg, ctx EventCtx) {
 				StateMap[string, bool](ctx.Window, nsSelect, capModerate).
 					Set(id, false)

@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **An app can disable a menu item (#1705).** `MenuItemCfg.Disabled` greys the
+  item and takes its input away: mouse, keyboard and assistive technology. Its
+  submenu cannot be used. Before, only an item bound to a command could be
+  disabled. `Disabled` and the command's `CanExecute` combine with OR.
+
 - **An app can list the monitors and learn when they change (#1417).**
   `Window.Screens()` gives every monitor, with the same fields as
   `Window.Screen()`. `EventScreensChanged` reaches `Window.OnEvent` when a
@@ -63,6 +68,10 @@ and this project adheres to
   The dialog also shows "All files" as its file type, where the box was empty.
 
 ### Fixed
+
+- **A submenu item under a disabled parent does not run (#1705).** When a parent
+  item became disabled with its submenu open, Enter still ran the selected
+  child. The selection now moves to an item that can be used.
 
 - **A password is no longer in the accessibility tree.** The text of an `Input`
   with `IsPassword` was the accessible name of its text shape, unmasked, so a
