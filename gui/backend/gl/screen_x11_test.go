@@ -372,3 +372,33 @@ func TestNoteScaleReadReportsANewOwner(t *testing.T) {
 		t.Error("new source not reported")
 	}
 }
+
+// The kept rect of mirrored monitors takes the primary one's output, and a
+// monitor with no output has none.
+func TestMonitorOutput(t *testing.T) {
+	t.Parallel()
+	mon := func(x int16, primary bool, outs ...randr.Output) randr.MonitorInfo {
+		return randr.MonitorInfo{X: x, Width: 1920, Height: 1080,
+			Primary: primary, Outputs: outs}
+	}
+	at := func(x int) image.Rectangle { return image.Rect(x, 0, x+1920, 1080) }
+	infos := []randr.MonitorInfo{
+		mon(0, false, 1), mon(0, true, 2), mon(1920, false),
+		mon(3840, false), mon(3840, false, 3), mon(3840, false, 4),
+	}
+	for _, c := range []struct {
+		name string
+		rect image.Rectangle
+		want randr.Output
+	}{
+		{"primary of the mirrors", at(0), 2},
+		{"no output", at(1920), 0},
+		{"first with an output", at(3840), 3},
+		{"no such monitor, as the root fallback", at(5760), 0},
+	} {
+		got, ok := monitorOutput(infos, c.rect)
+		if got != c.want || ok != (c.want != 0) {
+			t.Errorf("%s: monitorOutput = %v, %v, want %v", c.name, got, ok, c.want)
+		}
+	}
+}

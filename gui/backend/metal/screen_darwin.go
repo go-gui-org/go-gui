@@ -9,10 +9,13 @@ package metal
 import (
 	"image"
 	"math"
+	"sync"
 
+	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/edid"
 	"github.com/go-gui-org/go-gui/gui/internal/darwinffi"
 )
 
@@ -78,13 +81,71 @@ func screenOf(screen objc.ID, desktopH float64) gui.Screen {
 	visible := msgRect(screen, darwinffi.Sel("visibleFrame"))
 	// The primary screen is the one at the origin of AppKit's desktop, the
 	// first entry of NSScreen.screens.
-	return gui.Screen{
+	s := gui.Screen{
 		Bounds:   flipRect(frame, desktopH),
 		WorkArea: flipRect(visible, desktopH),
 		// A desktop unit is a point, which is also go-gui's logical pixel.
 		DesktopScale: 1,
 		Primary:      frame.X == 0 && frame.Y == 0,
 	}
+	describeScreen(screen, &s)
+	return s
+}
+
+// What CoreGraphics returns for a display that I/O Kit cannot identify:
+// kDisplayVendorIDUnknown ('unkn') and kDisplayProductIDGeneric.
+const (
+	cgUnknownVendor  = 0x756E6B6E
+	cgGenericProduct = 0x717
+)
+
+// cgDisplay holds the CoreGraphics calls that describe a display, bound on
+// first use. Not a per-frame path, so the allocating RegisterLibFunc form is
+// fine.
+var cgDisplay struct {
+	once   sync.Once
+	vendor func(display uint32) uint32
+	model  func(display uint32) uint32
+	serial func(display uint32) uint32
+}
+
+func loadCGDisplay() {
+	cgDisplay.once.Do(func() {
+		lib := darwinffi.Open(
+			"/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+		purego.RegisterLibFunc(&cgDisplay.vendor, lib, "CGDisplayVendorNumber")
+		purego.RegisterLibFunc(&cgDisplay.model, lib, "CGDisplayModelNumber")
+		purego.RegisterLibFunc(&cgDisplay.serial, lib, "CGDisplaySerialNumber")
+	})
+}
+
+// describeScreen fills the descriptive fields. Connector stays empty: macOS
+// has no public call for it. The caller holds an autorelease pool.
+func describeScreen(screen objc.ID, s *gui.Screen) {
+	// NSString is toll-free bridged to CFString.
+	s.Name = darwinffi.GoString(uintptr(
+		screen.Send(darwinffi.Sel("localizedName"))))
+	number := screen.Send(darwinffi.Sel("deviceDescription")).Send(
+		darwinffi.Sel("objectForKey:"), darwinffi.NSString("NSScreenNumber"))
+	if number == 0 {
+		return
+	}
+	id := objc.Send[uint32](number, darwinffi.Sel("unsignedIntValue"))
+	loadCGDisplay()
+	s.Maker, s.Model, s.Serial = cgFields(
+		cgDisplay.vendor(id), cgDisplay.model(id), cgDisplay.serial(id))
+}
+
+// cgFields turns the CoreGraphics numbers into Screen text. CoreGraphics gives
+// the EDID values as numbers, and its own codes where it has none.
+func cgFields(vendor, model, serial uint32) (maker, modelText, serialText string) {
+	if vendor != cgUnknownVendor && vendor <= math.MaxUint16 {
+		maker = edid.Maker(uint16(vendor))
+		if model != cgGenericProduct && model <= math.MaxUint16 {
+			modelText = edid.Model(uint16(model))
+		}
+	}
+	return maker, modelText, edid.Serial("", serial)
 }
 
 // metalWindowFrameInsets measures the frame against the content rect that

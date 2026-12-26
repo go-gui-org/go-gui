@@ -30,6 +30,25 @@ type Screen struct {
 	// Primary marks the monitor the OS names as the main one. On X11 the
 	// user can leave that unset, and then it is false on every monitor.
 	Primary bool
+
+	// The five fields below describe the monitor, for a label or a settings
+	// file. An empty field means that the OS does not say; no field stands in
+	// for another. They are not an identity: two monitors can have equal
+	// values. Mirrored displays are one Screen, and the fields describe one of
+	// them.
+
+	// Name is the monitor's name, as the OS or the monitor gives it.
+	Name string
+	// Connector is the output the monitor is on, for example "HDMI" or
+	// "DP-2". The text differs between platforms. Empty on macOS.
+	Connector string
+	// Maker is the three-letter manufacturer code, for example "DEL".
+	Maker string
+	// Model is the product code as four hex digits, for example "A061".
+	Model string
+	// Serial is the serial text of the monitor, else its serial number in
+	// decimal.
+	Serial string
 }
 
 // Insets is the width of a border on each side of a rectangle, in OS

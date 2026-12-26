@@ -37,7 +37,7 @@ func main() {
 		State:  &App{},
 		Title:  "window state",
 		Width:  520,
-		Height: 440,
+		Height: 600,
 		OnInit: func(w *gui.Window) {
 			w.SetView(mainView)
 		},
@@ -138,6 +138,25 @@ func button(id, label string, do func(*gui.Window)) gui.View {
 	})
 }
 
+// monitorRows shows each field that describes the monitor. Any of them can be
+// empty: macOS has no connector, and an X11 output without an EDID has only
+// that.
+func monitorRows(s gui.Screen) [][2]string {
+	rows := [][2]string{
+		{"Monitor", s.Name},
+		{"Connector", s.Connector},
+		{"Maker", s.Maker},
+		{"Model", s.Model},
+		{"Serial", s.Serial},
+	}
+	for i := range rows {
+		if rows[i][1] == "" {
+			rows[i][1] = "not reported"
+		}
+	}
+	return rows
+}
+
 // screenRows describes the monitor the window is on, its frame and the number
 // of monitors. EventScreensChanged rebuilds the view, so the rows follow a
 // monitor that is plugged in or removed with no handler here.
@@ -146,11 +165,11 @@ func screenRows(w *gui.Window) [][2]string {
 	if !ok {
 		return [][2]string{{"Screen", "not reported here"}}
 	}
-	rows := [][2]string{
+	rows := append(monitorRows(s), [][2]string{
 		{"Screen", fmt.Sprintf("%d × %d", s.Bounds.Dx(), s.Bounds.Dy())},
 		{"Work area", fmt.Sprintf("%d × %d", s.WorkArea.Dx(), s.WorkArea.Dy())},
 		{"Desktop scale", fmt.Sprintf("%g", s.DesktopScale)},
-	}
+	}...)
 	if in, ok := w.FrameInsets(); ok {
 		rows = append(rows, [2]string{"Title bar", strconv.Itoa(in.Top)})
 	}

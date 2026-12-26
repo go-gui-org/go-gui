@@ -285,7 +285,10 @@ func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
 	if !ok {
 		return gui.Screen{}, false
 	}
-	return screenFrom(mi, n.b.dpiScale), true
+	s := screenFrom(mi, n.b.dpiScale)
+	mon, _, _ := pMonitorFromWindow.Call(n.b.plat.hwnd, monitorDefaultToNearest)
+	describeMonitor(mon, activeDisplayPaths(), &s)
+	return s, true
 }
 
 // WindowScreens lists all monitors. The window's own monitor keeps the
@@ -300,6 +303,8 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 		return nil
 	}
 	list := make([]gui.Screen, 0, len(enumMonitors))
+	// Queried once for the whole list.
+	paths := activeDisplayPaths()
 	for _, mon := range enumMonitors {
 		mi, ok := monitorInfoOf(mon)
 		if !ok {
@@ -309,7 +314,9 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 		if mon != own {
 			scale = monitorScale(mon, scale)
 		}
-		list = append(list, screenFrom(mi, scale))
+		s := screenFrom(mi, scale)
+		describeMonitor(mon, paths, &s)
+		list = append(list, s)
 	}
 	return list
 }

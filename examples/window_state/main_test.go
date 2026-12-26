@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -69,5 +70,20 @@ func TestReadoutIsATwoColumnGrid(t *testing.T) {
 	want := [2]string{"Screen", "not reported here"}
 	if rows[len(rows)-1] != want {
 		t.Errorf("last row = %v, want %v", rows[len(rows)-1], want)
+	}
+}
+
+// An empty field says so, and does not borrow another field's value.
+func TestMonitorRows(t *testing.T) {
+	got := monitorRows(gui.Screen{Connector: "DP-1", Maker: "DEL"})
+	want := [][2]string{
+		{"Monitor", "not reported"},
+		{"Connector", "DP-1"},
+		{"Maker", "DEL"},
+		{"Model", "not reported"},
+		{"Serial", "not reported"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("monitorRows = %v, want %v", got, want)
 	}
 }
