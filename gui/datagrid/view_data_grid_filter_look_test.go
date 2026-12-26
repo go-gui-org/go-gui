@@ -166,3 +166,129 @@ func TestFrozenHeaderBandTooShortToOverlap(t *testing.T) {
 		}
 	}
 }
+
+// An InputPatch border reaches the filter row's inputs (matching the toolbar's
+// quick filter) unless the grid sets SizeBorderFilter itself, and the toolbar's
+// minimum line height counts the thicker input border too (issue #1507).
+func TestFilterInputBorderFollowsInputPatch(t *testing.T) {
+	prior := gg.CurrentTheme()
+	t.Cleanup(func() { gg.SetTheme(prior) })
+
+	gg.SetTheme(gg.ThemeDark.With(gg.InputPatch{SizeBorder: gg.BorderPx(4)}))
+
+	t.Run("unset SizeBorderFilter takes patched border", func(t *testing.T) {
+		_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
+			cfg.ShowFilterRow = true
+			cfg.ShowQuickFilter = true
+			cfg.HeaderHeight = 14
+			cfg.TextStyleFilter = gg.TextStyle{Size: 14}
+			cfg.Columns[0].Filterable = true
+		})
+		filterIn := rowLinesFind(t, layout, gg.ScopeID("g", "filter", "name")).Shape
+		quickIn := rowLinesFind(t, layout, gg.ScopeID("g", "quick_filter")).Shape
+		if filterIn.SizeBorder != 4 {
+			t.Errorf("filter input SizeBorder = %v, want 4", filterIn.SizeBorder)
+		}
+		if quickIn.SizeBorder != 4 {
+			t.Errorf("quick filter SizeBorder = %v, want 4", quickIn.SizeBorder)
+		}
+		if room := filterIn.Height - filterIn.Padding.Height() - 2*filterIn.SizeBorder; room < 14 {
+			t.Errorf("filter input text room = %v, want >= 14", room)
+		}
+		if room := quickIn.Height - quickIn.Padding.Height() - 2*quickIn.SizeBorder; room < 14 {
+			t.Errorf("quick filter text room = %v, want >= 14", room)
+		}
+	})
+
+	t.Run("toolbar without filter row fits patched input border", func(t *testing.T) {
+		_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
+			cfg.ShowFilterRow = false
+			cfg.ShowQuickFilter = true
+			cfg.HeaderHeight = 14
+			cfg.TextStyleFilter = gg.TextStyle{Size: 14}
+		})
+		quickIn := rowLinesFind(t, layout, gg.ScopeID("g", "quick_filter")).Shape
+		if quickIn.SizeBorder != 4 {
+			t.Errorf("quick filter SizeBorder = %v, want 4", quickIn.SizeBorder)
+		}
+		if room := quickIn.Height - quickIn.Padding.Height() - 2*quickIn.SizeBorder; room < 14 {
+			t.Errorf("quick filter text room = %v, want >= 14", room)
+		}
+	})
+
+	t.Run("explicit SizeBorderFilter beats InputPatch", func(t *testing.T) {
+		for _, tc := range []struct {
+			name   string
+			border gg.Border
+			want   float32
+		}{
+			{"explicit px", gg.BorderPx(2), 2},
+			{"NoBorder", gg.NoBorder, 0},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
+					cfg.ShowFilterRow = true
+					cfg.SizeBorderFilter = tc.border
+					cfg.Columns[0].Filterable = true
+				})
+				filterIn := rowLinesFind(t, layout, gg.ScopeID("g", "filter", "name")).Shape
+				if filterIn.SizeBorder != tc.want {
+					t.Errorf("filter input SizeBorder = %v, want %v", filterIn.SizeBorder, tc.want)
+				}
+			})
+		}
+	})
+
+	t.Run("InputPatch NoBorder clears filter border and keeps toolbar button border room", func(t *testing.T) {
+		gg.SetTheme(gg.ThemeDark.With(gg.InputPatch{SizeBorder: gg.NoBorder}))
+		w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
+		cfg := dataGridFitCfg()
+		cfg.ShowFilterRow = true
+		cfg.HeaderHeight = 14
+		cfg.TextStyleFilter = gg.TextStyle{Size: 14}
+		cfg.Columns[0].Filterable = true
+		resolved := dataGridResolveInputCfg(w, cfg)
+		if got := resolved.SizeBorderFilter.Or(-1); got != 0 {
+			t.Errorf("SizeBorderFilter = %v, want 0", got)
+		}
+		// Toolbar buttons still carry the theme's base border (1 px).
+		wantToolbarMin := dataGridCeilPx(14+2*gg.CurrentTheme().Cfg.SizeBorder+2*dataGridBarInset, 1)
+		if resolved.toolbarMin != wantToolbarMin {
+			t.Errorf("toolbarMin = %v, want %v", resolved.toolbarMin, wantToolbarMin)
+		}
+	})
+}
+
+// A toolbar without the quick filter has no input, so a thick InputPatch
+// border does not make it taller (issue #1507).
+func TestToolbarWithoutInputIgnoresInputPatchBorder(t *testing.T) {
+	prior := gg.CurrentTheme()
+	t.Cleanup(func() { gg.SetTheme(prior) })
+
+	for _, tc := range []struct {
+		name string
+		mut  func(*DataGridCfg)
+	}{
+		{"column chooser", func(cfg *DataGridCfg) { cfg.ShowColumnChooser = true }},
+		{"CRUD buttons", func(cfg *DataGridCfg) {
+			cfg.ShowCRUDToolbar = true
+			cfg.OnRowsChange = func([]GridRow, gg.EventCtx) {}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			height := func(theme gg.Theme) float32 {
+				gg.SetTheme(theme)
+				_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
+					cfg.HeaderHeight = 14
+					tc.mut(cfg)
+				})
+				return rowLinesFind(t, layout, gg.ScopeID("g", "toolbar")).Shape.Height
+			}
+			want := height(gg.ThemeDark)
+			got := height(gg.ThemeDark.With(gg.InputPatch{SizeBorder: gg.BorderPx(12)}))
+			if got != want {
+				t.Errorf("toolbar height = %v with a 12 px input border, want %v", got, want)
+			}
+		})
+	}
+}

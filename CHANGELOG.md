@@ -77,6 +77,15 @@ and this project adheres to
 
 ### Fixed
 
+- **A DataGrid's filter row now follows an `InputPatch` border (#1507).**
+  `Theme.With(InputPatch{SizeBorder: ...})` previously updated `inputStyle`
+  alone, so the filter row's inputs kept the theme's base border while the
+  toolbar's quick filter took the patched border. `applyInputPatch` now updates
+  `DataGridStyle.SizeBorderFilter` as well (unless the grid sets
+  `SizeBorderFilter` itself), and a toolbar that shows the quick filter counts
+  the patched input border in its minimum line height, so thicker input borders
+  still fit their text.
+
 - **A toast is now drawn above an open dialog (#1688).** Before, a dialog, alert
   or drawer dimmed or hid a toast, its buttons got no events, and hover did not
   pause its timer. Now a toast is visible and usable over them, and hover over
