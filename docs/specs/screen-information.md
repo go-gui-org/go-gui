@@ -1,6 +1,6 @@
 # Screen information
 
-Issue #1417. Status: **steps 1 and 2a done**, steps 2b and 3 not started.
+Issue #1417. Status: **steps 1, 2a and 2b done**, step 3 not started.
 
 An app knew the position and the size of its window, but not the monitor around
 it, the display scale, or the frame. So it could not place a second window
@@ -12,7 +12,7 @@ beside the first.
 | ---- | ----------------------------------------------------------- | ----------- |
 | 1    | `Window.Screen`, `Window.FrameInsets` (Windows, macOS, X11) | done        |
 | 2a   | `Window.Screens`, `EventScreensChanged`                     | done        |
-| 2b   | `Name` and the other fields that describe a monitor         | not started |
+| 2b   | `Name` and the other fields that describe a monitor         | done        |
 | 3    | Wayland monitors through xdg-output: scales and names       | not started |
 
 ## Decisions
@@ -57,6 +57,26 @@ X11 has no call for a work area. The first source that answers is used:
 Any client can write these properties. So the reads have caps, each value has a
 range check, and an empty or impossible result is ignored.
 
+## Fields that describe a monitor
+
+| Field       | Windows                     | macOS                    | X11               |
+| ----------- | --------------------------- | ------------------------ | ----------------- |
+| `Name`      | `monitorFriendlyDeviceName` | `NSScreen.localizedName` | EDID name (0xFC)  |
+| `Connector` | output type and instance    | empty, no public API     | RandR output name |
+| `Maker`     | EDID                        | `CGDisplayVendorNumber`  | EDID              |
+| `Model`     | EDID product code           | `CGDisplayModelNumber`   | EDID product code |
+| `Serial`    | EDID                        | `CGDisplaySerialNumber`  | EDID              |
+
+- An empty field means that no value is available. No field stands in for
+  another.
+- `Serial` is the EDID text serial (0xFF), else the 32-bit number in decimal.
+  macOS has only the number, also for a monitor with a text serial.
+- Windows reads the EDID from the device's registry key. If that fails, `Maker`
+  and `Model` come from the display configuration target.
+- The EDID comes from the monitor, so `gui/backend/internal/edid` keeps only
+  printable ASCII. It does not test the checksum.
+- The fields are part of the compare for `EventScreensChanged`.
+
 ## The change event
 
 `EventScreensChanged` is sent only when the result of `Screens` changes. A
@@ -91,6 +111,10 @@ strut.
   no path to the other monitors.
 - **Native handles** (`HMONITOR`, `NSScreen`, RandR ids) in the API. They tie an
   app to one platform.
+- **Readable text in `Model`.** macOS and the EDID give a number, and the
+  readable name is already `Name`.
+- **The Windows GDI name (`\\.\DISPLAY1`) as `Connector`.** It numbers a display
+  adapter output, not a connector.
 - **A monitor id,** also one that lasts only for the session, and a hash of the
   monitor data.
 - **RandR physical DPI as the X11 scale** when `Xft.dpi` is set (#871, #918).

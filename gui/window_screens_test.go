@@ -86,6 +86,18 @@ func TestScreensChangedOnlyOnADifference(t *testing.T) {
 	}
 }
 
+// A monitor swapped for another of the same size and place is a change.
+func TestScreensChangedOnASwappedMonitor(t *testing.T) {
+	t.Parallel()
+	w, np, events := screensWindow(t)
+	np.screens[0].Serial = "B"
+	DispatchScreensChanged(w)
+	w.flushCommands()
+	if *events != 1 {
+		t.Errorf("swapped monitor sent %d events, want 1", *events)
+	}
+}
+
 // The backend may reuse the slice it returned; the baseline is a copy.
 func TestScreensChangedSeesAnInPlaceEdit(t *testing.T) {
 	t.Parallel()

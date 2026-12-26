@@ -30,10 +30,13 @@ the desktop's keyboard shortcuts.
 - `Position` is in OS desktop units, not the logical pixels of `WindowSize`.
 - The readout is a `Grid`: a `TrackFit` column for the labels and a `TrackFill`
   column for the values.
-- The "Screen", "Work area" and "Desktop scale" rows come from `Screen`, "Title
-  bar" from `FrameInsets`, and "Monitors" from `Screens`. Windows, macOS and X11
-  report them. `EventScreensChanged` redraws them when a monitor or a work area
+- The "Monitor" (`Name`), "Connector", "Maker", "Model", "Serial", "Screen",
+  "Work area" and "Desktop scale" rows come from `Screen`, "Title bar" from
+  `FrameInsets`, and "Monitors" from `Screens`. Windows, macOS and X11 report
+  them. `EventScreensChanged` redraws them when a monitor or a work area
   changes.
+- A field the OS does not give reads "not reported". macOS has no connector, and
+  a virtual display can have only a connector.
 
 ## Platforms
 

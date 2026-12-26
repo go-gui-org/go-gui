@@ -21,6 +21,7 @@ import (
 	"github.com/jezek/xgb/xproto"
 
 	"github.com/go-gui-org/go-gui/gui"
+	"github.com/go-gui-org/go-gui/gui/backend/internal/edid"
 )
 
 const (
@@ -246,10 +247,65 @@ func dropMirrors(rects []image.Rectangle, primary int) ([]image.Rectangle, int) 
 	return kept, keptPrimary
 }
 
+// monitorOutput is the output that describes the monitor at rect. dropMirrors
+// keeps only rects, so the RandR monitor is found again by its bounds: the
+// primary one first, and only one that has an output.
+func monitorOutput(infos []randr.MonitorInfo, rect image.Rectangle) (randr.Output, bool) {
+	var out randr.Output
+	found := false
+	for _, m := range infos {
+		x, y := int(m.X), int(m.Y)
+		if len(m.Outputs) == 0 ||
+			image.Rect(x, y, x+int(m.Width), y+int(m.Height)) != rect {
+			continue
+		}
+		if m.Primary {
+			return m.Outputs[0], true
+		}
+		if !found {
+			out, found = m.Outputs[0], true
+		}
+	}
+	return out, found
+}
+
+// maxEDIDWords is the part of the EDID property that is read, in 4-byte words:
+// the 128 bytes of the base block.
+const maxEDIDWords = 32
+
+// describeOutput fills the descriptive fields from the output of the monitor
+// at rect. An output with no EDID, as on Xvfb or a virtual machine, gives only
+// its name.
+func (p *platformState) describeOutput(infos []randr.MonitorInfo,
+	rect image.Rectangle, s *gui.Screen) {
+	out, ok := monitorOutput(infos, rect)
+	if !ok {
+		return
+	}
+	// A zero timestamp is CurrentTime.
+	info, err := randr.GetOutputInfo(p.conn, out, 0).Reply()
+	if err == nil && info != nil {
+		s.Connector = edid.Clean(string(info.Name))
+	}
+	atom := internAtom(p.conn, "EDID")
+	if atom == 0 {
+		return
+	}
+	r, err := randr.GetOutputProperty(p.conn, out, atom, xproto.AtomAny,
+		0, maxEDIDWords, false, false).Reply()
+	if err != nil || r == nil || r.Format != 8 {
+		return
+	}
+	if e, ok := edid.Parse(r.Data); ok {
+		s.Name, s.Maker, s.Model, s.Serial = e.Name, e.Maker, e.Model, e.Serial
+	}
+}
+
 // monitorRects lists the monitors. RandR 1.5 has the list; an older server, or
-// none, is one monitor the size of the root window.
-func (p *platformState) monitorRects(rootRect image.Rectangle) ([]image.Rectangle, int) {
-	var infos []randr.MonitorInfo
+// none, is one monitor the size of the root window. infos is the RandR list,
+// which monitorOutput searches.
+func (p *platformState) monitorRects(rootRect image.Rectangle) (
+	rects []image.Rectangle, primary int, infos []randr.MonitorInfo) {
 	if p.haveRandr {
 		// randr.Init does not negotiate the version, and GetMonitors is a
 		// protocol error until the client has asked for 1.5.
@@ -262,7 +318,8 @@ func (p *platformState) monitorRects(rootRect image.Rectangle) ([]image.Rectangl
 			}
 		}
 	}
-	return monitorList(infos, rootRect)
+	rects, primary = monitorList(infos, rootRect)
+	return rects, primary, infos
 }
 
 // workAreaSource is what the root window says about work areas, read once
@@ -375,12 +432,14 @@ func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
 	if !ok {
 		return gui.Screen{}, false
 	}
-	monitors, primary := p.monitorRects(image.Rectangle{Max: root})
+	monitors, primary, infos := p.monitorRects(image.Rectangle{Max: root})
 	i := pickMonitor(win, monitors)
 	src := p.workAreaSource(len(monitors))
 	// The factor that sizes the window: Xft.dpi, else the RandR DPI
 	// (pickDPIScale).
-	return x11Screen(&src, monitors[i], root, i == primary, p.dpiScale()), true
+	s := x11Screen(&src, monitors[i], root, i == primary, p.dpiScale())
+	p.describeOutput(infos, monitors[i], &s)
+	return s, true
 }
 
 func x11Screen(src *workAreaSource, mon image.Rectangle, root image.Point,
@@ -444,7 +503,7 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 	if !ok {
 		return nil
 	}
-	monitors, primary := p.monitorRects(image.Rectangle{Max: root})
+	monitors, primary, infos := p.monitorRects(image.Rectangle{Max: root})
 	own := p.scaleMonitor(monitors)
 	p.ownerRect = image.Rectangle{}
 	if own >= 0 {
@@ -459,6 +518,7 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 				return randrOnlyScale(p.conn, p.root, int32(c.X), int32(c.Y))
 			})
 		list[i] = x11Screen(&src, m, root, i == primary, scale)
+		p.describeOutput(infos, m, &list[i])
 	}
 	return list
 }

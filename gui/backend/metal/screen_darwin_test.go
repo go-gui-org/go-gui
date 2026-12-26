@@ -49,6 +49,28 @@ func TestFrameInsetsOf(t *testing.T) {
 	}
 }
 
+// CoreGraphics has its own codes for a value it does not know.
+func TestCGFields(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name                  string
+		vendor, model, serial uint32
+		want                  [3]string
+	}{
+		{"apple", 0x610, 0xA061, 4251086178,
+			[3]string{"APP", "A061", "4251086178"}},
+		{"unknown vendor", cgUnknownVendor, cgGenericProduct, 0, [3]string{}},
+		{"generic product", 0x10AC, cgGenericProduct, 0xFFFFFFFF,
+			[3]string{"DEL", "", ""}},
+		{"too large", 0x110AC, 0x1A061, 1, [3]string{"", "", "1"}},
+	} {
+		maker, model, serial := cgFields(c.vendor, c.model, c.serial)
+		if got := [3]string{maker, model, serial}; got != c.want {
+			t.Errorf("%s: cgFields = %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // runScreenTests checks the two queries against real windows. Main thread
 // only: it runs from TestMain through runMainThreadTests.
 func runScreenTests() {
@@ -75,6 +97,10 @@ func runScreenTests() {
 		}
 		if s.WorkArea.Empty() || !s.WorkArea.In(s.Bounds) || s.DesktopScale != 1 {
 			panic(fmt.Sprintf("%s: bad screen %+v", c.name, s))
+		}
+		// Every display AppKit lists has a name.
+		if s.Name == "" || s.Connector != "" {
+			panic(fmt.Sprintf("%s: bad description %+v", c.name, s))
 		}
 		list := metalScreens()
 		primaries := 0
