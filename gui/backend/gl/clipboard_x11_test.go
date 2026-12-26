@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/xproto"
 )
 
@@ -40,19 +39,7 @@ func requireXClip(t *testing.T) {
 // window, interned atoms) without the full GL backend.
 func newClipTestState(t *testing.T) (*platformState, func()) {
 	t.Helper()
-	conn, err := xgb.NewConn()
-	if err != nil {
-		t.Skipf("x11 connect: %v", err)
-	}
-	root := xproto.Setup(conn).DefaultScreen(conn).Root
-	wid, err := conn.NewId()
-	if err != nil {
-		conn.Close()
-		t.Fatalf("new id: %v", err)
-	}
-	win := xproto.Window(wid)
-	xproto.CreateWindow(conn, 0, win, root, 0, 0, 1, 1, 0,
-		xproto.WindowClassInputOnly, 0, 0, nil)
+	conn, win := createTestX11Window(t)
 	p := &platformState{conn: conn, window: win}
 	p.atomClipboard = internAtom(conn, "CLIPBOARD")
 	p.atomUTF8 = internAtom(conn, "UTF8_STRING")
