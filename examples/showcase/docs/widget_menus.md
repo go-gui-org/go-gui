@@ -37,8 +37,9 @@ gui.Menubar(w, gui.MenubarCfg{
 - **Disabled items.** Set `Disabled` to grey an item. It ignores the mouse, the
   keyboard and assistive technology, and its submenu cannot be used. An item
   bound to a `CommandID` is also disabled while the command's `CanExecute`
-  returns false. `Disabled: false` does not override that. Subtitles cannot be
-  selected.
+  returns false. `Disabled: false` does not override that. `Disabled` does not
+  stop the command's shortcut: to stop both, return false from `CanExecute`.
+  Subtitles cannot be selected.
 - **Commands.** With a `CommandID` the item takes the command's label (if `Text`
   is empty) and shortcut, and runs `Execute` when it has no `Action`.
 - **Check and radio items.** `MenuItemCheck` and `MenuItemRadio` draw a check

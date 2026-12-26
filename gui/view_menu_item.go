@@ -56,6 +56,8 @@ type MenuItemCfg struct {
 	// selection, no accessibility press, and its submenu cannot be used. It
 	// combines with CommandID by OR: the item is also disabled while the
 	// command's CanExecute is false, and Disabled false does not enable it.
+	// Disabled does not stop the command's shortcut, which does not go through the
+	// menu. To stop both, return false from CanExecute.
 	Disabled bool
 	// CommandID binds the item to a command registered on the window. The
 	// item takes the command's label (when Text is empty), shows its
