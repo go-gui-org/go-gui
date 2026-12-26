@@ -367,7 +367,7 @@ func submenuMapper(items []MenuItemCfg, parentID string,
 // separator nor subtitle sentinel.
 // selectableMenuItem reports whether the keyboard may stop on an item.
 func selectableMenuItem(item MenuItemCfg) bool {
-	return !item.disabled && isSelectableMenuID(item.ID)
+	return !item.Disabled && isSelectableMenuID(item.ID)
 }
 
 func isSelectableMenuID(id string) bool {

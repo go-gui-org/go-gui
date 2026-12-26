@@ -20,7 +20,7 @@ func TestMenuSubtitleCfg(t *testing.T) {
 	if s.ID != menuSubtitleID {
 		t.Errorf("ID: got %s", s.ID)
 	}
-	if !s.disabled {
+	if !s.Disabled {
 		t.Error("subtitle should be disabled")
 	}
 }

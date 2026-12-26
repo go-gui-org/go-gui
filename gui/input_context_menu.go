@@ -191,11 +191,11 @@ func inputMenuOverlay(w *Window) View {
 func inputMenuView(w *Window, st inputMenuState) View {
 	loc := CurrentLocale()
 	items := []MenuItemCfg{
-		{ID: inputMenuCut, Text: loc.StrCut, disabled: !st.canCut},
-		{ID: inputMenuCopy, Text: loc.StrCopy, disabled: !st.canCopy},
-		{ID: inputMenuPaste, Text: loc.StrPaste, disabled: !st.canPaste},
+		{ID: inputMenuCut, Text: loc.StrCut, Disabled: !st.canCut},
+		{ID: inputMenuCopy, Text: loc.StrCopy, Disabled: !st.canCopy},
+		{ID: inputMenuPaste, Text: loc.StrPaste, Disabled: !st.canPaste},
 		MenuSeparator(),
-		{ID: inputMenuSelectAll, Text: loc.StrSelectAll, disabled: !st.canSelectAll},
+		{ID: inputMenuSelectAll, Text: loc.StrSelectAll, Disabled: !st.canSelectAll},
 	}
 	popup := menu(w, MenubarCfg{
 		ID:            inputMenuFocusID,

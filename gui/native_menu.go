@@ -77,7 +77,7 @@ func nativeMenuItemsFromMenuItems(
 			Text:      item.Text,
 			CommandID: item.CommandID,
 			Separator: item.Separator,
-			Disabled:  item.disabled,
+			Disabled:  item.Disabled,
 		}
 		if len(item.Submenu) > 0 {
 			out[i].Submenu = nativeMenuItemsFromMenuItems(
