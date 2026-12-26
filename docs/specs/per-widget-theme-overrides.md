@@ -11,14 +11,16 @@ had no path: one widget class, every instance, stated once in the theme.
 
 ## The rule
 
-A patch states the geometry of one widget class. Five patches exist, one per
-class: Button, Input, Select, Dialog, Container. Each holds padding, border and
-radius. Each field is unset by default. Colors stay with `WithColors` and are
-not part of a patch.
+A patch states the geometry of one widget class. Six patches exist, one per
+class: Button, Input, Select, Dialog, Container, Menu. Each holds padding,
+border and radius. The Menu patch also holds the padding, radius and spacing of
+the menu items. Each field is unset by default. Colors stay with `WithColors`
+and are not part of a patch.
 
 Apply a patch with `Theme.With`. The result carries a fresh theme id. A patch of
-the same type replaces the stored one. A patch of another type coexists with it.
-Any other type panics. A panic beats a silent no-op: an ignored patch looks
+the same type replaces the stored one: a field that the new patch leaves unset
+goes back to its original value (#1703). A patch of another type coexists with
+it. Any other type panics. A panic beats a silent no-op: an ignored patch looks
 applied while it changes nothing.
 
 The patch applies once, at build time, to the private styles that `ThemeMaker`
@@ -31,6 +33,13 @@ the rebuild and then re-apply the stored patches. A strip followed by a restore
 keeps the patch. `WithColors` touches colors only, so patched geometry survives
 it by value copy. The fade copies the whole target theme and blends colors only,
 so patched geometry takes effect on the first frame by design.
+
+The slot also keeps the original value of each field that a patch sets. The next
+patch of the same type puts these values back before it applies its own. A
+rebuild records them again from the fresh styles, so a value from before the
+rebuild never comes back. A patch must therefore write a style field only
+through `setPatchedField`. A plain assignment records nothing, and the old value
+then stays after a replacement.
 
 A stored patch is immutable like any ext value. It holds no pointer and no alias
 to caller memory.

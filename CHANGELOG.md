@@ -91,6 +91,12 @@ and this project adheres to
 - **A freeze of the window no longer loses a visibility change (#1417).**
   `Window.Freeze` from another goroutine, just as the window was hidden or
   shown, could drop `EventVisibilityChanged` for good. The event is now sent.
+
+- **Replacing a widget theme patch clears omitted overrides (#1703).** A second
+  patch of the same type now restores fields it leaves unset to their original
+  values immediately. This applies to button, input, select, dialog, container,
+  and menu patches.
+
 - **File dialog filters take `"*"`, `"*.*"` and `"*.pdf"` (#1690).** An "All
   files" filter with `"*"` opened no dialog, and `OnDone` got `invalid_cfg`. Now
   `"*"` and `"*.*"` show every file, and `"*.pdf"` means `"pdf"`. The dialog of
