@@ -33,7 +33,7 @@ func TestMenuSubtitleFactory(t *testing.T) {
 	if item.Text != "Section" {
 		t.Errorf("Text = %q", item.Text)
 	}
-	if !item.disabled {
+	if !item.Disabled {
 		t.Error("subtitle should be disabled")
 	}
 }
@@ -265,7 +265,7 @@ func TestMenuKeyboardLeavesDisabledSelection(t *testing.T) {
 			Content: []View{Menubar(w, MenubarCfg{
 				ID: "mb",
 				Items: []MenuItemCfg{
-					{ID: "a", Text: "A", disabled: true},
+					{ID: "a", Text: "A", Disabled: true},
 					{ID: "b", Text: "B"},
 					{ID: "c", Text: "C"},
 				},

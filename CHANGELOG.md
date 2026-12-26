@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **An app can disable a menu item (#1705).** `MenuItemCfg.Disabled` greys the
+  item and takes its input away: mouse, keyboard and assistive technology. Its
+  submenu cannot be used. Before, only an item bound to a command could be
+  disabled. `Disabled` and the command's `CanExecute` combine with OR.
+
 - **An app can list the monitors and learn when they change (#1417).**
   `Window.Screens()` gives every monitor, with the same fields as
   `Window.Screen()`. `EventScreensChanged` reaches `Window.OnEvent` when a
@@ -72,6 +77,18 @@ and this project adheres to
   `SizeBorderFilter` itself), and a toolbar that shows the quick filter counts
   the patched input border in its minimum line height, so thicker input borders
   still fit their text.
+
+- **A toast is now drawn above an open dialog (#1688).** Before, a dialog, alert
+  or drawer dimmed or hid a toast, its buttons got no events, and hover did not
+  pause its timer. Now a toast is visible and usable over them, and hover over
+  its body (not over a button) pauses the timer. A click on a toast over a
+  drawer's dimmed window does not close the drawer, and Tab reaches the toast's
+  buttons. A toast can cover a dialog button in its corner until the toast goes
+  away.
+
+- **A submenu item under a disabled parent does not run (#1705).** When a parent
+  item became disabled with its submenu open, Enter still ran the selected
+  child. The selection now moves to an item that can be used.
 
 - **A password is no longer in the accessibility tree.** The text of an `Input`
   with `IsPassword` was the accessible name of its text shape, unmasked, so a

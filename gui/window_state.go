@@ -380,7 +380,8 @@ type viewState struct {
 	// can tell "the mouse is at (0, 0)" from "the mouse never entered".
 	mousePosKnown bool
 	// hoverAboveDialog is true while layoutArrange's hover pass walks a
-	// layer above the modal dialog (the Input menu, the inspector).
+	// layer above the modal dialog (a toast, the Input menu, the
+	// inspector).
 	// Those layers get events (dialogRoute), so they get hover too,
 	// though no shape in them has the dialog as an ancestor.
 	hoverAboveDialog bool

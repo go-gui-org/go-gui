@@ -1213,6 +1213,38 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// Disabled items in an open menu: the check mark, the shortcut hint and
+			// the submenu arrow all take the disabled look (#1705).
+			name:    "menu_open_disabled_item",
+			focusID: "mb",
+			build: func(w *Window) View {
+				StateMap[string, string](w, nsMenu, capModerate).
+					Set("mb", "open")
+				// Window-scoped, and each case has its own window. The second
+				// registration on a later frame fails and changes nothing.
+				_ = w.RegisterCommand(Command{
+					ID:    "save",
+					Label: "Save",
+					// No modifier: modifier labels differ by OS, and the golden must not.
+					Shortcut: Shortcut{Key: KeyF5},
+					Execute:  func(*Event, *Window) {},
+				})
+				return Menubar(w, MenubarCfg{
+					ID: "mb",
+					Items: []MenuItemCfg{
+						MenuSubmenu("file", "File", []MenuItemCfg{
+							MenuItemText("open", "Open"),
+							{ID: "save", CommandID: "save", Disabled: true},
+							{ID: "wrap", Text: "Wrap", Disabled: true,
+								Check: MenuCheckCheckbox, Checked: true},
+							{ID: "recent", Text: "Recent", Disabled: true,
+								Submenu: []MenuItemCfg{MenuItemText("r1", "One")}},
+						}),
+					},
+				})
+			},
+		},
+		{
 			// An open menu, which is where the choice of band shows:
 			// items stack at a regular pitch, so a descending label and
 			// a cap-only one must record the same offset from their own

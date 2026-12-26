@@ -52,6 +52,13 @@ type MenuItemCfg struct {
 	// toggles a checkbox's Checked, and sets the chosen radio item and clears
 	// the other radio items. The widget never changes it.
 	Checked bool
+	// Disabled greys the item and takes its input away: no click, no keyboard
+	// selection, no accessibility press, and its submenu cannot be used. It
+	// combines with CommandID by OR: the item is also disabled while the
+	// command's CanExecute is false, and Disabled false does not enable it.
+	// Disabled does not stop the command's shortcut, which does not go through the
+	// menu. To stop both, return false from CanExecute.
+	Disabled bool
 	// CommandID binds the item to a command registered on the window. The
 	// item takes the command's label (when Text is empty), shows its
 	// shortcut, and is disabled while CanExecute is false.
@@ -73,7 +80,6 @@ type MenuItemCfg struct {
 	// menuBuild from the theme (issue #373).
 	colorTextOnSelect Color
 	sizing            Sizing
-	disabled          bool
 	selected          bool
 	// Internal — set by menuBuild when a sibling is a Check item, so this
 	// item reserves the gutter for the mark.
@@ -129,7 +135,7 @@ func MenuSubtitle(text string) MenuItemCfg {
 	return MenuItemCfg{
 		ID:       menuSubtitleID,
 		Text:     text,
-		disabled: true,
+		Disabled: true,
 	}
 }
 
@@ -288,7 +294,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 	cfgFocusID := menubarCfg.ID
 
 	var onHover func(EventCtx)
-	if !itemCfg.disabled {
+	if !itemCfg.Disabled {
 		onHover = func(ctx EventCtx) {
 			if !ctx.Window.IsFocus(cfgFocusID) {
 				return
@@ -314,7 +320,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 	// selection one: a menu is a list of commands, not of options
 	// (issue #467).
 	itemSound := SoundNone
-	if !itemCfg.Separator && !itemCfg.disabled {
+	if !itemCfg.Separator && !itemCfg.Disabled {
 		itemSound = resolveSoundCue(
 			guiTheme.Sounds.Click, menubarCfg.Sound, menubarCfg.SoundDisabled)
 	}
@@ -322,7 +328,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 	// Only a leaf runs on the release; an item with a submenu runs on
 	// the press and needs no release handler.
 	var onMouseUp func(EventCtx)
-	if len(itemCfg.Submenu) == 0 && !itemCfg.Separator && !itemCfg.disabled {
+	if len(itemCfg.Submenu) == 0 && !itemCfg.Separator && !itemCfg.Disabled {
 		onMouseUp = menuItemRelease(menubarCfg.ID, menubarCfg.Action, itemCfg)
 	}
 
@@ -341,7 +347,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 		Sizing:    itemCfg.sizing,
 		Padding:   itemCfg.Padding,
 		Radius:    RadiusPx(itemCfg.radius),
-		Disabled:  itemCfg.disabled,
+		Disabled:  itemCfg.Disabled,
 		Sound:     itemSound,
 		OnClick:   menuItemClick(menubarCfg.ID, menubarCfg.Action, itemCfg),
 		OnMouseUp: onMouseUp,
