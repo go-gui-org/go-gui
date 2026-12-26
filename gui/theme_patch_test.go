@@ -713,3 +713,23 @@ func TestThemeWithInputPatchMovesDataGridFilterBorder(t *testing.T) {
 		t.Errorf("replaced patch leaked into prior theme: %v", patched.dataGridStyle.SizeBorderFilter)
 	}
 }
+
+// An InputPatch that leaves SizeBorder unset gives the filter row its
+// original border back when it replaces one that set it, at once and
+// after a rebuild (issues #1507, #1703).
+func TestThemeWithInputPatchReplacementRestoresFilterBorder(t *testing.T) {
+	base := ThemeDark
+	want := base.dataGridStyle.SizeBorderFilter
+	next := InputPatch{Padding: PadAll(3)}
+	first := base.With(InputPatch{SizeBorder: BorderPx(4)})
+	for name, th := range map[string]Theme{
+		"replaced":                 first.With(next),
+		"replaced, then rebuilt":   first.With(next).WithPadding(true),
+		"rebuilt, then replaced":   first.WithPadding(true).With(next),
+		"recolored, then replaced": first.WithColors(ColorOverrides{ColorInterior: Red}).With(next),
+	} {
+		if got := th.dataGridStyle.SizeBorderFilter; got != want {
+			t.Errorf("%s: SizeBorderFilter = %v, want %v", name, got, want)
+		}
+	}
+}
