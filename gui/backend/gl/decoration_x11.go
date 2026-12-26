@@ -3,8 +3,6 @@
 package gl
 
 import (
-	"unsafe"
-
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/xproto"
 
@@ -57,12 +55,11 @@ func setWindowDecorations(conn *xgb.Conn, win xproto.Window, d gui.WindowDecorat
 		return
 	}
 	hints := motifHintsUndecorated()
-	// The property's type is the atom itself, and its values are in the
-	// client's byte order — the same local-connection assumption
-	// setWindowIcon makes for _NET_WM_ICON.
+	// The property's type is the atom itself, and its values go on the
+	// wire little-endian, matching xgb's LSBFirst connection setup.
 	xproto.ChangeProperty(conn, xproto.PropModeReplace, win,
 		atom, atom, 32, uint32(len(hints)),
-		unsafe.Slice((*byte)(unsafe.Pointer(&hints[0])), len(hints)*4))
+		encodeCardinals(hints))
 }
 
 // StartWindowDrag asks the window manager to run its own move loop,

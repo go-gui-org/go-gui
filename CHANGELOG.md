@@ -69,6 +69,12 @@ and this project adheres to
   screen reader or any other program that reads the tree got the password. The
   name is now the bullets that are on screen. A placeholder is still read.
 
+- **X11 window properties are written little-endian (#1700).** `_NET_WM_ICON`,
+  `_NET_WM_WINDOW_OPACITY` and `_MOTIF_WM_HINTS` were built from host memory
+  through `unsafe`, but xgb always declares LSBFirst, so on a big-endian host
+  the 32-bit values would arrive byte-swapped. They are now encoded with
+  `binary.LittleEndian`, and a test pins the wire bytes.
+
 - **X11 windows now publish `_NET_WM_PID` and `WM_CLIENT_MACHINE` (#1689).** The
   Linux X11 backend did not set either property on created windows, so tools
   such as `wmctrl -lp` reported PID `0` and window managers could not match a
