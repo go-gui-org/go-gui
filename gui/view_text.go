@@ -157,6 +157,11 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	// name or description, which means no a11y node.
 	var a11y *accessInfo
 	label := a11yProseLabel(c.A11YLabel, c.Text)
+	if c.IsPassword && !c.placeholderActive {
+		// What is on screen: the platform gives the name to every
+		// program that asks for it.
+		label = a11yProseLabel(c.A11YLabel, maskPassword(c.Text))
+	}
 	if c.focusOwner != "" {
 		// An input's text names its text shape; past a bound the
 		// platform gets a prefix, not megabytes per tree sync.

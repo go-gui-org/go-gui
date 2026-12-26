@@ -64,6 +64,11 @@ and this project adheres to
 
 ### Fixed
 
+- **A password is no longer in the accessibility tree.** The text of an `Input`
+  with `IsPassword` was the accessible name of its text shape, unmasked, so a
+  screen reader or any other program that reads the tree got the password. The
+  name is now the bullets that are on screen. A placeholder is still read.
+
 - **X11 windows now publish `_NET_WM_PID` and `WM_CLIENT_MACHINE` (#1689).** The
   Linux X11 backend did not set either property on created windows, so tools
   such as `wmctrl -lp` reported PID `0` and window managers could not match a
