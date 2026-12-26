@@ -199,6 +199,27 @@ func TestToastFocusOverDialog(t *testing.T) {
 	}
 }
 
+// Tab traversal must cross from the dialog's controls into the toast's.
+func TestToastTabReachesToastOverDialog(t *testing.T) {
+	w, _ := toastOverDialogWindow(t, messageDialog(Color{}))
+	action, dismiss := toastBtnID(1, "action"), toastBtnID(1, "dismiss")
+	start := w.FocusID()
+	if start == "" || start == action || start == dismiss {
+		t.Fatalf("focus = %q, want a dialog control", start)
+	}
+	// A message dialog has few tab stops, so a short bound is enough.
+	for range 5 {
+		got, err := w.TestTab(TabForward)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got == action || got == dismiss {
+			return
+		}
+	}
+	t.Errorf("Tab did not reach a toast button, focus = %q", w.FocusID())
+}
+
 func TestToastEscapeClosesDialog(t *testing.T) {
 	w, _ := toastOverDialogWindow(t, messageDialog(Color{}))
 	if err := w.TestKey(toastBtnID(1, "dismiss"), KeyEscape, 0); err != nil {

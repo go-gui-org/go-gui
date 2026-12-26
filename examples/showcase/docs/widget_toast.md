@@ -36,9 +36,9 @@ code, in "Toast position".
 ## With a Dialog Open
 
 A toast is drawn above a dialog, alert or drawer. Its buttons work, and hover
-pauses its timer. A click on a toast does not close a drawer. Escape still
-closes the dialog. A toast can cover a dialog button in its corner until the
-toast goes away.
+over the body of the toast, not over a button, pauses its timer. A click on a
+toast does not close a drawer. Escape still closes the dialog. A toast can cover
+a dialog button in its corner until the toast goes away.
 
 ## API
 
