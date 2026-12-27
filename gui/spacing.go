@@ -54,7 +54,7 @@ const (
 //	gapLarge  (28)  — unrelated sections of a surface: distinct
 //	                   groups, panels stacked on one page.
 //
-// They seed ThemeCfg.Spacing*. Code reads the live step from the
+// They seed ThemeCfg.Spacing and SpacingSteps. Code reads the live step from the
 // theme (or through a Spacing role), never these seeds, so a custom
 // theme is not bypassed. Theme.PaddingField and the padding steps
 // answer a different question — how much inset a control puts around

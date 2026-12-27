@@ -407,11 +407,12 @@ func TestGenerateThemeCfgDerivesPaddingLadder(t *testing.T) {
 	if got, want := cfg.Padding.Top, float32(10); got != want {
 		t.Errorf("cfg.Padding.Top = %v, want %v", got, want)
 	}
-	if got, want := cfg.PaddingSmall.Top, float32(5); got != want {
-		t.Errorf("cfg.PaddingSmall.Top = %v, want %v", got, want)
+	th := gui.ThemeMaker(cfg)
+	if got, want := th.PaddingSmall.Top, float32(5); got != want {
+		t.Errorf("PaddingSmall.Top = %v, want %v", got, want)
 	}
-	if got, want := cfg.PaddingLarge.Top, float32(15); got != want {
-		t.Errorf("cfg.PaddingLarge.Top = %v, want %v", got, want)
+	if got, want := th.PaddingLarge.Top, float32(15); got != want {
+		t.Errorf("PaddingLarge.Top = %v, want %v", got, want)
 	}
 	if got, want := cfg.SizeScrollbar, float32(12); got != want {
 		t.Errorf("cfg.SizeScrollbar = %v, want %v", got, want)
@@ -459,8 +460,9 @@ func TestThemeCfgSaveLoadRoundTrip(t *testing.T) {
 	if got.Padding != cfg.Padding {
 		t.Fatalf("expected padding %v, got %v", cfg.Padding, got.Padding)
 	}
-	if got.PaddingLarge != cfg.PaddingLarge {
-		t.Fatalf("expected large padding %v, got %v", cfg.PaddingLarge, got.PaddingLarge)
+	if got.PaddingSteps != cfg.PaddingSteps || got.RadiusSteps != cfg.RadiusSteps {
+		t.Fatalf("expected steps %v and %v, got %v and %v",
+			cfg.PaddingSteps, cfg.RadiusSteps, got.PaddingSteps, got.RadiusSteps)
 	}
 	if got.SizeScrollbar != cfg.SizeScrollbar {
 		t.Fatalf("expected scrollbar %.1f, got %.1f", cfg.SizeScrollbar, got.SizeScrollbar)

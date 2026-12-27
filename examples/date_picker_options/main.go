@@ -645,7 +645,7 @@ func borderedGroup(title string, content []gui.View) gui.View {
 		TitleBG:    theme.ColorBackground,
 		SizeBorder: gui.BorderThin,
 		MinWidth:   200,
-		Padding:    theme.Cfg.PaddingLarge,
+		Padding:    theme.PaddingLarge,
 
 		Content: content,
 	})

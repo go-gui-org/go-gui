@@ -515,17 +515,9 @@ func generateThemeCfg(
 	cfg.Name = "generated"
 	cfg.SizeBorder = sizes.Border
 	cfg.Radius = sizes.Radius
-	cfg.RadiusSmall = sizes.Radius * 0.64
-	cfg.RadiusMedium = sizes.Radius
-	cfg.RadiusLarge = sizes.Radius * 1.36
-	// One Pad value drives the whole ladder, the same way one Radius
-	// value drives the radius ladder above. PaddingField stays alone:
-	// it is the text inset that sets form-control height, so scaling
-	// it with container padding would break row alignment.
+	cfg.RadiusSteps = gui.Steps{Small: 0.64, Large: 1.36}
 	cfg.Padding = gui.PadAll(sizes.Pad)
-	cfg.PaddingSmall = gui.PadAll(sizes.Pad * 0.5)
-	cfg.PaddingMedium = gui.PadAll(sizes.Pad)
-	cfg.PaddingLarge = gui.PadAll(sizes.Pad * 1.5)
+	cfg.PaddingSteps = gui.Steps{Small: 0.5, Large: 1.5}
 	cfg.SizeScrollbar = sizes.Scrollbar
 	// Some, not the plain value: zero offset is a bar flush against
 	// the edge, which must not read as "unset".

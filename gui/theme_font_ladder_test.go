@@ -47,37 +47,20 @@ func TestThemeSubtleSlotsShareOnePolarity(t *testing.T) {
 	}
 }
 
-// Body and TitleSmall both come off the medium rung while Code sits
-// +1 above it. A Cfg that states the ladder and the body size and
-// disagrees must still agree across roles: a bold word at a different
-// size from the sentence around it was the original bug.
-func TestThemeMediumAgreesAcrossRoles(t *testing.T) {
-	cfg := baseDarkCfg()
-	cfg.SizeTextMedium = 20 // the ladder says 20, the body still says 14
-	th := ThemeMaker(cfg)
-
-	roles := map[string]float32{
-		"Body":       th.TextStyleBody.Size,
-		"TitleSmall": th.TextStyleTitleSmall.Size,
-		"Italic":     th.TextStyleBody.Italic().Size,
-		"BoldItalic": th.TextStyleBody.Italic().Bold().Size,
-	}
-	for name, got := range roles {
-		if got != th.SizeTextMedium {
-			t.Errorf("%s size = %v, want the medium rung %v",
-				name, got, th.SizeTextMedium)
-		}
-	}
-	// The Code roles sit +1 above the regular ones.
-	if want := th.SizeTextMedium + 1; th.TextStyleCode.Size != want {
-		t.Errorf("Code size = %v, want %v", th.TextStyleCode.Size, want)
-	}
-}
-
-// The presets state the body size and the medium rung as the same
-// value, so the fix above moves nothing for them.
+// Body text has the body size, also in bold and italic: a bold word at
+// a different size from the sentence around it was an old bug.
 func TestPresetBodyMatchesDef(t *testing.T) {
-	for _, th := range []Theme{ThemeDark, ThemeLight} {
+	for _, th := range []Theme{ThemeDark, ThemeLight, themeGnome} {
+		for name, got := range map[string]float32{
+			"TitleSmall": th.TextStyleTitleSmall.Size,
+			"BoldItalic": th.TextStyleBody.Italic().Bold().Size,
+			"Code":       th.TextStyleCode.Size - 1, // sits 1 above
+		} {
+			if got != th.TextStyleDef.Size {
+				t.Errorf("%s: %s size = %v, want the body size %v",
+					th.Name, name, got, th.TextStyleDef.Size)
+			}
+		}
 		if th.TextStyleBody.Size != th.TextStyleDef.Size {
 			t.Errorf("%s: Body size = %v, want the body size %v",
 				th.Name, th.TextStyleBody.Size, th.TextStyleDef.Size)

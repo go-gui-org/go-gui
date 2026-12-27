@@ -54,32 +54,31 @@ gui.SetTheme(compact)
 
 | Property     | Type    | Description              |
 | ------------ | ------- | ------------------------ |
-| Fill         | bool    | Fill widget backgrounds  |
-| FillBorder   | bool    | Show widget borders      |
-| Padding      | Padding | Default padding          |
+| Padding      | Padding | Space inside containers  |
+| Spacing      | float32 | Gap between things       |
 | SizeBorder   | float32 | Default border width     |
 | Radius       | float32 | Default corner radius    |
 | TitlebarDark | bool    | Request dark OS titlebar |
 
-## ThemeCfg Size Scales
+## ThemeCfg Size Steps
 
-| Property       | Type    | Description           |
-| -------------- | ------- | --------------------- |
-| PaddingSmall   | Padding | Small padding preset  |
-| PaddingMedium  | Padding | Medium padding preset |
-| PaddingLarge   | Padding | Large padding preset  |
-| RadiusSmall    | float32 | Small radius          |
-| RadiusMedium   | float32 | Medium radius         |
-| RadiusLarge    | float32 | Large radius          |
-| SpacingSmall   | float32 | Small spacing         |
-| SpacingMedium  | float32 | Medium spacing        |
-| SpacingLarge   | float32 | Large spacing         |
-| SizeTextTiny   | float32 | Tiny text size        |
-| SizeTextXSmall | float32 | XSmall text size      |
-| SizeTextSmall  | float32 | Small text size       |
-| SizeTextMedium | float32 | Medium text size      |
-| SizeTextLarge  | float32 | Large text size       |
-| SizeTextXLarge | float32 | XLarge text size      |
+A theme states one value per size: `Padding`, `Radius`, `Spacing` and
+`TextStyleDef.Size`. The smaller and larger steps are calculated from it. Set
+the steps only if you want other proportions.
+
+| Property     | Type         | Default                        | Calculation             |
+| ------------ | ------------ | ------------------------------ | ----------------------- |
+| PaddingSteps | Steps        | 14 gives 6 and 22              | Padding times the step  |
+| RadiusSteps  | Steps        | 6 gives 4 and 12               | Radius times the step   |
+| SpacingSteps | SpacingSteps | 14 gives 2, 6 and 28           | Spacing times the step  |
+| TextSteps    | TextSteps    | 14 gives 10, 11, 12, 17 and 22 | Text size plus the step |
+
+```go
+round := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+    c.Radius = 10
+    c.RadiusSteps = gui.Steps{Small: 0.5, Large: 2} // 5 and 20
+})
+```
 
 ## Color Strategies (Showcase)
 

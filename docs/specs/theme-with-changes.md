@@ -57,9 +57,9 @@ window
 
 ## What is new, what is gone
 
-New: `Theme.WithChanges`, the types `WidgetShape` and `MenuShape`, and six
-settings in `ThemeCfg`: `Button`, `Input`, `Select`, `Dialog`, `Container` and
-`Menu`.
+New: `Theme.WithChanges`; six settings in `ThemeCfg` for one kind of widget each
+(`Button`, `Input`, `Select`, `Dialog`, `Container`, `Menu`) with their types
+`WidgetShape` and `MenuShape`; and the settings for sizes in the next section.
 
 Gone:
 
@@ -73,8 +73,57 @@ Gone:
 | `WithColors(ColorOverrides{…})`        | `c.ColorAccent = …`, `c.ColorBorder = …`      |
 | `With(ButtonPatch{…})` and five others | `c.Button = WidgetShape{…}`                   |
 
-`WithPadding(false)` also cleared the smaller padding steps, the padding of
-buttons and all corner radii. An app that wants that sets those fields too.
+`WithPadding(false)` also cleared the padding of buttons and all corner radii.
+An app that wants that sets `c.Button.Padding` and `c.Radius` too.
+
+## One value per size
+
+Each size used to have several settings: `Padding`, `PaddingSmall`,
+`PaddingMedium` and `PaddingLarge`, for example. Setting `Padding` alone moved
+some widgets and not others. Now a theme states one value, and the other steps
+are always calculated from it:
+
+```
+c.Padding = PadAll(14)          c.Padding = PaddingNone
+
+  small   14 × 3/7   =  6         small   0
+  medium  14         = 14         medium  0
+  large   14 × 11/7  = 22         large   0
+```
+
+| Size    | The one value         | Other steps, by default             | To change the steps |
+| ------- | --------------------- | ----------------------------------- | ------------------- |
+| Padding | `c.Padding`           | × 3/7, × 11/7                       | `c.PaddingSteps`    |
+| Corners | `c.Radius`            | × 2/3, × 2                          | `c.RadiusSteps`     |
+| Gaps    | `c.Spacing`           | × 1/7, × 3/7, × 2                   | `c.SpacingSteps`    |
+| Text    | `c.TextStyleDef.Size` | −4, −3, −2, +3, +8, never below 6px | `c.TextSteps`       |
+
+- Padding, corners and gaps are multiplied and rounded to whole pixels, so 0
+  turns off every step.
+- Text is added, not multiplied. That keeps text sizes on whole pixels, where
+  text is sharpest.
+- A theme can choose its own steps. The Windows theme does, for its corners:
+  `RadiusSteps{Small: 0.5, Large: 2}` gives 2, 4 and 8.
+- A theme that states no steps gets the default ones.
+
+Buttons and input fields have their own padding, because it sets the height of a
+row of controls: `c.Button.Padding` and `c.Input.Padding`. `c.Input.Padding`
+also applies to Select, Combobox and the number and date fields.
+
+This removes 19 settings from `ThemeCfg` and adds five:
+
+| Removed                                                         | Use instead                       |
+| --------------------------------------------------------------- | --------------------------------- |
+| `PaddingSmall`, `PaddingMedium`, `PaddingLarge`                 | `Padding`, `PaddingSteps`         |
+| `RadiusSmall`, `RadiusMedium`, `RadiusLarge`                    | `Radius`, `RadiusSteps`           |
+| `SpacingTight`, `SpacingSmall`, `SpacingMedium`, `SpacingLarge` | `Spacing`, `SpacingSteps`         |
+| `SizeTextTiny` … `SizeTextXLarge` (six)                         | `TextStyleDef.Size`, `TextSteps`  |
+| `PaddingButton`, `PaddingField`                                 | `Button.Padding`, `Input.Padding` |
+| `FillBorder`                                                    | nothing: no code read it          |
+
+Reading does not change. `theme.PaddingSmall`, `theme.SizeTextLarge`,
+`theme.PaddingButton` and the others are still there and hold the calculated
+values.
 
 ## One rule for derived settings
 
@@ -85,8 +134,8 @@ unset. Two changes made this true for all nine:
 
 - The GNOME, macOS and Windows themes stated their accent in `ColorSelect`. They
   now state it in `ColorAccent`, like the others.
-- They all repeated the six text sizes that follow from the body size anyway.
-  They no longer do.
+- They all repeated the text sizes that follow from the body size anyway. They
+  no longer do.
 
 Both leave every built-in theme as it was.
 
@@ -94,7 +143,9 @@ Both leave every built-in theme as it was.
 
 Nine built-in themes, each with 13 combinations of changes, were built on `main`
 with the old functions and on this branch with `WithChanges`, and compared value
-by value. All 292,643 values are the same. No widget golden changed.
+by value. Of 292,643 values, 36 differ, all in one setting: button padding now
+also shows in `theme.PaddingButton`, which on `main` kept the old number. No
+widget golden changed.
 
 Recoloring and then changing something else keeps the color. On `main` it was
 partly lost.
@@ -119,6 +170,11 @@ The library code is about 900 lines shorter.
    cannot state them another way.
 4. **`Ext[ButtonPatch](theme)`** is gone with the patches. The value is in
    `theme.Cfg.Button`.
+5. **Four widgets now follow the padding of the theme:** the command palette,
+   the theme picker, the date roller and the column chooser of the data grid.
+   They used the fixed 6 px before, in every theme.
+6. **`c.Padding` moves every container padding**, and `c.Radius` every corner. A
+   theme that stated only one of the old steps states the steps now.
 
 Three examples look different, because `WithPadding(false)` had also squeezed
 buttons and squared corners: `time_travel` has normal buttons again, and
@@ -136,9 +192,9 @@ buttons and squared corners: `time_travel` has normal buttons again, and
 
 An issue, the `CHANGELOG.md` entry with the table above, the wiki pages Theming
 and Getting Started, new screenshots for the three examples, the sibling
-changes, and the specs `per-widget-theme-overrides.md` and `spacing-roles.md`,
-which still describe the old way. `widget-sound.md` still builds a theme with
-`ThemeMaker(cfg)`; it should show `WithChanges`.
+changes, and the specs `per-widget-theme-overrides.md`, `spacing-roles.md` and
+`visual-refresh.md`, which still describe the old way. `widget-sound.md` still
+builds a theme with `ThemeMaker(cfg)`; it should show `WithChanges`.
 
 ## Rejected Approaches
 
@@ -146,6 +202,13 @@ which still describe the old way. `widget-sound.md` still builds a theme with
   spike (commit `7ae16f9d`). Two ways to change the same setting need rules for
   how they mix: `WithPadding(true)` brought back borders that
   `WithBorders(false)` had turned off.
+- **Keeping a setting for each step** next to the base value. A step that is
+  stated once no longer follows the base, so turning padding off needed three
+  settings, and a widget that used the one you forgot kept its padding.
+- **A function that calculates the steps.** Settings that are plain values can
+  be compared, printed and saved in a theme file. A function cannot.
+- **Factors for text.** A theme with 15 px text would get sizes like 18.2 px, or
+  uneven steps after rounding.
 - **On/off switches in the settings** (`BordersOff`, `PaddingOff`). They hide
   other settings, so `c.SizeBorder = 3` could do nothing.
 - **One theme changed in place behind a lock.** Every read while scrolling would

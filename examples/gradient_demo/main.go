@@ -208,7 +208,6 @@ func mainView(w *gui.Window) gui.View {
 						Options:     dirOptions,
 						SizeBorder:  gui.BorderThin,
 						ColorBorder: theme.ColorBorder,
-						Padding:     gui.NoPadding,
 						OnSelect: func(value string, ctx gui.EventCtx) {
 							parsed, ok := parseDirection(value)
 							if !ok {

@@ -379,7 +379,7 @@ func dataGridColumnChooserPopup(cfg *DataGridCfg, w *gg.Window, buttonID, popupI
 			Hover:      gg.HoverStyle{Color: t.ColorHover},
 			Radius:     gg.RadiusSmall,
 			SizeBorder: gg.NoBorder,
-			Padding:    gg.PaddingSmall,
+			Padding:    t.PaddingSmall,
 			Content: []gg.View{gg.Checkbox(gg.CheckboxCfg{
 				ID:            gg.ScopeID(popupID, col.ID),
 				FocusDisabled: true,
@@ -412,7 +412,7 @@ func dataGridColumnChooserPopup(cfg *DataGridCfg, w *gg.Window, buttonID, popupI
 		ColorBorder:   t.ColorBorder,
 		Radius:        gg.RadiusMedium,
 		Shadow:        t.Cfg.ShadowPopover,
-		Padding:       gg.PaddingSmall,
+		Padding:       t.PaddingSmall,
 		Spacing:       gg.NoSpacing,
 		A11YRole:      gg.AccessRoleGroup,
 		A11YCfg:       gg.A11YCfg{A11YLabel: gg.CurrentLocale().StrColumns},

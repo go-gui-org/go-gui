@@ -7,36 +7,6 @@ import (
 	"github.com/go-gui-org/go-glyph"
 )
 
-// resolveTextLadder resolves a ThemeCfg's text size ladder to concrete
-// values. The body size is the per-theme decision (visual-refresh
-// §2.1): the ladder derives from it, so a theme that states
-// TextStyleDef.Size alone gets a complete ladder and a theme that seeds
-// explicit rungs keeps them. Zero takes the derived value, which is
-// what "Zero takes the built-in defaults" on ThemeCfg.SizeText*
-// promises.
-//
-// A derived rung never goes below sizeTextFloor. The built-in themes
-// state only the body size, so one change of TextStyleDef.Size scales
-// all of their text.
-func resolveTextLadder(cfg ThemeCfg) textSizeLadder {
-	body := cfg.TextStyleDef.Size
-	if body <= 0 {
-		// Zero TextStyleDef.Size is "unset", not "0px text": fall back
-		// to the built-in body so a partial theme never derives a
-		// negative ladder.
-		body = sizeTextMedium
-	}
-	derived := textSizes(body)
-	return textSizeLadder{
-		tiny:   cmp.Or(cfg.SizeTextTiny, max(derived.tiny, sizeTextFloor)),
-		xSmall: cmp.Or(cfg.SizeTextXSmall, max(derived.xSmall, sizeTextFloor)),
-		small:  cmp.Or(cfg.SizeTextSmall, max(derived.small, sizeTextFloor)),
-		medium: cmp.Or(cfg.SizeTextMedium, max(derived.medium, sizeTextFloor)),
-		large:  cmp.Or(cfg.SizeTextLarge, max(derived.large, sizeTextFloor)),
-		xLarge: cmp.Or(cfg.SizeTextXLarge, max(derived.xLarge, sizeTextFloor)),
-	}
-}
-
 // skeletonHighlight returns the shimmer band color for a skeleton
 // fill: the fill lifted on a dark ground, dropped on a light one.
 // A fixed lighten clamps to identical on a white interior, which is
@@ -51,9 +21,14 @@ func skeletonHighlight(interior Color) Color {
 
 // ThemeMaker builds a full Theme from a ThemeCfg.
 func ThemeMaker(cfg ThemeCfg) Theme {
+	cfg.fillSteps()
 	ts := cfg.TextStyleDef
 
-	ladder := resolveTextLadder(cfg)
+	// The base of each size is the medium step (theme_steps.go).
+	ladder := cfg.textLadder()
+	padSmall, padLarge := cfg.paddingSteps()
+	radSmall, radLarge := cfg.radiusSteps()
+	gapStepTight, gapStepSmall, gapStepLarge := cfg.spacingSteps()
 
 	// Icon family for every theme-driven icon style. A ThemeCfg built
 	// from scratch (not via baseCfg) leaves this empty, so fall back to
@@ -174,24 +149,16 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 		sizeSeparator = 1
 	}
 
-	// Scrollbar radius: none if cfg.Radius is none.
-	sbRadius := cfg.RadiusSmall
-	if cfg.Radius == radiusNone {
-		sbRadius = radiusNone
-	}
-
 	// Field inset: the padding a text-bearing form control puts
-	// around its text. One tier, so an Input and a Select in the same
-	// row share a height (issue #335, audit section 7).
-	fieldPad := cfg.PaddingField
-	if !fieldPad.IsSet() {
-		fieldPad = paddingField
+	// around its text. One value, so an Input and a Select in the same
+	// row share a height (issue #335, audit section 7). Button inset:
+	// the same for every button variant (issue #850).
+	fieldPad, buttonPad := paddingField, paddingButton
+	if cfg.Input.Padding.IsSet() {
+		fieldPad = shapePadding(cfg.Input.Padding)
 	}
-	// Button inset: the same shape as the field inset, one value for
-	// every variant so they align in a row (issue #850).
-	buttonPad := cfg.PaddingButton
-	if !buttonPad.IsSet() {
-		buttonPad = paddingButton
+	if cfg.Button.Padding.IsSet() {
+		buttonPad = shapePadding(cfg.Button.Padding)
 	}
 
 	// Elevation and focus pointers are per-theme values; isolate the
@@ -249,7 +216,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			ColorBorder: ColorTransparent,
 			Padding:     cfg.Padding,
 			Radius:      cfg.Radius,
-			Spacing:     cfg.SpacingMedium,
+			Spacing:     cfg.Spacing,
 			SizeBorder:  cfg.SizeBorder,
 		},
 		rectangleStyle: rectangleStyle{
@@ -280,8 +247,8 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			minThumbSize:    cfg.SizeScrollbarMin,
 			colorThumb:      cfg.ColorActive,
 			ColorBackground: ColorTransparent,
-			Radius:          sbRadius,
-			radiusThumb:     sbRadius,
+			Radius:          radSmall,
+			radiusThumb:     radSmall,
 			GapEdge:         cfg.SizeScrollbarGap.Get(scrollbarGapEdge),
 			GapEnd:          cfg.SizeScrollbarGapEnd.Get(scrollbarGapEnd),
 		},
@@ -371,7 +338,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			ColorSelectSubtle: accentSubtle,
 			Padding:           fieldPad,
 			SizeBorder:        cfg.SizeBorder,
-			Radius:            cfg.RadiusMedium,
+			Radius:            cfg.Radius,
 			textStyleNormal:   ts,
 			subheadingStyle:   textSecondary, // hierarchy by color, body weight (style guide)
 			PlaceholderStyle:  textPlaceholder,
@@ -418,17 +385,16 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 				Border:      cfg.ColorBorder,
 				BorderFocus: borderFocus,
 			},
-			Padding:      cfg.PaddingLarge.withSet(),
+			Padding:      padLarge,
 			SizeBorder:   cfg.SizeBorder,
-			Radius:       cfg.RadiusMedium,
-			radiusBorder: cfg.RadiusMedium,
+			Radius:       cfg.Radius,
+			radiusBorder: cfg.Radius,
 			AlignButtons: HAlignCenter,
 			MinWidth:     200,
 			MaxWidth:     300,
 			// titleTextStyle is a heading role, assigned from the B2
 			// rung below once the rungs exist. Seeding it here would
-			// read cfg.SizeTextLarge raw, bypassing the ladder that
-			// gives an unset cfg a complete scale.
+			// read the size before it is calculated.
 			TextStyle: ts,
 		},
 		toastStyle: toastStyle{
@@ -437,10 +403,10 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			Anchor:       resolveToastAnchor(cfg.ToastAnchor),
 			Width:        260,
 			margin:       16,
-			Spacing:      cfg.SpacingMedium,
+			Spacing:      cfg.Spacing,
 			accentWidth:  4,
-			Padding:      cfg.PaddingMedium.withSet(),
-			Radius:       cfg.RadiusMedium,
+			Padding:      cfg.Padding.withSet(),
+			Radius:       cfg.Radius,
 			SizeBorder:   cfg.SizeBorder,
 			Colors:       ColorSet{Base: cfg.ColorPanel, Border: cfg.ColorBorder},
 			colorInfo:    colorSelect,
@@ -455,9 +421,9 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			Shadow:     cfg.ShadowPopover,
 			Delay:      500 * time.Millisecond,
 			Colors:     ColorSet{Base: cfg.ColorInterior, Border: cfg.ColorBorder},
-			Padding:    cfg.PaddingSmall.withSet(),
+			Padding:    padSmall,
 			SizeBorder: cfg.SizeBorder,
-			Radius:     cfg.RadiusSmall,
+			Radius:     radSmall,
 			TextStyle:  ts,
 		},
 		badgeStyle: badgeStyle{
@@ -480,14 +446,14 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			textBackground: ColorTransparent,
 			Padding:        PaddingNone,
 			textPadding:    NewPadding(1, 4, 1, 4),
-			Radius:         cfg.RadiusSmall,
+			Radius:         radSmall,
 			TextShow:       true,
 			TextStyle:      textSecondary,
 		},
 		skeletonStyle: skeletonStyle{
 			Colors:         ColorSet{Base: cfg.ColorInterior},
 			ColorHighlight: skeletonHighlight(cfg.ColorInterior),
-			Radius:         cfg.RadiusSmall,
+			Radius:         radSmall,
 		},
 		separatorStyle: separatorStyle{
 			Colors: ColorSet{Base: colorSeparator},
@@ -534,15 +500,15 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			},
 			Padding:           PaddingNone,
 			PaddingHeader:     PaddingNone,
-			paddingContent:    cfg.PaddingMedium.withSet(),
-			paddingTab:        cfg.PaddingSmall.withSet(),
+			paddingContent:    cfg.Padding.withSet(),
+			paddingTab:        padSmall,
 			SizeBorder:        cfg.SizeBorder,
 			sizeTabBorder:     cfg.SizeBorder,
-			Radius:            cfg.RadiusMedium,
-			radiusHeader:      cfg.RadiusSmall,
-			radiusContent:     cfg.RadiusMedium,
-			radiusTab:         cfg.RadiusSmall,
-			spacingHeader:     cfg.SpacingTight,
+			Radius:            cfg.Radius,
+			radiusHeader:      radSmall,
+			radiusContent:     cfg.Radius,
+			radiusTab:         radSmall,
+			spacingHeader:     gapStepTight,
 			TextStyle:         ts,
 			textStyleSelected: ts,
 			textStyleDisabled: textDisabled,
@@ -561,14 +527,14 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			colorContent:       cfg.ColorPanel,
 			colorContentBorder: cfg.ColorBorder,
 			Padding:            PaddingNone,
-			paddingTrail:       cfg.PaddingSmall.withSet(),
+			paddingTrail:       padSmall,
 			paddingCrumb:       NewPadding(2, 4, 2, 4),
-			paddingContent:     cfg.PaddingMedium.withSet(),
-			Radius:             cfg.RadiusMedium,
-			radiusCrumb:        cfg.RadiusSmall,
-			radiusContent:      cfg.RadiusMedium,
-			Spacing:            cfg.SpacingSmall,
-			spacingTrail:       cfg.SpacingSmall,
+			paddingContent:     cfg.Padding.withSet(),
+			Radius:             cfg.Radius,
+			radiusCrumb:        radSmall,
+			radiusContent:      cfg.Radius,
+			Spacing:            gapStepSmall,
+			spacingTrail:       gapStepSmall,
 			sizeContentBorder:  cfg.SizeBorder,
 			TextStyle:          ts,
 			textStyleSelected:  ts,
@@ -594,8 +560,8 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			},
 			colorButtonIcon: ts.Color,
 			SizeBorder:      cfg.SizeBorder,
-			Radius:          cfg.RadiusSmall,
-			radiusBorder:    cfg.RadiusSmall,
+			Radius:          radSmall,
+			radiusBorder:    radSmall,
 		},
 		tableStyle: tableStyle{
 			Colors: ColorSet{
@@ -662,17 +628,17 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			},
 			ColorSelect:       colorSelect,
 			ColorTextOnSelect: colorTextOnSelect,
-			Padding:           cfg.PaddingSmall.withSet(),
+			Padding:           padSmall,
 			paddingMenuItem:   PaddingTwoFive,
-			paddingSubmenu:    cfg.PaddingSmall.withSet(),
-			paddingSubtitle:   NewPadding(0, cfg.PaddingSmall.Right, 0, cfg.PaddingSmall.Left),
+			paddingSubmenu:    padSmall,
+			paddingSubtitle:   NewPadding(0, padSmall.Right, 0, padSmall.Left),
 			SizeBorder:        cfg.SizeBorder,
-			Radius:            cfg.RadiusSmall,
-			radiusBorder:      cfg.RadiusMedium,
-			radiusSubmenu:     cfg.RadiusSmall,
-			radiusMenuItem:    cfg.RadiusSmall,
-			Spacing:           cfg.SpacingMedium,
-			spacingSubmenu:    cfg.SpacingTight,
+			Radius:            radSmall,
+			radiusBorder:      cfg.Radius,
+			radiusSubmenu:     radSmall,
+			radiusMenuItem:    radSmall,
+			Spacing:           cfg.Spacing,
+			spacingSubmenu:    gapStepTight,
 			TextStyle:         ts,
 			textStyleSubtitle: TextStyle{
 				Color: ts.Color,
@@ -681,7 +647,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 		},
 		datePickerStyle: datePickerStyle{
 			Shadow:      cfg.ShadowPopover,
-			cellSpacing: cfg.SpacingTight,
+			cellSpacing: gapStepTight,
 			Colors: ColorSet{
 				Base:        cfg.ColorInterior,
 				Hover:       cfg.ColorHover,
@@ -695,10 +661,10 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			// Weekends read quieter than weekdays: the secondary
 			// role is contrast-matched to the theme already.
 			ColorTextWeekend: textSecondary.Color,
-			Padding:          cfg.PaddingSmall.withSet(),
+			Padding:          padSmall,
 			SizeBorder:       cfg.SizeBorder,
-			Radius:           cfg.RadiusMedium,
-			radiusBorder:     cfg.RadiusMedium,
+			Radius:           cfg.Radius,
+			radiusBorder:     cfg.Radius,
 			TextStyle:        ts,
 		},
 		colorPickerStyle: ColorPickerStyle{
@@ -708,7 +674,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 				BorderFocus: borderFocus,
 			},
 			SizeBorder:    cfg.SizeBorder,
-			Radius:        cfg.RadiusMedium,
+			Radius:        cfg.Radius,
 			sVSize:        200,
 			sliderHeight:  24,
 			indicatorSize: 16,
@@ -730,7 +696,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			PaddingHeader: PaddingTwoFive,
 			PaddingFilter: PaddingNone,
 			SizeBorder:    cfg.SizeBorder,
-			Radius:        cfg.RadiusSmall,
+			Radius:        radSmall,
 			TextStyle:     ts,
 			TextStyleHeader: TextStyle{
 				Color:    ts.Color,
@@ -744,22 +710,22 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 		inspectorStyle: inspectorStyleFor(textSecondary),
 
 		// Layout constants.
-		PaddingSmall:      cfg.PaddingSmall.withSet(),
-		PaddingMedium:     cfg.PaddingMedium.withSet(),
-		PaddingLarge:      cfg.PaddingLarge.withSet(),
+		PaddingSmall:      padSmall,
+		PaddingMedium:     cfg.Padding.withSet(),
+		PaddingLarge:      padLarge,
 		PaddingField:      fieldPad,
 		PaddingButton:     buttonPad,
 		SizeFieldMinWidth: cfg.SizeFieldMinWidth,
 		SizeBorder:        cfg.SizeBorder,
 
-		RadiusSmall:  cfg.RadiusSmall,
-		RadiusMedium: cfg.RadiusMedium,
-		RadiusLarge:  cfg.RadiusLarge,
+		RadiusSmall:  radSmall,
+		RadiusMedium: cfg.Radius,
+		RadiusLarge:  radLarge,
 
-		SpacingTight:  cfg.SpacingTight,
-		SpacingSmall:  cfg.SpacingSmall,
-		SpacingMedium: cfg.SpacingMedium,
-		SpacingLarge:  cfg.SpacingLarge,
+		SpacingTight:  gapStepTight,
+		SpacingSmall:  gapStepSmall,
+		SpacingMedium: cfg.Spacing,
+		SpacingLarge:  gapStepLarge,
 
 		SizeTextTiny:   ladder.tiny,
 		SizeTextXSmall: ladder.xSmall,

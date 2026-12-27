@@ -64,7 +64,7 @@ func baseGnomeCfg() ThemeCfg {
 	cfg.SizeScrollbar = 8
 
 	// Text ladder at GNOME's native body size (15), derived by
-	// textSizes like every theme's (visual-refresh §2.1).
+	// TextSteps like every theme's (visual-refresh §2.1).
 
 	cfg.ShadowPopover = gnomeShadowPopover
 	cfg.ShadowDialog = gnomeShadowDialog

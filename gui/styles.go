@@ -35,10 +35,9 @@ const (
 	radiusLarge  float32 = 12
 )
 
-// Text size constants. The built-in ladder is the dark/light body of 14
-// (desktop, not web, size — visual-refresh §2.1) with the offsets the
-// ladder always uses. Platform themes derive their own ladder from their
-// body via textSizes.
+// Text size constants: the dark/light body of 14 (desktop, not web,
+// size — visual-refresh §2.1) and the default steps around it. Other
+// body sizes get the same steps (theme_steps.go).
 const (
 	sizeTextMedium float32 = 14
 	sizeTextTiny   float32 = sizeTextMedium - 4
@@ -56,25 +55,6 @@ const (
 	// this reason (visual-refresh §5.1).
 	sizeBorderDef float32 = 1
 )
-
-// textSizeLadder is the six-rung type ladder derived from a body size.
-type textSizeLadder struct {
-	tiny, xSmall, small, medium, large, xLarge float32
-}
-
-// textSizes returns the ladder derived from a body size. Offsets, not
-// ratios: a ladder rounded from ratios lands on fractional pixels at
-// some bases and hints badly (visual-refresh §2.1).
-func textSizes(body float32) textSizeLadder {
-	return textSizeLadder{
-		tiny:   body - 4,
-		xSmall: body - 3,
-		small:  body - 2,
-		medium: body,
-		large:  body + 3,
-		xLarge: body + 8,
-	}
-}
 
 // TextStyle defines text rendering properties.
 type TextStyle struct {

@@ -74,9 +74,7 @@ func graphiteCfg() ThemeCfg {
 	// preset (visual-refresh §5.1).
 	cfg.SizeBorder = sizeBorderDef
 	cfg.Radius = 8
-	cfg.RadiusSmall = 4
-	cfg.RadiusMedium = 8
-	cfg.RadiusLarge = 12
+	cfg.RadiusSteps = Steps{Small: 0.5, Large: 1.5} // 4, 12
 	// Elevation tiers shared with the default dark preset: the
 	// tiers are the spec's, the palette above is graphite's.
 	cfg.ShadowPopover = darkShadowPopover

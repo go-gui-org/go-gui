@@ -71,10 +71,11 @@ is the same face at every size. Expect the step when you mix code roles with
 body roles.
 
 The ladder is derived, not stated: each theme states a **body size** and the six
-rungs come from it (`textSizes`, visual-refresh §2.1). The dark/light body
-is 14. The rungs are 10, 11, 12, 14, 17, 22. The platform themes carry their
-platform's native body — macOS 13, Windows 12, GNOME 15 — which is what they
-exist for. A custom theme states `TextStyleDef.Size` and gets a complete ladder.
+rungs come from it (`ThemeCfg.TextSteps`, visual-refresh §2.1). The dark/light
+body is 14. The rungs are 10, 11, 12, 14, 17, 22. The platform themes carry
+their platform's native body — macOS 13, Windows 12, GNOME 15 — which is what
+they exist for. A custom theme states `TextStyleDef.Size` and gets a complete
+ladder.
 
 **Headings take title roles.** A widget that renders a heading, a group-box
 title, a dialog title, a tab label, or a table header names a title role. Body
@@ -145,9 +146,9 @@ steps: `NewPadding(gui.PadSmall, gui.PadMedium, gui.PadSmall, gui.PadMedium)`.
 The four steps are values of type `gui.Spacing`, and every spacing field on a
 Cfg takes one: `Spacing: gui.SpacingMedium`. A step is a role. The widget reads
 its value from the active theme when it is built, so a `ThemeCfg` that changes
-`SpacingMedium` moves every call site that names it. `gui.SpacingPx(n)` is a
-fixed gap that does not follow the theme, and `gui.NoSpacing` is an explicit
-zero. To compute a gap from a step, read the theme:
+`Spacing` moves every call site that names it. `gui.SpacingPx(n)` is a fixed gap
+that does not follow the theme, and `gui.NoSpacing` is an explicit zero. To
+compute a gap from a step, read the theme:
 `gui.SpacingPx(2 * w.Theme().SpacingLarge)`.
 
 `ergonomics-audit -mode spacing` enforces this (#851). A number that is not a

@@ -11,9 +11,8 @@ func withRadiusTheme(t *testing.T) Theme {
 	prior := CurrentTheme()
 	t.Cleanup(func() { SetTheme(prior) })
 	cfg := baseDarkCfg()
-	cfg.RadiusSmall = 3
-	cfg.RadiusMedium = 9
-	cfg.RadiusLarge = 17
+	cfg.Radius = 9
+	cfg.RadiusSteps = Steps{Small: 3.0 / 9, Large: 17.0 / 9}
 	cfg.SizeBorder = 2.5
 	th := ThemeMaker(cfg)
 	SetTheme(th)
@@ -95,7 +94,7 @@ func TestRadiusOrNoAlloc(t *testing.T) {
 // ladder, not the installed theme, and moves with it on a rebuild.
 func TestShapeRadiusRoleUsesOwnLadder(t *testing.T) {
 	cfg := baseDarkCfg()
-	cfg.RadiusLarge = 17
+	cfg.Radius, cfg.RadiusSteps = 10, Steps{Small: 0.5, Large: 1.7}
 	cfg.SizeBorder = 2.5
 	patched := ThemeMaker(cfg).WithChanges(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusLarge, SizeBorder: BorderThin} })
 	if got := patched.buttonStyle.Radius; got != 17 {

@@ -59,9 +59,7 @@ func baseWindowsCfg() ThemeCfg {
 	// Corner rounding. WinUI is the squarer of the three platforms:
 	// 4px controls, 2px chips, 8px flyouts.
 	cfg.Radius = 4
-	cfg.RadiusSmall = 2
-	cfg.RadiusMedium = 4
-	cfg.RadiusLarge = 8
+	cfg.RadiusSteps = Steps{Small: 0.5, Large: 2} // 2, 8
 
 	// Control geometry. The Windows 11 toggle is a 40x20 capsule —
 	// flatter than the others. Scrollbars are chunkier than the
@@ -71,7 +69,7 @@ func baseWindowsCfg() ThemeCfg {
 	cfg.SizeScrollbar = 10
 
 	// Text ladder at Windows' native body size (12), derived by
-	// textSizes like every theme's (visual-refresh §2.1).
+	// TextSteps like every theme's (visual-refresh §2.1).
 
 	cfg.ShadowPopover = windowsShadowPopover
 	cfg.ShadowDialog = windowsShadowDialog

@@ -28,7 +28,7 @@ func TestSpacingTierValues(t *testing.T) {
 	}
 }
 
-// textSizes is the mechanism every theme's type ladder is derived from
+// textLadder is the mechanism every theme's type ladder is derived from
 // (visual-refresh §2.1): the body size is the per-theme decision and
 // the rungs are the fixed offsets. Pin the spec's table so the
 // derivation and the documented values cannot drift.
@@ -43,8 +43,9 @@ func TestTextSizesTable(t *testing.T) {
 		{15, textSizeLadder{11, 12, 13, 15, 18, 23}}, // gnome(-dark)
 	}
 	for _, c := range cases {
-		if got := textSizes(c.body); got != c.want {
-			t.Errorf("textSizes(%v) = %v, want %v", c.body, got, c.want)
+		cfg := ThemeCfg{TextStyleDef: TextStyle{Size: c.body}, TextSteps: textStepsDef}
+		if got := cfg.textLadder(); got != c.want {
+			t.Errorf("textLadder(%v) = %v, want %v", c.body, got, c.want)
 		}
 	}
 }

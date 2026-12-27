@@ -19,24 +19,9 @@ func TestThemeMaker(t *testing.T) {
 		ColorBorder:      RGB(100, 100, 100),
 		ColorSelect:      RGB(65, 105, 225),
 		TextStyleDef:     TextStyle{Color: RGB(225, 225, 225), Size: 16},
-		PaddingSmall:     PaddingSmall,
-		PaddingMedium:    PaddingMedium,
-		PaddingLarge:     PaddingLarge,
 		Padding:          PaddingMedium,
 		Radius:           radiusMedium,
-		RadiusSmall:      radiusSmall,
-		RadiusMedium:     radiusMedium,
-		RadiusLarge:      radiusLarge,
-		SpacingTight:     gapTight,
-		SpacingSmall:     gapSmall,
-		SpacingMedium:    gapMedium,
-		SpacingLarge:     gapLarge,
-		SizeTextTiny:     sizeTextTiny,
-		SizeTextXSmall:   sizeTextXSmall,
-		SizeTextSmall:    sizeTextSmall,
-		SizeTextMedium:   sizeTextMedium,
-		SizeTextLarge:    sizeTextLarge,
-		SizeTextXLarge:   sizeTextXLarge,
+		Spacing:          gapMedium,
 		SizeScrollbar:    7,
 		SizeScrollbarMin: 20,
 		SizeRadio:        15,
@@ -53,38 +38,36 @@ func TestThemeMaker(t *testing.T) {
 	if theme.buttonStyle.Colors.Base != cfg.ColorInterior {
 		t.Error("button color mismatch")
 	}
-	if theme.TextStyleDisplay.Size != sizeTextXLarge {
+	if theme.TextStyleDisplay.Size != 24 {
 		t.Errorf("Display.Size = %f", theme.TextStyleDisplay.Size)
 	}
 }
 
 // The tight tier must actually drive the composite-control gaps it was
 // invented for (issue #344, audit §4): the tab header, submenu items and
-// calendar cells fold their old private 2/1/2 into cfg.SpacingTight, and
-// the toast stack folds its 8 into cfg.SpacingMedium. A future edit that
+// calendar cells fold their old private 2/1/2 into SpacingTight, and
+// the toast stack folds its 8 into cfg.Spacing. A future edit that
 // hardcodes one of those values would silently regress the ladder, so
 // pin the mapping.
 func TestThemeMakerSpacingTierWiring(t *testing.T) {
-	cfg := ThemeCfg{
-		SpacingTight:  4,
-		SpacingMedium: 20,
-	}
+	cfg := ThemeCfg{Spacing: 20, SpacingSteps: SpacingSteps{Tight: 0.2}}
+	const tight = float32(4)
 	theme := ThemeMaker(cfg)
 
-	if theme.SpacingTight != cfg.SpacingTight {
-		t.Errorf("Theme.SpacingTight = %v, want %v", theme.SpacingTight, cfg.SpacingTight)
+	if theme.SpacingTight != tight {
+		t.Errorf("Theme.SpacingTight = %v, want %v", theme.SpacingTight, tight)
 	}
-	if theme.tabControlStyle.spacingHeader != cfg.SpacingTight {
-		t.Errorf("tab spacingHeader = %v, want %v", theme.tabControlStyle.spacingHeader, cfg.SpacingTight)
+	if theme.tabControlStyle.spacingHeader != tight {
+		t.Errorf("tab spacingHeader = %v, want %v", theme.tabControlStyle.spacingHeader, tight)
 	}
-	if theme.menubarStyle.spacingSubmenu != cfg.SpacingTight {
-		t.Errorf("submenu spacing = %v, want %v", theme.menubarStyle.spacingSubmenu, cfg.SpacingTight)
+	if theme.menubarStyle.spacingSubmenu != tight {
+		t.Errorf("submenu spacing = %v, want %v", theme.menubarStyle.spacingSubmenu, tight)
 	}
-	if theme.datePickerStyle.cellSpacing != cfg.SpacingTight {
-		t.Errorf("calendar cellSpacing = %v, want %v", theme.datePickerStyle.cellSpacing, cfg.SpacingTight)
+	if theme.datePickerStyle.cellSpacing != tight {
+		t.Errorf("calendar cellSpacing = %v, want %v", theme.datePickerStyle.cellSpacing, tight)
 	}
-	if theme.toastStyle.Spacing != cfg.SpacingMedium {
-		t.Errorf("toast Spacing = %v, want %v", theme.toastStyle.Spacing, cfg.SpacingMedium)
+	if theme.toastStyle.Spacing != cfg.Spacing {
+		t.Errorf("toast Spacing = %v, want %v", theme.toastStyle.Spacing, cfg.Spacing)
 	}
 }
 

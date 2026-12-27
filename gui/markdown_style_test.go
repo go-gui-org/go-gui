@@ -444,7 +444,6 @@ func TestMarkdownUnsetStyleFollowsThemeFlip(t *testing.T) {
 
 	bigCfg := themeDarkCfg
 	bigCfg.TextStyleDef.Size = 18
-	bigCfg.SizeTextMedium = 18
 	big := ThemeMaker(bigCfg)
 
 	w := &Window{}

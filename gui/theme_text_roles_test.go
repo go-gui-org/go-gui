@@ -263,7 +263,7 @@ func TestInputPaddingComesFromTheme(t *testing.T) {
 func TestFieldInsetIsThemed(t *testing.T) {
 	cfg := baseCfg()
 	cfg.TextStyleDef = DefaultTextStyle
-	cfg.PaddingField = PadAll(9)
+	cfg.Input.Padding = PadAll(9)
 	th := ThemeMaker(cfg)
 
 	for name, got := range map[string]Padding{
@@ -285,7 +285,7 @@ func TestFieldInsetIsThemed(t *testing.T) {
 func TestButtonInsetIsThemed(t *testing.T) {
 	cfg := baseCfg()
 	cfg.TextStyleDef = DefaultTextStyle
-	cfg.PaddingButton = PadAll(9)
+	cfg.Button.Padding = PadAll(9)
 	th := ThemeMaker(cfg)
 
 	for name, got := range map[string]Padding{

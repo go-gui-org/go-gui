@@ -1,6 +1,6 @@
 # Theme tokens
 
-Issue #755. `ThemeCfg` holds 73 fields in one flat struct. This file maps each
+Issue #755. `ThemeCfg` holds 67 fields in one flat struct. This file maps each
 field to its group. The struct stays flat. The groups below are the map.
 
 `ThemeCfg` is the input to `ThemeMaker`. Zero means default, except where the
@@ -17,35 +17,48 @@ Base text style, font families, and the size ladder.
 - `MonoFontFamily` — font family for code and mono text.
 - `IconFontFamily` — font family for themed icon styles. Empty falls back to
   `IconFontName`.
-- `SizeTextTiny`, `SizeTextXSmall`, `SizeTextSmall`, `SizeTextMedium`,
-  `SizeTextLarge`, `SizeTextXLarge` — text size ladder. An unset rung derives
-  from `TextStyleDef.Size`, so stating the body size alone completes the ladder;
-  a stated rung always wins.
+- `TextSteps` — how far the other text sizes are from `TextStyleDef.Size`, the
+  body size. They are added to it. Default: −4, −3, −2, +3, +8.
 
 ## Shape
 
-Border width and the corner radius ladder.
+Border width and corner radius.
 
 - `SizeBorder` — border width. Zero is a valid choice (no border).
-- `Radius`, `RadiusSmall`, `RadiusMedium`, `RadiusLarge` — radius ladder.
-  `RadiusLarge` is the top tier for floating surfaces (dialogs, dropdowns,
+- `Radius` — corner radius, and the medium step. Zero makes every corner square.
+- `RadiusSteps` — factors of the small and the large step. Default: 2/3 and 2.
+  The large step is the top tier for floating surfaces (dialogs, dropdowns,
   popovers). Cfg fields take it as the `RadiusLarge` role, which resolves to the
   active theme's step at build time.
 
 ## Spacing
 
-Padding ladder, form density, and the gap ladder.
+Padding is the space inside things. Spacing is the gap between things. Each has
+one value, the medium step; the other steps are the value times a factor,
+rounded to whole pixels. Read a step from `Theme` (`theme.PaddingSmall`,
+`theme.SpacingLarge`).
 
-- `Padding`, `PaddingSmall`, `PaddingMedium`, `PaddingLarge` — padding ladder.
-  These size the inset inside things. The gap between things is the `Spacing*`
-  ladder below.
-- `PaddingField` — text inset inside a form control. It sets the control height.
-  It is not part of the ladder.
-- `PaddingButton` — label inset inside a Button. At body size it gives the same
-  height as `PaddingField`. It is not part of the ladder.
+- `Padding` — space inside containers, dialogs and menus. Buttons and input
+  fields have their own, below.
+- `PaddingSteps` — factors of the small and the large step. Default: 3/7 and
+  11/7, which makes 6 and 22 from 14.
+- `Spacing` — the gap.
+- `SpacingSteps` — factors of the tight, small and large step. Default: 1/7, 3/7
+  and 2, which makes 2, 6 and 28 from 14.
 - `SizeFieldMinWidth` — minimum width floor for a text-bearing form control.
-- `SpacingTight`, `SpacingSmall`, `SpacingMedium`, `SpacingLarge` — gap ladder
-  between things.
+
+## One kind of widget
+
+Each of these changes the padding, border and radius of one kind of widget. What
+you leave unset follows the values above.
+
+- `Button` — all four button variants. `Theme.PaddingButton` is its padding. At
+  body size it gives the same height as an input.
+- `Input` — text inputs. Its padding also applies to the other fields that hold
+  text, and sets their height. `Theme.PaddingField` is that padding.
+- `Select` — select dropdowns. It overrides the padding of `Input`.
+- `Dialog`, `Container`, `Menu` — dialogs, containers and all menus. `Menu` also
+  has settings for its items.
 
 ## Control sizes
 
@@ -123,7 +136,6 @@ unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
 - `Sounds` — sound set. Zero is silent.
 - `TitlebarDark` — ask the native platform for a dark titlebar appearance (false
   asks light). Platforms without titlebar styling ignore it.
-- `FillBorder` — fill border flag.
 - `ToastAnchor` — window corner where toasts stack. Zero (`ToastTopLeft`) is a
   valid choice.
 

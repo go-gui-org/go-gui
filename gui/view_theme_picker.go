@@ -130,7 +130,7 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 			A11YDescription: cfg.A11YDescription,
 		},
 		Sizing:  cfg.Sizing,
-		Padding: PaddingSmall,
+		Padding: guiTheme.PaddingSmall,
 		Sound:   soundCue,
 		OnClick: func(ctx EventCtx) {
 			ss := StateMap[string, bool](ctx.Window, nsSelect, capModerate)

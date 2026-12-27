@@ -82,7 +82,7 @@ func baseMacOSCfg() ThemeCfg {
 	cfg.SizeScrollbar = 8
 
 	// Text ladder at macOS's native body size (13), derived by
-	// textSizes like every theme's (visual-refresh §2.1).
+	// TextSteps like every theme's (visual-refresh §2.1).
 
 	cfg.ShadowPopover = macOSShadowPopover
 	cfg.ShadowDialog = macOSShadowDialog

@@ -389,31 +389,6 @@ type ThemeCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	IconFontFamily string
 
-	// --- Spacing: padding ladder and form density ---
-	// Padding is the base rung of the padding ladder: the inset
-	// inside a container. PaddingSmall, PaddingMedium and
-	// PaddingLarge are its tiers. These size the inside of things;
-	// the gap between things is the Spacing ladder. Unset takes the
-	// preset's value: built-in themes seed the full ladder, so
-	// state a rung only to move it.
-	Padding Padding
-
-	PaddingSmall  Padding
-	PaddingMedium Padding
-	PaddingLarge  Padding
-
-	// PaddingField seeds Theme.PaddingField; see there. Unset falls
-	// back to paddingField.
-	//
-	// exportaudit:keep — themable form density.
-	PaddingField Padding
-
-	// PaddingButton seeds Theme.PaddingButton; see there. Unset falls
-	// back to paddingButton.
-	//
-	// exportaudit:keep — themable form density.
-	PaddingButton Padding
-
 	// SizeFieldMinWidth seeds Theme.SizeFieldMinWidth; see there.
 	//
 	// exportaudit:keep — themable form density.
@@ -424,68 +399,52 @@ type ThemeCfg struct {
 	// exportaudit:keep — caller-facing config (issue #446)
 	Sounds SoundSet
 
-	// --- Shape: border width and radius ladder ---
+	// --- Sizes: one base value each ---
+	// Each value is the medium step of its size. The other steps are
+	// calculated from it with the matching Steps setting, so changing the
+	// base moves them all. A theme that states no steps gets the
+	// built-in ones; a theme that states some states all of that size,
+	// because 0 is a real factor.
+	//
+	// Padding is the space inside containers, dialogs and menus. Buttons
+	// and input fields have their own, below.
+	Padding      Padding
+	PaddingSteps Steps
+	// Radius is the corner radius. Zero makes every corner square.
+	Radius      float32
+	RadiusSteps Steps
+	// Spacing is the gap between things.
+	Spacing float32
+	// exportaudit:keep — themable gap proportions.
+	SpacingSteps SpacingSteps
+	// TextSteps are the distances of the other text sizes from
+	// TextStyleDef.Size, the body size.
+	//
+	// exportaudit:keep — themable text proportions.
+	TextSteps TextSteps
 	// SizeBorder is the border width in pixels. Zero is a real
 	// choice (no border): this is a plain float, not the
-	// self-flagging Border type. Radius is the base rung of the
-	// corner radius ladder; RadiusSmall and RadiusMedium are its
-	// tiers (RadiusLarge below is the reserved top tier). Unset
-	// takes the preset's value.
+	// self-flagging Border type.
 	SizeBorder float32
-	Radius     float32
 
-	// --- Shape: per-widget overrides ---
+	// --- Per-widget overrides ---
 	// Each one overrides the padding, border and radius of one widget
-	// class; unset fields keep the theme's values. Button moves all four
-	// variants. Input also sets the border of a data grid's filter row.
-	// Menu covers the menubar's dropdowns, context menus, the built-in
-	// Input menu and the overflow panel.
-	Button    WidgetShape
-	Input     WidgetShape
+	// class; unset fields keep the theme's values.
+	//
+	// Button moves all four variants.
+	Button WidgetShape
+	// Input is the text inputs. Its Padding also applies to the other
+	// fields that hold text (Select, Combobox, NumericInput, dates), so
+	// fields in one row keep the same height. Its SizeBorder also applies
+	// to a data grid's filter row.
+	Input WidgetShape
+	// Select overrides Input.Padding for the select dropdowns.
 	Select    WidgetShape
 	Dialog    WidgetShape
 	Container WidgetShape
-	Menu      MenuShape
-
-	RadiusSmall  float32
-	RadiusMedium float32
-	// RadiusLarge seeds Theme.RadiusLarge, which no widget reads yet. It
-	// is the reserved top tier of the radius ladder: themes set it so the
-	// ladder stays complete, and a widget that needs the largest corner
-	// takes it from here instead of spelling a number.
-	//
-	// ergonomics-audit:deadcfg-keep — reserved radius tier, set by themes
-	RadiusLarge float32
-
-	// --- Spacing: gap ladder between things ---
-	// SpacingTight seeds Theme.SpacingTight; see there.
-	//
-	// exportaudit:keep — themable tight spacing.
-	SpacingTight float32
-	// SpacingSmall, SpacingMedium and SpacingLarge are the rest of
-	// the gap ladder: the space between things, as SpacingTight is
-	// the inside-a-composite tier. Unset takes the preset's value.
-	SpacingSmall  float32
-	SpacingMedium float32
-	SpacingLarge  float32
-
-	// --- Type: text size ladder ---
-	// SizeTextTiny is the smallest rung of the ladder below. Every
-	// rung derives from TextStyleDef.Size when unset, so stating
-	// the body size alone completes the ladder.
-	SizeTextTiny float32
-	// SizeTextXSmall .. SizeTextXLarge are the text size ladder. Zero
-	// takes the built-in defaults.
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextXSmall float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextSmall float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextMedium float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextLarge float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextXLarge float32
+	// Menu covers the menubar's dropdowns, context menus, the built-in
+	// Input menu and the overflow panel.
+	Menu MenuShape
 
 	// --- Control sizes: scroll behavior ---
 	// ScrollMultiplier scales wheel/trackpad scroll distance.
@@ -692,8 +651,4 @@ type ThemeCfg struct {
 	// titlebar appearance; false asks for a light one. Platforms
 	// without titlebar styling ignore it.
 	TitlebarDark bool
-	// exportaudit:keep — documented public API (showcase docs)
-	//
-	// ergonomics-audit:deadcfg-keep — documented public API (showcase docs)
-	FillBorder bool
 }

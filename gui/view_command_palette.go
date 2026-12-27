@@ -339,7 +339,7 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 				},
 				Content: []View{
 					Row(ContainerCfg{
-						Padding:    PaddingSmall,
+						Padding:    guiTheme.PaddingSmall,
 						Sizing:     FillFit,
 						SizeBorder: NoBorder,
 						Content: []View{
