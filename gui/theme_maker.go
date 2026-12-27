@@ -52,6 +52,13 @@ func skeletonHighlight(interior Color) Color {
 
 // ThemeMaker builds a full Theme from a ThemeCfg.
 func ThemeMaker(cfg ThemeCfg) Theme {
+	// Elevation and focus pointers are per-theme values; isolate the
+	// local cfg so the styles and the stored theme.Cfg share copies
+	// nothing else can write through.
+	isolateThemeShadows(&cfg)
+	stated := cfg
+	cfg.applySwitches()
+
 	ts := cfg.TextStyleDef
 
 	ladder := resolveTextLadder(cfg)
@@ -195,11 +202,6 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 		buttonPad = paddingButton
 	}
 
-	// Elevation and focus pointers are per-theme values; isolate the
-	// local cfg so the styles and the stored theme.Cfg share copies
-	// nothing else can write through.
-	isolateThemeShadows(&cfg)
-
 	// Named text roles. Every de-emphasized style below draws from
 	// these rather than restating an alpha (issue #335).
 	textSecondary, textLabel, textDisabled, textPlaceholder :=
@@ -210,7 +212,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			accentPressed, colorError, borderFocus)
 
 	theme := Theme{
-		Cfg:                  cfg,
+		Cfg:                  stated,
 		Name:                 cfg.Name,
 		focusRing:            cfg.FocusRing,
 		TextStyleSecondary:   textSecondary,
@@ -780,6 +782,8 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 	// Text rungs, heading roles and the styles that pair with a fill.
 	// Own file so theme_maker.go stays under the large-files gate.
 	theme.fillTextRungs(cfg, ts, iconFamily)
+
+	theme.applyWidgetShapes(&cfg)
 
 	// Every theme leaving this constructor carries a fresh identity.
 	// Install and cache-invalidation compare ids, never Name: two themes

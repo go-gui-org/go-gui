@@ -94,6 +94,8 @@ Theme.TextStyleTitle gui.TextStyle
 Theme.TextStyleTitleSmall gui.TextStyle
 Theme.TextStyleWarning gui.TextStyle
 Theme.TitlebarDark bool
+ThemeCfg.BordersOff bool
+ThemeCfg.Button gui.WidgetShape
 ThemeCfg.ColorAccent gui.Color
 ThemeCfg.ColorAccentHover gui.Color
 ThemeCfg.ColorAccentPressed gui.Color
@@ -120,9 +122,13 @@ ThemeCfg.ColorTextPlaceholder gui.Color
 ThemeCfg.ColorTextSecondary gui.Color
 ThemeCfg.ColorWarning gui.Color
 ThemeCfg.ColorWarningSubtle gui.Color
+ThemeCfg.Container gui.WidgetShape
+ThemeCfg.Dialog gui.WidgetShape
 ThemeCfg.FillBorder bool
 ThemeCfg.FocusRing *gui.BoxShadow
 ThemeCfg.IconFontFamily string
+ThemeCfg.Input gui.WidgetShape
+ThemeCfg.Menu gui.MenuShape
 ThemeCfg.MonoFontFamily string
 ThemeCfg.Name string
 ThemeCfg.Padding gui.Padding
@@ -130,6 +136,7 @@ ThemeCfg.PaddingButton gui.Padding
 ThemeCfg.PaddingField gui.Padding
 ThemeCfg.PaddingLarge gui.Padding
 ThemeCfg.PaddingMedium gui.Padding
+ThemeCfg.PaddingOff bool
 ThemeCfg.PaddingSmall gui.Padding
 ThemeCfg.Radius float32
 ThemeCfg.RadiusLarge float32
@@ -138,6 +145,7 @@ ThemeCfg.RadiusSmall float32
 ThemeCfg.ScrollDeltaLine float32
 ThemeCfg.ScrollDeltaPage float32
 ThemeCfg.ScrollMultiplier float32
+ThemeCfg.Select gui.WidgetShape
 ThemeCfg.ShadowDialog *gui.BoxShadow
 ThemeCfg.ShadowPopover *gui.BoxShadow
 ThemeCfg.SizeBorder float32

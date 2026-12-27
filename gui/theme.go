@@ -275,12 +275,6 @@ type Theme struct {
 	// forces a re-install rather than a wrong fast-path hit.
 	id uint64
 
-	// restoreCfg remembers the padded configuration across a
-	// WithPadding(false) strip, so a later WithPadding(true)
-	// restores the original instead of rebuilding from the zeroed
-	// Cfg. Nil on themes that were never stripped.
-	restoreCfg *ThemeCfg
-
 	// ext holds sibling theme extensions, keyed by exact value
 	// type (issue #733). A sibling stores its own style value
 	// with WithExt and reads it with Ext. Copies share the
@@ -440,6 +434,26 @@ type ThemeCfg struct {
 	// takes the preset's value.
 	SizeBorder float32
 	Radius     float32
+
+	// BordersOff builds the theme with no borders, and PaddingOff with
+	// no padding and square corners. The values above and the padding
+	// ladder stay stated, so clearing the switch brings them back. A
+	// fixed size in the per-widget settings below still applies.
+	BordersOff bool
+	PaddingOff bool
+
+	// --- Shape: per-widget overrides ---
+	// Each one overrides the padding, border and radius of one widget
+	// class; unset fields keep the theme's values. Button moves all four
+	// variants. Input also sets the border of a data grid's filter row.
+	// Menu covers the menubar's dropdowns, context menus, the built-in
+	// Input menu and the overflow panel.
+	Button    WidgetShape
+	Input     WidgetShape
+	Select    WidgetShape
+	Dialog    WidgetShape
+	Container WidgetShape
+	Menu      MenuShape
 
 	RadiusSmall  float32
 	RadiusMedium float32
@@ -692,65 +706,26 @@ type ThemeCfg struct {
 	FillBorder bool
 }
 
-// WithPadding returns a new Theme with padding, radius, and border
-// turned on (true) or off (false). When off, all padding, radius, and
-// border sizing are set to zero/none. When on, the theme is rebuilt
-// from its stored configuration — or from the pre-strip
-// configuration when called on a stripped theme, so
-// WithPadding(false).WithPadding(true) round-trips.
+// WithPadding turns padding, corner radii and borders off (false) or
+// back on (true): ThemeCfg.PaddingOff and BordersOff in one call. The
+// stated values stay in the settings, so off and on round-trips.
 func (t Theme) WithPadding(padding bool) Theme {
-	if padding {
-		source := t.Cfg
-		if t.restoreCfg != nil {
-			source = *t.restoreCfg
+	return t.WithChanges(func(c *ThemeCfg) {
+		if padding && !c.PaddingOff {
+			return // nothing was turned off; leave the borders alone
 		}
-		out := ThemeMaker(source)
-		out.ext = t.ext
-		applyWidgetPatches(&out)
-		return out
-	}
-	cfg := t.Cfg
-	cfg.Padding = PaddingNone
-	cfg.PaddingSmall = PaddingNone
-	cfg.PaddingMedium = PaddingNone
-	cfg.PaddingLarge = PaddingNone
-	cfg.PaddingField = PaddingNone
-	cfg.PaddingButton = PaddingNone
-	cfg.SizeBorder = 0
-	cfg.Radius = radiusNone
-	cfg.RadiusSmall = radiusNone
-	cfg.RadiusMedium = radiusNone
-	cfg.RadiusLarge = radiusNone
-	out := ThemeMaker(cfg)
-	out.ext = t.ext
-	applyWidgetPatches(&out)
-	if t.restoreCfg != nil {
-		out.restoreCfg = t.restoreCfg
-	} else {
-		orig := t.Cfg
-		out.restoreCfg = &orig
-	}
-	return out
+		c.PaddingOff, c.BordersOff = !padding, !padding
+	})
 }
 
-// WithBorders returns a new Theme with borders turned on (true) or
-// off (false). A stripped theme keeps its restore point, updated
-// with the new border choice, so a later WithPadding(true) restores
-// with the tune kept.
+// WithBorders turns borders off (false) or back on (true) through
+// ThemeCfg.BordersOff. On keeps the stated width; a theme that states
+// none gets the default width.
 func (t Theme) WithBorders(borders bool) Theme {
-	cfg := t.Cfg
-	if borders {
-		cfg.SizeBorder = sizeBorderDef
-	} else {
-		cfg.SizeBorder = 0
-	}
-	out := ThemeMaker(cfg)
-	out.ext = t.ext
-	applyWidgetPatches(&out)
-	if t.restoreCfg != nil {
-		dup := *t.restoreCfg
-		dup.SizeBorder = cfg.SizeBorder
-		out.restoreCfg = &dup
-	}
-	return out
+	return t.WithChanges(func(c *ThemeCfg) {
+		c.BordersOff = !borders
+		if borders && c.SizeBorder == 0 {
+			c.SizeBorder = sizeBorderDef
+		}
+	})
 }

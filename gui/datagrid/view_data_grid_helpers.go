@@ -271,7 +271,7 @@ func dataGridFitHeights(cfg *DataGridCfg, w *gg.Window) {
 	// One read of the theme: CurrentTheme copies the whole value.
 	th := gg.CurrentTheme()
 	cfg.placeholderAlpha = th.TextStylePlaceholder.Color.A
-	toolbarBorder := th.Cfg.SizeBorder
+	toolbarBorder := th.SizeBorder
 	if cfg.ShowQuickFilter { // the toolbar's only input
 		toolbarBorder = f32Max(toolbarBorder, gg.DefaultDataGridStyle.SizeBorderFilter)
 	}

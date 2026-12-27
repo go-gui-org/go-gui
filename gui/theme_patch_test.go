@@ -144,8 +144,8 @@ func TestThemeWithOverwriteSameType(t *testing.T) {
 }
 
 func TestThemeWithReplacementRestoresOmittedGeometry(t *testing.T) {
-	first := patchGeometry{Padding: PadAll(23), SizeBorder: BorderPx(12), Radius: RadiusPx(17)}
-	next := patchGeometry{SizeBorder: NoBorder}
+	first := WidgetShape{Padding: PadAll(23), SizeBorder: BorderPx(12), Radius: RadiusPx(17)}
+	next := WidgetShape{SizeBorder: NoBorder}
 	base := ThemeMaker(themeDarkCfg)
 	for _, tc := range []struct {
 		name        string
