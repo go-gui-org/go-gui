@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -11,8 +10,8 @@ import (
 )
 
 // A theme file from before the step factors states the steps as sizes.
-// They must keep their effect where the theme can have them, and every
-// size it cannot have must be named.
+// They must keep their effect where the theme can have them, and a file
+// with a size it cannot have must be reported.
 func TestThemeCfgLoadOldSteps(t *testing.T) {
 	const showcaseFile = `"radius":10,"radius_small":6.4,"radius_medium":10,"radius_large":13.6,
 "padding":{"top":10,"right":10,"bottom":10,"left":10},
@@ -23,7 +22,7 @@ func TestThemeCfgLoadOldSteps(t *testing.T) {
 		name, file   string
 		radius       [2]float32 // small, large
 		small, large gui.Padding
-		changed      []string
+		changed      bool
 	}{
 		{
 			name: "saved by the showcase", file: showcaseFile,
@@ -46,22 +45,19 @@ func TestThemeCfgLoadOldSteps(t *testing.T) {
 "padding_large":{"top":15,"right":15,"bottom":15,"left":15}`,
 			radius: [2]float32{5, 20},
 			small:  gui.PadAll(5), large: gui.PadAll(15),
-			changed: []string{
-				"radius_medium: 4 is now 10",
-				"padding_medium: [20 20 20 20] is now [10 10 10 10]",
-			},
+			changed: true,
 		},
 		{
 			name: "sides with different proportions",
 			file: `"padding":{"top":10,"right":20,"bottom":10,"left":20},
 "padding_small":{"top":10,"right":10,"bottom":10,"left":10}`,
 			small: gui.NewPadding(5, 10, 5, 10), large: gui.NewPadding(16, 31, 16, 31),
-			changed: []string{"padding_small: [10 10 10 10] is now [5 10 5 10]"},
+			changed: true,
 		},
 		{
 			name:    "a step above a base of 0",
 			file:    `"radius":0,"radius_small":3,"padding":{"top":0,"right":0,"bottom":0,"left":0}`,
-			changed: []string{"radius_small: 3 is now 0"},
+			changed: true,
 		},
 	}
 	for _, tc := range cases {
@@ -85,8 +81,8 @@ func TestThemeCfgLoadOldSteps(t *testing.T) {
 			if got, want := th.PaddingLarge, tc.large.Or(gui.PaddingNone); got != want {
 				t.Errorf("large padding = %v, want %v", got, want)
 			}
-			if !slices.Equal(changed, tc.changed) {
-				t.Errorf("changed = %q, want %q", changed, tc.changed)
+			if changed != tc.changed {
+				t.Errorf("changed = %v, want %v", changed, tc.changed)
 			}
 		})
 	}
@@ -101,26 +97,24 @@ func TestThemeCfgLoadNewFileReportsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, changed, err := themeCfgLoad(path)
-	if err != nil || len(changed) != 0 {
-		t.Fatalf("changed = %q, err = %v, want none", changed, err)
+	if err != nil || changed {
+		t.Fatalf("changed = %v, err = %v, want neither", changed, err)
 	}
 	if got.PaddingSteps != want.PaddingSteps || got.RadiusSteps != want.RadiusSteps {
 		t.Errorf("steps = %v, %v", got.PaddingSteps, got.RadiusSteps)
 	}
 }
 
-// The user sees the changed sizes in a toast, and no toast without any.
-func TestReportChangedSizes(t *testing.T) {
-	for _, changed := range [][]string{nil, {"radius_medium: 4 is now 10"}} {
-		w := gui.NewTestWindow(t, gui.WindowCfg{Width: 800, Height: 600})
-		w.TestRender(func(*gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
-		reportChangedSizes(w, changed)
-		_, found := w.TestRender(nil).FindLayout(func(l gui.Layout) bool {
-			return l.Shape != nil && l.Shape.TC != nil &&
-				strings.Contains(l.Shape.TC.Text, "radius_medium: 4")
-		})
-		if found != (len(changed) > 0) {
-			t.Errorf("changed %q: toast text shown = %v", changed, found)
-		}
+// The message tells the user what to do.
+func TestToastOldThemeChanged(t *testing.T) {
+	w := gui.NewTestWindow(t, gui.WindowCfg{Width: 800, Height: 600})
+	w.TestRender(func(*gui.Window) gui.View { return gui.Column(gui.ContainerCfg{}) })
+	toastOldThemeChanged(w)
+	_, found := w.TestRender(nil).FindLayout(func(l gui.Layout) bool {
+		return l.Shape != nil && l.Shape.TC != nil &&
+			strings.Contains(l.Shape.TC.Text, "Adjust Radius and Pad")
+	})
+	if !found {
+		t.Error("the toast does not show")
 	}
 }

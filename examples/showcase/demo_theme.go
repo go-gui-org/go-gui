@@ -241,7 +241,9 @@ func demoThemeGen(w *gui.Window) gui.View {
 													app := appState(w)
 													syncThemeGenFromCfg(app, cfg)
 													app.ThemeGenName = filepath.Base(path)
-													reportChangedSizes(w, changed)
+													if changed {
+														toastOldThemeChanged(w)
+													}
 												},
 											})
 										},
@@ -274,15 +276,14 @@ func demoThemeGen(w *gui.Window) gui.View {
 	})
 }
 
-// reportChangedSizes tells the user which sizes of an old theme file the
-// loaded theme does not have.
-func reportChangedSizes(w *gui.Window, changed []string) {
-	if len(changed) == 0 {
-		return
-	}
+// toastOldThemeChanged tells the user that a loaded theme looks different
+// than before, and how to repair it. Saving writes the new format, so the
+// message does not come back.
+func toastOldThemeChanged(w *gui.Window) {
 	w.Toast(gui.ToastCfg{
-		Title:    "Some sizes of this old theme changed",
-		Body:     strings.Join(changed, "\n"),
+		Title: "This theme file is from an older version",
+		Body: "Some corners or padding look different now. " +
+			"Adjust Radius and Pad on this page, then save the theme again.",
 		Severity: gui.ToastWarning,
 		Duration: 15 * time.Second,
 	})

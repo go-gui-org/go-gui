@@ -190,7 +190,8 @@ The library code is about 900 lines shorter.
    mix.
 9. **An old theme file of the showcase can change.** A theme has one factor per
    step, so some old files cannot keep every size, for example a medium step
-   that differs from the base. The showcase then names each changed size.
+   that differs from the base. The showcase then tells the user to adjust and
+   save the theme again.
 
 Three examples look different, because `WithPadding(false)` had also squeezed
 buttons and squared corners: `time_travel` has normal buttons again, and

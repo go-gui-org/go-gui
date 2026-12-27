@@ -219,21 +219,21 @@ func themeCfgSave(path string, cfg gui.ThemeCfg) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-// themeCfgLoad reads a theme file. changed names the sizes of an old file
-// that the theme can no longer have (see oldStepsJSON).
-func themeCfgLoad(path string) (cfg gui.ThemeCfg, changed []string, err error) {
+// themeCfgLoad reads a theme file. changed reports that the file is an
+// old one with sizes that a theme can no longer have (see oldStepsJSON).
+func themeCfgLoad(path string) (cfg gui.ThemeCfg, changed bool, err error) {
 	// #nosec G304 — path from OS file dialog
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return gui.ThemeCfg{}, nil, err
+		return gui.ThemeCfg{}, false, err
 	}
 	var stored themeCfgJSON
 	if err = json.Unmarshal(data, &stored); err != nil {
-		return gui.ThemeCfg{}, nil, err
+		return gui.ThemeCfg{}, false, err
 	}
 	var old oldStepsJSON
 	if err = json.Unmarshal(data, &old); err != nil {
-		return gui.ThemeCfg{}, nil, err
+		return gui.ThemeCfg{}, false, err
 	}
 	cfg = stored.toThemeCfg()
 	changed = old.migrate(&cfg)

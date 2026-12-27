@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -23,9 +22,9 @@ type oldStepsJSON struct {
 // A theme now calculates its steps from one base with one factor each, so
 // some old files cannot keep every size: a medium step that differs from
 // the base, sides with different proportions, or a step above a base of 0.
-// migrate returns a line for each size that changed by more than the
-// rounding to whole pixels.
-func (old oldStepsJSON) migrate(cfg *gui.ThemeCfg) (changed []string) {
+// migrate reports whether a size changed by more than the rounding to
+// whole pixels.
+func (old oldStepsJSON) migrate(cfg *gui.ThemeCfg) (changed bool) {
 	// A step that the file leaves out keeps the built-in proportion.
 	builtin := gui.ThemeDark.Cfg
 	radius := cfg.RadiusSteps == (gui.Steps{})
@@ -47,17 +46,12 @@ func (old oldStepsJSON) migrate(cfg *gui.ThemeCfg) (changed []string) {
 	}
 
 	th := gui.ThemeMaker(*cfg)
-	if radius {
-		changed = appendChanged(changed, "radius_small", old.RadiusSmall, th.RadiusSmall)
-		changed = appendChanged(changed, "radius_medium", old.RadiusMedium, th.RadiusMedium)
-		changed = appendChanged(changed, "radius_large", old.RadiusLarge, th.RadiusLarge)
-	}
-	if padding {
-		changed = appendChangedPadding(changed, "padding_small", old.PaddingSmall, th.PaddingSmall)
-		changed = appendChangedPadding(changed, "padding_medium", old.PaddingMedium, th.PaddingMedium)
-		changed = appendChangedPadding(changed, "padding_large", old.PaddingLarge, th.PaddingLarge)
-	}
-	return changed
+	return radius && (sizeChanged(old.RadiusSmall, th.RadiusSmall) ||
+		sizeChanged(old.RadiusMedium, th.RadiusMedium) ||
+		sizeChanged(old.RadiusLarge, th.RadiusLarge)) ||
+		padding && (paddingChanged(old.PaddingSmall, th.PaddingSmall) ||
+			paddingChanged(old.PaddingMedium, th.PaddingMedium) ||
+			paddingChanged(old.PaddingLarge, th.PaddingLarge))
 }
 
 // setFactor sets factor so that base times it gives size.
@@ -84,29 +78,15 @@ func (p paddingJSON) sides() []float32 {
 }
 
 // sizeChanged reports whether is differs from was by more than a step's
-// rounding to a whole pixel.
-func sizeChanged(was, is float32) bool {
-	return math.Abs(float64(was-is)) > 0.501
+// rounding to a whole pixel. A size that the file leaves out did not
+// change.
+func sizeChanged(was *float32, is float32) bool {
+	return was != nil && math.Abs(float64(*was-is)) > 0.501
 }
 
-func appendChanged(changed []string, name string, was *float32, is float32) []string {
-	if was == nil || !sizeChanged(*was, is) {
-		return changed
-	}
-	return append(changed, fmt.Sprintf("%s: %g is now %g", name, *was, is))
-}
-
-func appendChangedPadding(
-	changed []string, name string, was *paddingJSON, is gui.Padding,
-) []string {
-	if was == nil {
-		return changed
-	}
-	now := paddingJSONFromPadding(is).sides()
-	for i, v := range was.sides() {
-		if sizeChanged(v, now[i]) {
-			return append(changed, fmt.Sprintf("%s: %g is now %g", name, was.sides(), now))
-		}
-	}
-	return changed
+func paddingChanged(was *paddingJSON, is gui.Padding) bool {
+	return was != nil && (sizeChanged(&was.Top, is.Top) ||
+		sizeChanged(&was.Right, is.Right) ||
+		sizeChanged(&was.Bottom, is.Bottom) ||
+		sizeChanged(&was.Left, is.Left))
 }
