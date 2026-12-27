@@ -190,11 +190,12 @@ buttons and squared corners: `time_travel` has normal buttons again, and
 
 ## Missing for a pull request
 
-An issue, the `CHANGELOG.md` entry with the table above, the wiki pages Theming
-and Getting Started, new screenshots for the three examples, the sibling
-changes, and the specs `per-widget-theme-overrides.md`, `spacing-roles.md` and
-`visual-refresh.md`, which still describe the old way. `widget-sound.md` still
-builds a theme with `ThemeMaker(cfg)`; it should show `WithChanges`.
+An issue (its number also goes into the two `CHANGELOG.md` entries), the wiki
+pages Theming and Getting Started, new screenshots for the three examples, the
+sibling changes, and the specs `per-widget-theme-overrides.md`,
+`spacing-roles.md` and `visual-refresh.md`, which still describe the old way.
+`widget-sound.md` still builds a theme with `ThemeMaker(cfg)`; it should show
+`WithChanges`.
 
 ## Rejected Approaches
 

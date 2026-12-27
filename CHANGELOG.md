@@ -62,6 +62,47 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: `Theme.WithChanges` is the one way to change a theme.** It copies
+  the settings of a theme, lets a function change them, and builds a new theme:
+
+  ```go
+  big := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+  	c.SizeBorder = 0
+  	c.TextStyleDef.Size = 16
+  })
+  ```
+
+  Settings that the function does not change stay as they are. Before, a recolor
+  was partly lost when a theme changed again later. Migration:
+
+  | Before                            | Now, inside `WithChanges`                                                                                                    |
+  | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+  | `WithBorders(false)`              | `c.SizeBorder = 0`                                                                                                           |
+  | `WithBorders(true)`               | `c.SizeBorder = 1`, already the default                                                                                      |
+  | `WithPadding(false)`              | `c.Padding = PaddingNone`, `c.SizeBorder = 0`; for buttons and corners also `c.Button.Padding = PaddingNone`, `c.Radius = 0` |
+  | `WithPadding(true)`               | use the theme from before                                                                                                    |
+  | `AdjustFontSize(delta, min, max)` | `c.TextStyleDef.Size += delta`, with your own limits                                                                         |
+  | `WithColors(ColorOverrides{…})`   | `c.ColorAccent = …`, `c.ColorBorder = …`                                                                                     |
+  | `With(ButtonPatch{…})`            | `c.Button = WidgetShape{…}`, also `Input`, `Select`, `Dialog`, `Container`                                                   |
+  | `With(MenuPatch{…})`              | `c.Menu = MenuShape{…}`                                                                                                      |
+
+- **BREAKING: a theme states one value per size.** `ThemeCfg.Padding`, `Radius`,
+  `Spacing` and `TextStyleDef.Size` are the medium step. The smaller and larger
+  steps are calculated from them, so one change moves them all. A theme that
+  wants other proportions sets the steps. The built-in themes look the same. The
+  command palette, the theme picker, the date roller and the column chooser of
+  the data grid now follow the padding of the theme. The fields of `Theme`, such
+  as `Theme.PaddingSmall`, stay. Migration for `ThemeCfg`:
+
+  | Removed                                                         | Now                               |
+  | --------------------------------------------------------------- | --------------------------------- |
+  | `PaddingSmall`, `PaddingMedium`, `PaddingLarge`                 | `Padding`, `PaddingSteps`         |
+  | `RadiusSmall`, `RadiusMedium`, `RadiusLarge`                    | `Radius`, `RadiusSteps`           |
+  | `SpacingTight`, `SpacingSmall`, `SpacingMedium`, `SpacingLarge` | `Spacing`, `SpacingSteps`         |
+  | `SizeTextTiny` … `SizeTextXLarge`                               | `TextStyleDef.Size`, `TextSteps`  |
+  | `PaddingButton`, `PaddingField`                                 | `Button.Padding`, `Input.Padding` |
+  | `FillBorder`                                                    | nothing: no code read it          |
+
 - **BREAKING: `NativePlatform` has a new method (#1417).** A backend outside
   this repo must add `WindowScreens() []gui.Screen`. Return `nil` where the OS
   does not list the monitors. Apps need no change.
