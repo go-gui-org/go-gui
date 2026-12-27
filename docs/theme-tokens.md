@@ -1,6 +1,6 @@
 # Theme tokens
 
-Issue #755. `ThemeCfg` holds 67 fields in one flat struct. This file maps each
+Issue #755. `ThemeCfg` holds 71 fields in one flat struct. This file maps each
 field to its group. The struct stays flat. The groups below are the map.
 
 `ThemeCfg` is the input to `ThemeMaker`. Zero means default, except where the

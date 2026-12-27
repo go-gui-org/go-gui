@@ -185,6 +185,9 @@ The library code is about 900 lines shorter.
    reads `CurrentDataGridStyle()`. A few values never had a theme setting, such
    as the width of a dialog or the color of every second grid row. They are set
    on the widget's `Cfg`.
+8. **The old functions go in one release.** They are not deprecated first: then
+   two ways to change a theme would exist side by side, with rules for how they
+   mix.
 
 Three examples look different, because `WithPadding(false)` had also squeezed
 buttons and squared corners: `time_travel` has normal buttons again, and
@@ -192,18 +195,22 @@ buttons and squared corners: `time_travel` has normal buttons again, and
 
 ## Open questions
 
-1. **Per-widget settings in `ThemeCfg`.** #754 and #755 decided against them.
-   This adds one field per widget class, not one per property. Is that fine?
-2. **Removing the old functions:** in one release, or deprecated for one release
-   first?
+1. **Per-widget settings in `ThemeCfg`.** #754 rejected one field per property,
+   such as `ButtonRadius`: the number of fields would grow with every widget,
+   and #755 already found the struct too large to learn. This adds one field per
+   widget class, six in all. `ThemeCfg` has 71 fields with them, four fewer than
+   before, because each size now has one value. Is that fine?
+2. **Groups in `ThemeCfg`.** #755 wants to group the fields (colors, text,
+   sizes) once a release breaks `ThemeCfg` for another reason. This change does.
+   Do it now, or keep the struct flat?
 
 ## Missing for a pull request
 
-An issue (its number also goes into the two `CHANGELOG.md` entries), the wiki
-pages Theming (which also needs an example for `ThemeRegister`) and Getting
-Started, new screenshots for the three examples, the sibling changes, and the
-specs `per-widget-theme-overrides.md`, `spacing-roles.md` and
-`visual-refresh.md`, which still describe the old way.
+An issue (its number also goes into the `CHANGELOG.md` entries), the wiki pages
+Theming (which also needs an example for `ThemeRegister`) and Getting Started,
+new screenshots for the three examples, the sibling changes, and the specs
+`per-widget-theme-overrides.md`, `spacing-roles.md` and `visual-refresh.md`,
+which still describe the old way.
 
 ## Rejected Approaches
 
