@@ -89,28 +89,28 @@ const (
 
 func applyScrollbarDefaults(cfg *ScrollbarCfg) {
 	if !cfg.ColorThumb.IsSet() {
-		cfg.ColorThumb = DefaultScrollbarStyle.colorThumb
+		cfg.ColorThumb = defaultScrollbarStyle.colorThumb
 	}
 	if !cfg.ColorBackground.IsSet() {
-		cfg.ColorBackground = DefaultScrollbarStyle.ColorBackground
+		cfg.ColorBackground = defaultScrollbarStyle.ColorBackground
 	}
 	if cfg.Size == 0 {
-		cfg.Size = DefaultScrollbarStyle.Size
+		cfg.Size = defaultScrollbarStyle.Size
 	}
 	if cfg.MinThumbSize == 0 {
-		cfg.MinThumbSize = DefaultScrollbarStyle.minThumbSize
+		cfg.MinThumbSize = defaultScrollbarStyle.minThumbSize
 	}
 	if !cfg.Radius.IsSet() {
-		cfg.Radius = RadiusPx(DefaultScrollbarStyle.Radius)
+		cfg.Radius = RadiusPx(defaultScrollbarStyle.Radius)
 	}
 	if cfg.RadiusThumb == 0 {
-		cfg.RadiusThumb = DefaultScrollbarStyle.radiusThumb
+		cfg.RadiusThumb = defaultScrollbarStyle.radiusThumb
 	}
 	if !cfg.GapEdge.IsSet() {
-		cfg.GapEdge = SomeF(DefaultScrollbarStyle.GapEdge)
+		cfg.GapEdge = SomeF(defaultScrollbarStyle.GapEdge)
 	}
 	if !cfg.GapEnd.IsSet() {
-		cfg.GapEnd = SomeF(DefaultScrollbarStyle.GapEnd)
+		cfg.GapEnd = SomeF(defaultScrollbarStyle.GapEnd)
 	}
 }
 

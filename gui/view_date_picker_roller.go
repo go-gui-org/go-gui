@@ -570,6 +570,6 @@ func applyRollerDefaults(cfg *DatePickerRollerCfg) {
 		cfg.Padding = guiTheme.PaddingSmall
 	}
 	if cfg.TextStyle == (TextStyle{}) {
-		cfg.TextStyle = DefaultTextStyle
+		cfg.TextStyle = defaultTextStyle
 	}
 }

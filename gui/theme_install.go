@@ -208,6 +208,18 @@ func CurrentTheme() Theme {
 	return guiTheme
 }
 
+// CurrentDataGridStyle returns the data grid style of the active theme.
+// It is for reading: the result is a copy, and a theme changes only
+// through Theme.WithChanges.
+//
+// The grid lives in its own package, and Theme keeps its widget styles
+// private, so it reads its style here.
+func CurrentDataGridStyle() DataGridStyle {
+	guiThemeMu.RLock()
+	defer guiThemeMu.RUnlock()
+	return defaultDataGridStyle
+}
+
 // SetTheme sets the app-default theme: the theme every window follows
 // until it pins its own with (*Window).SetTheme. Windows that never pin
 // one pick this up on their next frame, so calling SetTheme from main or
@@ -272,18 +284,18 @@ func applyTheme(t *Theme) {
 	guiThemeMu.Lock()
 	defer guiThemeMu.Unlock()
 	guiTheme = *t
-	DefaultTextStyle = t.TextStyleDef
+	defaultTextStyle = t.TextStyleDef
 	defaultButtonStyle = t.buttonStyle
 	defaultContainerStyle = t.containerStyle
 	defaultInputStyle = t.inputStyle
-	DefaultScrollbarStyle = t.ScrollbarStyle
+	defaultScrollbarStyle = t.ScrollbarStyle
 	defaultRadioStyle = t.radioStyle
 	defaultSwitchStyle = t.switchStyle
 	defaultToggleStyle = t.toggleStyle
 	defaultSelectStyle = t.selectStyle
 	defaultListboxStyle = t.listboxStyle
 	defaultTreeStyle = t.treeStyle
-	DefaultDialogStyle = t.dialogStyle
+	defaultDialogStyle = t.dialogStyle
 	defaultToastStyle = t.toastStyle
 	defaultTooltipStyle = t.tooltipStyle
 	defaultBadgeStyle = t.badgeStyle
@@ -300,7 +312,7 @@ func applyTheme(t *Theme) {
 	defaultMenubarStyle = t.menubarStyle
 	defaultDatePickerStyle = t.datePickerStyle
 	defaultColorPickerStyle = t.colorPickerStyle
-	DefaultDataGridStyle = t.dataGridStyle
+	defaultDataGridStyle = t.dataGridStyle
 	defaultSkeletonStyle = t.skeletonStyle
 	defaultSeparatorStyle = t.separatorStyle
 	defaultInspectorStyle = t.inspectorStyle

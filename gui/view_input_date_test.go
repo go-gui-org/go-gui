@@ -59,9 +59,9 @@ func TestInputDateSelectedDayTextColor(t *testing.T) {
 	if got := textColorOf(t, w, v, "15"); !got.Eq(White) {
 		t.Errorf("selected day color = %v, want %v", got, White)
 	}
-	if got := textColorOf(t, w, v, "17"); !got.Eq(DefaultTextStyle.Color) {
+	if got := textColorOf(t, w, v, "17"); !got.Eq(defaultTextStyle.Color) {
 		t.Errorf("plain day color = %v, want body %v",
-			got, DefaultTextStyle.Color)
+			got, defaultTextStyle.Color)
 	}
 }
 
@@ -72,7 +72,7 @@ func TestInputDateDefaultsPreserve(t *testing.T) {
 		CellSpacing:  SpacingPx(3),
 		Radius:       RadiusSmall,
 		RadiusBorder: RadiusSmall,
-		TextStyle:    DefaultTextStyle,
+		TextStyle:    defaultTextStyle,
 		Color:        RGB(30, 30, 30),
 	}
 	applyInputDateDefaults(&cfg)

@@ -45,7 +45,7 @@ func TestIconSlotSvgReservesMinWidth(t *testing.T) {
 		SizeBorder: NoBorder,
 		Spacing:    NoSpacing,
 		Content: []View{
-			iconSlot(IconCfg{SvgData: testIconSvg, Size: 10}, DefaultTextStyle, 30),
+			iconSlot(IconCfg{SvgData: testIconSvg, Size: 10}, defaultTextStyle, 30),
 			Text(TextCfg{Text: "label"}),
 		},
 	}))
@@ -222,7 +222,7 @@ func TestSelectScrollRowHeightsMatchArrangedRows(t *testing.T) {
 		t.Fatal("test needs a bordered theme")
 	}
 	cfg := &SelectCfg{
-		TextStyle: DefaultTextStyle,
+		TextStyle: defaultTextStyle,
 		Options: []SelectOption{
 			{Label: "tall", Value: "tall", Icon: IconCfg{SvgData: testIconSvg, Size: 40}},
 			{Label: "glyph", Value: "glyph", Icon: IconCfg{Glyph: IconCheck}},

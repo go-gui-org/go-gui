@@ -29,8 +29,8 @@ type treeStyle struct {
 	Colors        ColorSet
 }
 
-// DialogStyle defines dialog visual properties.
-type DialogStyle struct {
+// dialogStyle defines dialog visual properties.
+type dialogStyle struct {
 	titleTextStyle TextStyle
 	TextStyle      TextStyle
 	Shadow         *BoxShadow
@@ -144,7 +144,7 @@ var (
 
 	defaultTreeStyle treeStyle
 
-	DefaultDialogStyle DialogStyle
+	defaultDialogStyle dialogStyle
 
 	defaultToastStyle toastStyle
 

@@ -42,7 +42,7 @@ func radioFocusOutline(color Color) focusOutline {
 // it shows on a button with no text. Call it during generation only.
 func buttonFocusOutline(labelColor Color) focusOutline {
 	if !labelColor.IsSet() {
-		labelColor = DefaultTextStyle.Color
+		labelColor = defaultTextStyle.Color
 	}
 	return focusOutline{
 		width: guiTheme.focusOutlineWidthButton,

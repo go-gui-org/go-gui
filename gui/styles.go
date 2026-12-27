@@ -123,7 +123,7 @@ type TextStyle struct {
 	// widgets make of a TextStyle.
 	glyphRole bool
 	// defaultedColor marks a style whose Color came from the
-	// DefaultTextStyle fallback, because the Text call left TextStyle
+	// defaultTextStyle fallback, because the Text call left TextStyle
 	// zero.
 	//
 	// A filled button variant (ButtonPrimary, ButtonDanger) needs its
@@ -134,7 +134,7 @@ type TextStyle struct {
 	// This flag tells the button's amend pass which shapes took the
 	// default and so may be recolored.
 	//
-	// Unexported and set only by Text on its DefaultTextStyle
+	// Unexported and set only by Text on its defaultTextStyle
 	// fallback, for the same reason disabledRole is: a caller states
 	// the style, never the mechanism. It rides along through the
 	// ordinary struct copies widgets make of a TextStyle.
@@ -313,11 +313,11 @@ type rectangleStyle struct {
 	ColorBorder    Color
 }
 
-// DefaultTextStyle is a ThemeMaker *input*, not a mirror: baseDarkCfg
+// defaultTextStyle is a ThemeMaker *input*, not a mirror: baseDarkCfg
 // reads it while building ThemeDark, which happens during init before
 // any theme is installed, so it needs a real literal. applyTheme
 // re-assigns it afterwards (a no-op for ThemeDark).
-var DefaultTextStyle = TextStyle{
+var defaultTextStyle = TextStyle{
 	Family: defaultFontFamily,
 	Color:  colorTextDark,
 	Size:   sizeTextMedium,
@@ -330,13 +330,13 @@ var DefaultTextStyle = TextStyle{
 // Never give one an initializer. A literal here is a second source of
 // truth that silently drifts from ThemeMaker — which is exactly the bug
 // this block used to carry (button/input/container borders were 1.5 here
-// and 0 in ThemeDark, and DefaultDataGridStyle stayed unstyled until an
+// and 0 in ThemeDark, and defaultDataGridStyle stayed unstyled until an
 // app happened to call SetTheme).
 var (
 	defaultButtonStyle    buttonStyle
 	defaultContainerStyle containerStyle
 
-	DefaultDataGridStyle DataGridStyle
+	defaultDataGridStyle DataGridStyle
 )
 
 // DataGridStyle defines data grid visual properties.
@@ -384,7 +384,7 @@ type inspectorStyle struct {
 }
 
 // defaultInspectorStyle provides the default inspector color palette.
-// Like DefaultTextStyle it is a ThemeMaker input (ThemeMaker copies it
+// Like defaultTextStyle it is a ThemeMaker input (ThemeMaker copies it
 // into every theme's inspectorStyle), so it keeps a real literal.
 var defaultInspectorStyle = inspectorStyle{
 	ColorPanel:     RGBA(64, 64, 64, 245),

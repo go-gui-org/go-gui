@@ -161,7 +161,8 @@ The library code is about 900 lines shorter.
 
 1. **Code that calls the old functions no longer compiles.** In the siblings
    these are 13 calls in go-charts, go-edit, go-kite, go-map and go-term. Almost
-   all are `ThemeDark.WithBorders(true)`, which can become `ThemeDark`.
+   all are `ThemeDark.WithBorders(true)`, which can become `ThemeDark`. One more
+   line in a go-term example reads `DefaultDialogStyle`.
 2. **`ColorSelect` alone moves the selection, not the accent.** `WithColors`
    moved both while they were equal. To recolor a theme, set `ColorAccent`.
 3. **Edits of a finished theme are not kept.** `theme.TextStyleLink.Color = c`
@@ -177,6 +178,13 @@ The library code is about 900 lines shorter.
    before, in every theme.
 6. **`c.Padding` moves every container padding**, and `c.Radius` every corner. A
    theme that stated only one of the old steps states the steps now.
+7. **An app can no longer write the current widget styles.** `DefaultTextStyle`,
+   `DefaultScrollbarStyle`, `DefaultDialogStyle` and `DefaultDataGridStyle` are
+   private. A value written there was lost at the next theme change. To read the
+   first three, use `CurrentTheme()`; the data grid is in its own package and
+   reads `CurrentDataGridStyle()`. A few values never had a theme setting, such
+   as the width of a dialog or the color of every second grid row. They are set
+   on the widget's `Cfg`.
 
 Three examples look different, because `WithPadding(false)` had also squeezed
 buttons and squared corners: `time_travel` has normal buttons again, and
@@ -188,10 +196,6 @@ buttons and squared corners: `time_travel` has normal buttons again, and
    This adds one field per widget class, not one per property. Is that fine?
 2. **Removing the old functions:** in one release, or deprecated for one release
    first?
-3. **Style variables that an app can still write:** `DefaultScrollbarStyle`,
-   `DefaultTextStyle`, `DefaultDialogStyle` and `DefaultDataGridStyle`. A value
-   written there has an effect until the next theme change and is then lost.
-   Make them private?
 
 ## Missing for a pull request
 
@@ -212,6 +216,9 @@ specs `per-widget-theme-overrides.md`, `spacing-roles.md` and
   settings, and a widget that used the one you forgot kept its padding.
 - **A function that calculates the steps.** Settings that are plain values can
   be compared, printed and saved in a theme file. A function cannot.
+- **Making every field of `Theme` private.** An app can still change a field on
+  its own copy of a finished theme, and the next `WithChanges` drops it. Closing
+  that would turn about 100 fields that apps read into functions.
 - **A full text style for links and status lines.** It would be a second way to
   set a text size. Only the color was missing.
 - **Factors for text.** A theme with 15 px text would get sizes like 18.2 px, or

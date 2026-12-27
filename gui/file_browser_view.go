@@ -102,7 +102,7 @@ func fileBrowserView(w *Window) View {
 	}
 	content = append(content, Row(ContainerCfg{
 		Sizing:     FillFit,
-		HAlign:     DefaultDialogStyle.AlignButtons,
+		HAlign:     defaultDialogStyle.AlignButtons,
 		Padding:    NoPadding,
 		SizeBorder: NoBorder,
 		Spacing:    SpacingMedium,

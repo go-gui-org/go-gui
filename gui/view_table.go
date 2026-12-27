@@ -482,7 +482,7 @@ func tableView(cfg TableCfg, w *Window) View {
 	}
 	// Room on the right for the vertical scrollbar and at the bottom for
 	// the horizontal one, as in the frozen-header layout (#1293).
-	gutter := DefaultScrollbarStyle.Size + PadXSmall
+	gutter := defaultScrollbarStyle.Size + PadXSmall
 	outerCfg.Padding = NewPadding(0, gutter, gutter, 0)
 	if cfg.Scrollbar != ScrollbarAuto {
 		outerCfg.ScrollbarCfgX = &ScrollbarCfg{

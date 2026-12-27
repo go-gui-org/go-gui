@@ -632,7 +632,7 @@ func textStyleOrDefault(shape *Shape) TextStyle {
 	if shape.TC != nil && shape.TC.TextStyle != nil {
 		return *shape.TC.TextStyle
 	}
-	return DefaultTextStyle
+	return defaultTextStyle
 }
 
 // fontHeight returns the font height, or a fallback.

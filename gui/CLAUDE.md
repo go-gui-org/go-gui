@@ -190,7 +190,7 @@ theme's container border and silently adds height.
   `ergonomics-audit:theme-global`.
 - **`ThemeMaker` is the only source of default styling. The `default*Style`
   package vars have no initializers — never add one.** They are mirrors filled
-  by `init`/`installTheme`. Exceptions: `DefaultTextStyle` and
+  by `init`/`installTheme`. Exceptions: `defaultTextStyle` and
   `defaultInspectorStyle` are ThemeMaker _inputs_. `ThemeDark` is bordered; set
   `SizeBorder = 0` in `Theme.WithChanges` for the borderless look.
   `TestDefaultStylesMirrorThemeDark` is the gate.

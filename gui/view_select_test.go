@@ -28,7 +28,7 @@ func TestSelectGeneratesClosedLayout(t *testing.T) {
 func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	w := &Window{}
 	cfg := &SelectCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		ColorSelect: Blue,
 		Selected:    []string{"B"},
 	}
@@ -47,13 +47,13 @@ func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	// The highlighted row paints the subtle wash, so its check and
 	// label keep the body color — a tint needs no paired foreground
 	// (visual-refresh §4.3).
-	if !check.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !check.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("highlighted check color = %v, want body %v",
-			check.TextStyle.Color, DefaultTextStyle.Color)
+			check.TextStyle.Color, defaultTextStyle.Color)
 	}
-	if !label.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !label.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("highlighted label color = %v, want body %v",
-			label.TextStyle.Color, DefaultTextStyle.Color)
+			label.TextStyle.Color, defaultTextStyle.Color)
 	}
 
 	plain := generateViewLayout(
@@ -63,9 +63,9 @@ func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	if plainLabel == nil {
 		t.Fatal("plain option text missing")
 	}
-	if !plainLabel.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !plainLabel.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("plain label color = %v, want body %v",
-			plainLabel.TextStyle.Color, DefaultTextStyle.Color)
+			plainLabel.TextStyle.Color, defaultTextStyle.Color)
 	}
 }
 
@@ -132,7 +132,7 @@ func TestSelectOptionViewOnClickFires(t *testing.T) {
 			fired = true
 			selected = s
 		},
-		TextStyle: DefaultTextStyle,
+		TextStyle: defaultTextStyle,
 	}
 	applySelectDefaults(cfg)
 	v := selectOptionView(cfg, cfg.ID, NewSelectOption("B", "B"), 1, false, 0)
@@ -604,7 +604,7 @@ func TestSelectOptionRowFillOrder(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := &SelectCfg{
-				TextStyle:         DefaultTextStyle,
+				TextStyle:         defaultTextStyle,
 				ColorSelectSubtle: subtle,
 			}
 			if tc.selectedMember {
@@ -971,7 +971,7 @@ func TestSelectSubHeaderSpacingAndAlignment(t *testing.T) {
 		{
 			name: "smaller subheading",
 			subheadingStyle: TextStyle{
-				Color: DefaultTextStyle.Color,
+				Color: defaultTextStyle.Color,
 				Size:  8,
 			},
 		},

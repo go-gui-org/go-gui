@@ -93,7 +93,7 @@ func TestComboboxWidestLabelCountsIconColumn(t *testing.T) {
 		{Label: "x", Value: "1", Icon: IconCfg{Glyph: "wide-icon"}},
 		{Label: "a much longer label", Value: "2"},
 	})
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	column := iconSlotWidth(IconCfg{Glyph: "wide-icon"}, textIconStyle(style), w)
 	want := w.TextWidth("a much longer label", style) + column +
 		defaultContainerStyle.Spacing
@@ -123,7 +123,7 @@ func TestSelectIconLabelsLineUp(t *testing.T) {
 // A list with no icons reserves no icon column.
 func TestListCoreIconColumnNoIcons(t *testing.T) {
 	items := []listCoreItem{{ID: "a", Label: "A"}, {ID: "b", Label: "B"}}
-	if got := listCoreIconColumn(items, DefaultTextStyle, iconColumnWindow()); got != 0 {
+	if got := listCoreIconColumn(items, defaultTextStyle, iconColumnWindow()); got != 0 {
 		t.Errorf("column = %v, want 0", got)
 	}
 }
@@ -137,8 +137,8 @@ func TestListCoreIconColumnSkipsSubheadings(t *testing.T) {
 		{ID: "h", Label: "H", Icon: IconCfg{Glyph: "a much wider glyph"}, isSubheading: true},
 		{ID: "b", Label: "B", Icon: IconCfg{Glyph: "bbb"}},
 	}
-	want := iconSlotWidth(IconCfg{Glyph: "bbb"}, textIconStyle(DefaultTextStyle), w)
-	if got := listCoreIconColumn(items, DefaultTextStyle, w); got != want {
+	want := iconSlotWidth(IconCfg{Glyph: "bbb"}, textIconStyle(defaultTextStyle), w)
+	if got := listCoreIconColumn(items, defaultTextStyle, w); got != want {
 		t.Errorf("column = %v, want %v (widest non-subheading icon)", got, want)
 	}
 }
@@ -149,14 +149,14 @@ func TestSelectIconColumnSkipsSubheadings(t *testing.T) {
 	head := NewSelectSubheading("Group")
 	head.Icon = IconCfg{Glyph: "a much wider glyph"}
 	cfg := &SelectCfg{
-		TextStyle: DefaultTextStyle,
+		TextStyle: defaultTextStyle,
 		Options: []SelectOption{
 			{Label: "a", Value: "1", Icon: IconCfg{Glyph: "a"}},
 			head,
 			{Label: "b", Value: "2", Icon: IconCfg{Glyph: "bbb"}},
 		},
 	}
-	want := iconSlotWidth(IconCfg{Glyph: "bbb"}, textIconStyle(DefaultTextStyle), w)
+	want := iconSlotWidth(IconCfg{Glyph: "bbb"}, textIconStyle(defaultTextStyle), w)
 	if got := selectIconColumn(cfg, w); got != want {
 		t.Errorf("column = %v, want %v (widest non-heading icon)", got, want)
 	}

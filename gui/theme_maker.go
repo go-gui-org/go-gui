@@ -378,7 +378,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			indent:  25,
 			Spacing: 0,
 		},
-		dialogStyle: DialogStyle{
+		dialogStyle: dialogStyle{
 			Shadow: cfg.ShadowDialog,
 			Colors: ColorSet{
 				Base:        cfg.ColorPanel,

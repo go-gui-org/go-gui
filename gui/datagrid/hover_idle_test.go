@@ -16,8 +16,8 @@ func hoverGrid(t *testing.T, gens *int) (*gg.Window, *gg.Layout) {
 	t.Helper()
 	cfg := DataGridCfg{
 		ID:              "g1",
-		TextStyleHeader: gg.DefaultTextStyle,
-		TextStyle:       gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
+		TextStyle:       gg.CurrentTheme().TextStyleDef,
 		ColorsHeader: gg.ColorSet{
 			Base:  gg.RGB(240, 240, 240),
 			Hover: gg.RGB(200, 200, 200),
@@ -198,8 +198,8 @@ func TestGridNonSortableHeaderPassesHover(t *testing.T) {
 	outer := 0
 	cfg := DataGridCfg{
 		ID:              "g1",
-		TextStyleHeader: gg.DefaultTextStyle,
-		TextStyle:       gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
+		TextStyle:       gg.CurrentTheme().TextStyleDef,
 		SizeBorder:      gg.NoBorder,
 		Columns: []GridColumnCfg{
 			{ID: "c1", Title: "One", Width: gg.SomeF(120)},

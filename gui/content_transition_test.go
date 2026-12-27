@@ -824,7 +824,7 @@ func runContentTransitionCfg(
 // layout, which aligns each line. Its fade must draw the same way, or
 // its lines sit in other places for the fade and then jump.
 func TestContentTransitionMultilineFadeDrawsLayouts(t *testing.T) {
-	centered := DefaultTextStyle
+	centered := defaultTextStyle
 	centered.Align = TextAlignCenter
 	mk := func(text string) TextCfg {
 		return TextCfg{
@@ -857,7 +857,7 @@ func TestContentTransitionKeepsGradient(t *testing.T) {
 		{Color: glyph.Color{R: 255, A: 255}},
 		{Position: 1, Color: glyph.Color{B: 255, A: 255}},
 	}}
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	style.Gradient = grad
 	for _, kind := range []ContentTransitionKind{
 		ContentTransitionFade, ContentTransitionNumeric,
@@ -941,7 +941,7 @@ func TestContentTransitionFrameAllocatesNothing(t *testing.T) {
 		{Color: glyph.Color{R: 255, A: 255}},
 		{Position: 1, Color: glyph.Color{B: 255, A: 255}},
 	}}
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	style.Gradient = grad
 	for _, kind := range []ContentTransitionKind{
 		ContentTransitionFade, ContentTransitionNumeric,

@@ -179,7 +179,7 @@ func baseDarkCfg() ThemeCfg {
 	cfg.ColorWarning = colorWarningDark
 	cfg.ColorError = colorErrorDark
 	cfg.TitlebarDark = true
-	cfg.TextStyleDef = DefaultTextStyle
+	cfg.TextStyleDef = defaultTextStyle
 	// Bordered by default since 2026-08: the call-site count behind
 	// issue #325 found 90 of 104 example files explicitly calling
 	// SetTheme(ThemeDark.WithBorders(true)), an older call that turned

@@ -28,7 +28,7 @@ var (
 
 func init() {
 	pkgInitButtonStyle = defaultButtonStyle
-	pkgInitDataGridStyle = DefaultDataGridStyle
+	pkgInitDataGridStyle = defaultDataGridStyle
 	pkgInitInstalledThemeID = installedThemeID.Load()
 }
 
@@ -52,18 +52,18 @@ func TestDefaultStylesMirrorThemeDark(t *testing.T) {
 		want any
 		name string
 	}{
-		{DefaultTextStyle, ThemeDark.TextStyleDef, "DefaultTextStyle"},
+		{defaultTextStyle, ThemeDark.TextStyleDef, "defaultTextStyle"},
 		{defaultButtonStyle, ThemeDark.buttonStyle, "defaultButtonStyle"},
 		{defaultContainerStyle, ThemeDark.containerStyle, "defaultContainerStyle"},
 		{defaultInputStyle, ThemeDark.inputStyle, "defaultInputStyle"},
-		{DefaultScrollbarStyle, ThemeDark.ScrollbarStyle, "DefaultScrollbarStyle"},
+		{defaultScrollbarStyle, ThemeDark.ScrollbarStyle, "defaultScrollbarStyle"},
 		{defaultRadioStyle, ThemeDark.radioStyle, "defaultRadioStyle"},
 		{defaultSwitchStyle, ThemeDark.switchStyle, "defaultSwitchStyle"},
 		{defaultToggleStyle, ThemeDark.toggleStyle, "defaultToggleStyle"},
 		{defaultSelectStyle, ThemeDark.selectStyle, "defaultSelectStyle"},
 		{defaultListboxStyle, ThemeDark.listboxStyle, "defaultListboxStyle"},
 		{defaultTreeStyle, ThemeDark.treeStyle, "defaultTreeStyle"},
-		{DefaultDialogStyle, ThemeDark.dialogStyle, "DefaultDialogStyle"},
+		{defaultDialogStyle, ThemeDark.dialogStyle, "defaultDialogStyle"},
 		{defaultToastStyle, ThemeDark.toastStyle, "defaultToastStyle"},
 		{defaultTooltipStyle, ThemeDark.tooltipStyle, "defaultTooltipStyle"},
 		{defaultBadgeStyle, ThemeDark.badgeStyle, "defaultBadgeStyle"},
@@ -80,7 +80,7 @@ func TestDefaultStylesMirrorThemeDark(t *testing.T) {
 		{defaultMenubarStyle, ThemeDark.menubarStyle, "defaultMenubarStyle"},
 		{defaultDatePickerStyle, ThemeDark.datePickerStyle, "defaultDatePickerStyle"},
 		{defaultColorPickerStyle, ThemeDark.colorPickerStyle, "defaultColorPickerStyle"},
-		{DefaultDataGridStyle, ThemeDark.dataGridStyle, "DefaultDataGridStyle"},
+		{defaultDataGridStyle, ThemeDark.dataGridStyle, "defaultDataGridStyle"},
 		{defaultSkeletonStyle, ThemeDark.skeletonStyle, "defaultSkeletonStyle"},
 		{defaultSeparatorStyle, ThemeDark.separatorStyle, "defaultSeparatorStyle"},
 		{defaultInspectorStyle, ThemeDark.inspectorStyle, "defaultInspectorStyle"},
@@ -100,7 +100,7 @@ func TestDefaultStylesMirrorThemeDark(t *testing.T) {
 // a fresh app used to run on the literals until it switched themes.
 func TestDefaultStylesFilledAtInit(t *testing.T) {
 	if pkgInitDataGridStyle == (DataGridStyle{}) {
-		t.Error("DefaultDataGridStyle was still the zero value after init; " +
+		t.Error("defaultDataGridStyle was still the zero value after init; " +
 			"init must call applyTheme(ThemeDark)")
 	}
 	if pkgInitButtonStyle != ThemeDark.buttonStyle {

@@ -426,7 +426,7 @@ func dockTabButton(
 					Text: "×", // ×
 					TextStyle: glyphStyle(mergeTextStyle(
 						TextStyle{Size: guiTheme.SizeTextSmall},
-						DefaultTextStyle)),
+						defaultTextStyle)),
 				}),
 			},
 		}))

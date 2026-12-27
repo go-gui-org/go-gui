@@ -11,7 +11,7 @@ import (
 // navigate, carrying the given text and an optional cached glyph layout.
 func inputLayoutWithText(t *testing.T, text string, gl *glyph.Layout) *Layout {
 	t.Helper()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	tc := &ShapeTextConfig{
 		Text:      text,
 		TextStyle: &style,
@@ -91,7 +91,7 @@ func TestInputGlyphLayoutWithText(t *testing.T) {
 // block, for the trailing-caret queries.
 func trailingBlock(text string, lines []glyph.Line) *textBlock {
 	return newTextBlockFromLayout(text, &glyph.Layout{Lines: lines}, 100,
-		DefaultTextStyle, TextModeWrap, nil)
+		defaultTextStyle, TextModeWrap, nil)
 }
 
 func TestTrailingLineStart(t *testing.T) {
@@ -297,7 +297,7 @@ func TestInputDragStateComputeRunePos(t *testing.T) {
 
 	// No scroll: y=0 lands on the first line.
 	d0 := &inputDragState{text: text, displayText: text,
-		gl: newTextBlockFromLayout(text, gl, 100, DefaultTextStyle, TextModeWrap, w)}
+		gl: newTextBlockFromLayout(text, gl, 100, defaultTextStyle, TextModeWrap, w)}
 	if got := d0.computePos(5, 5, w); got != 0 {
 		t.Fatalf("computePos(5,5) = %d, want 0", got)
 	}
@@ -306,7 +306,7 @@ func TestInputDragStateComputeRunePos(t *testing.T) {
 	// the start of the second line.
 	w.scrollY().Set("inp", -10)
 	d1 := &inputDragState{
-		text: text, displayText: text, gl: newTextBlockFromLayout(text, gl, 100, DefaultTextStyle, TextModeWrap, w),
+		text: text, displayText: text, gl: newTextBlockFromLayout(text, gl, 100, defaultTextStyle, TextModeWrap, w),
 		scrollID: "inp", scrollY0: 0,
 	}
 	if got := d1.computePos(5, 0, w); got != 2 {
@@ -381,7 +381,7 @@ func TestInputDragStateScrollCallback(t *testing.T) {
 	d := &inputDragState{
 		text:         text,
 		displayText:  text,
-		gl:           newTextBlockFromLayout(text, gl, 100, DefaultTextStyle, TextModeWrap, w),
+		gl:           newTextBlockFromLayout(text, gl, 100, defaultTextStyle, TextModeWrap, w),
 		focusID:      focusID,
 		lastMouseX:   15,
 		lastMouseY:   5,
@@ -415,7 +415,7 @@ func TestInputDragStateScrollCallback(t *testing.T) {
 	d2 := &inputDragState{
 		text:         text,
 		displayText:  text,
-		gl:           newTextBlockFromLayout(text, gl, 100, DefaultTextStyle, TextModeWrap, w),
+		gl:           newTextBlockFromLayout(text, gl, 100, defaultTextStyle, TextModeWrap, w),
 		focusID:      focusID,
 		lastMouseX:   15,
 		lastMouseY:   200,

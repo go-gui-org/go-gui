@@ -295,7 +295,7 @@ func renderIMEPreedit(t *testing.T, text string, cursor int,
 		id, inputState{CursorPos: cursor})
 	w.imeUpdate(&Event{Type: EventIMEComposition, IMEText: "かん"})
 
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	renderText(&Shape{
 		shapeType: shapeText,
 		Focusable: true, ID: id,

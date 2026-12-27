@@ -76,7 +76,7 @@ func TestDataGridEditorsLookLikeTheirCells(t *testing.T) {
 	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 700, Height: 300})
 	cfg := editLookInsetCfg()
 	root := editLookRender(t, w, cfg)
-	border := gg.DefaultDataGridStyle.SizeBorder
+	border := gg.CurrentDataGridStyle().SizeBorder
 	for i, col := range cfg.Columns[:3] {
 		t.Run(col.ID, func(t *testing.T) {
 			cell := editLookFind(t, root, gg.ScopeID("g", "cell", "b", col.ID)).Shape
@@ -120,7 +120,7 @@ func TestDataGridCheckboxEditorSitsLikeTheText(t *testing.T) {
 		t.Fatal("checkbox has no box")
 	}
 	box := checkbox.Children[0].Shape
-	border := gg.DefaultDataGridStyle.SizeBorder
+	border := gg.CurrentDataGridStyle().SizeBorder
 	if got, want := box.X, cell.X+border+7; !near(got, want, 0.01) {
 		t.Errorf("box x %v, want %v", got, want)
 	}
@@ -204,7 +204,7 @@ func TestDataGridEditorTextKeepsTheFieldColor(t *testing.T) {
 	w.SetTheme(gg.ThemeLight)
 	cfg := editLookCfg()
 	white := gg.RGB(255, 255, 255)
-	cfg.TextStyle = gg.DefaultDataGridStyle.TextStyle
+	cfg.TextStyle = gg.CurrentDataGridStyle().TextStyle
 	cfg.TextStyle.Color = white
 	editLookRender(t, w, cfg)
 	field := w.Theme().TextStyleDef.Color
@@ -240,7 +240,7 @@ func TestDataGridCheckboxEditorFitsItsColumn(t *testing.T) {
 		t.Fatal("checkbox has no box")
 	}
 	box := checkbox.Children[0].Shape
-	border := gg.DefaultDataGridStyle.SizeBorder
+	border := gg.CurrentDataGridStyle().SizeBorder
 	if right, limit := box.X+box.Width, cell.X+cell.Width-border-8; right > limit+0.01 {
 		t.Errorf("box ends at %v, past the cell's inner edge %v", right, limit)
 	}
@@ -270,7 +270,7 @@ func TestDataGridCheckboxEditorFitsBesideTheDetailToggle(t *testing.T) {
 		t.Fatal("checkbox has no box")
 	}
 	box := checkbox.Children[0].Shape
-	border := gg.DefaultDataGridStyle.SizeBorder
+	border := gg.CurrentDataGridStyle().SizeBorder
 	if right, limit := box.X+box.Width, cell.X+cell.Width-border-8; right > limit+0.01 {
 		t.Errorf("box ends at %v, past the cell's inner edge %v", right, limit)
 	}
@@ -336,7 +336,7 @@ func TestDataGridCheckboxEditorWithNoWidthLeft(t *testing.T) {
 	cell := editLookFind(t, root, gg.ScopeID("g", "cell", "b", "on")).Shape
 	checkbox := editLookFind(t, root, gg.ScopeIDN("g", dataGridEditFocusScope, 3))
 	box := checkbox.Children[0].Shape
-	border := gg.DefaultDataGridStyle.SizeBorder
+	border := gg.CurrentDataGridStyle().SizeBorder
 	if box.X < cell.X+border-0.01 || box.X+box.Width > cell.X+cell.Width-border+0.01 {
 		t.Errorf("box x %v..%v, outside the cell's inner %v..%v",
 			box.X, box.X+box.Width, cell.X+border, cell.X+cell.Width-border)

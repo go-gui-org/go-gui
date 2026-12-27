@@ -861,7 +861,7 @@ func TestPagerSpacerReturnsView(t *testing.T) {
 // --- dataGridPagerJumpLabel ---
 
 func TestPagerJumpLabelReturnsView(t *testing.T) {
-	cfg := &DataGridCfg{TextStyleFilter: gg.DefaultTextStyle}
+	cfg := &DataGridCfg{TextStyleFilter: gg.CurrentTheme().TextStyleDef}
 	v := dataGridPagerJumpLabel(cfg)
 	if v == nil {
 		t.Fatal("jump label should return a view")
@@ -1296,7 +1296,7 @@ func TestOnKeydownNoRows(t *testing.T) {
 // --- dataGridPagerRowsStatus ---
 
 func TestPagerRowsStatusReturnsView(t *testing.T) {
-	cfg := &DataGridCfg{TextStyleFilter: gg.DefaultTextStyle}
+	cfg := &DataGridCfg{TextStyleFilter: gg.CurrentTheme().TextStyleDef}
 	v := dataGridPagerRowsStatus(cfg, "Rows 1-10/50")
 	if v == nil {
 		t.Fatal("rows status should return a view")
@@ -1322,7 +1322,7 @@ func TestMakeOnKeydownReturnsCallback(t *testing.T) {
 
 func TestPagerPrevButton(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 	}
 	v := dataGridPagerPrevButton(cfg, nil, 1, "", true, "◀")
@@ -1333,7 +1333,7 @@ func TestPagerPrevButton(t *testing.T) {
 
 func TestPagerNextButton(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 	}
 	v := dataGridPagerNextButton(cfg, nil, 0, 5, "", true, "▶")
@@ -1350,7 +1350,7 @@ func TestPagerPrevButtonOnClick(t *testing.T) {
 		nextPage = p
 	}
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 	}
 	// Build the layout. The button's OnClick is wired through
@@ -1372,7 +1372,7 @@ func TestPagerNextButtonOnClick(t *testing.T) {
 		nextPage = p
 	}
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 	}
 	dataGridPagerNextButton(cfg, cb, 0, 5, "", false, "▶")
@@ -1384,7 +1384,7 @@ func TestPagerNextButtonOnClick(t *testing.T) {
 
 func TestBuildPagerRow(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleFilter: gg.DefaultTextStyle,
+		TextStyleFilter: gg.CurrentTheme().TextStyleDef,
 		ColorFilter:     gg.RGBA(240, 240, 240, 255),
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 	}

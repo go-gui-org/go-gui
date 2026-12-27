@@ -121,7 +121,7 @@ func TestListCoreViews(t *testing.T) {
 		{ID: "c", Label: "Gamma"},
 	}
 	cfg := listCoreCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		Colors:      ColorSet{Focus: Red, Hover: Blue},
 		PaddingItem: PaddingSmall,
 	}
@@ -137,7 +137,7 @@ func TestListCoreViewsWithSpacers(t *testing.T) {
 		items[i] = listCoreItem{ID: string(rune('a' + i)), Label: "Item"}
 	}
 	cfg := listCoreCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		PaddingItem: PaddingSmall,
 	}
 	views := listCoreViews(items, cfg, 5, 10, 5, nil, 20)
@@ -150,8 +150,8 @@ func TestListCoreViewsWithSpacers(t *testing.T) {
 func TestListCoreSubheadingView(t *testing.T) {
 	item := listCoreItem{ID: "h", Label: "Group A", isSubheading: true}
 	cfg := listCoreCfg{
-		TextStyle:       DefaultTextStyle,
-		subheadingStyle: DefaultTextStyle,
+		TextStyle:       defaultTextStyle,
+		subheadingStyle: defaultTextStyle,
 		PaddingItem:     PaddingSmall,
 	}
 	views := listCoreViews([]listCoreItem{item}, cfg, 0, 0, -1, nil, 20)
@@ -169,25 +169,25 @@ func TestListCoreSubheadingView(t *testing.T) {
 func TestListCoreItemViewTextOnSelectFill(t *testing.T) {
 	item := listCoreItem{ID: "a", Label: "Alpha"}
 	cfg := listCoreCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		Colors:      ColorSet{Focus: Blue, Selected: Blue},
 		PaddingItem: PaddingSmall,
 	}
 
 	plain := firstTextColor(t, listCoreItemView(item, 0, false, false, cfg, nil))
-	if !plain.Eq(DefaultTextStyle.Color) {
+	if !plain.Eq(defaultTextStyle.Color) {
 		t.Errorf("plain row color = %v, want body %v",
-			plain, DefaultTextStyle.Color)
+			plain, defaultTextStyle.Color)
 	}
 	highlighted := firstTextColor(t, listCoreItemView(item, 0, true, false, cfg, nil))
-	if !highlighted.Eq(DefaultTextStyle.Color) {
+	if !highlighted.Eq(defaultTextStyle.Color) {
 		t.Errorf("highlighted row color = %v, want body %v",
-			highlighted, DefaultTextStyle.Color)
+			highlighted, defaultTextStyle.Color)
 	}
 	selected := firstTextColor(t, listCoreItemView(item, 0, false, true, cfg, nil))
-	if !selected.Eq(DefaultTextStyle.Color) {
+	if !selected.Eq(defaultTextStyle.Color) {
 		t.Errorf("selected row color = %v, want body %v",
-			selected, DefaultTextStyle.Color)
+			selected, defaultTextStyle.Color)
 	}
 }
 
@@ -196,7 +196,7 @@ func TestListCoreItemViewTextOnSelectFill(t *testing.T) {
 func TestListCoreDisabledRowHoverSilent(t *testing.T) {
 	hovered := false
 	cfg := listCoreCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		Colors:      ColorSet{Hover: Blue},
 		PaddingItem: PaddingSmall,
 		OnItemHover: func(int, EventCtx) { hovered = true },
@@ -228,7 +228,7 @@ func TestListCoreItemFillOrder(t *testing.T) {
 		Selected: RGB(40, 90, 200),
 	}
 	cfg := listCoreCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		Colors:      colors,
 		PaddingItem: PaddingSmall,
 	}

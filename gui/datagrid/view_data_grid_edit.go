@@ -94,13 +94,14 @@ func dataGridBatchWrite(state *dataGridEditState, rowID, colID, value string) {
 func dataGridCellEditorView(cfg *DataGridCfg, rowID string, rowIdx int, col GridColumnCfg, value string, textStyle gg.TextStyle, width float32, editorFocusID, gridFocusID string, w *gg.Window) gg.View {
 	// An empty style draws as the theme's text in a cell (gg.Text), and
 	// as an input's own text in an editor: give the editor the cell's.
+	themeText := gg.CurrentTheme().TextStyleDef
 	if textStyle == (gg.TextStyle{}) {
-		textStyle = gg.DefaultTextStyle
+		textStyle = themeText
 	}
 	// An editor keeps the theme's field background, so it keeps the
 	// theme's text color on it: the grid's color is for the grid's own
 	// background, and white grid text would be white on a white field.
-	textStyle.Color = gg.DefaultTextStyle.Color
+	textStyle.Color = themeText.Color
 	// An empty editor measures and draws in its placeholder style, which
 	// would otherwise be the theme's text size, not the cell's.
 	placeholderStyle := dataGridQuietStyle(cfg, textStyle)

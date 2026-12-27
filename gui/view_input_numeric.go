@@ -13,7 +13,7 @@ type NumericInputCfg struct {
 	// the theme's label role, and fills A11YLabel when that is unset.
 	// See gui/field_label.go for the convention and why it is one.
 	Label string
-	// TextStyle styles the value text. Zero takes DefaultTextStyle.
+	// TextStyle styles the value text. Zero takes defaultTextStyle.
 	TextStyle TextStyle
 	// PlaceholderStyle styles Placeholder. Zero
 	// takes the font, size and spacing of TextStyle. Your own text color
@@ -678,7 +678,7 @@ func applyNumericInputDefaults(cfg *NumericInputCfg) {
 		cfg.Padding = guiTheme.PaddingField
 	}
 	if cfg.TextStyle == (TextStyle{}) {
-		cfg.TextStyle = DefaultTextStyle
+		cfg.TextStyle = defaultTextStyle
 	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
 		cfg.PlaceholderStyle = fieldPlaceholderStyle(

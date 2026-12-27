@@ -230,7 +230,7 @@ func TestRenderRtfWithoutSelectionAllocatesNothing(t *testing.T) {
 	w := makeWindow()
 	const text = "hello world"
 	gl := makeCharLayout(text)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeRTF,
 		Width:     float32(len(text)) * 10, Height: 20,

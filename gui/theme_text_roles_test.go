@@ -109,7 +109,7 @@ func TestTextRolesPolarityDerived(t *testing.T) {
 func TestTextRolesExplicitOverride(t *testing.T) {
 	cfg := baseCfg()
 	cfg.ColorBackground = RGB(48, 48, 48)
-	cfg.TextStyleDef = DefaultTextStyle
+	cfg.TextStyleDef = defaultTextStyle
 	want := RGBA(10, 20, 30, 200)
 	cfg.ColorTextSecondary = want
 
@@ -192,7 +192,7 @@ func TestDisabledTextColor(t *testing.T) {
 
 	cfg := baseCfg()
 	cfg.ColorBackground = RGB(48, 48, 48)
-	cfg.TextStyleDef = DefaultTextStyle
+	cfg.TextStyleDef = defaultTextStyle
 	want := RGBA(10, 20, 30, 200)
 	cfg.ColorTextDisabled = want
 	th := ThemeMaker(cfg)
@@ -262,7 +262,7 @@ func TestInputPaddingComesFromTheme(t *testing.T) {
 // theme that rescales it moves all of them together.
 func TestFieldInsetIsThemed(t *testing.T) {
 	cfg := baseCfg()
-	cfg.TextStyleDef = DefaultTextStyle
+	cfg.TextStyleDef = defaultTextStyle
 	cfg.Input.Padding = PadAll(9)
 	th := ThemeMaker(cfg)
 
@@ -284,7 +284,7 @@ func TestFieldInsetIsThemed(t *testing.T) {
 // variants of one theme still align in a row.
 func TestButtonInsetIsThemed(t *testing.T) {
 	cfg := baseCfg()
-	cfg.TextStyleDef = DefaultTextStyle
+	cfg.TextStyleDef = defaultTextStyle
 	cfg.Button.Padding = PadAll(9)
 	th := ThemeMaker(cfg)
 
@@ -306,7 +306,7 @@ func TestButtonInsetIsThemed(t *testing.T) {
 // themes (and every golden) keep today's 5/12.
 func TestButtonInsetDefault(t *testing.T) {
 	cfg := baseCfg()
-	cfg.TextStyleDef = DefaultTextStyle
+	cfg.TextStyleDef = defaultTextStyle
 	th := ThemeMaker(cfg)
 
 	if th.PaddingButton != paddingButton {

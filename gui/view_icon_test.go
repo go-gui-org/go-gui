@@ -41,7 +41,7 @@ func TestListCoreItemIconUsesIconFamily(t *testing.T) {
 		ID: "a", Label: "Alpha", Icon: IconCfg{Glyph: IconPlus},
 	}
 	cfg := listCoreCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		PaddingItem: PaddingSmall,
 		ShowIcons:   true,
 	}
@@ -59,13 +59,13 @@ func TestListCoreItemIconUsesIconFamily(t *testing.T) {
 		t.Error("icon style lacks glyphRole")
 	}
 	// The icon matches the row's text size and color.
-	if style.Size != DefaultTextStyle.Size {
+	if style.Size != defaultTextStyle.Size {
 		t.Errorf("icon size = %v, want row size %v",
-			style.Size, DefaultTextStyle.Size)
+			style.Size, defaultTextStyle.Size)
 	}
-	if !style.Color.Eq(DefaultTextStyle.Color) {
+	if !style.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("icon color = %v, want row color %v",
-			style.Color, DefaultTextStyle.Color)
+			style.Color, defaultTextStyle.Color)
 	}
 }
 
@@ -166,15 +166,15 @@ func TestComboboxOptionIcon(t *testing.T) {
 	}
 	w := &Window{}
 	plainW := comboboxWidestLabel(
-		comboboxCoreItems(nil, nil, plain), DefaultTextStyle, w)
-	iconW := comboboxWidestLabel(items, DefaultTextStyle, w)
+		comboboxCoreItems(nil, nil, plain), defaultTextStyle, w)
+	iconW := comboboxWidestLabel(items, defaultTextStyle, w)
 	if iconW <= plainW {
 		t.Error("an icon row does not widen the dropdown floor")
 	}
 	// The floor grows by exactly the drawn icon plus the row gap: a
 	// +1px stub or a dropped gap still passes a wider-only check.
 	want := plainW + iconSlotWidth(withIcon[0].Icon,
-		textIconStyle(DefaultTextStyle), w) + defaultContainerStyle.Spacing
+		textIconStyle(defaultTextStyle), w) + defaultContainerStyle.Spacing
 	if diff := iconW - want; diff < -0.001 || diff > 0.001 {
 		t.Errorf("icon floor = %v, want %v (plain + icon + gap)", iconW, want)
 	}
@@ -183,7 +183,7 @@ func TestComboboxOptionIcon(t *testing.T) {
 // A Select option row draws its icon between the check mark and the
 // label, in the icon family at the label's size (#1476).
 func TestSelectOptionIcon(t *testing.T) {
-	cfg := &SelectCfg{TextStyle: DefaultTextStyle}
+	cfg := &SelectCfg{TextStyle: defaultTextStyle}
 	opt := SelectOption{Label: "Go", Value: "go",
 		Icon: IconCfg{Glyph: IconCode}}
 	views := selectOptionContent(cfg, opt, ColorTransparent, 0)
@@ -197,9 +197,9 @@ func TestSelectOptionIcon(t *testing.T) {
 	if style.Family != guiTheme.TextStyleIconMedium.Family || !style.glyphRole {
 		t.Errorf("icon style = %+v, want icon family with glyphRole", style)
 	}
-	if style.Size != DefaultTextStyle.Size {
+	if style.Size != defaultTextStyle.Size {
 		t.Errorf("icon size = %v, want label size %v",
-			style.Size, DefaultTextStyle.Size)
+			style.Size, defaultTextStyle.Size)
 	}
 	if n := len(selectOptionContent(cfg,
 		SelectOption{Label: "Go", Value: "go"}, ColorTransparent, 0)); n != 2 {
@@ -253,11 +253,11 @@ func TestIconNonFiniteSizeFallback(t *testing.T) {
 }
 
 func TestIconSlotHeight(t *testing.T) {
-	if got := iconSlotHeight(IconCfg{SvgData: "<svg/>", Size: 40}, DefaultTextStyle, nil); got != 40 {
+	if got := iconSlotHeight(IconCfg{SvgData: "<svg/>", Size: 40}, defaultTextStyle, nil); got != 40 {
 		t.Errorf("svg height = %v, want 40", got)
 	}
-	small := iconSlotHeight(IconCfg{Glyph: IconPlus}, DefaultTextStyle, nil)
-	big := iconSlotHeight(IconCfg{Glyph: IconPlus, Size: 80}, DefaultTextStyle, nil)
+	small := iconSlotHeight(IconCfg{Glyph: IconPlus}, defaultTextStyle, nil)
+	big := iconSlotHeight(IconCfg{Glyph: IconPlus, Size: 80}, defaultTextStyle, nil)
 	if big <= small {
 		t.Errorf("big glyph height = %v, want > %v", big, small)
 	}
@@ -265,7 +265,7 @@ func TestIconSlotHeight(t *testing.T) {
 
 func TestComboboxIconRowHeight(t *testing.T) {
 	plain := []listCoreItem{{ID: "a", Label: "a"}}
-	if got := comboboxIconRowHeight(plain, DefaultTextStyle, PaddingSmall, nil); got != 0 {
+	if got := comboboxIconRowHeight(plain, defaultTextStyle, PaddingSmall, nil); got != 0 {
 		t.Errorf("no icons = %v, want 0", got)
 	}
 	tall := []listCoreItem{
@@ -273,7 +273,7 @@ func TestComboboxIconRowHeight(t *testing.T) {
 		{ID: "b", Label: "b", Icon: IconCfg{SvgData: "<svg/>", Size: 50}},
 	}
 	want := 50 + PaddingSmall.Height()
-	if got := comboboxIconRowHeight(tall, DefaultTextStyle, PaddingSmall, nil); got != want {
+	if got := comboboxIconRowHeight(tall, defaultTextStyle, PaddingSmall, nil); got != want {
 		t.Errorf("tall icon = %v, want %v", got, want)
 	}
 }

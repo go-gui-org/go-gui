@@ -58,7 +58,7 @@ type Theme struct {
 	menubarStyle     menubarStyle
 	toastStyle       toastStyle
 	inputStyle       inputStyle
-	dialogStyle      DialogStyle
+	dialogStyle      dialogStyle
 	comboboxStyle    comboboxStyle
 	toggleStyle      toggleStyle
 	listboxStyle     listboxStyle

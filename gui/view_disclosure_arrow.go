@@ -34,10 +34,10 @@ func disclosureArrow(open bool, style TextStyle) View {
 	// substitutes the full medium size when Size is zero, which would
 	// land after the scale had already been applied to a zero. Mirror
 	// Text()'s substitution exactly: a fully zero style gets the whole
-	// DefaultTextStyle (family and color too), a style with fields but
+	// defaultTextStyle (family and color too), a style with fields but
 	// zero Size only gets the size.
 	if style == (TextStyle{}) {
-		style = DefaultTextStyle
+		style = defaultTextStyle
 	}
 	if style.Size == 0 {
 		style.Size = sizeTextMedium

@@ -318,7 +318,7 @@ policy from code that drifts.
 - Theme is window-owned. `guiTheme` and the `default*Style` package vars are a
   frame-scoped cache, never app state. `installTheme` refills them per theme
   change, and they have no initializers. An initializer makes the mirrors drift.
-  The two exceptions are `DefaultTextStyle` and `defaultInspectorStyle`, which
+  The two exceptions are `defaultTextStyle` and `defaultInspectorStyle`, which
   are `ThemeMaker` inputs. Key on `Theme.id`, never `Theme.Name`.
 - Theme reads split by phase. Outside generation, call `w.Theme()`. Factories
   and `GenerateLayout` keep the bare `guiTheme`/`default*Style` read (required

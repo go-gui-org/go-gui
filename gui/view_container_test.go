@@ -173,7 +173,7 @@ func TestGroupBoxExplicitBorderWins(t *testing.T) {
 	}
 }
 
-// groupBoxInk falls back to DefaultTextStyle when a custom theme
+// groupBoxInk falls back to defaultTextStyle when a custom theme
 // leaves its body text color unset, so such a theme still gets a
 // group-box edge instead of transparent ink.
 func TestGroupBoxInkFallsBackWhenTextColorUnset(t *testing.T) {
@@ -184,7 +184,7 @@ func TestGroupBoxInkFallsBackWhenTextColorUnset(t *testing.T) {
 	SetTheme(ThemeMaker(cfg))
 
 	got := groupBoxInk()
-	want := DefaultTextStyle.Color.WithOpacity(groupBoxInkAlpha)
+	want := defaultTextStyle.Color.WithOpacity(groupBoxInkAlpha)
 	if got != want {
 		t.Errorf("ink = %v, want fallback %v", got, want)
 	}

@@ -47,7 +47,7 @@ func TestDataGridCellClipsOverflowingContent(t *testing.T) {
 		ID:          "grid",
 		Columns:     []GridColumnCfg{{ID: "name", Width: gg.SomeF(80), Editable: true}},
 		Rows:        []GridRow{{ID: "r1", Cells: map[string]string{"name": "a value wider than the cell"}}},
-		TextStyle:   gg.DefaultTextStyle,
+		TextStyle:   gg.CurrentTheme().TextStyleDef,
 		PaddingCell: gg.NoPadding,
 		SizeBorder:  gg.NoBorder,
 		OnCellEdit:  func(GridCellEdit, gg.EventCtx) {},
@@ -715,7 +715,7 @@ func TestRowClickOutOfRange(t *testing.T) {
 func TestDetailToggleControlCollapsed(t *testing.T) {
 	cfg := &DataGridCfg{
 		ID:        "g1",
-		TextStyle: gg.DefaultTextStyle,
+		TextStyle: gg.CurrentTheme().TextStyleDef,
 		ColorsRow: gg.ColorSet{Hover: gg.RGBA(220, 220, 220, 255)},
 	}
 	v := dataGridDetailToggleControl(cfg, "r1", false, true, "g1")
@@ -727,7 +727,7 @@ func TestDetailToggleControlCollapsed(t *testing.T) {
 func TestDetailToggleControlExpanded(t *testing.T) {
 	cfg := &DataGridCfg{
 		ID:        "g1",
-		TextStyle: gg.DefaultTextStyle,
+		TextStyle: gg.CurrentTheme().TextStyleDef,
 		ColorsRow: gg.ColorSet{Hover: gg.RGBA(220, 220, 220, 255)},
 	}
 	v := dataGridDetailToggleControl(cfg, "r1", true, true, "g1")
@@ -739,7 +739,7 @@ func TestDetailToggleControlExpanded(t *testing.T) {
 func TestDetailToggleControlDisabled(t *testing.T) {
 	cfg := &DataGridCfg{
 		ID:        "g1",
-		TextStyle: gg.DefaultTextStyle,
+		TextStyle: gg.CurrentTheme().TextStyleDef,
 	}
 	v := dataGridDetailToggleControl(cfg, "r1", false, false, "")
 	if v == nil {
@@ -755,7 +755,7 @@ func TestGroupHeaderRowView(t *testing.T) {
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		SizeBorder:      gg.BorderThin,
 		PaddingCell:     gg.NewPadding(2, 4, 2, 4),
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorFilter:     gg.RGBA(240, 240, 240, 255),
 		ShowGroupCounts: &trueVal,
 	}
@@ -777,7 +777,7 @@ func TestGroupHeaderRowViewWithAggregate(t *testing.T) {
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		SizeBorder:      gg.BorderThin,
 		PaddingCell:     gg.NewPadding(2, 4, 2, 4),
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorFilter:     gg.RGBA(240, 240, 240, 255),
 	}
 	entry := dataGridDisplayRow{

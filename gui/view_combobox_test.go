@@ -64,13 +64,13 @@ func TestComboboxDropdownHighlightedTextColor(t *testing.T) {
 	// The highlighted row paints the subtle wash, so its label keeps
 	// the body color — a tint needs no paired foreground
 	// (visual-refresh §4.3).
-	if got := textColorOf(t, w, v, "B"); !got.Eq(DefaultTextStyle.Color) {
+	if got := textColorOf(t, w, v, "B"); !got.Eq(defaultTextStyle.Color) {
 		t.Errorf("highlighted row color = %v, want body %v",
-			got, DefaultTextStyle.Color)
+			got, defaultTextStyle.Color)
 	}
-	if got := textColorOf(t, w, v, "A"); !got.Eq(DefaultTextStyle.Color) {
+	if got := textColorOf(t, w, v, "A"); !got.Eq(defaultTextStyle.Color) {
 		t.Errorf("plain row color = %v, want body %v",
-			got, DefaultTextStyle.Color)
+			got, defaultTextStyle.Color)
 	}
 }
 
@@ -291,7 +291,7 @@ func TestListCoreRowHeightEstimate(t *testing.T) {
 	w := &Window{}
 	items := []listCoreItem{{ID: "a", Label: "Test"}}
 	cfg := listCoreCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		PaddingItem: PaddingSmall,
 	}
 	views := listCoreViews(items, cfg, 0, 0, -1, nil, 26)
@@ -301,7 +301,7 @@ func TestListCoreRowHeightEstimate(t *testing.T) {
 	layout := generateViewLayout(views[0], w)
 	layoutWidths(&layout)
 	layoutHeights(&layout)
-	est := listCoreRowHeightEstimate(DefaultTextStyle, PaddingSmall, w)
+	est := listCoreRowHeightEstimate(defaultTextStyle, PaddingSmall, w)
 	actual := layout.Shape.Height
 	if est != actual {
 		t.Errorf("estimate=%f, actual=%f", est, actual)
@@ -314,7 +314,7 @@ func TestListCoreRowHeightEstimate(t *testing.T) {
 	layout = generateViewLayout(views[0], w)
 	layoutWidths(&layout)
 	layoutHeights(&layout)
-	est = listCoreRowHeightEstimate(DefaultTextStyle, PaddingSmall, w)
+	est = listCoreRowHeightEstimate(defaultTextStyle, PaddingSmall, w)
 	actual = layout.Shape.Height
 	want := float32(20) + PaddingSmall.Height()
 	if est != want {

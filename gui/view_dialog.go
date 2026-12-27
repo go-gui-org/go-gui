@@ -74,7 +74,7 @@ type DialogCfg struct {
 	// SizeBorder is the border width. Unset takes the theme default.
 	SizeBorder Border
 
-	// MinWidth and MaxWidth default to the theme's DialogStyle bounds.
+	// MinWidth and MaxWidth default to the theme's dialogStyle bounds.
 	// A MinWidth above the theme MaxWidth raises the max to match when
 	// MaxWidth is unset. Both are ignored when Width is set (issue #708).
 	MinWidth Opt[float32]
@@ -192,7 +192,7 @@ func dialogViewGenerator(cfg DialogCfg) View {
 	if cfg.DialogType == DialogDrawer {
 		return drawerView(cfg)
 	}
-	dn := &DefaultDialogStyle
+	dn := &defaultDialogStyle
 	sizeBorder := cfg.SizeBorder.Or(dn.SizeBorder)
 	radius := cfg.Radius.Or(dn.Radius)
 	minWidth, maxWidth, sizing := dialogSizing(&cfg, dn)
@@ -275,7 +275,7 @@ func dialogViewGenerator(cfg DialogCfg) View {
 // On a Fit width a caller MinWidth above the theme MaxWidth raises the
 // max to match. effectiveMinSize lets Max win a conflict, so without this
 // the theme's 300 silently beat the caller's own MinWidth.
-func dialogSizing(cfg *DialogCfg, dn *DialogStyle) (minWidth, maxWidth float32, sizing Sizing) {
+func dialogSizing(cfg *DialogCfg, dn *dialogStyle) (minWidth, maxWidth float32, sizing Sizing) {
 	sizing = FitFit
 	if cfg.Width > 0 {
 		sizing.Width = SizingFixed
@@ -444,14 +444,14 @@ func dialogKeyDown(cfg DialogCfg) func(EventCtx) {
 }
 
 func applyDialogDefaults(cfg *DialogCfg) {
-	applyDialogDefaultsFrom(cfg, &DefaultDialogStyle)
+	applyDialogDefaultsFrom(cfg, &defaultDialogStyle)
 }
 
 // applyDialogDefaultsFrom fills the unset fields of cfg from d. Dialog runs
 // outside generation, so it passes the target window's own dialog style:
-// DefaultDialogStyle holds whichever window's theme was installed last, and
+// defaultDialogStyle holds whichever window's theme was installed last, and
 // a dialog opened for another window would store that window's colors.
-func applyDialogDefaultsFrom(cfg *DialogCfg, d *DialogStyle) {
+func applyDialogDefaultsFrom(cfg *DialogCfg, d *dialogStyle) {
 	if !cfg.Color.IsSet() {
 		cfg.Color = d.Colors.Base
 	}

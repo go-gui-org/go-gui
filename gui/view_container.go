@@ -94,7 +94,7 @@ const groupBoxInkAlpha = 0.6
 func groupBoxInk() Color {
 	ts := guiTheme.TextStyleDef
 	if !ts.Color.IsSet() {
-		ts = DefaultTextStyle
+		ts = defaultTextStyle
 	}
 	return ts.Color.WithOpacity(groupBoxInkAlpha)
 }

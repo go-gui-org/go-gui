@@ -42,7 +42,7 @@ func TestRefusedChunkKeepsEstimatedSize(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			withEagerBytes(t, tc.eager)
 			w := newRefusingWindow(t)
-			b := newTextBlock(text, 0, DefaultTextStyle, TextModeMultiline, w)
+			b := newTextBlock(text, 0, defaultTextStyle, TextModeMultiline, w)
 			blockEnsureAll(b, w)
 			b.settle()
 			c := b.chunks[0]
@@ -78,13 +78,13 @@ func TestRefusalClearsWithTheChunk(t *testing.T) {
 		}
 	}
 	update := func(b *textBlock, text string, width float32, w *Window) {
-		b.update(text, width, DefaultTextStyle, TextModeMultiline, w)
+		b.update(text, width, defaultTextStyle, TextModeMultiline, w)
 		shape(b, w)
 	}
 
 	t.Run("an edit removes the refused bytes", func(t *testing.T) {
 		w := newRefusingWindow(t)
-		b := newTextBlock(bad+tail, 0, DefaultTextStyle, TextModeMultiline, w)
+		b := newTextBlock(bad+tail, 0, defaultTextStyle, TextModeMultiline, w)
 		shape(b, w)
 		refused(t, b, true)
 		update(b, good+tail, 0, w)
@@ -92,7 +92,7 @@ func TestRefusalClearsWithTheChunk(t *testing.T) {
 	})
 	t.Run("another chunk is still refused", func(t *testing.T) {
 		w := newRefusingWindow(t)
-		b := newTextBlock(bad+tailBad, 0, DefaultTextStyle, TextModeMultiline, w)
+		b := newTextBlock(bad+tailBad, 0, defaultTextStyle, TextModeMultiline, w)
 		shape(b, w)
 		refused(t, b, true)
 		update(b, good+tailBad, 0, w)
@@ -100,7 +100,7 @@ func TestRefusalClearsWithTheChunk(t *testing.T) {
 	})
 	t.Run("a rebuild starts clean", func(t *testing.T) {
 		w := newRefusingWindow(t)
-		b := newTextBlock(bad+tail, 0, DefaultTextStyle, TextModeMultiline, w)
+		b := newTextBlock(bad+tail, 0, defaultTextStyle, TextModeMultiline, w)
 		shape(b, w)
 		refused(t, b, true)
 		update(b, good+tail, 500, w)

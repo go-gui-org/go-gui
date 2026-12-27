@@ -508,7 +508,7 @@ func applyInputDefaults(cfg *InputCfg) {
 		cfg.Padding = d.Padding
 	}
 	if cfg.TextStyle == (TextStyle{}) {
-		cfg.TextStyle = DefaultTextStyle
+		cfg.TextStyle = defaultTextStyle
 	}
 	if cfg.PlaceholderStyle == (TextStyle{}) {
 		cfg.PlaceholderStyle = fieldPlaceholderStyle(cfg.TextStyle, d.PlaceholderStyle)

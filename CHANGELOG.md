@@ -112,6 +112,19 @@ and this project adheres to
   | `PaddingButton`, `PaddingField`                                 | `Button.Padding`, `Input.Padding` |
   | `FillBorder`                                                    | nothing: no code read it          |
 
+- **BREAKING: an app can no longer write the current widget styles.**
+  `DefaultTextStyle`, `DefaultScrollbarStyle`, `DefaultDialogStyle` and
+  `DefaultDataGridStyle` are now private, and so is the type `DialogStyle`. A
+  value written there was lost at the next theme change. Change a theme with
+  `Theme.WithChanges`, or one widget with its `Cfg`. To read:
+
+  | Before                         | Now                             |
+  | ------------------------------ | ------------------------------- |
+  | `DefaultTextStyle`             | `CurrentTheme().TextStyleDef`   |
+  | `DefaultScrollbarStyle`        | `CurrentTheme().ScrollbarStyle` |
+  | `DefaultDialogStyle.TextStyle` | `CurrentTheme().TextStyleDef`   |
+  | `DefaultDataGridStyle`         | `CurrentDataGridStyle()`        |
+
 - **BREAKING: `NativePlatform` has a new method (#1417).** A backend outside
   this repo must add `WindowScreens() []gui.Screen`. Return `nil` where the OS
   does not list the monitors. Apps need no change.
