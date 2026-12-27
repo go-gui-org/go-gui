@@ -10,13 +10,21 @@ and this project adheres to
 
 ### Added
 
+- **Wayland lists the monitors (#1417).** `Window.Screen()` and
+  `Window.Screens()` now answer on Wayland, and `EventScreensChanged` is sent.
+  `Bounds` is the monitor's place in the compositor's logical space and
+  `DesktopScale` is 1. Wayland has no work area or primary monitor, so
+  `WorkArea` is empty and `Primary` is false: check `WorkArea.Empty()` before
+  you place something in it. `Model` and `Serial` are empty, and `FrameInsets()`
+  still reports `ok` false. A compositor without xdg-output gives no monitors.
+
 - **An app can show which monitor is which (#1417).** `gui.Screen` has five new
   string fields: `Name`, `Connector` (for example `DP-2`), `Maker` (for example
   `DEL`), `Model` and `Serial`. An empty field means that no value is available:
   macOS has no `Connector`, and a virtual X11 display has only a `Connector`.
   The fields are not an identity, because two monitors can have equal values.
   `EventScreensChanged` now also reports a monitor that is swapped for another
-  of the same size. Windows, macOS and X11 answer.
+  of the same size. Windows, macOS, X11 and Wayland answer.
 
 - **An app can disable a menu item (#1705).** `MenuItemCfg.Disabled` greys the
   item and takes its input away: mouse, keyboard and assistive technology. Its
@@ -29,7 +37,7 @@ and this project adheres to
   monitor is added, removed, moved or rescaled, or a work area changes, also
   while the window has no focus. A window that moves to another monitor sends
   nothing. So an app can check that a saved window position is still on a
-  screen. Windows, macOS and X11 answer. Wayland, web, iOS and Android report
+  screen. Windows, macOS, X11 and Wayland answer. Web, iOS and Android report
   `nil` and send no event.
 
 - **An app can read the monitor around a window and the window's frame
@@ -38,9 +46,9 @@ and this project adheres to
   per logical pixel) and `Primary`. `Window.FrameInsets()` gives the width of
   the frame on each side. Both use the desktop units of `Window.Position`, so an
   app can put a second window beside the first. Before, an app had to guess the
-  scale and the frame. Windows, macOS and X11 answer. Wayland, web, iOS and
-  Android report `ok` false. `examples/multi_window` now opens its new window
-  beside the main one.
+  scale and the frame. Windows, macOS and X11 answer. Web, iOS and Android
+  report `ok` false, and Wayland gives the monitor but no frame.
+  `examples/multi_window` now opens its new window beside the main one.
 
 - **A packaged macOS app can list its languages (#1589).** Set
   `languages = "en;de"` in `appinfo.toml` (`appinfo.Info.Languages`), or give

@@ -380,7 +380,8 @@ jobs:
           CGO_ENABLED=0 GOOS=${TARGET%/*} GOARCH=${TARGET#*/} \
             go build ./...
 
-  # The Wayland keep-awake tests (#1287) and the text-hinting flush test
+  # The Wayland keep-awake tests (#1287), the monitor tests (#1417) and the
+  # text-hinting flush test
   # (#1334) under sway, in the headless
   # Docker harness (scripts/wayland). sway answers through its IPC, so the
   # check needs no timers; -test.short leaves out the timed swayidle
@@ -396,10 +397,10 @@ jobs:
         with:
           install-linux-deps: 'false'
 
-      - name: Keep-awake tests under sway
+      - name: Wayland tests under sway
         env:
           COMPOSITORS: sway
-        run: scripts/wayland/test.sh ./gui/backend/gl -test.run "KeepAwake|DrawFrameAppliesTextHinting" -test.short -test.v
+        run: scripts/wayland/test.sh ./gui/backend/gl -test.run "KeepAwake|DrawFrameAppliesTextHinting|WaylandScreen" -test.short -test.v
 
   # Linting is a type-check, not an execution, so every GOOS analyses
   # fine from a Linux runner. One job per GOOS:

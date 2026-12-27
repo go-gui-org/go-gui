@@ -25,11 +25,12 @@ import (
 // and downscaled on the other. A window on no output keeps its scale.
 
 // wlOutputVersion is the highest wl_output version bound: v2 adds done
-// (scale changes apply as one), v3 the release destructor. v4 only adds
-// names, which go-gui does not read.
-const wlOutputVersion = 3
+// (changes apply as one), v3 the release destructor, v4 the name and
+// description events.
+const wlOutputVersion = 4
 
-// wlOutput is one bound wl_output and the integer scale it last reported.
+// wlOutput is one bound wl_output: the integer scale it last reported, and
+// what it says about its monitor (wayland_screen_linux.go).
 type wlOutput struct {
 	proxy   wl.Output
 	name    uint32 // registry global name, to notice its removal
@@ -37,6 +38,13 @@ type wlOutput struct {
 	// scale is the applied scale; pending holds one sent before done
 	// (v2+), 0 when none is pending.
 	scale, pending int32
+	// xdg is the xdg-output, which gives the logical rect. Zero when the
+	// compositor has no manager. xdgVersion is the manager's version.
+	xdg        wl.ZxdgOutputV1
+	xdgVersion uint32
+	// info is the applied description of the monitor. next collects the
+	// events of a batch and keeps the values no event changed.
+	info, next wlOutputInfo
 }
 
 // addOutput binds a wl_output global. Every output is bound, also one
@@ -45,10 +53,34 @@ func (d *wlDisplay) addOutput(name, version uint32) {
 	o := &wlOutput{name: name, version: min(version, wlOutputVersion), scale: 1}
 	o.proxy = wl.Output{Proxy: d.registry.Bind(name, &wl.OutputInterface, o.version)}
 	o.proxy.SetHandlers(wl.OutputHandlers{
-		Scale: func(factor int32) { d.outputScaleEvent(o, factor) },
-		Done:  func() { d.outputDone(o) },
+		Geometry: func(_, _, _, _, _ int32, vendor, model string, _ int32) {
+			d.outputGeometry(o, vendor, model)
+		},
+		Name:        func(s string) { d.outputName(o, s) },
+		Description: func(s string) { d.outputDescription(o, s) },
+		Scale:       func(factor int32) { d.outputScaleEvent(o, factor) },
+		Done:        func() { d.outputDone(o) },
 	})
 	d.outputs[name] = o
+	d.addXdgOutput(o)
+}
+
+// addXdgOutput asks for the output's logical rect. It does nothing without a
+// manager: the outputs of the first round trip are bound before the manager
+// is, and get theirs then.
+func (d *wlDisplay) addXdgOutput(o *wlOutput) {
+	if !d.xdgOutputMgr.Valid() || o.xdg.Valid() {
+		return
+	}
+	o.xdgVersion = d.xdgOutputMgr.Version()
+	o.xdg = d.xdgOutputMgr.GetXdgOutput(o.proxy)
+	o.xdg.SetHandlers(wl.ZxdgOutputV1Handlers{
+		LogicalPosition: func(x, y int32) { d.xdgPosition(o, x, y) },
+		LogicalSize:     func(w, h int32) { d.xdgSize(o, w, h) },
+		Name:            func(s string) { d.xdgName(o, s) },
+		Description:     func(s string) { d.xdgDescription(o, s) },
+		Done:            func() { d.xdgDone(o) },
+	})
 }
 
 // outputFor returns the tracked output behind a proxy an event named, or
@@ -73,9 +105,10 @@ func (d *wlDisplay) outputScaleEvent(o *wlOutput, factor int32) {
 	}
 }
 
-// outputDone handles wl_output.done: applies a pending scale and rescales
-// the windows on the output.
+// outputDone handles wl_output.done: applies the monitor's description, and
+// a pending scale, which rescales the windows on the output.
 func (d *wlDisplay) outputDone(o *wlOutput) {
+	d.applyOutputInfo(o)
 	if o.pending == 0 {
 		return
 	}
@@ -95,11 +128,17 @@ func (d *wlDisplay) removeOutput(o *wlOutput) {
 		b.plat.wl.leaveOutput(o)
 	}
 	o.destroy()
+	d.screensChanged()
 }
 
-// destroy frees the output proxy, with release where the version has it
-// so the compositor frees its side too.
+// destroy frees the output's proxies, with release where the version has it
+// so the compositor frees its side too. The xdg-output goes first: it was
+// made from the wl_output.
 func (o *wlOutput) destroy() {
+	if o.xdg.Valid() {
+		o.xdg.Destroy()
+		o.xdg = wl.ZxdgOutputV1{}
+	}
 	if !o.proxy.Valid() {
 		return
 	}
@@ -116,7 +155,7 @@ func (ww *wlWindow) enterOutput(o *wlOutput) {
 	if slices.Contains(ww.outputs, o) {
 		return
 	}
-	ww.outputs = append(ww.outputs, o)
+	ww.redrawIfMonitorChanges(func() { ww.outputs = append(ww.outputs, o) })
 	ww.applyOutputScale()
 }
 
@@ -126,8 +165,22 @@ func (ww *wlWindow) leaveOutput(o *wlOutput) {
 	if i < 0 {
 		return
 	}
-	ww.outputs = slices.Delete(ww.outputs, i, i+1)
+	ww.redrawIfMonitorChanges(func() {
+		ww.outputs = slices.Delete(ww.outputs, i, i+1)
+	})
 	ww.applyOutputScale()
+}
+
+// redrawIfMonitorChanges runs change, which edits ww.outputs, and rebuilds
+// the view if Window.Screen then answers differently. No event reports it, and
+// the first view is built before the surface is on any output.
+func (ww *wlWindow) redrawIfMonitorChanges(change func()) {
+	before, beforeOK := ww.screen()
+	change()
+	after, ok := ww.screen()
+	if w := ww.b.plat.w; w != nil && (ok != beforeOK || after != before) {
+		w.InvalidateLayout()
+	}
 }
 
 // applyOutputScale sets the window's scale from its outputs, on a

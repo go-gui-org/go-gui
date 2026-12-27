@@ -2,7 +2,7 @@
 
 package gl
 
-// destroyOptionalGlobals frees the phase 6 globals, with the destructor
+// destroyOptionalGlobals frees the optional globals, with the destructor
 // request each has, so the compositor frees its side too.
 func (d *wlDisplay) destroyOptionalGlobals() {
 	if d.shm.Valid() {
@@ -35,6 +35,9 @@ func (d *wlDisplay) destroyOptionalGlobals() {
 	}
 	if d.activation.Valid() {
 		d.activation.Destroy()
+	}
+	if d.xdgOutputMgr.Valid() {
+		d.xdgOutputMgr.Destroy()
 	}
 	d.keepAwake.destroy()
 }

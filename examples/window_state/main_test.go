@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"slices"
 	"testing"
 
@@ -70,6 +71,18 @@ func TestReadoutIsATwoColumnGrid(t *testing.T) {
 	want := [2]string{"Screen", "not reported here"}
 	if rows[len(rows)-1] != want {
 		t.Errorf("last row = %v, want %v", rows[len(rows)-1], want)
+	}
+}
+
+// Wayland has no work area: the empty rect must not read as a size of zero.
+func TestAreaText(t *testing.T) {
+	for r, want := range map[image.Rectangle]string{
+		{}:                         "not reported",
+		image.Rect(0, 0, 800, 600): "800 × 600",
+	} {
+		if got := areaText(r); got != want {
+			t.Errorf("areaText(%v) = %q, want %q", r, got, want)
+		}
 	}
 }
 
