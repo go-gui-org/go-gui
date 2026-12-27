@@ -52,6 +52,10 @@ func catalogGlideUpdate(w *gui.Window, app *ShowcaseApp) {
 	// means nothing.
 	filtered := g.query != app.NavQuery || g.group != app.SelectedGroup
 	g.query, g.group = app.NavQuery, app.SelectedGroup
+	if filtered {
+		// The amend hook sets drawn again if it still has the row.
+		g.drawn = false
+	}
 	changed := g.selected != app.SelectedComponent
 	if !changed && (!filtered || g.t >= 1) {
 		return

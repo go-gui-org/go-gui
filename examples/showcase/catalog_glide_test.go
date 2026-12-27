@@ -241,3 +241,35 @@ func TestCatalogGlideSearchEndsGlide(t *testing.T) {
 		t.Error("search left the glide running")
 	}
 }
+
+// A pick made in a search result can be out of view once the search is
+// cleared. Its last drawn place is from the short list, so the next pick
+// must not glide from there.
+func TestCatalogGlideForgetsFilteredPlace(t *testing.T) {
+	app, w := glideWindow(t)
+	items := catalogItems(filteredEntries(app))
+	last := items[len(items)-1].entry
+
+	app.NavQuery = last.Label
+	w.InvalidateLayout()
+	w.TestRender(nil)
+	w.TestStep(0) // runs the selection repair
+	w.TestRender(nil)
+	if err := w.TestClick(catalogRowID(last.ID)); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
+	w.TestStep(catalogGlideDuration)
+
+	app.NavQuery = ""
+	w.InvalidateLayout()
+	if _, row := glideShapes(w, app); row != nil {
+		t.Fatal("selected row is built; pick one farther down")
+	}
+	pick(t, w, 1)
+	pill, row := glideShapes(w, app)
+	onRow(t, pill, row)
+	if w.HasAnimation(catalogGlideAnimID) {
+		t.Error("glided from a place in the old list")
+	}
+}
