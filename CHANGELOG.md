@@ -140,6 +140,11 @@ and this project adheres to
 
 ### Fixed
 
+- **A finished theme no longer changes through the app's own objects.** A theme
+  now keeps a copy of the gradient, transform and font features of
+  `ThemeCfg.TextStyleDef`, as it already did for the shadows. Before, an app
+  that changed such an object later also changed the theme.
+
 - **Typing in a closed Select shows the match in a `Themed` part too.** The list
   opened at a position calculated with the theme of the window. With thicker
   borders in the `Themed` part, the match could be outside the visible part of

@@ -22,6 +22,9 @@ func skeletonHighlight(interior Color) Color {
 // ThemeMaker builds a full Theme from a ThemeCfg.
 func ThemeMaker(cfg ThemeCfg) Theme {
 	cfg.fillSteps()
+	// The theme keeps copies of what the app's text style points at, as
+	// isolateThemeShadows does below for the shadows.
+	isolateTextStyle(&cfg.TextStyleDef)
 	ts := cfg.TextStyleDef
 
 	// The base of each size is the medium step (theme_steps.go).

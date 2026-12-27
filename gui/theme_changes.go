@@ -32,13 +32,19 @@ import (
 // setting that is stated stays. The built-in themes state one accent
 // color and one text size and leave the rest of both unset.
 //
+// The shadows, FocusRing and the gradient, transform and features of
+// TextStyleDef are pointers. c has its own copies, so writing through
+// them does not touch t. They are nil where the theme has none, such as
+// FocusRing in the GNOME themes: assign a new value to be safe
+// (c.FocusRing = &gui.BoxShadow{…}). The theme keeps a copy of it.
+//
 // The result carries the extensions of t (WithExt). A value written to
 // a field of a built Theme instead of its settings is not kept.
 //
 // exportaudit:keep — the setter for all theme settings.
 func (t Theme) WithChanges(change func(c *ThemeCfg)) Theme {
 	cfg := t.Cfg
-	// ThemeMaker isolates the shadows too, but only after change ran.
+	// ThemeMaker isolates these too, but only after change ran.
 	isolateThemeShadows(&cfg)
 	isolateTextStyle(&cfg.TextStyleDef)
 	change(&cfg)
