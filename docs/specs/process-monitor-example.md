@@ -213,9 +213,9 @@ Theme tokens (from `gui.CurrentTheme()`) replace all shirei HSL literals:
 | running / ok accent        | `theme.ColorSuccess`                                            |
 | padding / spacing / radius | `theme.PaddingSmall`, `theme.SpacingSmall`, `theme.RadiusSmall` |
 
-Default theme: `gui.SetTheme(gui.ThemeDark.WithBorders(true))` (matches
-`data_grid_data_source`). A `ThemePicker` widget can be added to the toolbar to
-demo light/dark switching (optional, see Open Questions).
+Default theme: `gui.SetTheme(gui.ThemeDark)` (matches `data_grid_data_source`).
+A `ThemePicker` widget can be added to the toolbar to demo light/dark switching
+(optional, see Open Questions).
 
 ### Header (`view.go`)
 
@@ -345,8 +345,8 @@ Per `feedback_doc_sync`:
    PID-reuse keys, or fall back to `{PID}` only? Recommendation: `{PID}`-only
    fallback in v1. Document it.
 4. **ThemePicker in toolbar** to demo light/dark, or fixed `ThemeDark`?
-   Recommendation: fixed `ThemeDark.WithBorders(true)`. Add the picker only if
-   it does not crowd the toolbar.
+   Recommendation: fixed `ThemeDark`. Add the picker only if it does not crowd
+   the toolbar.
 5. **Refresh latency**: rely on the ~100ms idle poll (simple, no wake), accept
    up to ~100ms lag between sample-ready and repaint? Recommendation: yes. The
    lag is imperceptible at these intervals.

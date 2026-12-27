@@ -24,10 +24,8 @@ A sibling stores its style value in the theme with `WithExt` and reads it with
 - Stored values are immutable. Theme copies share the backing map, and `WithExt`
   clones on write. A stored value that aliases writable caller memory breaks
   that promise.
-- Every rebuild path carries the values: `WithColors`, `WithPadding`,
-  `WithBorders`, `AdjustFontSize`. A sibling derives once at build time.
-  `WithColors` copies the theme by value, so it carries them with no extra line.
-  The `ThemeMaker` paths assign them after the build.
+- `Theme.WithChanges` carries the values. A sibling derives once at build time.
+  A theme built directly with `ThemeMaker` has none.
 - Reads during generation use the installed theme (`CurrentTheme`), not
   `w.Theme()`. `Themed` scopes the installed theme, so `w.Theme()` misses the
   scope.

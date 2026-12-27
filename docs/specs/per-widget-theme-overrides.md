@@ -1,6 +1,10 @@
 # Per-widget theme overrides
 
-Issue #754. An app says "all buttons use radius 2" through the theme.
+Issue #754. An app says "all buttons use radius 2" through the theme. Status:
+**superseded** by `theme-with-changes.md`. The goal stays: a theme states the
+shape of one widget class. The way changed: it is now a setting
+(`c.Button.Radius` inside `Theme.WithChanges`), not a patch. The text below
+describes the patches as they were.
 
 ## The problem
 

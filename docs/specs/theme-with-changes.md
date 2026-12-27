@@ -1,6 +1,6 @@
 # One setter for all theme settings
 
-Status: **spike, not decided**. Branch `spike/theme-with-changes`. No issue yet.
+Status: **implemented**.
 
 ## In short
 
@@ -225,24 +225,17 @@ Three examples look different, because `WithPadding(false)` had also squeezed
 buttons and squared corners: `time_travel` has normal buttons again, and
 `blur_demo` and `shadow_demo` show the rounded corners that their code asks for.
 
-## Open questions
+## Two decisions about `ThemeCfg`
 
-1. **Per-widget settings in `ThemeCfg`.** #754 rejected one field per property,
-   such as `ButtonRadius`: the number of fields would grow with every widget,
-   and #755 already found the struct too large to learn. This adds one field per
-   widget class, six in all. `ThemeCfg` has 71 fields with them, four fewer than
-   before, because each size now has one value. Is that fine?
-2. **Groups in `ThemeCfg`.** #755 wants to group the fields (colors, text,
-   sizes) once a release breaks `ThemeCfg` for another reason. This change does.
-   Do it now, or keep the struct flat?
-
-## Missing for a pull request
-
-An issue (its number also goes into the `CHANGELOG.md` entries), the wiki pages
-Theming (which also needs an example for `ThemeRegister`) and Getting Started,
-new screenshots for the three examples, the sibling changes, and the specs
-`per-widget-theme-overrides.md`, `spacing-roles.md` and `visual-refresh.md`,
-which still describe the old way.
+1. **One field per widget class is fine.** #754 rejected one field per property,
+   such as `ButtonRadius`, because the number of fields would grow with every
+   widget. This adds one field per widget class, six in all. `ThemeCfg` has 71
+   fields with them, four fewer than before, because each size now has one
+   value.
+2. **The struct stays flat.** #755 wanted to group the fields (colors, text,
+   sizes) once a release breaks `ThemeCfg` for another reason. This change does,
+   but it already makes the struct smaller, and a regroup would rename every
+   field that a theme sets.
 
 ## Rejected Approaches
 
