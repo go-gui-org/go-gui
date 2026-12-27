@@ -25,10 +25,10 @@ and this project adheres to
 
 ### Added
 
-- **The showcase catalog selection glides.** A pick in the catalog moves the
-  selected fill to the new row in place of a jump. With reduced motion it moves
-  at once. `examples/showcase/catalog_glide.go` shows how to draw a moving mark
-  behind a `VirtualList`.
+- **The showcase catalog selection glides (#1728).** A pick in the catalog moves
+  the selected fill to the new row in place of a jump. With reduced motion it
+  moves at once. `examples/showcase/catalog_glide.go` shows how to draw a moving
+  mark behind a `VirtualList`.
 
 - **A theme can state the text color of links and status lines (#1716).**
   `ThemeCfg.ColorTextLink`, `ColorTextError`, `ColorTextWarning` and
