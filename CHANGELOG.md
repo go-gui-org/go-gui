@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Fixed
 
+- **Derived colors stay visible on themes that mix light and dark surfaces
+  (#1718).** A theme with, for example, a white background and a black panel
+  could get a control edge or a status text color that was the same as one of
+  its surfaces. The derivation now also tries the other lightness direction.
+  Preset colors do not change.
+
 - **The scrollbar thumb is visible on light themes (#1718).** The default thumb
   took the pressed-surface color `ColorActive`, which was 1.27:1 on a light
   panel. The thumb now takes the hue of `ColorBorder` and is at least 3:1 on the

@@ -203,3 +203,46 @@ func TestContrastScrollbarThumb(t *testing.T) {
 		}
 	}
 }
+
+// TestContrastScrollbarThumbMixedSurfaces covers a custom theme whose surfaces
+// have both polarities. readableOn takes its direction from the first surface,
+// so a black border on a white page was darkened further and stayed invisible
+// on a black interior. A mid gray clears both.
+func TestContrastScrollbarThumbMixedSurfaces(t *testing.T) {
+	white, black := RGB(255, 255, 255), RGB(0, 0, 0)
+	gray := RGB(128, 128, 128)
+	for _, tc := range []struct {
+		name                        string
+		border, bg, panel, interior Color
+	}{
+		{"white page, black field", black, white, white, black},
+		{"black page, white field", white, black, black, white},
+	} {
+		thumb := scrollThumbFor(tc.border, gray, tc.bg, tc.panel, tc.interior)
+		got, on := worstContrast(thumb, tc.bg, tc.panel, tc.interior)
+		if got < contrastNonText {
+			t.Errorf("%s: thumb %v on %v contrast %.2f, want >= %.1f",
+				tc.name, thumb, on, got, contrastNonText)
+		}
+	}
+}
+
+// TestContrastControlEdgeMixedSurfaces is the same case for the checkbox,
+// radio, switch and slider edges, which reach readableOn through edgeReadable.
+func TestContrastControlEdgeMixedSurfaces(t *testing.T) {
+	white, black := RGB(255, 255, 255), RGB(0, 0, 0)
+	for _, tc := range []struct {
+		name              string
+		border, bg, panel Color
+	}{
+		{"white page, black panel", black, white, black},
+		{"black page, white panel", white, black, white},
+	} {
+		edge := controlEdgeFor(tc.border, tc.bg, tc.panel)
+		got, on := worstContrast(edge, tc.bg, tc.panel)
+		if got < contrastNonText {
+			t.Errorf("%s: edge %v on %v contrast %.2f, want >= %.1f",
+				tc.name, edge, on, got, contrastNonText)
+		}
+	}
+}

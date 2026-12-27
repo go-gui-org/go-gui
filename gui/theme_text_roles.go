@@ -107,38 +107,51 @@ const readableStep = float32(0.01)
 // on a light theme the fills land near 3. So the text role takes the
 // fill's hue at a lightness that reads.
 //
-// The direction is toward black or white, whichever gives the higher
-// contrast against the first surface. c already readable comes back
-// unchanged. The loop is bounded by the lightness range: when the
-// floor is out of reach (a mid-gray surface), it returns the extreme,
-// which is the best contrast on offer.
+// The first direction is toward black or white, whichever gives the higher
+// contrast against the first surface. A custom theme can mix light and dark
+// surfaces, where only the other direction reaches the floor, so that one is
+// tried next (issue #1718). c already readable comes back unchanged. Both
+// loops are bounded by the lightness range: when the floor is out of reach
+// (a mid-gray surface), the result is the extreme with the better worst-case
+// contrast.
 //
 // Values only; no allocation.
 func readableOn(c Color, minRatio float64, bgs ...Color) Color {
-	readable := func(x Color) bool {
+	worst := func(x Color) float64 {
+		ratio := 21.0
 		for _, bg := range bgs {
-			if contrastRatio(x, bg) < minRatio {
-				return false
-			}
+			ratio = min(ratio, contrastRatio(x, bg))
 		}
-		return true
+		return ratio
 	}
-	if len(bgs) == 0 || readable(c) {
+	if worst(c) >= minRatio {
 		return c
 	}
 	step := readableStep
 	if contrastRatio(Black, bgs[0]) > contrastRatio(White, bgs[0]) {
 		step = -step
 	}
-	v := colorToOKLCH(c)
-	for range int(1/readableStep) + 1 {
-		v.L = f32Clamp(v.L+step, 0, 1)
-		out := fitChroma(v)
-		if readable(out) || v.L == 0 || v.L == 1 {
-			return out
+	var best Color
+	bestRatio := 0.0
+	for _, dir := range [...]float32{step, -step} {
+		v := colorToOKLCH(c)
+		var out Color
+		for range int(1/readableStep) + 1 {
+			v.L = f32Clamp(v.L+dir, 0, 1)
+			out = fitChroma(v)
+			if worst(out) >= minRatio {
+				return out
+			}
+			if v.L == 0 || v.L == 1 {
+				break
+			}
+		}
+		// A tie keeps the first direction.
+		if ratio := worst(out); ratio > bestRatio {
+			best, bestRatio = out, ratio
 		}
 	}
-	return fitChroma(v)
+	return best
 }
 
 // fitChroma converts v to a Color at the most chroma sRGB can hold for
