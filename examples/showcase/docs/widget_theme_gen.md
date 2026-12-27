@@ -45,6 +45,29 @@ compact := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
 gui.SetTheme(compact)
 ```
 
+## Register Your Own Theme
+
+`ThemeRegister` adds a theme to the list that `ThemePicker` shows. Call it once
+when the app starts:
+
+```go
+// registerOceanTheme adds a theme to the list that ThemePicker shows.
+func registerOceanTheme() {
+	ocean := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+		c.Name = "ocean" // without a new name it replaces "dark"
+		c.ColorAccent = gui.RGB(0, 150, 170)
+		c.Radius = 10
+	})
+	gui.ThemeRegister(ocean)
+}
+```
+
+- **The name counts.** The picker shows it, and `ThemeGet` finds the theme by
+  it. A second theme with the same name replaces the first. A theme without a
+  name is not added, and `ThemeRegister` returns `false`.
+- **Registering does not switch the theme.** The user picks it in the picker, or
+  the app calls `SetTheme`.
+
 ## ThemeCfg Color Properties
 
 | Property         | Type  | Description           |

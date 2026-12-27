@@ -15,6 +15,25 @@ gui.ThemePicker(gui.ThemePickerCfg{
 })
 ```
 
+## Register Your Own Theme
+
+The picker lists the nine built-in themes and every theme that the app
+registers:
+
+```go
+// registerOceanTheme adds a theme to the list that ThemePicker shows.
+func registerOceanTheme() {
+	ocean := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+		c.Name = "ocean" // without a new name it replaces "dark"
+		c.ColorAccent = gui.RGB(0, 150, 170)
+		c.Radius = 10
+	})
+	gui.ThemeRegister(ocean)
+}
+```
+
+The picker shows the name of the theme. More about themes is on the Theme page.
+
 ## Float Positioning
 
 The dropdown is a floating panel. Control its anchor and tie-off to place it
