@@ -1,0 +1,54 @@
+// Package depcheck holds the check that the dependency tests of gui and
+// gui/backend share. Only test files import it.
+package depcheck
+
+import (
+	"errors"
+	"os/exec"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+// NoChroma fails t if the package in the current directory, which for a
+// test is the package under test, depends on chroma (#1710). Chroma
+// registers every lexer in a package-level var, so the linker cannot
+// drop it: one import adds megabytes and thousands of init allocations
+// to every app. name is the package name for the failure message.
+//
+// Each package that needs the check calls this from its own test. go
+// test caches a result by the test binary and the files the test
+// process reads, not by what a subprocess reads, so a check of another
+// package would keep a cached PASS after that package changed.
+func NoChroma(t *testing.T, name string) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("runs go list; skipped with -short")
+	}
+	// A js/wasm test binary cannot start a process, so it cannot run go.
+	// The same holds for the mobile test runners. The native hosts cover
+	// the check.
+	switch runtime.GOOS {
+	case "js", "wasip1", "ios", "android":
+		t.Skipf("cannot run go on %s", runtime.GOOS)
+	}
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go tool not on PATH")
+	}
+	// Output, not CombinedOutput: a module download notice on stderr
+	// must not enter the package list.
+	out, err := exec.Command("go", "list", "-deps", ".").Output()
+	if err != nil {
+		var stderr []byte
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+			stderr = exit.Stderr
+		}
+		t.Fatalf("go list: %v\n%s", err, stderr)
+	}
+	for pkg := range strings.FieldsSeq(string(out)) {
+		if strings.HasPrefix(pkg, "github.com/alecthomas/chroma") ||
+			strings.HasPrefix(pkg, "github.com/dlclark/regexp2") {
+			t.Errorf("%s depends on %s", name, pkg)
+		}
+	}
+}
