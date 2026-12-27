@@ -18,13 +18,21 @@ and this project adheres to
   exactly as it is. Before, an app had to write `theme.TextStyleLink.Color` on
   the finished theme.
 
+- **Wayland lists the monitors (#1417).** `Window.Screen()` and
+  `Window.Screens()` now answer on Wayland, and `EventScreensChanged` is sent.
+  `Bounds` is the monitor's place in the compositor's logical space and
+  `DesktopScale` is 1. Wayland has no work area or primary monitor, so
+  `WorkArea` is empty and `Primary` is false: check `WorkArea.Empty()` before
+  you place something in it. `Model` and `Serial` are empty, and `FrameInsets()`
+  still reports `ok` false. A compositor without xdg-output gives no monitors.
+
 - **An app can show which monitor is which (#1417).** `gui.Screen` has five new
   string fields: `Name`, `Connector` (for example `DP-2`), `Maker` (for example
   `DEL`), `Model` and `Serial`. An empty field means that no value is available:
   macOS has no `Connector`, and a virtual X11 display has only a `Connector`.
   The fields are not an identity, because two monitors can have equal values.
   `EventScreensChanged` now also reports a monitor that is swapped for another
-  of the same size. Windows, macOS and X11 answer.
+  of the same size. Windows, macOS, X11 and Wayland answer.
 
 - **An app can disable a menu item (#1705).** `MenuItemCfg.Disabled` greys the
   item and takes its input away: mouse, keyboard and assistive technology. Its
@@ -37,7 +45,7 @@ and this project adheres to
   monitor is added, removed, moved or rescaled, or a work area changes, also
   while the window has no focus. A window that moves to another monitor sends
   nothing. So an app can check that a saved window position is still on a
-  screen. Windows, macOS and X11 answer. Wayland, web, iOS and Android report
+  screen. Windows, macOS, X11 and Wayland answer. Web, iOS and Android report
   `nil` and send no event.
 
 - **An app can read the monitor around a window and the window's frame
@@ -46,9 +54,9 @@ and this project adheres to
   per logical pixel) and `Primary`. `Window.FrameInsets()` gives the width of
   the frame on each side. Both use the desktop units of `Window.Position`, so an
   app can put a second window beside the first. Before, an app had to guess the
-  scale and the frame. Windows, macOS and X11 answer. Wayland, web, iOS and
-  Android report `ok` false. `examples/multi_window` now opens its new window
-  beside the main one.
+  scale and the frame. Windows, macOS and X11 answer. Web, iOS and Android
+  report `ok` false, and Wayland gives the monitor but no frame.
+  `examples/multi_window` now opens its new window beside the main one.
 
 - **A packaged macOS app can list its languages (#1589).** Set
   `languages = "en;de"` in `appinfo.toml` (`appinfo.Info.Languages`), or give
@@ -81,7 +89,8 @@ and this project adheres to
   ```
 
   Settings that the function does not change stay as they are. Before, a recolor
-  was partly lost when a theme changed again later. Migration:
+  was partly lost when a theme changed again later, and a second patch of one
+  widget class kept values of the first (#1703). Migration:
 
   | Before                            | Now, inside `WithChanges`                                                                                                    |
   | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -150,18 +159,16 @@ and this project adheres to
   borders in the `Themed` part, the match could be outside the visible part of
   the list. The position now uses the theme that draws the Select.
 
-- **The scrollbar no longer covers the rows of a Combobox with no padding.** The
-  list keeps room for the bar on its end side, also for a wider bar
+- **The scrollbar no longer covers the rows of a Combobox with no padding .**
+  The list keeps room for the bar on its end side, also for a wider bar
   (`ThemeCfg.SizeScrollbar`).
 
-- **A DataGrid's filter row now follows an `InputPatch` border (#1507).**
-  `Theme.With(InputPatch{SizeBorder: ...})` previously updated `inputStyle`
-  alone, so the filter row's inputs kept the theme's base border while the
-  toolbar's quick filter took the patched border. `applyInputPatch` now updates
-  `DataGridStyle.SizeBorderFilter` as well (unless the grid sets
-  `SizeBorderFilter` itself), and a toolbar that shows the quick filter counts
-  the patched input border in its minimum line height, so thicker input borders
-  still fit their text.
+- **A DataGrid's filter row has the input border of the theme (#1507).** Before,
+  a theme that changed the border of all inputs did not change the inputs of the
+  filter row, but it did change the quick filter of the toolbar. The border is
+  now `ThemeCfg.Input.SizeBorder` for both, unless the grid sets
+  `SizeBorderFilter`. The toolbar's minimum line height counts that border too,
+  so the text still fits.
 
 - **A toast is now drawn above an open dialog (#1688).** Before, a dialog, alert
   or drawer dimmed or hid a toast, its buttons got no events, and hover did not
@@ -208,11 +215,6 @@ and this project adheres to
 - **A freeze of the window no longer loses a visibility change (#1417).**
   `Window.Freeze` from another goroutine, just as the window was hidden or
   shown, could drop `EventVisibilityChanged` for good. The event is now sent.
-
-- **Replacing a widget theme patch clears omitted overrides (#1703).** A second
-  patch of the same type now restores fields it leaves unset to their original
-  values immediately. This applies to button, input, select, dialog, container,
-  and menu patches.
 
 - **File dialog filters take `"*"`, `"*.*"` and `"*.pdf"` (#1690).** An "All
   files" filter with `"*"` opened no dialog, and `OnDone` got `invalid_cfg`. Now

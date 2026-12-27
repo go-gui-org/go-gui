@@ -417,11 +417,15 @@ func (p *platformState) clientStruts(desktop uint32) [][]uint32 {
 	return struts
 }
 
-// WindowScreen reports the monitor the window is mostly on. ok is false on
-// Wayland, where a client does not know where its window is.
+// WindowScreen reports the monitor the window is mostly on. A Wayland client
+// does not know where its window is, so there it is a monitor the window is
+// on (wayland_screen_linux.go).
 func (n *nativePlatform) WindowScreen() (gui.Screen, bool) {
 	p := n.plat()
-	if p.wl != nil || p.conn == nil {
+	if p.wl != nil {
+		return p.wl.screen()
+	}
+	if p.conn == nil {
 		return gui.Screen{}, false
 	}
 	root, ok := p.rootSize()
@@ -491,12 +495,15 @@ func (p *platformState) rootSize() (image.Point, bool) {
 	return image.Pt(int(g.Width), int(g.Height)), true
 }
 
-// WindowScreens lists all monitors. nil on Wayland. Where the window's scale
+// WindowScreens lists all monitors. On X11, where the window's scale
 // comes from the RandR DPI, each other monitor has the scale a window takes
 // there. With Xft.dpi all have the window's scale.
 func (n *nativePlatform) WindowScreens() []gui.Screen {
 	p := n.plat()
-	if p.wl != nil || p.conn == nil {
+	if p.wl != nil {
+		return p.wl.screens()
+	}
+	if p.conn == nil {
 		return nil
 	}
 	root, ok := p.rootSize()

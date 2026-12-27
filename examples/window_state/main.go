@@ -8,6 +8,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"strconv"
@@ -139,8 +140,8 @@ func button(id, label string, do func(*gui.Window)) gui.View {
 }
 
 // monitorRows shows each field that describes the monitor. Any of them can be
-// empty: macOS has no connector, and an X11 output without an EDID has only
-// that.
+// empty: macOS has no connector, an X11 output without an EDID has only that,
+// and Wayland has no model or serial.
 func monitorRows(s gui.Screen) [][2]string {
 	rows := [][2]string{
 		{"Monitor", s.Name},
@@ -157,6 +158,15 @@ func monitorRows(s gui.Screen) [][2]string {
 	return rows
 }
 
+// areaText is the size of a rect. Wayland has no work area, so an empty one is
+// normal there.
+func areaText(r image.Rectangle) string {
+	if r.Empty() {
+		return "not reported"
+	}
+	return fmt.Sprintf("%d × %d", r.Dx(), r.Dy())
+}
+
 // screenRows describes the monitor the window is on, its frame and the number
 // of monitors. EventScreensChanged rebuilds the view, so the rows follow a
 // monitor that is plugged in or removed with no handler here.
@@ -166,8 +176,8 @@ func screenRows(w *gui.Window) [][2]string {
 		return [][2]string{{"Screen", "not reported here"}}
 	}
 	rows := append(monitorRows(s), [][2]string{
-		{"Screen", fmt.Sprintf("%d × %d", s.Bounds.Dx(), s.Bounds.Dy())},
-		{"Work area", fmt.Sprintf("%d × %d", s.WorkArea.Dx(), s.WorkArea.Dy())},
+		{"Screen", areaText(s.Bounds)},
+		{"Work area", areaText(s.WorkArea)},
 		{"Desktop scale", fmt.Sprintf("%g", s.DesktopScale)},
 	}...)
 	if in, ok := w.FrameInsets(); ok {

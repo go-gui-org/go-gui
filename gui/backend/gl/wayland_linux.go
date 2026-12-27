@@ -58,6 +58,7 @@ type wlDisplay struct {
 	textInputMgr wl.ZwpTextInputManagerV3              // input methods
 	keepAwake    wlKeepAwake                           // idle inhibit (wayland_keep_awake_linux.go)
 	activation   wl.XdgActivationV1                    // raise a window (wayland_activation_linux.go)
+	xdgOutputMgr wl.ZxdgOutputManagerV1                // monitor rects (wayland_screen_linux.go)
 	// decor is the libdecor instance, made by the first window that
 	// needs a frame drawn (wayland_shell_linux.go); decorTried records
 	// that it was tried, so a failure is not retried per window.
@@ -74,7 +75,8 @@ type wlDisplay struct {
 	seat     *wlSeat
 	seatName uint32
 	// outputs are the bound wl_outputs by registry global name, for the
-	// scale on a compositor that sends none (wayland_output_linux.go).
+	// monitor list (wayland_screen_linux.go) and for the scale on a
+	// compositor that sends none (wayland_output_linux.go).
 	outputs map[uint32]*wlOutput
 	// wins maps a wl_surface pointer to its window, so input events,
 	// which name the surface, reach the right Backend.
@@ -143,7 +145,8 @@ func openWaylandDisplay() (d *wlDisplay, err error) {
 				"zwp_primary_selection_device_manager_v1",
 				"zxdg_decoration_manager_v1", "wp_viewporter",
 				"wp_fractional_scale_manager_v1", "zwp_text_input_manager_v3",
-				"zwp_idle_inhibit_manager_v1", "xdg_activation_v1":
+				"zwp_idle_inhibit_manager_v1", "xdg_activation_v1",
+				"zxdg_output_manager_v1":
 				if _, seen := globals[iface]; !seen {
 					globals[strings.Clone(iface)] = wlGlobal{name, version}
 				}
@@ -185,6 +188,12 @@ func openWaylandDisplay() (d *wlDisplay, err error) {
 		&wl.ZwpIdleInhibitManagerV1Interface, "zwp_idle_inhibit_manager_v1")}
 	d.activation = wl.XdgActivationV1{Proxy: bind(
 		&wl.XdgActivationV1Interface, "xdg_activation_v1")}
+	d.xdgOutputMgr = wl.ZxdgOutputManagerV1{Proxy: bind(
+		&wl.ZxdgOutputManagerV1Interface, "zxdg_output_manager_v1")}
+	// The outputs were bound during the round trip, before the manager.
+	for _, o := range d.outputs {
+		d.addXdgOutput(o)
+	}
 	if d.seat != nil {
 		// The seat was bound during the round trip, before the managers
 		// its selection devices come from.

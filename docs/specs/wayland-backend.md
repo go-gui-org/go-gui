@@ -114,6 +114,8 @@ and `destroy` frees Wayland objects.
   setup, and the desktop's scale setting (`GDK_SCALE`, Cinnamon's
   `scaling-factor`), which is specific to one desktop and does not follow the
   window between outputs.
+- **Monitors.** `Window.Screen` and `Window.Screens` read `wl_output` and
+  xdg-output (#1417, [screen-information.md](screen-information.md)).
 - **Not yet.** Show/hide, opacity, the window icon and drag and drop are no-ops
   on Wayland. `Window.Hide` therefore leaves `IsVisible` true there (#1170).
 

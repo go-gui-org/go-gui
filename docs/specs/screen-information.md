@@ -1,6 +1,6 @@
 # Screen information
 
-Issue #1417. Status: **steps 1, 2a and 2b done**, step 3 not started.
+Issue #1417. Status: **done**.
 
 An app knew the position and the size of its window, but not the monitor around
 it, the display scale, or the frame. So it could not place a second window
@@ -8,12 +8,12 @@ beside the first.
 
 ## Phases
 
-| Step | Content                                                     | Status      |
-| ---- | ----------------------------------------------------------- | ----------- |
-| 1    | `Window.Screen`, `Window.FrameInsets` (Windows, macOS, X11) | done        |
-| 2a   | `Window.Screens`, `EventScreensChanged`                     | done        |
-| 2b   | `Name` and the other fields that describe a monitor         | done        |
-| 3    | Wayland monitors through xdg-output: scales and names       | not started |
+| Step | Content                                                     | Status |
+| ---- | ----------------------------------------------------------- | ------ |
+| 1    | `Window.Screen`, `Window.FrameInsets` (Windows, macOS, X11) | done   |
+| 2a   | `Window.Screens`, `EventScreensChanged`                     | done   |
+| 2b   | `Name` and the other fields that describe a monitor         | done   |
+| 3    | Wayland monitors through xdg-output                         | done   |
 
 ## Decisions
 
@@ -77,6 +77,37 @@ range check, and an empty or impossible result is ignored.
   printable ASCII. It does not test the checksum.
 - The fields are part of the compare for `EventScreensChanged`.
 
+## Wayland
+
+`wl_output` describes a monitor. `zxdg_output_manager_v1` gives its rect.
+
+| Value          | Source                                                    |
+| -------------- | --------------------------------------------------------- |
+| `Bounds`       | xdg-output logical position and size                      |
+| `WorkArea`     | empty, there is no protocol                               |
+| `DesktopScale` | 1: `WindowSize` and `Bounds` are both logical             |
+| `Primary`      | false, there is no protocol                               |
+| `Name`         | output description, else model                            |
+| `Connector`    | output name                                               |
+| `Maker`        | `wl_output` make, only when it is a three-letter PNP code |
+| `Model`        | empty: Wayland gives no product code                      |
+| `Serial`       | empty: Wayland has no serial field                        |
+
+- The name and description come from `wl_output` v4, else from xdg-output v2.
+- The issue said that Wayland gives no positions. xdg-output does give the place
+  of each monitor, and `Bounds` uses it, so the window's own entry can be found
+  in `Screens` by `Bounds`. `Window.SetPosition` still does nothing.
+- A client does not know where its window is. `Screen` is the first output the
+  surface entered and has not left, and `ok` is false before the first frame.
+- When the surface enters or leaves an output and `Screen` then answers
+  differently, the view is rebuilt. No event is sent. Without this, a view built
+  before the first frame kept `ok` false.
+- Without an xdg-output manager, `ok` is false and the list is `nil`.
+- The list is in the order of the registry global names. Outputs with equal
+  rects are one entry.
+- The texts come from the compositor, so only printable UTF-8 is kept, to 128
+  bytes. A rect outside 16-bit coordinates is dropped.
+
 ## The change event
 
 `EventScreensChanged` is sent only when the result of `Screens` changes. A
@@ -93,6 +124,7 @@ list. A time-travel freeze keeps the old list, and resume checks again.
 | Windows | `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_DPICHANGED`                                               |
 | macOS   | `applicationDidChangeScreenParameters:`                                                               |
 | X11     | RandR screen change, root `ConfigureNotify`, `_NET_WORKAREA`, `_GTK_WORKAREAS_D<n>`, desktop switches |
+| Wayland | a changed `wl_output` or xdg-output value, a removed output                                           |
 
 On X11 a live change of `Xft.dpi` reaches a window when it next rescales, on its
 next move. `Screens` keeps the window's scale until then, and the event is sent
@@ -120,6 +152,16 @@ strut.
 - **RandR physical DPI as the X11 scale** when `Xft.dpi` is set (#871, #918).
 - **A work area on Wayland.** There is no protocol for it, and a guess is wrong
   on every compositor with a panel.
+- **An empty `Bounds` on Wayland.** An app then cannot match its monitor in
+  `Screens`, and a change of resolution sends no event.
+- **The monitor size at origin 0,0 on Wayland.** Two equal monitors get equal
+  `Bounds`, so the match picks the wrong one.
+- **`Bounds` from the `wl_output` mode and integer scale** when there is no
+  xdg-output. It is wrong with a fractional scale, and a compositor can give
+  false values there.
+- **The `wl_output` scale as `DesktopScale`.** `WindowSize * DesktopScale` is
+  then not in the units of `Bounds`.
+- **A serial parsed from the output description.** Its format is not defined.
 - **Each backend compares and sends the event.** Three copies of the compare and
   of the freeze handling.
 - **`OnScreensChanged(cb)`,** like `OnSystemAppearance`. A second way to get

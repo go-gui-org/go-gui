@@ -32,11 +32,12 @@ the desktop's keyboard shortcuts.
   column for the values.
 - The "Monitor" (`Name`), "Connector", "Maker", "Model", "Serial", "Screen",
   "Work area" and "Desktop scale" rows come from `Screen`, "Title bar" from
-  `FrameInsets`, and "Monitors" from `Screens`. Windows, macOS and X11 report
-  them. `EventScreensChanged` redraws them when a monitor or a work area
-  changes.
-- A field the OS does not give reads "not reported". macOS has no connector, and
-  a virtual display can have only a connector.
+  `FrameInsets`, and "Monitors" from `Screens`. Windows, macOS, X11 and Wayland
+  report the monitor rows. Wayland has no work area and no "Title bar".
+  `EventScreensChanged` redraws the rows when a monitor or a work area changes.
+- A field the OS does not give reads "not reported". macOS has no connector,
+  Wayland has no model or serial, and a virtual display can have only a
+  connector.
 
 ## Platforms
 
