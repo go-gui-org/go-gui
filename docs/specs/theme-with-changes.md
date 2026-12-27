@@ -2,6 +2,34 @@
 
 Status: **spike, not decided**. Branch `spike/theme-with-changes`. No issue yet.
 
+## In short
+
+An app could change a theme in five ways: `WithColors`, `WithBorders`,
+`WithPadding`, `AdjustFontSize` and `With(…Patch)`. They were added one after
+another for separate needs, and each one stored its change differently, so a
+later call could undo part of an earlier one. Now there is one way: a theme is
+calculated from its settings, and `WithChanges` changes those settings.
+
+**Before:** the order of the calls matters.
+
+```go
+th := gui.ThemeDark.WithColors(gui.ColorOverrides{ColorSelect: green})
+th = th.WithBorders(false)             // primary buttons are blue again
+th, err := th.AdjustFontSize(2, 8, 30) // and an error to check
+th = th.With(gui.ButtonPatch{Radius: gui.RadiusPx(2)})
+```
+
+**After:** one call, in any order, and nothing gets lost.
+
+```go
+th := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+	c.ColorAccent = green
+	c.SizeBorder = 0
+	c.TextStyleDef.Size += 2
+	c.Button.Radius = gui.RadiusPx(2)
+})
+```
+
 ## The problem
 
 A theme holds the truth in up to four places: its settings (`Cfg`), the finished
