@@ -73,7 +73,7 @@ func catalogContent(w *gui.Window, width float32) gui.View {
 			}),
 			searchInput(app),
 			line(),
-			catalogList(entries, app),
+			catalogList(w, entries, app),
 			gui.Row(gui.ContainerCfg{
 				Sizing:  gui.FillFit,
 				Padding: gui.NoPadding,
@@ -186,8 +186,15 @@ func catalogItems(entries []DemoEntry) []catalogItem {
 // catalogList shows the catalog in a VirtualList, so a frame builds
 // only the rows in view rather than all of them. The catalog is in
 // every frame, so this is most of the showcase's per-frame cost.
-func catalogList(entries []DemoEntry, app *ShowcaseApp) gui.View {
+//
+// The list sits in a Stack over the selection pill; see catalog_glide.go.
+func catalogList(w *gui.Window, entries []DemoEntry, app *ShowcaseApp) gui.View {
 	t := gui.CurrentTheme()
+	// A selection that the search dropped has no place to glide from. A row
+	// that is only scrolled away stays in entries and keeps its place.
+	if !hasEntry(entries, app.SelectedComponent) {
+		app.CatalogGlide.drawn = false
+	}
 	if len(entries) == 0 {
 		return gui.Column(gui.ContainerCfg{
 			Sizing:  gui.FillFill,
@@ -202,7 +209,8 @@ func catalogList(entries []DemoEntry, app *ShowcaseApp) gui.View {
 	}
 
 	items := catalogItems(entries)
-	return gui.VirtualList(gui.VirtualListCfg{
+	catalogGlideUpdate(w, app)
+	list := gui.VirtualList(gui.VirtualListCfg{
 		ID:         scrollCatalog,
 		Sizing:     gui.FillFill,
 		Color:      gui.ColorTransparent,
@@ -235,6 +243,7 @@ func catalogList(entries []DemoEntry, app *ShowcaseApp) gui.View {
 			return catalogHeader(it.group, it.first)
 		},
 	})
+	return catalogGlideStack(list)
 }
 
 // catalogHeader is a group's label. Headings and rows both stay at
@@ -262,14 +271,12 @@ func catalogHeader(group *DemoGroup, first bool) gui.View {
 
 func catalogRow(entry DemoEntry, app *ShowcaseApp) gui.View {
 	t := gui.CurrentTheme()
-	selected := app.SelectedComponent == entry.ID
 	color := gui.ColorTransparent
-	hover := t.ColorHover
-	if selected {
-		color = t.ColorActive
-		// The selected fill stays under the pointer. A hover fill here
-		// replaced it, so the hovered row no longer looked selected.
-		hover = t.ColorActive
+	hover, click := t.ColorHover, t.ColorActive
+	// The pill behind the list is the selected fill, so the selected row
+	// paints nothing over it in any state.
+	if app.SelectedComponent == entry.ID {
+		hover, click = color, color
 	}
 
 	// VirtualList puts no gap between rows, so the row carries the
@@ -278,19 +285,19 @@ func catalogRow(entry DemoEntry, app *ShowcaseApp) gui.View {
 		Sizing:     gui.FillFit,
 		Padding:    gui.NewPadding(0, 0, t.SpacingTight, 0),
 		SizeBorder: gui.NoBorder,
-		Content:    []gui.View{catalogButton(entry, color, hover)},
+		Content:    []gui.View{catalogButton(entry, color, hover, click)},
 	})
 }
 
 // catalogButton is the clickable part of a catalog row. Row text
 // stays at full intensity for readability.
-func catalogButton(entry DemoEntry, color, hover gui.Color) gui.View {
+func catalogButton(entry DemoEntry, color, hover, click gui.Color) gui.View {
 	t := gui.CurrentTheme()
 	return gui.Button(gui.ButtonCfg{
-		ID:      gui.ScopeID("showcase", "cat", entry.ID),
+		ID:      catalogRowID(entry.ID),
 		Sizing:  gui.FillFit,
 		Color:   color,
-		Colors:  gui.ColorSet{Hover: hover, Click: t.ColorActive, Focus: color, Border: gui.ColorTransparent, BorderFocus: gui.ColorTransparent},
+		Colors:  gui.ColorSet{Hover: hover, Click: click, Focus: color, Border: gui.ColorTransparent, BorderFocus: gui.ColorTransparent},
 		Radius:  gui.RadiusSmall,
 		Padding: gui.PaddingSmall,
 		HAlign:  gui.Some(gui.HAlignLeft),
@@ -306,6 +313,9 @@ func catalogButton(entry DemoEntry, color, hover gui.Color) gui.View {
 			// the page they picked.
 			if showcaseApp.CatalogDrawerOpen {
 				closeCatalogDrawer(ctx.Window)
+				// The drawer is gone before a glide could show. Without
+				// this, the glide would play when it next opens.
+				showcaseApp.CatalogGlide.drawn = false
 			}
 		},
 	})
