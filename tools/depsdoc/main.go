@@ -39,7 +39,7 @@ var directPurpose = map[string]string{
 	"github.com/jfreymuth/pulse":      "Pure-Go PulseAudio native-protocol client. Default Linux audio output sink (`gui/audio/output_pulse.go`), keeping `CGO_ENABLED=0` builds cgo-free. Needs a running PulseAudio/PipeWire server.",
 	"github.com/rivo/uniseg":          "UAX #29 grapheme segmentation for the input caret-motion fallback (`gui/grapheme.go`) and go-glyph.",
 	"github.com/tdewolff/parse/v2":    "CSS tokenizer for the SVG `<style>` / `style=\"\"` cascade pipeline.",
-	"github.com/alecthomas/chroma/v2": "Syntax highlighting in the markdown widget.",
+	"github.com/alecthomas/chroma/v2": "Syntax highlighting (`gui/highlight`). Linked only into an app that imports that package.",
 	"github.com/yuin/goldmark":        "Markdown parser (markdown widget + showcase docs).",
 	"github.com/yuin/goldmark-emoji":  "Goldmark extension: `:emoji:` shortcodes.",
 	"github.com/go-pdf/fpdf":          "PDF generation for the print-dialog backend.",

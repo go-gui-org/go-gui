@@ -135,6 +135,16 @@ and this project adheres to
   | `DefaultDialogStyle.TextStyle` | `CurrentTheme().TextStyleDef`   |
   | `DefaultDataGridStyle`         | `CurrentDataGridStyle()`        |
 
+- **An app that does not import `gui/highlight` no longer links chroma
+  (#1710).** Package `gui` imported `gui/highlight` for two types, so every app
+  carried all of chroma's lexers and registered them at start. The types moved
+  to the new `gui/highlight/token` package, and `gui/highlight` keeps aliases,
+  so no code changes. In `examples/get_started`, built on macOS arm64 with
+  `-ldflags="-s -w"`, the binary goes from 18.3 MB to 14.7 MB, and about 32,000
+  allocations at start are gone. An import of `gui/highlight` still links
+  chroma, even if the app names only `highlight.Token` or
+  `highlight.Highlighter`: for those types alone, import `gui/highlight/token`.
+
 - **BREAKING: `NativePlatform` has a new method (#1417).** A backend outside
   this repo must add `WindowScreens() []gui.Screen`. Return `nil` where the OS
   does not list the monitors. Apps need no change.

@@ -7,11 +7,9 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-// curatedLangs lists the chroma lexer IDs bundled by this package.
-// Importing specific lexer subpackages would be ideal for binary
-// size, but chroma registers all lexers via lexers.Get regardless;
-// the curated list exists to define which languages this package
-// officially supports and to validate user input.
+// curatedLangs lists the language tags that this package supports, and
+// validates user input. It does not limit binary size: chroma registers
+// all of its lexers in a package-level var, whichever are looked up.
 var curatedLangs = map[string]struct{}{
 	"go":         {},
 	"golang":     {},
