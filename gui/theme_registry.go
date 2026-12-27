@@ -11,7 +11,9 @@ var (
 	themeRegistry   = map[string]Theme{}
 )
 
-// ThemeRegister adds a theme to the global registry by name.
+// ThemeRegister adds a theme to the global registry by name, which
+// makes ThemePicker list it. A theme made with Theme.With keeps the
+// name of the original, so set ThemeCfg.Name to a new one first.
 // Overwrites any existing entry with the same name. Names that
 // are empty or hold only whitespace are rejected and report
 // false, so a typo cannot register a junk key. Preset names

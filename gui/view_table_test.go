@@ -291,7 +291,7 @@ func TestTableSelection(t *testing.T) {
 // color and stays untouched (issue #373; visual-refresh §4.3).
 func TestTableSelectedRowTextColor(t *testing.T) {
 	w := &Window{}
-	ownStyle := DefaultTextStyle
+	ownStyle := defaultTextStyle
 	ownStyle.Color = Red
 	layout := generateViewLayout(Table(TableCfg{
 		ID: "tbl-sel-text",
@@ -316,13 +316,13 @@ func TestTableSelectedRowTextColor(t *testing.T) {
 	// The selected row paints the subtle wash, so its cells keep the
 	// body color — a tint needs no paired foreground
 	// (visual-refresh §4.3).
-	if !selected.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !selected.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("selected cell color = %v, want body %v",
-			selected.TextStyle.Color, DefaultTextStyle.Color)
+			selected.TextStyle.Color, defaultTextStyle.Color)
 	}
-	if !unselected.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !unselected.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("unselected cell color = %v, want body %v",
-			unselected.TextStyle.Color, DefaultTextStyle.Color)
+			unselected.TextStyle.Color, defaultTextStyle.Color)
 	}
 	if !owned.TextStyle.Color.Eq(Red) {
 		t.Errorf("cell with own style = %v, want caller's %v",
@@ -746,7 +746,7 @@ func TestTableSizingDefault(t *testing.T) {
 func TestTableRawDataHeaderUsesTextStyleHead(t *testing.T) {
 	w := &Window{}
 	w.textMeasurer = &tableTestMeasurer{}
-	head := DefaultTextStyle
+	head := defaultTextStyle
 	head.Color = RGB(200, 10, 10)
 	v := w.Table(TableCfg{
 		ID:            "raw-head",

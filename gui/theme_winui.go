@@ -59,9 +59,7 @@ func baseWindowsCfg() ThemeCfg {
 	// Corner rounding. WinUI is the squarer of the three platforms:
 	// 4px controls, 2px chips, 8px flyouts.
 	cfg.Radius = 4
-	cfg.RadiusSmall = 2
-	cfg.RadiusMedium = 4
-	cfg.RadiusLarge = 8
+	cfg.RadiusSteps = Steps{Small: 0.5, Large: 2} // 2, 8
 
 	// Control geometry. The Windows 11 toggle is a 40x20 capsule —
 	// flatter than the others. Scrollbars are chunkier than the
@@ -71,8 +69,7 @@ func baseWindowsCfg() ThemeCfg {
 	cfg.SizeScrollbar = 10
 
 	// Text ladder at Windows' native body size (12), derived by
-	// textSizes like every theme's (visual-refresh §2.1).
-	setTextLadder(&cfg, 12)
+	// TextSteps like every theme's (visual-refresh §2.1).
 
 	cfg.ShadowPopover = windowsShadowPopover
 	cfg.ShadowDialog = windowsShadowDialog
@@ -98,8 +95,7 @@ func windowsCfg() ThemeCfg {
 	cfg.ColorFocus = mustThemeColor("#FFFFFF")
 	cfg.ColorActive = mustThemeColor("#E5E5E5")
 	cfg.ColorBorder = mustThemeColor("#D1D1D1")
-	cfg.ColorSelect = mustThemeColor("#005FB8")
-	cfg.ColorBorderFocus = mustThemeColor("#005FB8")
+	cfg.ColorAccent = mustThemeColor("#005FB8")
 	cfg.ColorSuccess = mustThemeColor("#0F7B0F")
 	cfg.ColorWarning = mustThemeColor("#9D5D00")
 	cfg.ColorError = mustThemeColor("#C42B1C")
@@ -122,8 +118,7 @@ func windowsDarkCfg() ThemeCfg {
 	cfg.ColorFocus = mustThemeColor("#3A3A3A")
 	cfg.ColorActive = mustThemeColor("#4C4C4C")
 	cfg.ColorBorder = mustThemeColor("#5C5C5C")
-	cfg.ColorSelect = mustThemeColor("#60CDFF")
-	cfg.ColorBorderFocus = mustThemeColor("#60CDFF")
+	cfg.ColorAccent = mustThemeColor("#60CDFF")
 	cfg.ColorSuccess = mustThemeColor("#6CCB5F")
 	cfg.ColorWarning = mustThemeColor("#FCE100")
 	cfg.ColorError = mustThemeColor("#FF99A4")

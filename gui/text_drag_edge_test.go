@@ -184,7 +184,7 @@ func TestInputDragStateDragEdge(t *testing.T) {
 	}
 	w := newTestWindow()
 	d := &inputDragState{text: text, displayText: text,
-		gl: newTextBlockFromLayout(text, &gl, 100, DefaultTextStyle, TextModeWrap, w)}
+		gl: newTextBlockFromLayout(text, &gl, 100, defaultTextStyle, TextModeWrap, w)}
 
 	// Above the text at column 1: the whole first line, so rune 0.
 	if got := d.computePos(15, -5, w); got != 0 {

@@ -19,24 +19,9 @@ func TestThemeMaker(t *testing.T) {
 		ColorBorder:      RGB(100, 100, 100),
 		ColorSelect:      RGB(65, 105, 225),
 		TextStyleDef:     TextStyle{Color: RGB(225, 225, 225), Size: 16},
-		PaddingSmall:     PaddingSmall,
-		PaddingMedium:    PaddingMedium,
-		PaddingLarge:     PaddingLarge,
 		Padding:          PaddingMedium,
 		Radius:           radiusMedium,
-		RadiusSmall:      radiusSmall,
-		RadiusMedium:     radiusMedium,
-		RadiusLarge:      radiusLarge,
-		SpacingTight:     gapTight,
-		SpacingSmall:     gapSmall,
-		SpacingMedium:    gapMedium,
-		SpacingLarge:     gapLarge,
-		SizeTextTiny:     sizeTextTiny,
-		SizeTextXSmall:   sizeTextXSmall,
-		SizeTextSmall:    sizeTextSmall,
-		SizeTextMedium:   sizeTextMedium,
-		SizeTextLarge:    sizeTextLarge,
-		SizeTextXLarge:   sizeTextXLarge,
+		Spacing:          gapMedium,
 		SizeScrollbar:    7,
 		SizeScrollbarMin: 20,
 		SizeRadio:        15,
@@ -53,38 +38,36 @@ func TestThemeMaker(t *testing.T) {
 	if theme.buttonStyle.Colors.Base != cfg.ColorInterior {
 		t.Error("button color mismatch")
 	}
-	if theme.TextStyleDisplay.Size != sizeTextXLarge {
+	if theme.TextStyleDisplay.Size != 24 {
 		t.Errorf("Display.Size = %f", theme.TextStyleDisplay.Size)
 	}
 }
 
 // The tight tier must actually drive the composite-control gaps it was
 // invented for (issue #344, audit §4): the tab header, submenu items and
-// calendar cells fold their old private 2/1/2 into cfg.SpacingTight, and
-// the toast stack folds its 8 into cfg.SpacingMedium. A future edit that
+// calendar cells fold their old private 2/1/2 into SpacingTight, and
+// the toast stack folds its 8 into cfg.Spacing. A future edit that
 // hardcodes one of those values would silently regress the ladder, so
 // pin the mapping.
 func TestThemeMakerSpacingTierWiring(t *testing.T) {
-	cfg := ThemeCfg{
-		SpacingTight:  4,
-		SpacingMedium: 20,
-	}
+	cfg := ThemeCfg{Spacing: 20, SpacingSteps: SpacingSteps{Tight: 0.2}}
+	const tight = float32(4)
 	theme := ThemeMaker(cfg)
 
-	if theme.SpacingTight != cfg.SpacingTight {
-		t.Errorf("Theme.SpacingTight = %v, want %v", theme.SpacingTight, cfg.SpacingTight)
+	if theme.SpacingTight != tight {
+		t.Errorf("Theme.SpacingTight = %v, want %v", theme.SpacingTight, tight)
 	}
-	if theme.tabControlStyle.spacingHeader != cfg.SpacingTight {
-		t.Errorf("tab spacingHeader = %v, want %v", theme.tabControlStyle.spacingHeader, cfg.SpacingTight)
+	if theme.tabControlStyle.spacingHeader != tight {
+		t.Errorf("tab spacingHeader = %v, want %v", theme.tabControlStyle.spacingHeader, tight)
 	}
-	if theme.menubarStyle.spacingSubmenu != cfg.SpacingTight {
-		t.Errorf("submenu spacing = %v, want %v", theme.menubarStyle.spacingSubmenu, cfg.SpacingTight)
+	if theme.menubarStyle.spacingSubmenu != tight {
+		t.Errorf("submenu spacing = %v, want %v", theme.menubarStyle.spacingSubmenu, tight)
 	}
-	if theme.datePickerStyle.cellSpacing != cfg.SpacingTight {
-		t.Errorf("calendar cellSpacing = %v, want %v", theme.datePickerStyle.cellSpacing, cfg.SpacingTight)
+	if theme.datePickerStyle.cellSpacing != tight {
+		t.Errorf("calendar cellSpacing = %v, want %v", theme.datePickerStyle.cellSpacing, tight)
 	}
-	if theme.toastStyle.Spacing != cfg.SpacingMedium {
-		t.Errorf("toast Spacing = %v, want %v", theme.toastStyle.Spacing, cfg.SpacingMedium)
+	if theme.toastStyle.Spacing != cfg.Spacing {
+		t.Errorf("toast Spacing = %v, want %v", theme.toastStyle.Spacing, cfg.Spacing)
 	}
 }
 
@@ -102,67 +85,6 @@ func TestSetTheme(t *testing.T) {
 	}
 	if defaultTreeStyle.Colors.Hover != Blue {
 		t.Error("SetTheme should update DefaultTreeStyle")
-	}
-}
-
-func TestWithColors(t *testing.T) {
-	t.Parallel()
-	theme := Theme{
-		ColorHover: RGB(1, 1, 1),
-		buttonStyle: buttonStyle{
-			Colors: ColorSet{Hover: RGB(1, 1, 1), BorderFocus: RGB(2, 2, 2)},
-		},
-	}
-	newHover := RGB(200, 200, 200)
-	updated := theme.WithColors(ColorOverrides{
-		ColorHover: newHover,
-	})
-	if updated.ColorHover != newHover {
-		t.Error("theme hover not updated")
-	}
-	if updated.buttonStyle.Colors.Hover != newHover {
-		t.Error("button hover not propagated")
-	}
-}
-
-func TestAdjustFontSize(t *testing.T) {
-	t.Parallel()
-	cfg := ThemeCfg{
-		TextStyleDef:     TextStyle{Color: RGB(225, 225, 225), Size: 16},
-		SizeTextTiny:     10,
-		SizeTextXSmall:   12,
-		SizeTextSmall:    14,
-		SizeTextMedium:   16,
-		SizeTextLarge:    20,
-		SizeTextXLarge:   24,
-		Radius:           radiusMedium,
-		RadiusSmall:      radiusSmall,
-		RadiusMedium:     radiusMedium,
-		RadiusLarge:      radiusLarge,
-		SpacingTight:     gapTight,
-		SpacingMedium:    gapMedium,
-		PaddingMedium:    PaddingMedium,
-		SizeScrollbar:    7,
-		SizeScrollbarMin: 20,
-		SizeRadio:        15,
-		SizeSwitchWidth:  34,
-		SizeSwitchHeight: 20,
-	}
-	theme := ThemeMaker(cfg)
-	bigger, err := theme.AdjustFontSize(2, 8, 32)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bigger.SizeTextMedium != 18 {
-		t.Errorf("medium = %f, want 18", bigger.SizeTextMedium)
-	}
-	_, err = theme.AdjustFontSize(100, 1, 32)
-	if err == nil {
-		t.Error("should error on out of range")
-	}
-	_, err = theme.AdjustFontSize(1, 0, 32)
-	if err == nil {
-		t.Error("should error on minSize < 1")
 	}
 }
 
@@ -193,13 +115,11 @@ func TestThemeMakerProgressBarStyle(t *testing.T) {
 	}
 }
 
-func TestWithColorsBadge(t *testing.T) {
+func TestRecolorBadge(t *testing.T) {
 	t.Parallel()
 	theme := ThemeMaker(baseDarkCfg())
 	sel := RGB(100, 200, 50)
-	updated := theme.WithColors(ColorOverrides{
-		ColorSelect: sel,
-	})
+	updated := theme.With(func(c *ThemeCfg) { c.ColorSelect = sel })
 	if updated.badgeStyle.colorInfo != sel {
 		t.Error("badge info not propagated from select")
 	}
@@ -250,15 +170,13 @@ func TestThemeBoldTypeface(t *testing.T) {
 	}
 }
 
-func TestWithColorsSlider(t *testing.T) {
+func TestRecolorSlider(t *testing.T) {
 	t.Parallel()
 	theme := ThemeMaker(baseDarkCfg())
 	// The slider's edge and its hover cue derive from the border
 	// (see controlEdgeFor), so a border override moves both.
 	border := RGB(200, 60, 60)
-	updated := theme.WithColors(ColorOverrides{
-		ColorBorder: border,
-	})
+	updated := theme.With(func(c *ThemeCfg) { c.ColorBorder = border })
 	bg, panel := updated.ColorBackground, updated.ColorPanel
 	edge := controlEdgeFor(border, bg, panel)
 	if updated.sliderStyle.Colors.Border != edge {
@@ -280,89 +198,5 @@ func TestThemeMakerTreeStyle(t *testing.T) {
 	if theme.treeStyle.indent != 25 {
 		t.Errorf("TreeStyle.Indent = %f, want 25",
 			theme.treeStyle.indent)
-	}
-}
-
-func TestThemeWithPadding(t *testing.T) {
-	t.Parallel()
-	cfg := baseDarkCfg()
-	cfg.Padding = PadAll(4)
-	cfg.PaddingSmall = PadAll(3)
-	cfg.PaddingMedium = PadAll(6)
-	cfg.PaddingLarge = PadAll(8)
-	cfg.SizeBorder = 2
-	cfg.Radius = 5
-	cfg.RadiusSmall = 3
-	cfg.RadiusMedium = 6
-	cfg.RadiusLarge = 10
-	theme := ThemeMaker(cfg)
-
-	// Off: every padding/radius/border is zeroed.
-	flat := theme.WithPadding(false)
-	if flat.Cfg.Padding != PaddingNone ||
-		flat.Cfg.PaddingSmall != PaddingNone ||
-		flat.Cfg.PaddingMedium != PaddingNone ||
-		flat.Cfg.PaddingLarge != PaddingNone {
-		t.Error("WithPadding(false) must zero all paddings")
-	}
-	// The button inset is a padding too (issue #850). Check the built
-	// style, not only the stored value: the style is what Button reads.
-	if flat.Cfg.PaddingButton != PaddingNone ||
-		flat.PaddingButton != PaddingNone ||
-		flat.buttonStyle.Padding != PaddingNone {
-		t.Errorf("WithPadding(false) must zero the button inset, got %+v",
-			flat.buttonStyle.Padding)
-	}
-	if flat.Cfg.SizeBorder != 0 {
-		t.Errorf("SizeBorder = %v, want 0", flat.Cfg.SizeBorder)
-	}
-	if flat.Cfg.Radius != radiusNone ||
-		flat.Cfg.RadiusSmall != radiusNone ||
-		flat.Cfg.RadiusMedium != radiusNone ||
-		flat.Cfg.RadiusLarge != radiusNone {
-		t.Error("WithPadding(false) must zero all radii")
-	}
-	// Non-padding fields survive.
-	if flat.Name != theme.Name {
-		t.Error("WithPadding(false) must not touch the theme name")
-	}
-
-	// On: rebuild from the stored config, restoring the values.
-	restored := theme.WithPadding(true)
-	if restored.Cfg.Padding != cfg.Padding ||
-		restored.Cfg.SizeBorder != cfg.SizeBorder ||
-		restored.Cfg.Radius != cfg.Radius {
-		t.Error("WithPadding(true) must restore the stored config")
-	}
-}
-
-// A strip followed by a restore round-trips: the stripped theme
-// remembers the pre-strip configuration instead of rebuilding from
-// its own zeroed Cfg.
-func TestThemeWithPaddingRoundTrip(t *testing.T) {
-	t.Parallel()
-	cfg := baseDarkCfg()
-	cfg.Padding = PadAll(4)
-	cfg.SizeBorder = 2
-	cfg.Radius = 5
-	theme := ThemeMaker(cfg)
-
-	flat := theme.WithPadding(false)
-	restored := flat.WithPadding(true)
-	if restored.Cfg.Padding != cfg.Padding ||
-		restored.Cfg.PaddingSmall != cfg.PaddingSmall ||
-		restored.Cfg.PaddingMedium != cfg.PaddingMedium ||
-		restored.Cfg.PaddingLarge != cfg.PaddingLarge {
-		t.Error("WithPadding(false).WithPadding(true) must restore paddings")
-	}
-	if restored.Cfg.SizeBorder != cfg.SizeBorder {
-		t.Errorf("SizeBorder = %v, want %v",
-			restored.Cfg.SizeBorder, cfg.SizeBorder)
-	}
-	if restored.Cfg.Radius != cfg.Radius ||
-		restored.Cfg.RadiusSmall != cfg.RadiusSmall ||
-		restored.Cfg.RadiusMedium != cfg.RadiusMedium ||
-		restored.Cfg.RadiusLarge != cfg.RadiusLarge {
-		t.Error("WithPadding(false).WithPadding(true) must restore radii")
 	}
 }

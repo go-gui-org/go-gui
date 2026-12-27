@@ -81,9 +81,9 @@ func TestContextMenuSelectedItemTextColor(t *testing.T) {
 	if got := textColorOf(t, w, v, "A"); !got.Eq(White) {
 		t.Errorf("selected item color = %v, want %v", got, White)
 	}
-	if got := textColorOf(t, w, v, "B"); !got.Eq(DefaultTextStyle.Color) {
+	if got := textColorOf(t, w, v, "B"); !got.Eq(defaultTextStyle.Color) {
 		t.Errorf("plain item color = %v, want body %v",
-			got, DefaultTextStyle.Color)
+			got, defaultTextStyle.Color)
 	}
 }
 

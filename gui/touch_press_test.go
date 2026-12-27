@@ -215,7 +215,7 @@ func TestTouchDragsScrollbarThumb(t *testing.T) {
 	sc, _ := findScrollLayout(w, "list")
 	viewH := sc.Shape.Height - sc.Shape.paddingHeight()
 	content := contentHeight(sc)
-	_, travel := scrollbarThumbGeom(viewH, content, DefaultScrollbarStyle.minThumbSize)
+	_, travel := scrollbarThumbGeom(viewH, content, defaultScrollbarStyle.minThumbSize)
 	var last float32
 	for i, dy := range []float32{5, 20, 40, 60} {
 		touchAt(w, EventTouchesMoved, int64(i+1)*16_000_000, x, y+dy)

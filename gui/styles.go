@@ -35,10 +35,9 @@ const (
 	radiusLarge  float32 = 12
 )
 
-// Text size constants. The built-in ladder is the dark/light body of 14
-// (desktop, not web, size — visual-refresh §2.1) with the offsets the
-// ladder always uses. Platform themes derive their own ladder from their
-// body via textSizes.
+// Text size constants: the dark/light body of 14 (desktop, not web,
+// size — visual-refresh §2.1) and the default steps around it. Other
+// body sizes get the same steps (theme_steps.go).
 const (
 	sizeTextMedium float32 = 14
 	sizeTextTiny   float32 = sizeTextMedium - 4
@@ -46,9 +45,9 @@ const (
 	sizeTextSmall  float32 = sizeTextMedium - 2
 	sizeTextLarge  float32 = sizeTextMedium + 3
 	sizeTextXLarge float32 = sizeTextMedium + 8
-	// sizeTextFloor is the smallest rung AdjustFontSize will produce.
-	// A legibility limit, not the caller's range: a large negative
-	// delta collapses the ladder onto this rather than to zero.
+	// sizeTextFloor is the smallest size a derived rung gets. A
+	// legibility limit: a very small body size puts the ladder on this
+	// rather than at zero.
 	sizeTextFloor float32 = 6
 	// sizeBorderDef is the hairline every platform draws. 1.5 was a
 	// 3-device-pixel stroke at 2x and the main reason the toolkit
@@ -56,38 +55,6 @@ const (
 	// this reason (visual-refresh §5.1).
 	sizeBorderDef float32 = 1
 )
-
-// textSizeLadder is the six-rung type ladder derived from a body size.
-type textSizeLadder struct {
-	tiny, xSmall, small, medium, large, xLarge float32
-}
-
-// textSizes returns the ladder derived from a body size. Offsets, not
-// ratios: a ladder rounded from ratios lands on fractional pixels at
-// some bases and hints badly (visual-refresh §2.1).
-func textSizes(body float32) textSizeLadder {
-	return textSizeLadder{
-		tiny:   body - 4,
-		xSmall: body - 3,
-		small:  body - 2,
-		medium: body,
-		large:  body + 3,
-		xLarge: body + 8,
-	}
-}
-
-// setTextLadder seeds a ThemeCfg's SizeText* rungs from a native body
-// size. The body lands in TextStyleDef beside the call; SizeTextMedium
-// must agree with it (N3 reads TextStyleDef, B3 reads SizeTextMedium).
-func setTextLadder(cfg *ThemeCfg, body float32) {
-	ladder := textSizes(body)
-	cfg.SizeTextTiny = ladder.tiny
-	cfg.SizeTextXSmall = ladder.xSmall
-	cfg.SizeTextSmall = ladder.small
-	cfg.SizeTextMedium = ladder.medium
-	cfg.SizeTextLarge = ladder.large
-	cfg.SizeTextXLarge = ladder.xLarge
-}
 
 // TextStyle defines text rendering properties.
 type TextStyle struct {
@@ -156,7 +123,7 @@ type TextStyle struct {
 	// widgets make of a TextStyle.
 	glyphRole bool
 	// defaultedColor marks a style whose Color came from the
-	// DefaultTextStyle fallback, because the Text call left TextStyle
+	// defaultTextStyle fallback, because the Text call left TextStyle
 	// zero.
 	//
 	// A filled button variant (ButtonPrimary, ButtonDanger) needs its
@@ -167,7 +134,7 @@ type TextStyle struct {
 	// This flag tells the button's amend pass which shapes took the
 	// default and so may be recolored.
 	//
-	// Unexported and set only by Text on its DefaultTextStyle
+	// Unexported and set only by Text on its defaultTextStyle
 	// fallback, for the same reason disabledRole is: a caller states
 	// the style, never the mechanism. It rides along through the
 	// ordinary struct copies widgets make of a TextStyle.
@@ -346,11 +313,11 @@ type rectangleStyle struct {
 	ColorBorder    Color
 }
 
-// DefaultTextStyle is a ThemeMaker *input*, not a mirror: baseDarkCfg
+// defaultTextStyle is a ThemeMaker *input*, not a mirror: baseDarkCfg
 // reads it while building ThemeDark, which happens during init before
 // any theme is installed, so it needs a real literal. applyTheme
 // re-assigns it afterwards (a no-op for ThemeDark).
-var DefaultTextStyle = TextStyle{
+var defaultTextStyle = TextStyle{
 	Family: defaultFontFamily,
 	Color:  colorTextDark,
 	Size:   sizeTextMedium,
@@ -363,13 +330,13 @@ var DefaultTextStyle = TextStyle{
 // Never give one an initializer. A literal here is a second source of
 // truth that silently drifts from ThemeMaker — which is exactly the bug
 // this block used to carry (button/input/container borders were 1.5 here
-// and 0 in ThemeDark, and DefaultDataGridStyle stayed unstyled until an
+// and 0 in ThemeDark, and defaultDataGridStyle stayed unstyled until an
 // app happened to call SetTheme).
 var (
 	defaultButtonStyle    buttonStyle
 	defaultContainerStyle containerStyle
 
-	DefaultDataGridStyle DataGridStyle
+	defaultDataGridStyle DataGridStyle
 )
 
 // DataGridStyle defines data grid visual properties.
@@ -417,7 +384,7 @@ type inspectorStyle struct {
 }
 
 // defaultInspectorStyle provides the default inspector color palette.
-// Like DefaultTextStyle it is a ThemeMaker input (ThemeMaker copies it
+// Like defaultTextStyle it is a ThemeMaker input (ThemeMaker copies it
 // into every theme's inspectorStyle), so it keeps a real literal.
 var defaultInspectorStyle = inspectorStyle{
 	ColorPanel:     RGBA(64, 64, 64, 245),

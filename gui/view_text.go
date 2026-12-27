@@ -312,7 +312,7 @@ func Text(cfg TextCfg) View {
 		cfg.TabSize = 4
 	}
 	if cfg.TextStyle == (TextStyle{}) {
-		cfg.TextStyle = DefaultTextStyle
+		cfg.TextStyle = defaultTextStyle
 		// Marks the style as taking the default color, so a filled
 		// button variant can recolor it (see TextStyle.defaultedColor).
 		cfg.TextStyle.defaultedColor = true

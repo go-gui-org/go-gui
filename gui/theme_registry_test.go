@@ -2,6 +2,14 @@ package gui
 
 import "testing"
 
+// UnregisterThemeForTest removes a theme that a test of package
+// gui_test registered.
+func UnregisterThemeForTest(name string) {
+	themeRegistryMu.Lock()
+	delete(themeRegistry, name)
+	themeRegistryMu.Unlock()
+}
+
 func TestThemeRegisterAndGet(t *testing.T) {
 	defer func() {
 		themeRegistryMu.Lock()

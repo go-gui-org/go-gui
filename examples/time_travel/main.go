@@ -74,7 +74,7 @@ func main() {
 	screenshot := flag.String("screenshot", "", "write screenshot and exit")
 	flag.Parse()
 
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeLight))
 
 	app := gui.NewApp()
 	app.ExitMode = gui.ExitOnMainClose
@@ -97,6 +97,14 @@ func main() {
 		os.Exit(0)
 	}
 	backend.RunApp(app, main)
+}
+
+// flat returns base without borders and without container padding.
+func flat(base gui.Theme) gui.Theme {
+	return base.With(func(c *gui.ThemeCfg) {
+		c.SizeBorder = 0
+		c.Padding = gui.PaddingNone
+	})
 }
 
 func mainView(w *gui.Window) gui.View {

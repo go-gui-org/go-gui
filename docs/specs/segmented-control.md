@@ -50,7 +50,7 @@ segment does not become smaller than its content.
 
 The style is `segmentedControlStyle`. It is unexported, like `buttonStyle`
 (#735). `segmentedControlStyleFor` in `gui/theme_maker_segmented.go` builds it,
-and `WithColors` moves its colors.
+and its colors follow the colors of the theme.
 
 ## Rejected Approaches
 

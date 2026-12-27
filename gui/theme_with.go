@@ -4,8 +4,7 @@ package gui
 //
 // This file once held one setter per widget style — about thirty of
 // them, each a copy of the two lines below. None had a production
-// caller: the exported With* API a reader would expect is WithColors,
-// WithPadding, WithBorders and AdjustFontSize, all of which rebuild
+// caller: apps change a theme with Theme.With, which rebuilds
 // through ThemeMaker. The setters here do not, so a style pushed
 // through one is dropped by the next rebuild; that is tolerable in a
 // test that renders one frame and wrong everywhere else.

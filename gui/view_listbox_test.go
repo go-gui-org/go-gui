@@ -106,13 +106,13 @@ func TestListboxSelectedRowTextColor(t *testing.T) {
 	if unselected == nil || selected == nil {
 		t.Fatal("row text missing")
 	}
-	if !selected.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !selected.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("selected row color = %v, want body %v",
-			selected.TextStyle.Color, DefaultTextStyle.Color)
+			selected.TextStyle.Color, defaultTextStyle.Color)
 	}
-	if !unselected.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !unselected.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("unselected row color = %v, want body %v",
-			unselected.TextStyle.Color, DefaultTextStyle.Color)
+			unselected.TextStyle.Color, defaultTextStyle.Color)
 	}
 }
 

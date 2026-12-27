@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **A theme can state the text color of links and status lines (#1716).**
+  `ThemeCfg.ColorTextLink`, `ColorTextError`, `ColorTextWarning` and
+  `ColorTextSuccess` color the text only; the fills `ColorSelect`, `ColorError`,
+  `ColorWarning` and `ColorSuccess` stay. Unset, the text follows the fill as
+  before, made lighter or darker until it is readable. A stated color is used
+  exactly as it is. Before, an app had to write `theme.TextStyleLink.Color` on
+  the finished theme.
+
 - **Wayland lists the monitors (#1417).** `Window.Screen()` and
   `Window.Screens()` now answer on Wayland, and `EventScreensChanged` is sent.
   `Bounds` is the monitor's place in the compositor's logical space and
@@ -70,6 +78,63 @@ and this project adheres to
 
 ### Changed
 
+- **BREAKING: `Theme.With` is the one way to change a theme (#1716).** It now
+  takes a function instead of patches. It copies the settings of a theme, lets
+  the function change them, and builds a new theme:
+
+  ```go
+  big := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
+  	c.SizeBorder = 0
+  	c.TextStyleDef.Size = 16
+  })
+  ```
+
+  Settings that the function does not change stay as they are. Before, a recolor
+  was partly lost when a theme changed again later, and a second patch of one
+  widget class kept values of the first (#1703). Migration:
+
+  | Before                            | Now, inside `Theme.With`                                                                                                     |
+  | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+  | `WithBorders(false)`              | `c.SizeBorder = 0`                                                                                                           |
+  | `WithBorders(true)`               | `c.SizeBorder = 1`, already the default                                                                                      |
+  | `WithPadding(false)`              | `c.Padding = PaddingNone`, `c.SizeBorder = 0`; for buttons and corners also `c.Button.Padding = PaddingNone`, `c.Radius = 0` |
+  | `WithPadding(true)`               | use the theme from before                                                                                                    |
+  | `AdjustFontSize(delta, min, max)` | `c.TextStyleDef.Size += delta`, with your own limits                                                                         |
+  | `WithColors(ColorOverrides{…})`   | `c.ColorAccent = …`, `c.ColorBorder = …`                                                                                     |
+  | `With(ButtonPatch{…})`            | `c.Button = WidgetShape{…}`, also `Input`, `Select`, `Dialog`, `Container`                                                   |
+  | `With(MenuPatch{…})`              | `c.Menu = MenuShape{…}`                                                                                                      |
+
+- **BREAKING: a theme states one value per size (#1716).** `ThemeCfg.Padding`,
+  `Radius`, `Spacing` and `TextStyleDef.Size` are the medium step. The smaller
+  and larger steps are calculated from them, so one change moves them all. A
+  theme that wants other proportions sets the steps. The built-in themes look
+  the same. The command palette, the theme picker, the date roller, the list of
+  a Select, the rows of the file browser and the column chooser of the data grid
+  now follow the padding of the theme. The fields of `Theme`, such as
+  `Theme.PaddingSmall`, stay. Migration for `ThemeCfg`:
+
+  | Removed                                                         | Now                               |
+  | --------------------------------------------------------------- | --------------------------------- |
+  | `PaddingSmall`, `PaddingMedium`, `PaddingLarge`                 | `Padding`, `PaddingSteps`         |
+  | `RadiusSmall`, `RadiusMedium`, `RadiusLarge`                    | `Radius`, `RadiusSteps`           |
+  | `SpacingTight`, `SpacingSmall`, `SpacingMedium`, `SpacingLarge` | `Spacing`, `SpacingSteps`         |
+  | `SizeTextTiny` … `SizeTextXLarge`                               | `TextStyleDef.Size`, `TextSteps`  |
+  | `PaddingButton`, `PaddingField`                                 | `Button.Padding`, `Input.Padding` |
+  | `FillBorder`                                                    | nothing: no code read it          |
+
+- **BREAKING: an app can no longer write the current widget styles (#1716).**
+  `DefaultTextStyle`, `DefaultScrollbarStyle`, `DefaultDialogStyle` and
+  `DefaultDataGridStyle` are now private, and so is the type `DialogStyle`. A
+  value written there was lost at the next theme change. Change a theme with
+  `Theme.With`, or one widget with its `Cfg`. To read:
+
+  | Before                         | Now                             |
+  | ------------------------------ | ------------------------------- |
+  | `DefaultTextStyle`             | `CurrentTheme().TextStyleDef`   |
+  | `DefaultScrollbarStyle`        | `CurrentTheme().ScrollbarStyle` |
+  | `DefaultDialogStyle.TextStyle` | `CurrentTheme().TextStyleDef`   |
+  | `DefaultDataGridStyle`         | `CurrentDataGridStyle()`        |
+
 - **An app that does not import `gui/highlight` no longer links chroma
   (#1710).** Package `gui` imported `gui/highlight` for two types, so every app
   carried all of chroma's lexers and registered them at start. The types moved
@@ -95,14 +160,26 @@ and this project adheres to
 
 ### Fixed
 
-- **A DataGrid's filter row now follows an `InputPatch` border (#1507).**
-  `Theme.With(InputPatch{SizeBorder: ...})` previously updated `inputStyle`
-  alone, so the filter row's inputs kept the theme's base border while the
-  toolbar's quick filter took the patched border. `applyInputPatch` now updates
-  `DataGridStyle.SizeBorderFilter` as well (unless the grid sets
-  `SizeBorderFilter` itself), and a toolbar that shows the quick filter counts
-  the patched input border in its minimum line height, so thicker input borders
-  still fit their text.
+- **A finished theme no longer changes through the app's own objects (#1716).**
+  A theme now keeps a copy of the gradient, transform and font features of
+  `ThemeCfg.TextStyleDef`, as it already did for the shadows. Before, an app
+  that changed such an object later also changed the theme.
+
+- **Typing in a closed Select shows the match in a `Themed` part too (#1716).**
+  The list opened at a position calculated with the theme of the window. With
+  thicker borders in the `Themed` part, the match could be outside the visible
+  part of the list. The position now uses the theme that draws the Select.
+
+- **The scrollbar no longer covers the rows of a Combobox with no padding
+  (#1716).** The list keeps room for the bar on its end side, also for a wider
+  bar (`ThemeCfg.SizeScrollbar`).
+
+- **A DataGrid's filter row has the input border of the theme (#1507).** Before,
+  a theme that changed the border of all inputs did not change the inputs of the
+  filter row, but it did change the quick filter of the toolbar. The border is
+  now `ThemeCfg.Input.SizeBorder` for both, unless the grid sets
+  `SizeBorderFilter`. The toolbar's minimum line height counts that border too,
+  so the text still fits.
 
 - **A toast is now drawn above an open dialog (#1688).** Before, a dialog, alert
   or drawer dimmed or hid a toast, its buttons got no events, and hover did not
@@ -149,11 +226,6 @@ and this project adheres to
 - **A freeze of the window no longer loses a visibility change (#1417).**
   `Window.Freeze` from another goroutine, just as the window was hidden or
   shown, could drop `EventVisibilityChanged` for good. The event is now sent.
-
-- **Replacing a widget theme patch clears omitted overrides (#1703).** A second
-  patch of the same type now restores fields it leaves unset to their original
-  values immediately. This applies to button, input, select, dialog, container,
-  and menu patches.
 
 - **File dialog filters take `"*"`, `"*.*"` and `"*.pdf"` (#1690).** An "All
   files" filter with `"*"` opened no dialog, and `OnDone` got `invalid_cfg`. Now

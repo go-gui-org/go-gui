@@ -138,23 +138,12 @@ func baseCfg() ThemeCfg {
 		MonoFontFamily:    defaultMonoFontFamily,
 		IconFontFamily:    IconFontName,
 		Padding:           PaddingMedium,
-		PaddingSmall:      PaddingSmall,
-		PaddingMedium:     PaddingMedium,
-		PaddingLarge:      PaddingLarge,
+		PaddingSteps:      paddingStepsDef,
 		Radius:            radiusMedium,
-		RadiusSmall:       radiusSmall,
-		RadiusMedium:      radiusMedium,
-		RadiusLarge:       radiusLarge,
-		SpacingTight:      gapTight,
-		SpacingSmall:      gapSmall,
-		SpacingMedium:     gapMedium,
-		SpacingLarge:      gapLarge,
-		SizeTextTiny:      sizeTextTiny,
-		SizeTextXSmall:    sizeTextXSmall,
-		SizeTextSmall:     sizeTextSmall,
-		SizeTextMedium:    sizeTextMedium,
-		SizeTextLarge:     sizeTextLarge,
-		SizeTextXLarge:    sizeTextXLarge,
+		RadiusSteps:       radiusStepsDef,
+		Spacing:           gapMedium,
+		SpacingSteps:      spacingStepsDef,
+		TextSteps:         textStepsDef,
 		ScrollMultiplier:  scrollMultiplier,
 		ScrollDeltaLine:   scrollDeltaLine,
 		ScrollDeltaPage:   scrollDeltaPage,
@@ -190,12 +179,12 @@ func baseDarkCfg() ThemeCfg {
 	cfg.ColorWarning = colorWarningDark
 	cfg.ColorError = colorErrorDark
 	cfg.TitlebarDark = true
-	cfg.TextStyleDef = DefaultTextStyle
+	cfg.TextStyleDef = defaultTextStyle
 	// Bordered by default since 2026-08: the call-site count behind
 	// issue #325 found 90 of 104 example files explicitly calling
-	// SetTheme(ThemeDark.WithBorders(true)), so bordered is what
-	// applications actually want. Theme.WithBorders(false) restores
-	// the borderless look.
+	// SetTheme(ThemeDark.WithBorders(true)), an older call that turned
+	// borders on, so bordered is what applications actually want.
+	// SizeBorder = 0 in Theme.With gives the borderless look.
 	cfg.SizeBorder = sizeBorderDef
 	// Elevation (visual-refresh §5.3): the dark preset floats its
 	// popovers and modals.

@@ -28,7 +28,7 @@ func TestSelectGeneratesClosedLayout(t *testing.T) {
 func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	w := &Window{}
 	cfg := &SelectCfg{
-		TextStyle:   DefaultTextStyle,
+		TextStyle:   defaultTextStyle,
 		ColorSelect: Blue,
 		Selected:    []string{"B"},
 	}
@@ -47,13 +47,13 @@ func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	// The highlighted row paints the subtle wash, so its check and
 	// label keep the body color — a tint needs no paired foreground
 	// (visual-refresh §4.3).
-	if !check.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !check.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("highlighted check color = %v, want body %v",
-			check.TextStyle.Color, DefaultTextStyle.Color)
+			check.TextStyle.Color, defaultTextStyle.Color)
 	}
-	if !label.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !label.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("highlighted label color = %v, want body %v",
-			label.TextStyle.Color, DefaultTextStyle.Color)
+			label.TextStyle.Color, defaultTextStyle.Color)
 	}
 
 	plain := generateViewLayout(
@@ -63,9 +63,9 @@ func TestSelectOptionHighlightedTextColor(t *testing.T) {
 	if plainLabel == nil {
 		t.Fatal("plain option text missing")
 	}
-	if !plainLabel.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !plainLabel.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("plain label color = %v, want body %v",
-			plainLabel.TextStyle.Color, DefaultTextStyle.Color)
+			plainLabel.TextStyle.Color, defaultTextStyle.Color)
 	}
 }
 
@@ -132,7 +132,7 @@ func TestSelectOptionViewOnClickFires(t *testing.T) {
 			fired = true
 			selected = s
 		},
-		TextStyle: DefaultTextStyle,
+		TextStyle: defaultTextStyle,
 	}
 	applySelectDefaults(cfg)
 	v := selectOptionView(cfg, cfg.ID, NewSelectOption("B", "B"), 1, false, 0)
@@ -604,7 +604,7 @@ func TestSelectOptionRowFillOrder(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := &SelectCfg{
-				TextStyle:         DefaultTextStyle,
+				TextStyle:         defaultTextStyle,
 				ColorSelectSubtle: subtle,
 			}
 			if tc.selectedMember {
@@ -720,10 +720,12 @@ func TestSelectHoverMovesHighlightInSameFrame(t *testing.T) {
 // nested Rows in the bordered default theme), otherwise Size + 8.
 func TestSelectScrollToUsesMeasuredRowHeight(t *testing.T) {
 	newCfg := func() *SelectCfg {
-		return &SelectCfg{
+		cfg := &SelectCfg{
 			TextStyle:  TextStyle{Size: 14},
 			SizeBorder: BorderPx(2),
 		}
+		cfg.list = selectListGeomFor(cfg, &ThemeDark)
+		return cfg
 	}
 	// listH = 200 - 2*2 border - 12 padding = 184. idx 10 with measured
 	// rowH 28 (fontHeight 20 + 8): bottom = 308, scroll = -(308-184).
@@ -971,7 +973,7 @@ func TestSelectSubHeaderSpacingAndAlignment(t *testing.T) {
 		{
 			name: "smaller subheading",
 			subheadingStyle: TextStyle{
-				Color: DefaultTextStyle.Color,
+				Color: defaultTextStyle.Color,
 				Size:  8,
 			},
 		},
@@ -1043,7 +1045,16 @@ func TestSelectSubHeaderSpacingAndAlignment(t *testing.T) {
 // Type-ahead on a closed select scrolls through the estimate, and a
 // taller estimate left the match clipped under the bottom padding.
 func TestSelectEstimatedListHeightMatchesArranged(t *testing.T) {
+	for name, pad := range map[string]Padding{
+		"default": PaddingMedium, "none": PaddingNone, "wide": PadAll(28),
+	} {
+		t.Run(name, func(t *testing.T) { testSelectEstimatedListHeight(t, pad) })
+	}
+}
+
+func testSelectEstimatedListHeight(t *testing.T, pad Padding) {
 	w := NewTestWindow(t, WindowCfg{})
+	w.SetTheme(ThemeDark.With(func(c *ThemeCfg) { c.Padding = pad }))
 	items := make([]string, 30)
 	for i := range items {
 		items[i] = "x"
@@ -1059,7 +1070,14 @@ func TestSelectEstimatedListHeightMatchesArranged(t *testing.T) {
 		t.Fatal("no laid-out dropdown")
 	}
 	theme := w.Theme()
-	if est := selectEstimatedListH(&cfg, &theme); est != arranged {
+	cfg.list = selectListGeomFor(&cfg, &theme)
+	dd, _ := w.layout.findByID(ScopeID("s", "dropdown"))
+	bar := theme.ScrollbarStyle.Size + theme.ScrollbarStyle.GapEdge
+	if got, want := dd.Shape.Padding, NewPadding(theme.PaddingSmall.Top,
+		max(pad.Right, bar), theme.PaddingSmall.Bottom, theme.PaddingSmall.Left); got != want {
+		t.Errorf("dropdown padding = %v, want %v", got, want)
+	}
+	if est := selectEstimatedListH(&cfg); est != arranged {
 		t.Errorf("estimated listH = %v, laid-out listH = %v", est, arranged)
 	}
 }

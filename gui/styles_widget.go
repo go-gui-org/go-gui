@@ -102,7 +102,7 @@ type selectStyle struct {
 var (
 	defaultInputStyle inputStyle
 
-	DefaultScrollbarStyle ScrollbarStyle
+	defaultScrollbarStyle ScrollbarStyle
 
 	defaultRadioStyle radioStyle
 

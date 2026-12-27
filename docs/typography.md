@@ -5,9 +5,10 @@ spell a size or a dimming alpha at a call site. The `when` for each decision
 lives in `docs/style-guide.md`. The token map lives in `docs/theme-tokens.md`.
 This file is the scale itself: which roles exist and what each one is for.
 
-`ThemeMaker` builds every role from `ThemeCfg.TextStyleDef` and the size ladder
-(`SizeTextTiny` … `SizeTextXLarge`). A custom theme states the body size and
-gets the full ladder. The dark and light themes use body 14.
+`ThemeMaker` builds every role from `ThemeCfg.TextStyleDef` and
+`ThemeCfg.TextSteps`, the distances of the other sizes from the body size. A
+custom theme states the body size and gets the full ladder. The dark and light
+themes use body 14.
 
 ## Read the scale
 

@@ -67,7 +67,7 @@ func TestMenuItemSubmenuIndicator(t *testing.T) {
 	})
 	// The indicator is its own text shape, added when level > 0.
 	m.level = 1
-	m.textStyle = DefaultTextStyle
+	m.textStyle = defaultTextStyle
 	m.sizing = FillFit
 	w := &Window{}
 	v := menuItem(MenubarCfg{}, m)
@@ -113,7 +113,7 @@ func TestMenuItemSubmenuArrowRightAlignedSingleLine(t *testing.T) {
 	item := MenuSubmenu("sub", "A long label that must wrap in a narrow menu",
 		[]MenuItemCfg{MenuItemText("a", "A")})
 	item.level = 1
-	item.textStyle = DefaultTextStyle
+	item.textStyle = defaultTextStyle
 	item.sizing = FillFit
 	item.Padding = NewPadding(4, 6, 4, 6)
 
@@ -164,7 +164,7 @@ func TestMenuItemSubmenuArrowRightAlignedSingleLine(t *testing.T) {
 // shows nothing.
 func menuItemTextYs(t *testing.T, itemCfg MenuItemCfg) []float32 {
 	t.Helper()
-	itemCfg.textStyle = DefaultTextStyle
+	itemCfg.textStyle = defaultTextStyle
 	itemCfg.sizing = FitFit
 	w := NewTestWindow(t, WindowCfg{})
 	w.TestRender(func(*Window) View {
@@ -215,7 +215,7 @@ func TestMenuItemOpticalCenterIsApplied(t *testing.T) {
 	uncorrected := menuItemTextYs(t, MenuItemCfg{
 		ID: "m",
 		CustomView: Text(TextCfg{
-			Text: "PICK", TextStyle: DefaultTextStyle,
+			Text: "PICK", TextStyle: defaultTextStyle,
 		}),
 	})
 	corrected := menuItemTextYs(t, MenuItemText("m", "PICK"))
@@ -235,7 +235,7 @@ func TestMenuItemOpticalCenterIsApplied(t *testing.T) {
 func TestMenuItemSelectedTextColor(t *testing.T) {
 	w := &Window{}
 	base := MenuItemText("m", "Copy")
-	base.textStyle = DefaultTextStyle
+	base.textStyle = defaultTextStyle
 	base.sizing = FitFit
 
 	plain := menuItem(MenubarCfg{}, base)
@@ -244,9 +244,9 @@ func TestMenuItemSelectedTextColor(t *testing.T) {
 	if plainText == nil {
 		t.Fatal("plain item text missing")
 	}
-	if !plainText.TextStyle.Color.Eq(DefaultTextStyle.Color) {
+	if !plainText.TextStyle.Color.Eq(defaultTextStyle.Color) {
 		t.Errorf("plain item color = %v, want body %v",
-			plainText.TextStyle.Color, DefaultTextStyle.Color)
+			plainText.TextStyle.Color, defaultTextStyle.Color)
 	}
 
 	sel := base
@@ -314,7 +314,7 @@ func TestMenuItemSubmenuLabelInkStopsBeforeArrow(t *testing.T) {
 	item := MenuSubmenu("sub", label,
 		[]MenuItemCfg{MenuItemText("a", "A")})
 	item.level = 1
-	item.textStyle = DefaultTextStyle
+	item.textStyle = defaultTextStyle
 	item.sizing = FillFit
 	item.Padding = NewPadding(4, 6, 4, 6)
 
@@ -378,7 +378,7 @@ func TestMenuItemSubmenuLabelClipKeepsDescender(t *testing.T) {
 	item := MenuSubmenu("sub", label,
 		[]MenuItemCfg{MenuItemText("a", "A")})
 	item.level = 1
-	item.textStyle = DefaultTextStyle
+	item.textStyle = defaultTextStyle
 	item.sizing = FillFit
 	// A real menu item carries padding (menuBuild); the shift lands there.
 	item.Padding = NewPadding(4, 6, 4, 6)

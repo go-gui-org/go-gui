@@ -328,7 +328,7 @@ func TestFocusOutlineFollowsLabelColor(t *testing.T) {
 	cfg := insetCfg()
 	own := RGB(13, 14, 15)
 	_, got := outlineFrame(t, cfg, "b", func() View {
-		style := DefaultTextStyle
+		style := defaultTextStyle
 		style.Color = own
 		return Button(ButtonCfg{
 			ID: "b", OnClick: func(EventCtx) {},
@@ -440,7 +440,7 @@ func TestFocusOutlineSkipsEmptyText(t *testing.T) {
 	cfg := insetCfg()
 	empty, shown := RGB(22, 23, 24), RGB(25, 26, 27)
 	_, got := outlineFrame(t, cfg, "b", func() View {
-		first, second := DefaultTextStyle, DefaultTextStyle
+		first, second := defaultTextStyle, defaultTextStyle
 		first.Color, second.Color = empty, shown
 		return Button(ButtonCfg{
 			ID: "b", OnClick: func(EventCtx) {},

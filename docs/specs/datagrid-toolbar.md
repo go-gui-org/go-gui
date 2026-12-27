@@ -38,10 +38,11 @@ popup.
   filter row still scrolls the rows.
 - The filter row's inputs have a border, set by the new
   `DataGridCfg.SizeBorderFilter` (default: the border of the theme's other
-  inputs, so an `InputPatch` border counts, #1507). `NoBorder` shows the old
-  plain cells. In a row too short for a line of text they give up the gap around
-  them first, then the border. Since #1456 the header grows to hold a line of
-  the filter text with the inputs' border, so a grid gives up only the gap.
+  inputs, so a border set in `ThemeCfg.Input` counts, #1507). `NoBorder` shows
+  the old plain cells. In a row too short for a line of text they give up the
+  gap around them first, then the border. Since #1456 the header grows to hold a
+  line of the filter text with the inputs' border, so a grid gives up only the
+  gap.
 - The toolbar buttons are theme buttons. `ColorQuickFilter` fills the search
   input, hovered too.
 - An app that wants its own toolbar builds it from the controlled `Query` and

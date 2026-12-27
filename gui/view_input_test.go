@@ -909,7 +909,7 @@ func TestInputCursorRenderedWhenFocused(t *testing.T) {
 	w.viewState.inputCursorOn.Store(true)
 	w.SetFocus("f700")
 	setInputState(w, "f700", inputState{CursorPos: 2})
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		Focusable: true, ID: "f700",
 		shapeType: shapeText,
@@ -936,7 +936,7 @@ func TestInputCursorRenderedWhenFocused(t *testing.T) {
 func TestInputCursorNotRenderedWhenUnfocused(t *testing.T) {
 	w := newTestWindow()
 	w.viewState.inputCursorOn.Store(true)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		Focusable: true, ID: "f700",
 		shapeType: shapeText,
@@ -956,7 +956,7 @@ func TestInputCursorTransparentWhenBlinkOff(t *testing.T) {
 	w := newTestWindow()
 	w.SetFocus("f701")
 	w.viewState.inputCursorOn.Store(false)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		Focusable: true, ID: "f701",
 		shapeType: shapeText,
@@ -987,7 +987,7 @@ func TestInputCursorRenderedViaFocusOwner(t *testing.T) {
 	w.viewState.inputCursorOn.Store(true)
 	w.SetFocus("f703")
 	setInputState(w, "f703", inputState{CursorPos: 2})
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		focusOwner: "f703",
 		shapeType:  shapeText,
@@ -1018,7 +1018,7 @@ func TestInputCursorNotRenderedWhenFocusOwnerUnfocused(t *testing.T) {
 	w := newTestWindow()
 	w.viewState.inputCursorOn.Store(true)
 	w.SetFocus("other")
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		focusOwner: "f704",
 		shapeType:  shapeText,
@@ -1041,7 +1041,7 @@ func TestInputCursorNotRenderedForPlainText(t *testing.T) {
 	w.viewState.inputCursorOn.Store(true)
 	w.SetFocus("f705")
 	setInputState(w, "f705", inputState{CursorPos: 2})
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		ID:        "f705",
 		shapeType: shapeText,
@@ -1062,7 +1062,7 @@ func TestInputCursorUsesColumnZeroForPlaceholder(t *testing.T) {
 	w.viewState.inputCursorOn.Store(true)
 	w.SetFocus("f702")
 	setInputState(w, "f702", inputState{CursorPos: 8})
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		Focusable: true, ID: "f702",
 		shapeType: shapeText,
@@ -1091,7 +1091,7 @@ func TestInputCursorUsesColumnZeroForPlaceholder(t *testing.T) {
 
 func TestInputSelectionRendered(t *testing.T) {
 	w := newTestWindow()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeText,
 		Width:     200,
@@ -1119,7 +1119,7 @@ func TestInputSelectionRendered(t *testing.T) {
 
 func TestInputSelectionNotRenderedWhenNoSelection(t *testing.T) {
 	w := newTestWindow()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeText,
 		TC: &ShapeTextConfig{
@@ -1139,7 +1139,7 @@ func TestInputSelectionNotRenderedWhenNoSelection(t *testing.T) {
 
 func TestInputSelectionMultiline(t *testing.T) {
 	w := newTestWindow()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	text := "abc\ndef\nghi"
 	shape := &Shape{
 		shapeType: shapeText,

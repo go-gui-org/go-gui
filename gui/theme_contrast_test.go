@@ -37,8 +37,8 @@ func TestContrastLinkCorrected(t *testing.T) {
 	if got, _ := worstContrast(th.ColorSelect, page...); got >= contrastText {
 		t.Skipf("macOS ColorSelect already reads (%.2f); pick another case", got)
 	}
-	if !th.ColorSelect.Eq(th.Cfg.ColorSelect) {
-		t.Errorf("ColorSelect moved: %v, cfg %v", th.ColorSelect, th.Cfg.ColorSelect)
+	if !th.ColorSelect.Eq(th.Cfg.ColorAccent) {
+		t.Errorf("ColorSelect moved: %v, cfg %v", th.ColorSelect, th.Cfg.ColorAccent)
 	}
 	if got, _ := worstContrast(th.TextStyleLink.Color, page...); got < contrastText {
 		t.Errorf("link contrast %.2f, want >= %.1f", got, contrastText)
@@ -146,27 +146,13 @@ func TestContrastDebugQuietOnPresets(t *testing.T) {
 	}
 }
 
-// TestContrastLinkFollowsWithColors checks the recolor path: a
-// ColorSelect override moves a derived link role, and a forked one
-// stays.
-func TestContrastLinkFollowsWithColors(t *testing.T) {
-	over := ColorOverrides{ColorSelect: RGB(120, 170, 255)}
-	got := ThemeLight.WithColors(over)
-	want := ThemeMaker(func() ThemeCfg {
-		cfg := ThemeLight.Cfg
-		applyOverridesToCfg(&cfg, over)
-		return cfg
-	}())
-	if !got.TextStyleLink.Color.Eq(want.TextStyleLink.Color) {
-		t.Errorf("derived link %v, want %v",
-			got.TextStyleLink.Color, want.TextStyleLink.Color)
-	}
-
-	forked := ThemeLight
-	own := RGB(1, 2, 3)
-	forked.TextStyleLink.Color = own
-	if c := forked.WithColors(over).TextStyleLink.Color; !c.Eq(own) {
-		t.Errorf("forked link %v, want kept %v", c, own)
+// TestContrastLinkFollowsSelect checks the recolor path: a new
+// ColorSelect moves the derived link role.
+func TestContrastLinkFollowsSelect(t *testing.T) {
+	got := ThemeLight.With(func(c *ThemeCfg) { c.ColorSelect = RGB(120, 40, 20) })
+	want := readableOnPage(got.ColorSelect, got.ColorBackground, got.ColorPanel)
+	if !got.TextStyleLink.Color.Eq(want) || got.TextStyleLink.Color.Eq(ThemeLight.TextStyleLink.Color) {
+		t.Errorf("derived link %v, want %v", got.TextStyleLink.Color, want)
 	}
 }
 

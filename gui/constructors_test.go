@@ -59,10 +59,10 @@ func TestLabelZeroStyleDefaults(t *testing.T) {
 		t.Fatalf("text = %q, want %q", layout.Shape.TC.Text, "hi")
 	}
 	ts := *layout.Shape.TC.TextStyle
-	if ts.Color != DefaultTextStyle.Color ||
-		ts.Size != DefaultTextStyle.Size ||
-		ts.Family != DefaultTextStyle.Family {
-		t.Fatalf("style = %v, want DefaultTextStyle", ts)
+	if ts.Color != defaultTextStyle.Color ||
+		ts.Size != defaultTextStyle.Size ||
+		ts.Family != defaultTextStyle.Family {
+		t.Fatalf("style = %v, want defaultTextStyle", ts)
 	}
 	// The zero-style fallback is exactly what the defaulted-color
 	// marker exists for (visual-refresh §6): a filled button variant

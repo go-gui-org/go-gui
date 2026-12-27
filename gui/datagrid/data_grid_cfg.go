@@ -322,8 +322,8 @@ type DataGridCfg struct {
 	// is a minimum in the same way (issue #1456).
 	// The toolbar and the pager grow to hold their controls. The toolbar
 	// counts the theme's base border for them and, with ShowQuickFilter,
-	// an InputPatch border: with button borders a ButtonPatch makes
-	// thicker, set a HeaderHeight that fits them (issue #1507).
+	// the border of ThemeCfg.Input: with thicker borders in
+	// ThemeCfg.Button, set a HeaderHeight that fits them (issue #1507).
 	// exportaudit:keep — caller-facing config (issue #372)
 	RowHeight       float32
 	HeaderHeight    float32

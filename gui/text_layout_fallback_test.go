@@ -52,7 +52,7 @@ func TestGlyphLayoutFallbackWarnOnce(t *testing.T) {
 	w := newTestWindow()
 	w.textMeasurer = &failMeasurer{&stubTextMeasurer{}}
 	shape := &Shape{ID: "once", TC: &ShapeTextConfig{Text: "hello"}}
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	plainTextBlock("hello", shape, style, w)
 	plainTextBlock("hello world", shape, style, w)
 	if n := strings.Count(buf.String(), "approximate metrics"); n != 1 {
@@ -67,7 +67,7 @@ func TestGlyphLayoutFallbackCategoryGate(t *testing.T) {
 	w := newTestWindow()
 	w.textMeasurer = &failMeasurer{&stubTextMeasurer{}}
 	shape := &Shape{ID: "gated", TC: &ShapeTextConfig{Text: "hello"}}
-	plainTextBlock("hello", shape, DefaultTextStyle, w)
+	plainTextBlock("hello", shape, defaultTextStyle, w)
 	if got := buf.String(); got != "" {
 		t.Fatalf("category off must be silent, got %q", got)
 	}

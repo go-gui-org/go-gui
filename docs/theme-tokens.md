@@ -1,6 +1,6 @@
 # Theme tokens
 
-Issue #755. `ThemeCfg` holds 73 fields in one flat struct. This file maps each
+Issue #755. `ThemeCfg` holds 71 fields in one flat struct. This file maps each
 field to its group. The struct stays flat. The groups below are the map.
 
 `ThemeCfg` is the input to `ThemeMaker`. Zero means default, except where the
@@ -17,35 +17,48 @@ Base text style, font families, and the size ladder.
 - `MonoFontFamily` — font family for code and mono text.
 - `IconFontFamily` — font family for themed icon styles. Empty falls back to
   `IconFontName`.
-- `SizeTextTiny`, `SizeTextXSmall`, `SizeTextSmall`, `SizeTextMedium`,
-  `SizeTextLarge`, `SizeTextXLarge` — text size ladder. An unset rung derives
-  from `TextStyleDef.Size`, so stating the body size alone completes the ladder;
-  a stated rung always wins.
+- `TextSteps` — how far the other text sizes are from `TextStyleDef.Size`, the
+  body size. They are added to it. Default: −4, −3, −2, +3, +8.
 
 ## Shape
 
-Border width and the corner radius ladder.
+Border width and corner radius.
 
 - `SizeBorder` — border width. Zero is a valid choice (no border).
-- `Radius`, `RadiusSmall`, `RadiusMedium`, `RadiusLarge` — radius ladder.
-  `RadiusLarge` is the top tier for floating surfaces (dialogs, dropdowns,
+- `Radius` — corner radius, and the medium step. Zero makes every corner square.
+- `RadiusSteps` — factors of the small and the large step. Default: 2/3 and 2.
+  The large step is the top tier for floating surfaces (dialogs, dropdowns,
   popovers). Cfg fields take it as the `RadiusLarge` role, which resolves to the
   active theme's step at build time.
 
 ## Spacing
 
-Padding ladder, form density, and the gap ladder.
+Padding is the space inside things. Spacing is the gap between things. Each has
+one value, the medium step; the other steps are the value times a factor,
+rounded to whole pixels. Read a step from `Theme` (`theme.PaddingSmall`,
+`theme.SpacingLarge`).
 
-- `Padding`, `PaddingSmall`, `PaddingMedium`, `PaddingLarge` — padding ladder.
-  These size the inset inside things. The gap between things is the `Spacing*`
-  ladder below.
-- `PaddingField` — text inset inside a form control. It sets the control height.
-  It is not part of the ladder.
-- `PaddingButton` — label inset inside a Button. At body size it gives the same
-  height as `PaddingField`. It is not part of the ladder.
+- `Padding` — space inside containers, dialogs and menus. Buttons and input
+  fields have their own, below.
+- `PaddingSteps` — factors of the small and the large step. Default: 3/7 and
+  11/7, which makes 6 and 22 from 14.
+- `Spacing` — the gap.
+- `SpacingSteps` — factors of the tight, small and large step. Default: 1/7, 3/7
+  and 2, which makes 2, 6 and 28 from 14.
 - `SizeFieldMinWidth` — minimum width floor for a text-bearing form control.
-- `SpacingTight`, `SpacingSmall`, `SpacingMedium`, `SpacingLarge` — gap ladder
-  between things.
+
+## One kind of widget
+
+Each of these changes the padding, border and radius of one kind of widget. What
+you leave unset follows the values above.
+
+- `Button` — all four button variants. `Theme.PaddingButton` is its padding. At
+  body size it gives the same height as an input.
+- `Input` — text inputs. Its padding also applies to the other fields that hold
+  text, and sets their height. `Theme.PaddingField` is that padding.
+- `Select` — select dropdowns. It overrides the padding of `Input`.
+- `Dialog`, `Container`, `Menu` — dialogs, containers and all menus. `Menu` also
+  has settings for its items.
 
 ## Control sizes
 
@@ -86,6 +99,10 @@ unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
 - `ColorTextSecondary`, `ColorTextLabel`, `ColorTextDisabled`,
   `ColorTextPlaceholder` — de-emphasis roles. Unset derives from
   `TextStyleDef.Color` and the theme polarity.
+- `ColorTextLink`, `ColorTextError`, `ColorTextWarning`, `ColorTextSuccess` —
+  text colors for links and status lines. Unset follows `ColorSelect`,
+  `ColorError`, `ColorWarning` or `ColorSuccess`, made readable. A stated color
+  is used exactly as it is.
 - `ColorSelect`, `ColorTextOnSelect` — selection fill and the text on it.
   Contrast is a property of the pair.
 - `ColorAccent`, `ColorAccentHover`, `ColorAccentPressed`, `ColorAccentSubtle`,
@@ -123,7 +140,6 @@ unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
 - `Sounds` — sound set. Zero is silent.
 - `TitlebarDark` — ask the native platform for a dark titlebar appearance (false
   asks light). Platforms without titlebar styling ignore it.
-- `FillBorder` — fill border flag.
 - `ToastAnchor` — window corner where toasts stack. Zero (`ToastTopLeft`) is a
   valid choice.
 
@@ -177,6 +193,9 @@ The status colors are tuned as fills and are too faint as text on light themes.
 | `TextStyleWarning` | Caution text                     | regular | Medium | Unrel. |
 | `TextStyleLink`    | Link text, underlined            | regular | Medium | Unrel. |
 
+To state one of these colors, set `ColorTextError`, `ColorTextSuccess`,
+`ColorTextWarning` or `ColorTextLink`. The fill colors do not change.
+
 `TextStyleLink` is the same rule applied to `ColorSelect` (issue #863).
 `ColorSelect` stays as it is for fills. `RichLink` and markdown links take only
 the link color, so a link keeps the size of the text around it.
@@ -186,11 +205,10 @@ Contrast floors (issue #863). Every text role except `TextStyleDisabled`,
 contrast, listed in `contrastFloors` (`gui/theme_contrast.go`): 4.5:1 on
 `ColorBackground` and `ColorPanel`, and 3:1 for `TextStylePlaceholder` on
 `ColorInterior`. `TextStyleDisabled` has no floor, and neither do the code-small
-roles or the icon roles (glyphs, not text). `ThemeMaker` and `WithColors` raise
-a derived color to its floor: the quiet roles by alpha, the status and link
-roles by lightness. A color the app states (`TextStyleDef.Color`, a `ColorText*`
-field, a role set by hand) is never moved. `DebugLowContrast` reports it
-instead.
+roles or the icon roles (glyphs, not text). `ThemeMaker` raises a derived color
+to its floor: the quiet roles by alpha, the status and link roles by lightness.
+A color the app states (`TextStyleDef.Color`, a `ColorText*` field, a role set
+by hand) is never moved. `DebugLowContrast` reports it instead.
 
 Rules:
 

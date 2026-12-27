@@ -59,7 +59,7 @@ func InputGroupText(cfg InputGroupTextCfg) InputGroupSegment {
 	if ts == (TextStyle{}) {
 		// The same default as Input, so the addon text and the typed
 		// text beside it match.
-		ts = DefaultTextStyle
+		ts = defaultTextStyle
 	}
 	return InputGroupSegment{view: Row(ContainerCfg{
 		// ColorBackground, not ColorPanel: the light ladder has

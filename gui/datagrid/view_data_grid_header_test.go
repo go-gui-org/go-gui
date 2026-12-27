@@ -242,7 +242,7 @@ func TestHeaderControlStateWithPadding(t *testing.T) {
 
 func TestOrderButtonReturnsView(t *testing.T) {
 	v := dataGridOrderButton("grid:reorder_left:col1", "◀", "",
-		gg.DefaultTextStyle, gg.RGBA(200, 200, 200, 255), gg.SoundNone,
+		gg.CurrentTheme().TextStyleDef, gg.RGBA(200, 200, 200, 255), gg.SoundNone,
 		func(_ *gg.Event, _ *gg.Window) {})
 	if v == nil {
 		t.Fatal("order button should return a view")
@@ -252,7 +252,7 @@ func TestOrderButtonReturnsView(t *testing.T) {
 // The header controls are keyed by grid and column, so two grids —
 // or two columns in one grid — never share a tab stop.
 func TestOrderButtonIDIsPerGridAndColumn(t *testing.T) {
-	style := gg.DefaultTextStyle
+	style := gg.CurrentTheme().TextStyleDef
 	hover := gg.RGBA(200, 200, 200, 255)
 	cb := func(_ *gg.Event, _ *gg.Window) {}
 
@@ -277,7 +277,7 @@ func TestOrderButtonIDIsPerGridAndColumn(t *testing.T) {
 
 func TestPinControl(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 	}
 	col := GridColumnCfg{ID: "c1", Pin: GridColumnPinNone}
@@ -289,7 +289,7 @@ func TestPinControl(t *testing.T) {
 
 func TestPinControlLeft(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 	}
 	col := GridColumnCfg{ID: "c1", Pin: GridColumnPinLeft}
@@ -301,7 +301,7 @@ func TestPinControlLeft(t *testing.T) {
 
 func TestPinControlRight(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 	}
 	col := GridColumnCfg{ID: "c1", Pin: GridColumnPinRight}
@@ -362,7 +362,7 @@ func TestFilterCellReturnsView(t *testing.T) {
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		SizeBorder:      gg.BorderThin,
 		PaddingFilter:   gg.NewPadding(2, 4, 2, 4),
-		TextStyleFilter: gg.DefaultTextStyle,
+		TextStyleFilter: gg.CurrentTheme().TextStyleDef,
 	}
 	col := GridColumnCfg{ID: "c1", Filterable: true}
 	v := dataGridFilterCell(cfg, col, 100)
@@ -376,7 +376,7 @@ func TestFilterCellNotFilterable(t *testing.T) {
 		ID:              "g1",
 		ColorFilter:     gg.RGBA(240, 240, 240, 255),
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
-		TextStyleFilter: gg.DefaultTextStyle,
+		TextStyleFilter: gg.CurrentTheme().TextStyleDef,
 	}
 	col := GridColumnCfg{ID: "c1", Filterable: false}
 	v := dataGridFilterCell(cfg, col, 100)
@@ -391,8 +391,8 @@ func TestResizeHandleReturnsView(t *testing.T) {
 	cfg := &DataGridCfg{
 		ID:              "g1",
 		ColorsResize:    gg.ColorSet{Base: gg.RGBA(180, 180, 180, 255), Click: gg.RGBA(100, 100, 255, 255)},
-		TextStyleHeader: gg.DefaultTextStyle,
-		TextStyle:       gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
+		TextStyle:       gg.CurrentTheme().TextStyleDef,
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 	}
 	col := GridColumnCfg{ID: "c1"}
@@ -421,8 +421,8 @@ func TestResizeHandleHoverPressedColor(t *testing.T) {
 	cfg := DataGridCfg{
 		ID:              "g1",
 		ColorsResize:    gg.ColorSet{Base: handle, Click: active},
-		TextStyleHeader: gg.DefaultTextStyle,
-		TextStyle:       gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
+		TextStyle:       gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Base: gg.RGBA(240, 240, 240, 255)},
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		PaddingHeader:   gg.NewPadding(2, 4, 2, 4),
@@ -520,8 +520,8 @@ func TestResizeHandleActiveDuringDrag(t *testing.T) {
 	cfg := DataGridCfg{
 		ID:              "g1",
 		ColorsResize:    gg.ColorSet{Base: handle, Click: active},
-		TextStyleHeader: gg.DefaultTextStyle,
-		TextStyle:       gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
+		TextStyle:       gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Base: gg.RGBA(240, 240, 240, 255)},
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		PaddingHeader:   gg.NewPadding(2, 4, 2, 4),
@@ -595,8 +595,8 @@ func TestResizeHandleRestingAfterCancel(t *testing.T) {
 	cfg := DataGridCfg{
 		ID:              "g1",
 		ColorsResize:    gg.ColorSet{Base: handle, Click: active},
-		TextStyleHeader: gg.DefaultTextStyle,
-		TextStyle:       gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
+		TextStyle:       gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Base: gg.RGBA(240, 240, 240, 255)},
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		PaddingHeader:   gg.NewPadding(2, 4, 2, 4),
@@ -653,7 +653,7 @@ func TestResizeHandleRestingAfterCancel(t *testing.T) {
 
 func TestReorderControls(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 		Columns:         []GridColumnCfg{{ID: "c1"}},
 		ColumnOrder:     []string{"c1"},
@@ -717,7 +717,7 @@ func TestHeaderRowReturnsView(t *testing.T) {
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		SizeBorder:      gg.BorderThin,
 		PaddingHeader:   gg.NewPadding(2, 4, 2, 4),
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 	}
 	columns := []GridColumnCfg{{ID: "c1"}, {ID: "c2"}}
 	v := dataGridHeaderRow(cfg, columns, nil, "", "", "", "", "")
@@ -735,7 +735,7 @@ func TestHeaderCellReturnsView(t *testing.T) {
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		SizeBorder:      gg.BorderThin,
 		PaddingHeader:   gg.NewPadding(2, 4, 2, 4),
-		TextStyleHeader: gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
 	}
 	col := GridColumnCfg{ID: "c1", Title: "Column 1"}
 	v := dataGridHeaderCell(cfg, col, 0, 2, 100, "", false, false, "", dataGridResizeLead{})
@@ -751,7 +751,7 @@ func TestHeaderCellWithControls(t *testing.T) {
 		ColorsRow:           gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
 		SizeBorder:          gg.BorderThin,
 		PaddingHeader:       gg.NewPadding(2, 4, 2, 4),
-		TextStyleHeader:     gg.DefaultTextStyle,
+		TextStyleHeader:     gg.CurrentTheme().TextStyleDef,
 		OnColumnOrderChange: func(_ []string, ctx gg.EventCtx) {},
 		OnColumnPinChange:   func(_ string, _ GridColumnPin, ctx gg.EventCtx) {},
 	}
@@ -797,8 +797,8 @@ func TestPagerArrowsRTL(t *testing.T) {
 func TestResizeDragIgnoresRightClick(t *testing.T) {
 	cfg := DataGridCfg{
 		ID:              "g1",
-		TextStyleHeader: gg.DefaultTextStyle,
-		TextStyle:       gg.DefaultTextStyle,
+		TextStyleHeader: gg.CurrentTheme().TextStyleDef,
+		TextStyle:       gg.CurrentTheme().TextStyleDef,
 		PaddingHeader:   gg.NewPadding(2, 4, 2, 4),
 		SizeBorder:      gg.NoBorder,
 		Columns: []GridColumnCfg{{

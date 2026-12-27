@@ -114,7 +114,7 @@ func OverflowPanel(base OverflowPanelCfg) View {
 			triggerContent = []View{
 				Text(TextCfg{
 					Text:      "\u22EE",
-					TextStyle: glyphStyle(DefaultTextStyle),
+					TextStyle: glyphStyle(defaultTextStyle),
 				}),
 			}
 		}

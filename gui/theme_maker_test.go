@@ -218,13 +218,10 @@ func TestThemeMakerSeparatorExplicitWins(t *testing.T) {
 	}
 }
 
-// The scrollbar radius keys off cfg.Radius, NOT cfg.RadiusSmall — so a
-// square-cornered theme squares the scrollbar even when RadiusSmall is
-// rounded. This is the surprising half of the branch.
-func TestThemeMakerScrollbarRadiusForcedNoneByRadius(t *testing.T) {
+// A square-cornered theme squares the scrollbar too.
+func TestThemeMakerScrollbarRadiusNone(t *testing.T) {
 	cfg := baseCfg()
 	cfg.Radius = radiusNone
-	cfg.RadiusSmall = radiusSmall // deliberately rounded
 
 	theme := ThemeMaker(cfg)
 	if theme.ScrollbarStyle.Radius != radiusNone {
@@ -239,7 +236,6 @@ func TestThemeMakerScrollbarRadiusForcedNoneByRadius(t *testing.T) {
 func TestThemeMakerScrollbarRadiusUsesRadiusSmall(t *testing.T) {
 	cfg := baseCfg()
 	cfg.Radius = radiusMedium
-	cfg.RadiusSmall = radiusSmall
 
 	theme := ThemeMaker(cfg)
 	if theme.ScrollbarStyle.Radius != radiusSmall {
@@ -350,17 +346,10 @@ func TestThemeMakerLadderFallback(t *testing.T) {
 		t.Errorf("ThemeMaker(ThemeCfg{}).SizeText* = %v, want built-in %v", got, want)
 	}
 
-	// A theme that states a body and one rung keeps the rung and
-	// derives the rest from the body.
-	partial := ThemeMaker(ThemeCfg{
-		TextStyleDef:  TextStyle{Size: 16},
-		SizeTextSmall: 13,
-	})
+	// A theme that states only a body derives the rest from it.
+	partial := ThemeMaker(ThemeCfg{TextStyleDef: TextStyle{Size: 16}})
 	if partial.SizeTextMedium != 16 {
 		t.Errorf("medium = %v, want 16 derived from TextStyleDef.Size", partial.SizeTextMedium)
-	}
-	if partial.SizeTextSmall != 13 {
-		t.Errorf("small = %v, want the stated 13", partial.SizeTextSmall)
 	}
 	if partial.SizeTextTiny != 12 {
 		t.Errorf("tiny = %v, want 12 derived from TextStyleDef.Size", partial.SizeTextTiny)
@@ -864,16 +853,15 @@ func TestThemeMakerScrollbarGapsZero(t *testing.T) {
 
 // A theme whose corner radius is larger than its small padding still
 // keeps the expand panel's header tint inside the rounded border: each
-// side of the outer frame is at least RadiusMedium (#1494).
+// side of the outer frame is at least the radius (#1494).
 func TestThemeMakerExpandPanelFrameCoversRadius(t *testing.T) {
 	cfg := baseCfg()
-	cfg.RadiusMedium = 10
-	cfg.PaddingSmall = PadAll(6)
+	cfg.Radius = 10 // the small padding is 6
 	p := ThemeMaker(cfg).expandPanelStyle.Padding
 	for _, side := range []float32{p.Top, p.Right, p.Bottom, p.Left} {
-		if side < cfg.RadiusMedium {
+		if side < cfg.Radius {
 			t.Fatalf("frame padding %+v has a side below radius %v",
-				p, cfg.RadiusMedium)
+				p, cfg.Radius)
 		}
 	}
 	// The header inset is not widened: only the frame clears the corner.

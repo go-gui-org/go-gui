@@ -341,7 +341,7 @@ func TestColorFieldsShowSwatch(t *testing.T) {
 func TestColorFieldsSwatchIsRightAligned(t *testing.T) {
 	for _, borders := range []bool{false, true} {
 		w := &Window{}
-		w.SetTheme(ThemeDark.WithBorders(borders))
+		w.SetTheme(bordered(ThemeDark, borders))
 		// A real measurer: without one the labels are zero-width and
 		// the rows' widths do not differ enough to show the defect.
 		w.textMeasurer = &stubTextMeasurer{charWidth: 7, fontHeight: 16}

@@ -15,7 +15,7 @@ import (
 // (applyTheme writes the default*Style mirrors), which is documented
 // frame-thread-only and races any other test touching theme state.
 func TestAddTodoAppendsItem(t *testing.T) {
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeLight))
 
 	app := newAppState()
 	before := len(app.Items)
@@ -49,7 +49,7 @@ func TestAddTodoAppendsItem(t *testing.T) {
 // ID scheme and the callback.
 // Not t.Parallel: see TestAddTodoAppendsItem (SetTheme is not race-safe).
 func TestDeleteTodoRemovesItem(t *testing.T) {
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeLight))
 
 	app := newAppState()
 	w := gui.NewTestWindow(t, gui.WindowCfg{State: app, Width: 540, Height: 640})
@@ -77,7 +77,7 @@ func TestDeleteTodoRemovesItem(t *testing.T) {
 // wrong value: without the goroutine this blocks the whole package.
 // Not t.Parallel: see TestAddTodoAppendsItem (SetTheme is not race-safe).
 func TestTabOutOfComposerDoesNotHang(t *testing.T) {
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeLight))
 
 	done := make(chan struct{})
 	go func() {

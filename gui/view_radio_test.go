@@ -170,14 +170,10 @@ func TestRadioDotContrastsCustomColorSelect(t *testing.T) {
 // With no border, a panel-colored well on a panel draws nothing, so a
 // borderless theme keeps the darker ColorActive fill for the off state.
 func TestRadioBorderlessUnselectedStaysVisible(t *testing.T) {
-	th := ThemeDark.WithBorders(false)
+	th := ThemeDark.With(func(c *ThemeCfg) { c.SizeBorder = 0 })
 	if th.radioStyle.colorUnselect == th.ColorPanel {
 		t.Errorf("borderless unselected fill equals ColorPanel %v: "+
 			"radio vanishes on a panel", th.ColorPanel)
-	}
-	if got := th.WithColors(ColorOverrides{}).radioStyle.colorUnselect; got ==
-		th.ColorPanel {
-		t.Errorf("WithColors borderless unselected fill = ColorPanel %v", got)
 	}
 }
 

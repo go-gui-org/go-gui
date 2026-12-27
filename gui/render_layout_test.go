@@ -364,7 +364,7 @@ func TestRenderTextEmptyFocusedEmitsCursor(t *testing.T) {
 	w := makeWindowWithScratch()
 	w.viewState.focusID.Store("f100")
 	w.viewState.inputCursorOn.Store(true)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeText,
 		Focusable: true, ID: "f100",
@@ -392,7 +392,7 @@ func TestRenderTextEmptyFocusedEmitsCursor(t *testing.T) {
 
 func TestRenderTextEmptyUnfocusedNoOutput(t *testing.T) {
 	w := makeWindowWithScratch()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeText,
 		Focusable: true, ID: "f100",
@@ -503,7 +503,7 @@ func TestRenderTextPlaceholderCursor(t *testing.T) {
 func TestRenderInputCursorNotFocusedSkips(t *testing.T) {
 	w := makeWindow()
 	w.viewState.focusID.Store("f999")
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		Focusable: true, ID: "f100",
 		TC: &ShapeTextConfig{TextStyle: &style},
@@ -520,7 +520,7 @@ func TestRenderInputCursorBlinkOffEmitsTransparent(t *testing.T) {
 	w := makeWindow()
 	w.viewState.focusID.Store("f100")
 	w.viewState.inputCursorOn.Store(false)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		Focusable: true, ID: "f100",
 		TC: &ShapeTextConfig{TextStyle: &style},
@@ -549,7 +549,7 @@ func TestRenderInputCursorWindowUnfocusedEmitsTransparent(t *testing.T) {
 	w.focused = false
 	w.viewState.focusID.Store("f100")
 	w.viewState.inputCursorOn.Store(true)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		Focusable: true, ID: "f100",
 		TC: &ShapeTextConfig{TextStyle: &style},
@@ -612,7 +612,7 @@ func TestRenderInputCursorFallbackPosition(t *testing.T) {
 
 func TestRenderInputSelectionEqualBegEndSkips(t *testing.T) {
 	w := makeWindow()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		TC: &ShapeTextConfig{
 			Text:       "hello",
@@ -682,7 +682,7 @@ func TestRenderInputSelectionOverhang(t *testing.T) {
 	// the box height above (1.2) and 3% below (0.6), and move
 	// nowhere else.
 	w := makeWindow()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	gl := makeCharLayout(text)
 	blk := newTextBlockFromLayout(text, &gl, 0, style,
 		TextModeSingleLine, w)
@@ -743,7 +743,7 @@ func TestRenderInputSelectionOverhang(t *testing.T) {
 // seam, keeping the full overhang on the selection's outer edges only.
 func TestRenderInputSelectionNoOverlapOnAbuttingLines(t *testing.T) {
 	w := makeWindow()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	// Two lines of two chars; the line boxes abut at y 20.
 	charRects := make([]glyph.CharRect, 0, 4)
 	charRectByIndex := make(map[int]int, 4)
@@ -811,7 +811,7 @@ func TestRenderInputSelectionNoOverlapOnAbuttingLines(t *testing.T) {
 // while the span under the first line's rect hands off at the seam.
 func TestRenderInputSelectionMidLineStartSpans(t *testing.T) {
 	w := makeWindow()
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	// Two lines of ten chars; the selection starts at byte 5, so the
 	// first line's rect covers x 50..100 and the second line's covers
 	// the full x 0..100.
@@ -919,7 +919,7 @@ func TestRenderRtf_SelectionHighlight_Emitted(t *testing.T) {
 	w := makeWindow()
 	const text = "hello world"
 	gl := makeCharLayout(text)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeRTF,
 		Width:     float32(len(text)) * 10, Height: 20,
@@ -952,7 +952,7 @@ func TestRenderRtf_EmptyRtfFlatText_NoSelectionHighlight(t *testing.T) {
 	w := makeWindow()
 	const text = "hello world"
 	gl := makeCharLayout(text)
-	style := DefaultTextStyle
+	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeRTF,
 		Width:     float32(len(text)) * 10, Height: 20,
@@ -983,16 +983,16 @@ func TestRenderRtf_EmptyRtfFlatText_NoSelectionHighlight(t *testing.T) {
 func TestTextStyleOrDefaultNilTC(t *testing.T) {
 	shape := &Shape{}
 	got := textStyleOrDefault(shape)
-	if got != DefaultTextStyle {
-		t.Error("expected DefaultTextStyle for nil TC")
+	if got != defaultTextStyle {
+		t.Error("expected defaultTextStyle for nil TC")
 	}
 }
 
 func TestTextStyleOrDefaultNilTextStyle(t *testing.T) {
 	shape := &Shape{TC: &ShapeTextConfig{}}
 	got := textStyleOrDefault(shape)
-	if got != DefaultTextStyle {
-		t.Error("expected DefaultTextStyle for nil TextStyle")
+	if got != defaultTextStyle {
+		t.Error("expected defaultTextStyle for nil TextStyle")
 	}
 }
 

@@ -215,6 +215,11 @@ type SelectCfg struct {
 	// noFocusRing drops the theme's focus glow from the field. Set only
 	// by InputGroup, which draws focus on its own frame (#820).
 	noFocusRing bool
+
+	// list holds the sizes of the dropdown in the theme that builds it.
+	// Set by GenerateLayout for the key handler, which runs later, when
+	// the theme of a Themed subtree is gone.
+	list selectListGeom
 }
 
 // selectView implements View for select (dropdown).
@@ -266,6 +271,7 @@ func Select(cfg SelectCfg) View {
 
 func (sv *selectView) GenerateLayout(w *Window) Layout {
 	cfg := &sv.cfg
+	cfg.list = selectListGeomFor(cfg, &guiTheme)
 	dn := &defaultSelectStyle
 	sizeBorder := cfg.SizeBorder.Or(dn.SizeBorder)
 	radius := cfg.Radius.Or(dn.Radius)
@@ -387,7 +393,7 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			FloatOffsetY:        -sizeBorder,
 			FloatZIndex:         cfg.FloatZIndex,
 			Scrollable:          true,
-			Padding:             selectDropdownPadding(),
+			Padding:             cfg.list.padding,
 			Spacing:             NoSpacing,
 			Content:             options,
 		}))
@@ -472,13 +478,6 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 	}, w)
 }
 
-// selectDropdownPadding is the open dropdown's padding. The layout and
-// the scroll estimate for a dropdown not laid out yet (selectEstimatedListH)
-// both read it, so the two agree on the visible height.
-func selectDropdownPadding() Padding {
-	return NewPadding(PadSmall, PadMedium, PadSmall, PadSmall)
-}
-
 // selectClose closes the dropdown of the select keyed by id.
 func selectClose(id string, w *Window) {
 	StateMap[string, bool](w, nsSelect, capModerate).Delete(id)
@@ -550,7 +549,7 @@ func selectOptionView(
 
 	return Row(ContainerCfg{
 		Color:   optColor,
-		Padding: NewPadding(0, PadSmall, 0, 1),
+		Padding: NewPadding(0, guiTheme.PaddingSmall.Right, 0, 1),
 		Sizing:  FillFit,
 		Sound:   optionSound,
 		Content: []View{
@@ -652,13 +651,13 @@ func selectOptionContent(
 // which keeps the rule centred between the two (#1463).
 func selectSubHeaderView(cfg *SelectCfg, label string) View {
 	return Column(ContainerCfg{
-		Padding:    NewPadding(PadSmall, 0, 0, 0),
+		Padding:    NewPadding(guiTheme.PaddingSmall.Top, 0, 0, 0),
 		Sizing:     FillFit,
 		Spacing:    NoSpacing,
 		SizeBorder: NoBorder,
 		Content: []View{
 			Row(ContainerCfg{
-				Padding: NewPadding(0, PadSmall, 0, 1),
+				Padding: NewPadding(0, guiTheme.PaddingSmall.Right, 0, 1),
 				Sizing:  FillFit,
 				Content: []View{
 					Row(ContainerCfg{
@@ -687,7 +686,8 @@ func selectSubHeaderView(cfg *SelectCfg, label string) View {
 			// A divider, so the theme's separator color: the text color
 			// drew a full-contrast line across the dropdown.
 			Separator(SeparatorCfg{
-				Inset: NewPadding(PadXSmall, PadMedium, PadXSmall, PadMedium),
+				Inset: NewPadding(PadXSmall, guiTheme.PaddingMedium.Right,
+					PadXSmall, guiTheme.PaddingMedium.Left),
 			}),
 		},
 	})

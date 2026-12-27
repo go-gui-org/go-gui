@@ -186,7 +186,7 @@ func TestToggleButtonSelectedFilledVariantLabel(t *testing.T) {
 	l := generateViewLayout(ToggleButton(ToggleButtonCfg{
 		ID: "b", Label: "B", Variant: ButtonPrimary, Selected: true,
 		OnClick: noop}), w)
-	if c := l.Children[0].Shape.TC.TextStyle.Color; c != DefaultTextStyle.Color {
+	if c := l.Children[0].Shape.TC.TextStyle.Color; c != defaultTextStyle.Color {
 		t.Errorf("selected label color = %v, want the default text color", c)
 	}
 }

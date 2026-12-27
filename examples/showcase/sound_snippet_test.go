@@ -72,6 +72,17 @@ var snippetEntries = []snippetEntry{
 		guides:     []string{"docs/widget_theme_picker.md"},
 	},
 	{
+		sourceFile: "../../gui/theme_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin register-theme",
+		endMark:    "// doc:snippet-end register-theme",
+		anchor:     "gui.ThemeRegister(ocean)",
+		heading:    "## Register Your Own Theme",
+		guides: []string{
+			"docs/widget_theme_gen.md",
+			"docs/widget_theme_picker.md",
+		},
+	},
+	{
 		sourceFile: "../../gui/icon_doc_example_test.go",
 		beginMark:  "// doc:snippet-begin combobox-option-icons",
 		endMark:    "// doc:snippet-end combobox-option-icons",
@@ -211,7 +222,7 @@ var snippetEntries = []snippetEntry{
 		sourceFile: "../../gui/toast_anchor_example_test.go",
 		beginMark:  "// doc:snippet-begin toast-anchor",
 		endMark:    "// doc:snippet-end toast-anchor",
-		anchor:     "cfg.ToastAnchor = gui.Some(gui.ToastTopLeft)",
+		anchor:     "c.ToastAnchor = gui.Some(gui.ToastTopLeft)",
 		heading:    "## Toast position",
 		guides: []string{
 			"../../docs/dx-cheat-sheet.md",

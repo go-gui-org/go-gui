@@ -245,7 +245,7 @@ func TestDrawerCurtainClickDropsRelease(t *testing.T) {
 func TestDrawerStartsHidden(t *testing.T) {
 	// The panel and its shadow are both off the window, so no shadow shows at
 	// the edge on the first frame of the slide-in.
-	reach := drawerShadowReach(DefaultDialogStyle.Shadow)
+	reach := drawerShadowReach(defaultDialogStyle.Shadow)
 	if reach <= 0 {
 		t.Fatal("the dialog theme has no shadow; the test would prove nothing")
 	}

@@ -72,24 +72,6 @@ func TestTextRolesDeriveFromLadder(t *testing.T) {
 	}
 }
 
-// TestTextRolesBodyOffLadder pins the preserved rung-3 rule: Body
-// comes off the size ladder, not off the body style directly, so a
-// Cfg that states both and disagrees still sets Body to the ladder.
-func TestTextRolesBodyOffLadder(t *testing.T) {
-	cfg := themeDarkCfg
-	cfg.SizeTextMedium = themeDarkCfg.SizeTextMedium + 6
-	theme := ThemeMaker(cfg)
-
-	if theme.TextStyleBody.Size != cfg.SizeTextMedium {
-		t.Errorf("Body Size = %v, want ladder %v",
-			theme.TextStyleBody.Size, cfg.SizeTextMedium)
-	}
-	if theme.TextStyleTitleSmall.Size != cfg.SizeTextMedium {
-		t.Errorf("TitleSmall Size = %v, want ladder %v",
-			theme.TextStyleTitleSmall.Size, cfg.SizeTextMedium)
-	}
-}
-
 // TestTextRolesFamilies pins the mono and icon families, and the
 // glyph mark that tells optical centring a run is icons, not text.
 func TestTextRolesFamilies(t *testing.T) {

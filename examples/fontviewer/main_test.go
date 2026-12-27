@@ -10,7 +10,7 @@ import (
 // (applyTheme writes the default*Style mirrors), which is documented
 // frame-thread-only and races any other test touching theme state.
 func TestMainViewNoPanic(t *testing.T) {
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(gui.ThemeLight)
 	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  &FontViewerState{FontSize: initialFontSize, Sample: "The quick brown fox"},
 		Width:  initialWinW,

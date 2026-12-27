@@ -163,8 +163,8 @@ func oklchToColor(r, g, b float64, a float32) Color {
 // replaces: the old hover/pressed sat ~0.11/0.10 OKLCH-L off their
 // accents, so 0.10 keeps the same perceptual magnitude on the
 // default accents while reading identically on every other hue
-// (issue #732). Stated once so ThemeMaker, the danger ramp and
-// WithColors cannot drift apart.
+// (issue #732). Stated once so ThemeMaker and the danger ramp
+// cannot drift apart.
 const oklchRampDelta = float32(0.10)
 
 // oklchShift moves c by delta on the OKLCH lightness axis, keeping

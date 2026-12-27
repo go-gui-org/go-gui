@@ -151,38 +151,22 @@ func TestStatusTextCustomColor(t *testing.T) {
 	}
 }
 
-// TestStatusTextFollowsWithColors checks the recolor path: a status
-// color override moves its role while the role still sits on its
-// derivation, and leaves a role the app changed by hand alone.
-func TestStatusTextFollowsWithColors(t *testing.T) {
-	over := ColorOverrides{
-		ColorError:   RGB(250, 20, 20),
-		ColorSuccess: RGB(20, 250, 20),
-		ColorWarning: RGB(250, 200, 20),
-	}
+// TestStatusTextFollowsRecolor checks the recolor path: a new status
+// color moves its role.
+func TestStatusTextFollowsRecolor(t *testing.T) {
+	got := ThemeLight.With(func(c *ThemeCfg) {
+		c.ColorError = RGB(250, 20, 20)
+		c.ColorSuccess = RGB(20, 250, 20)
+		c.ColorWarning = RGB(250, 200, 20)
+	})
+	src := map[string]Color{"error": got.ColorError, "success": got.ColorSuccess, "warning": got.ColorWarning}
 	for _, r := range statusRoles {
-		got := ThemeLight.WithColors(over)
-		want := ThemeMaker(func() ThemeCfg {
-			cfg := ThemeLight.Cfg
-			applyOverridesToCfg(&cfg, over)
-			return cfg
-		}())
-		if !r.role(got).Color.Eq(r.role(want).Color) {
-			t.Errorf("%s derived: %v, want %v",
-				r.name, r.role(got).Color, r.role(want).Color)
+		fill, ok := src[r.name]
+		if !ok {
+			t.Fatalf("no status color for role %q", r.name)
 		}
-	}
-
-	forked := ThemeLight
-	own := RGB(1, 2, 3)
-	forked.TextStyleError.Color = own
-	forked.TextStyleSuccess.Color = own
-	forked.TextStyleWarning.Color = own
-	got := forked.WithColors(over)
-	for _, r := range statusRoles {
-		if !r.role(got).Color.Eq(own) {
-			t.Errorf("%s forked: %v, want kept %v",
-				r.name, r.role(got).Color, own)
+		if want := readableOnPage(fill, got.ColorBackground, got.ColorPanel); !r.role(got).Color.Eq(want) {
+			t.Errorf("%s derived: %v, want %v", r.name, r.role(got).Color, want)
 		}
 	}
 }

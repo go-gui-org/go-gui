@@ -10,10 +10,8 @@ func withSpacingTheme(t *testing.T) Theme {
 	prior := CurrentTheme()
 	t.Cleanup(func() { SetTheme(prior) })
 	cfg := baseDarkCfg()
-	cfg.SpacingTight = 3
-	cfg.SpacingSmall = 9
-	cfg.SpacingMedium = 17
-	cfg.SpacingLarge = 41
+	cfg.Spacing = 17
+	cfg.SpacingSteps = SpacingSteps{Tight: 3.0 / 17, Small: 9.0 / 17, Large: 41.0 / 17}
 	th := ThemeMaker(cfg)
 	SetTheme(th)
 	return th

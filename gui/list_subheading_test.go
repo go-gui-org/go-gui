@@ -60,13 +60,13 @@ func subheadingRuleColor(ly *Layout) Color {
 	return Color{}
 }
 
-// A recolor with WithColors moves the secondary role, so the default
+// A recolor moves the secondary role, so the default
 // subheading, which sits on that role, must move with it. A stale
 // subheading would keep the old page's gray on the new background.
-func TestWithColorsSubheadingFollowsSecondary(t *testing.T) {
-	theme := ThemeLight.WithColors(ColorOverrides{
-		ColorBackground: RGB(20, 24, 32),
-		ColorPanel:      RGB(30, 34, 44),
+func TestRecolorSubheadingFollowsSecondary(t *testing.T) {
+	theme := ThemeLight.With(func(c *ThemeCfg) {
+		c.ColorBackground = RGB(20, 24, 32)
+		c.ColorPanel = RGB(30, 34, 44)
 	})
 	if theme.TextStyleSecondary.Color == ThemeLight.TextStyleSecondary.Color {
 		t.Fatal("recolor left the secondary role unchanged; test proves nothing")

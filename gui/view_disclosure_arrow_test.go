@@ -15,11 +15,11 @@ func disclosureArrowLayout(open bool, style TextStyle) (Layout, *Shape) {
 // TestDisclosureArrowGlyph pins the open/closed glyph selection shared
 // by ExpandPanel, Combobox and Select.
 func TestDisclosureArrowGlyph(t *testing.T) {
-	_, closed := disclosureArrowLayout(false, DefaultTextStyle)
+	_, closed := disclosureArrowLayout(false, defaultTextStyle)
 	if closed.TC.Text != "▼" {
 		t.Errorf("closed: glyph %q, want ▼", closed.TC.Text)
 	}
-	_, open := disclosureArrowLayout(true, DefaultTextStyle)
+	_, open := disclosureArrowLayout(true, defaultTextStyle)
 	if open.TC.Text != "▲" {
 		t.Errorf("open: glyph %q, want ▲", open.TC.Text)
 	}
@@ -29,8 +29,8 @@ func TestDisclosureArrowGlyph(t *testing.T) {
 // nudge padding: the glyph renders at 0.6x the body size and the
 // wrapper carries nudge*scaledSize of top padding.
 func TestDisclosureArrowScale(t *testing.T) {
-	root, glyph := disclosureArrowLayout(false, DefaultTextStyle)
-	wantSize := DefaultTextStyle.Size * disclosureArrowScale
+	root, glyph := disclosureArrowLayout(false, defaultTextStyle)
+	wantSize := defaultTextStyle.Size * disclosureArrowScale
 	if got := glyph.TC.TextStyle.Size; got != wantSize {
 		t.Errorf("size: got %v, want %v", got, wantSize)
 	}
@@ -41,15 +41,15 @@ func TestDisclosureArrowScale(t *testing.T) {
 }
 
 // TestDisclosureArrowZeroStyle pins that a fully zero style inherits
-// DefaultTextStyle (family, color and size) and a style with fields but
+// defaultTextStyle (family, color and size) and a style with fields but
 // zero Size only gets the size, both before the scale applies.
 func TestDisclosureArrowZeroStyle(t *testing.T) {
 	_, zero := disclosureArrowLayout(false, TextStyle{})
-	if zero.TC.TextStyle.Family != DefaultTextStyle.Family {
-		t.Error("zero style: family not inherited from DefaultTextStyle")
+	if zero.TC.TextStyle.Family != defaultTextStyle.Family {
+		t.Error("zero style: family not inherited from defaultTextStyle")
 	}
-	if zero.TC.TextStyle.Color != DefaultTextStyle.Color {
-		t.Error("zero style: color not inherited from DefaultTextStyle")
+	if zero.TC.TextStyle.Color != defaultTextStyle.Color {
+		t.Error("zero style: color not inherited from defaultTextStyle")
 	}
 
 	c := RGBA(10, 20, 30, 255)

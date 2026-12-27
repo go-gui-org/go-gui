@@ -25,7 +25,11 @@ under shape and color scheme.
 
 A nested `Color`/`Type`/`Shape` regroup waits for a release that already breaks
 `ThemeCfg` for another reason. Issue #754 landed without such a break
-(per-widget patches add no `ThemeCfg` field), so the wait continues.
+(per-widget patches add no `ThemeCfg` field), so the wait continued.
+
+`theme-with.md` was such a break. The struct stayed flat there too: it has fewer
+fields than before, and a regroup would have changed every theme in go-gui and
+the siblings again, only to make the fields easier to find.
 
 ## Cost
 
@@ -35,7 +39,8 @@ Zero. Comments and docs add no allocation and no exported surface.
 
 - `docs/theme-tokens.md` — the field index.
 - `docs/specs/per-widget-theme-overrides.md` — per-widget patches add no
-  `ThemeCfg` field, so this entry stays independent of that change.
+  `ThemeCfg` field, so this entry stays independent of that change. Superseded
+  by `theme-with.md`.
 
 ## Rejected Approaches
 

@@ -27,7 +27,7 @@ func TestDefaultScrollbarStyle(t *testing.T) {
 }
 
 // ThemeDark is bordered since 2026-08 (see baseDarkCfg); callers who
-// want the old borderless look use Theme.WithBorders(false). What every
+// want the old borderless look set SizeBorder = 0. What every
 // widget style must have is a real corner radius, so a widget never renders
 // with square corners just because a style went unpopulated.
 func TestDefaultWidgetStylesRadius(t *testing.T) {

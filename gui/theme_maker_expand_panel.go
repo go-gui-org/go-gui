@@ -8,8 +8,8 @@ package gui
 // arrow inside the header row, so the hover and press tint has room
 // around them; paddingContent insets the body.
 func expandPanelStyleFor(cfg ThemeCfg, borderFocus Color) expandPanelStyle {
-	small := cfg.PaddingSmall
-	r := cfg.RadiusMedium
+	small, _ := cfg.paddingSteps()
+	r := cfg.Radius
 	return expandPanelStyle{
 		Colors: ColorSet{
 			Base:        cfg.ColorPanel,
@@ -18,13 +18,13 @@ func expandPanelStyleFor(cfg ThemeCfg, borderFocus Color) expandPanelStyle {
 			Border:      cfg.ColorBorder,
 			BorderFocus: borderFocus,
 		},
-		// Each side of the outer frame is at least RadiusMedium, so the
+		// Each side of the outer frame is at least the radius, so the
 		// header tint stays inside the panel's rounded corners for any
 		// theme, not only the default where the two are equal.
 		Padding: NewPadding(
 			f32Max(small.Top, r), f32Max(small.Right, r),
 			f32Max(small.Bottom, r), f32Max(small.Left, r)),
-		paddingHeader: small.withSet(),
+		paddingHeader: small,
 		// No top inset: the header's bottom inset already separates
 		// head and body. The left edge lines up with the head text.
 		paddingContent: NewPadding(0, small.Right, small.Bottom, small.Left),

@@ -295,7 +295,7 @@ func applyButtonOutline(l *Layout, w *Window) {
 }
 
 // stampButtonLabelColor recolors a button subtree's label shapes to c.
-// Only shapes whose style took the DefaultTextStyle fallback — the
+// Only shapes whose style took the defaultTextStyle fallback — the
 // defaulted-color marker — are touched; a label the caller colored
 // itself is a deliberate choice and is left alone. Runs after arrange,
 // when every text shape carries its resolved per-frame style.
@@ -613,15 +613,15 @@ func buttonLabelContent(cfg ButtonCfg, labelColor Color) []View {
 		// The label's size and color are the slot. The icon role gives
 		// the family and the glyph mark (iconStyle).
 		base := guiTheme.TextStyleIconMedium
-		base.Size = DefaultTextStyle.Size
-		base.Color = DefaultTextStyle.Color
+		base.Size = defaultTextStyle.Size
+		base.Color = defaultTextStyle.Color
 		if labelColor.IsSet() {
 			base.Color = labelColor
 		}
 		content = append(content, decorativeIcon(cfg.Icon, base))
 	}
 	if cfg.Label != "" {
-		labelStyle := DefaultTextStyle
+		labelStyle := defaultTextStyle
 		if labelColor.IsSet() {
 			labelStyle.Color = labelColor
 		}

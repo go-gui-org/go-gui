@@ -399,7 +399,7 @@ func menuCheckGutter(itemCfg MenuItemCfg, style TextStyle) View {
 	// width, and the column must not depend on which one an item draws.
 	size := style.Size
 	if size == 0 {
-		size = DefaultTextStyle.Size
+		size = defaultTextStyle.Size
 	}
 	return &menuGutterView{view: Text(TextCfg{
 		Text:      mark,

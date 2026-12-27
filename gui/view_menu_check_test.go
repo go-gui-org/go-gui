@@ -155,7 +155,7 @@ func TestMenuItemCheckGutterHasOneWidth(t *testing.T) {
 		if want == 0 {
 			want = got
 		}
-		if got < DefaultTextStyle.Size || got != want {
+		if got < defaultTextStyle.Size || got != want {
 			t.Errorf("%s: gutter width %v, want %v (>= one em)", id, got, want)
 		}
 	}

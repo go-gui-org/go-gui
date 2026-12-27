@@ -43,31 +43,12 @@ func TestThemeMakerToastAnchorOutOfRange(t *testing.T) {
 }
 
 // TestThemeToastAnchorSurvivesRebuild checks that the anchor stays
-// after each Theme method that builds the theme again from its Cfg.
-// An in-place setter (the rejected design C in #1103) fails here.
+// when a later change builds the theme again.
 func TestThemeToastAnchorSurvivesRebuild(t *testing.T) {
-	cfg := ThemeDark.Cfg
-	cfg.ToastAnchor = Some(ToastTopLeft)
-	base := ThemeMaker(cfg)
-
-	resized, err := base.AdjustFontSize(1, 6, 40)
-	if err != nil {
-		t.Fatalf("AdjustFontSize: %v", err)
-	}
-	for _, tc := range []struct {
-		name  string
-		theme Theme
-	}{
-		{"WithPadding(false)", base.WithPadding(false)},
-		{"WithPadding(true)", base.WithPadding(true)},
-		{"WithBorders(false)", base.WithBorders(false)},
-		{"WithBorders(true)", base.WithBorders(true)},
-		{"AdjustFontSize", resized},
-	} {
-		if got := tc.theme.toastStyle.Anchor; got != ToastTopLeft {
-			t.Errorf("%s: toastStyle.Anchor = %d, want ToastTopLeft",
-				tc.name, got)
-		}
+	got := ThemeDark.With(func(c *ThemeCfg) { c.ToastAnchor = Some(ToastTopLeft) }).
+		With(func(c *ThemeCfg) { c.SizeBorder = 0 })
+	if got.toastStyle.Anchor != ToastTopLeft {
+		t.Errorf("toastStyle.Anchor = %d, want ToastTopLeft", got.toastStyle.Anchor)
 	}
 }
 

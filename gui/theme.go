@@ -49,6 +49,12 @@ func nextThemeID() uint64 {
 // Theme describes a complete GUI theme. Only styles for existing
 // Go views are populated (Button, Container, Rectangle, Text,
 // Input, Scrollbar, Radio, Switch, Toggle, Select, Listbox, Tree).
+//
+// The exported fields are for reading. Do not write to them: ThemeMaker
+// has already copied the values into the widget styles. With SizeBorder
+// written, only a widget that asks for BorderThin changes, the other
+// borders stay, and the next Theme.With drops the value. Change a theme
+// with Theme.With.
 type Theme struct {
 	breadcrumbStyle  breadcrumbStyle
 	tabControlStyle  tabControlStyle
@@ -58,7 +64,7 @@ type Theme struct {
 	menubarStyle     menubarStyle
 	toastStyle       toastStyle
 	inputStyle       inputStyle
-	dialogStyle      DialogStyle
+	dialogStyle      dialogStyle
 	comboboxStyle    comboboxStyle
 	toggleStyle      toggleStyle
 	listboxStyle     listboxStyle
@@ -148,8 +154,8 @@ type Theme struct {
 	// The color is the status color moved on lightness until it reads
 	// at 4.5:1 (WCAG AA body text) on ColorBackground and ColorPanel;
 	// the status colors themselves are tuned as fills and fall near 3:1
-	// on light themes. Derived in fillTextRungs; WithColors moves each
-	// with its status color until the app forks it.
+	// on light themes. Derived in fillTextRungs from the status color.
+	// To state the color, set ThemeCfg.ColorTextError and its siblings.
 	// exportaudit:keep — status text roles (issue #861).
 	TextStyleError TextStyle
 	// exportaudit:keep — status text roles (issue #861).
@@ -161,6 +167,7 @@ type Theme struct {
 	// ColorPanel (issue #863). ColorSelect is a fill color and sits
 	// near 3:1 on most presets. RichLink and markdown take only its
 	// color, so a link inside a heading keeps the heading's size.
+	// To state the color, set ThemeCfg.ColorTextLink.
 	// exportaudit:keep — link text role (issue #863).
 	TextStyleLink TextStyle
 
@@ -274,12 +281,6 @@ type Theme struct {
 	// reuses its parent's id. Zero means "built outside ThemeMaker" and
 	// forces a re-install rather than a wrong fast-path hit.
 	id uint64
-
-	// restoreCfg remembers the padded configuration across a
-	// WithPadding(false) strip, so a later WithPadding(true)
-	// restores the original instead of rebuilding from the zeroed
-	// Cfg. Nil on themes that were never stripped.
-	restoreCfg *ThemeCfg
 
 	// ext holds sibling theme extensions, keyed by exact value
 	// type (issue #733). A sibling stores its own style value
@@ -396,31 +397,6 @@ type ThemeCfg struct {
 	// exportaudit:keep — caller-facing config (issue #372)
 	IconFontFamily string
 
-	// --- Spacing: padding ladder and form density ---
-	// Padding is the base rung of the padding ladder: the inset
-	// inside a container. PaddingSmall, PaddingMedium and
-	// PaddingLarge are its tiers. These size the inside of things;
-	// the gap between things is the Spacing ladder. Unset takes the
-	// preset's value: built-in themes seed the full ladder, so
-	// state a rung only to move it.
-	Padding Padding
-
-	PaddingSmall  Padding
-	PaddingMedium Padding
-	PaddingLarge  Padding
-
-	// PaddingField seeds Theme.PaddingField; see there. Unset falls
-	// back to paddingField.
-	//
-	// exportaudit:keep — themable form density.
-	PaddingField Padding
-
-	// PaddingButton seeds Theme.PaddingButton; see there. Unset falls
-	// back to paddingButton.
-	//
-	// exportaudit:keep — themable form density.
-	PaddingButton Padding
-
 	// SizeFieldMinWidth seeds Theme.SizeFieldMinWidth; see there.
 	//
 	// exportaudit:keep — themable form density.
@@ -431,55 +407,52 @@ type ThemeCfg struct {
 	// exportaudit:keep — caller-facing config (issue #446)
 	Sounds SoundSet
 
-	// --- Shape: border width and radius ladder ---
+	// --- Sizes: one base value each ---
+	// Each value is the medium step of its size. The other steps are
+	// calculated from it with the matching Steps setting, so changing the
+	// base moves them all. A theme that states no steps gets the
+	// built-in ones; a theme that states some states all of that size,
+	// because 0 is a real factor.
+	//
+	// Padding is the space inside containers, dialogs and menus. Buttons
+	// and input fields have their own, below.
+	Padding      Padding
+	PaddingSteps Steps
+	// Radius is the corner radius. Zero makes every corner square.
+	Radius      float32
+	RadiusSteps Steps
+	// Spacing is the gap between things.
+	Spacing float32
+	// exportaudit:keep — themable gap proportions.
+	SpacingSteps SpacingSteps
+	// TextSteps are the distances of the other text sizes from
+	// TextStyleDef.Size, the body size.
+	//
+	// exportaudit:keep — themable text proportions.
+	TextSteps TextSteps
 	// SizeBorder is the border width in pixels. Zero is a real
 	// choice (no border): this is a plain float, not the
-	// self-flagging Border type. Radius is the base rung of the
-	// corner radius ladder; RadiusSmall and RadiusMedium are its
-	// tiers (RadiusLarge below is the reserved top tier). Unset
-	// takes the preset's value.
+	// self-flagging Border type.
 	SizeBorder float32
-	Radius     float32
 
-	RadiusSmall  float32
-	RadiusMedium float32
-	// RadiusLarge seeds Theme.RadiusLarge, which no widget reads yet. It
-	// is the reserved top tier of the radius ladder: themes set it so the
-	// ladder stays complete, and a widget that needs the largest corner
-	// takes it from here instead of spelling a number.
+	// --- Per-widget overrides ---
+	// Each one overrides the padding, border and radius of one widget
+	// class; unset fields keep the theme's values.
 	//
-	// ergonomics-audit:deadcfg-keep — reserved radius tier, set by themes
-	RadiusLarge float32
-
-	// --- Spacing: gap ladder between things ---
-	// SpacingTight seeds Theme.SpacingTight; see there.
-	//
-	// exportaudit:keep — themable tight spacing.
-	SpacingTight float32
-	// SpacingSmall, SpacingMedium and SpacingLarge are the rest of
-	// the gap ladder: the space between things, as SpacingTight is
-	// the inside-a-composite tier. Unset takes the preset's value.
-	SpacingSmall  float32
-	SpacingMedium float32
-	SpacingLarge  float32
-
-	// --- Type: text size ladder ---
-	// SizeTextTiny is the smallest rung of the ladder below. Every
-	// rung derives from TextStyleDef.Size when unset, so stating
-	// the body size alone completes the ladder.
-	SizeTextTiny float32
-	// SizeTextXSmall .. SizeTextXLarge are the text size ladder. Zero
-	// takes the built-in defaults.
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextXSmall float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextSmall float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextMedium float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextLarge float32
-	// exportaudit:keep — caller-facing config (issue #372)
-	SizeTextXLarge float32
+	// Button moves all four variants.
+	Button WidgetShape
+	// Input is the text inputs. Its Padding also applies to the other
+	// fields that hold text (Select, Combobox, NumericInput, dates), so
+	// fields in one row keep the same height. Its SizeBorder also applies
+	// to a data grid's filter row.
+	Input WidgetShape
+	// Select overrides Input.Padding for the select dropdowns.
+	Select    WidgetShape
+	Dialog    WidgetShape
+	Container WidgetShape
+	// Menu covers the menubar's dropdowns, context menus, the built-in
+	// Input menu and the overflow panel.
+	Menu MenuShape
 
 	// --- Control sizes: scroll behavior ---
 	// ScrollMultiplier scales wheel/trackpad scroll distance.
@@ -568,6 +541,23 @@ type ThemeCfg struct {
 	// exportaudit:keep — theme override seam (see above).
 	ColorTextPlaceholder Color
 
+	// Text colors for links and status lines (TextStyleLink,
+	// TextStyleError, TextStyleWarning, TextStyleSuccess). Unset follows
+	// the fill color, ColorSelect for a link and ColorError, ColorWarning
+	// or ColorSuccess for a status line, made lighter or darker until it
+	// reads as text. A stated color is used exactly as it is, also when it
+	// is hard to read; DebugLowContrast reports that. The fills do not
+	// change.
+
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextLink Color
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextError Color
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextWarning Color
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextSuccess Color
+
 	// ColorSelect is the selection fill: selected rows, highlighted
 	// list items, the accent ramp's root. Unset resolves through
 	// ColorAccent, and an unstated accent resolves back to it.
@@ -575,7 +565,8 @@ type ThemeCfg struct {
 	// ColorSuccess, ColorWarning and ColorError are the status
 	// colors, tuned as fills. For status text use the derived
 	// TextStyleSuccess, TextStyleWarning and TextStyleError roles,
-	// moved to readable contrast.
+	// moved to readable contrast. ColorTextSuccess, ColorTextWarning
+	// and ColorTextError state that text color on its own.
 	ColorSuccess Color
 	ColorWarning Color
 	ColorError   Color
@@ -686,71 +677,4 @@ type ThemeCfg struct {
 	// titlebar appearance; false asks for a light one. Platforms
 	// without titlebar styling ignore it.
 	TitlebarDark bool
-	// exportaudit:keep — documented public API (showcase docs)
-	//
-	// ergonomics-audit:deadcfg-keep — documented public API (showcase docs)
-	FillBorder bool
-}
-
-// WithPadding returns a new Theme with padding, radius, and border
-// turned on (true) or off (false). When off, all padding, radius, and
-// border sizing are set to zero/none. When on, the theme is rebuilt
-// from its stored configuration — or from the pre-strip
-// configuration when called on a stripped theme, so
-// WithPadding(false).WithPadding(true) round-trips.
-func (t Theme) WithPadding(padding bool) Theme {
-	if padding {
-		source := t.Cfg
-		if t.restoreCfg != nil {
-			source = *t.restoreCfg
-		}
-		out := ThemeMaker(source)
-		out.ext = t.ext
-		applyWidgetPatches(&out)
-		return out
-	}
-	cfg := t.Cfg
-	cfg.Padding = PaddingNone
-	cfg.PaddingSmall = PaddingNone
-	cfg.PaddingMedium = PaddingNone
-	cfg.PaddingLarge = PaddingNone
-	cfg.PaddingField = PaddingNone
-	cfg.PaddingButton = PaddingNone
-	cfg.SizeBorder = 0
-	cfg.Radius = radiusNone
-	cfg.RadiusSmall = radiusNone
-	cfg.RadiusMedium = radiusNone
-	cfg.RadiusLarge = radiusNone
-	out := ThemeMaker(cfg)
-	out.ext = t.ext
-	applyWidgetPatches(&out)
-	if t.restoreCfg != nil {
-		out.restoreCfg = t.restoreCfg
-	} else {
-		orig := t.Cfg
-		out.restoreCfg = &orig
-	}
-	return out
-}
-
-// WithBorders returns a new Theme with borders turned on (true) or
-// off (false). A stripped theme keeps its restore point, updated
-// with the new border choice, so a later WithPadding(true) restores
-// with the tune kept.
-func (t Theme) WithBorders(borders bool) Theme {
-	cfg := t.Cfg
-	if borders {
-		cfg.SizeBorder = sizeBorderDef
-	} else {
-		cfg.SizeBorder = 0
-	}
-	out := ThemeMaker(cfg)
-	out.ext = t.ext
-	applyWidgetPatches(&out)
-	if t.restoreCfg != nil {
-		dup := *t.restoreCfg
-		dup.SizeBorder = cfg.SizeBorder
-		out.restoreCfg = &dup
-	}
-	return out
 }

@@ -38,7 +38,7 @@ func TestTextDoubleClickWordSelect(t *testing.T) {
 	v := Text(TextCfg{Text: "hello world", Focusable: true, ID: "f42"})
 	layout := generateViewLayout(v, w)
 
-	// charWidth = DefaultTextStyle.Size * 0.6 in the test fallback.
+	// charWidth = defaultTextStyle.Size * 0.6 in the test fallback.
 	charWidth := textSelCharW
 	clickX := layout.Shape.X + charWidth*6 + charWidth*0.5
 	clickY := layout.Shape.Y + 1
@@ -152,7 +152,7 @@ func TestTextEscapeClearsSelection(t *testing.T) {
 // with no glyph backend: style.Size * 0.6. Derived from the installed
 // default so a change to the body size (visual-refresh §2.1) moves the
 // click calibration with it instead of stranding it at the old rung.
-var textSelCharW = DefaultTextStyle.Size * 0.6
+var textSelCharW = defaultTextStyle.Size * 0.6
 
 // newTextSelWindow renders a focusable text widget and returns the
 // window plus its layout.

@@ -56,7 +56,7 @@ func dataGridCheckboxFit(cfg *DataGridCfg, line, width float32) (float32, gg.Pad
 // wide: the theme's text, 4 px smaller than the box, as the theme sizes
 // its own box (at least 1 px: a 0 size draws at a fixed 14 px).
 func dataGridCheckStyle(box float32) gg.TextStyle {
-	s := gg.DefaultTextStyle
+	s := gg.CurrentTheme().TextStyleDef
 	s.Size = max(1, box-4)
 	return s
 }
@@ -206,7 +206,7 @@ func dataGridColumnLineHeight(col *GridColumnCfg, w *gg.Window) float32 {
 	}
 	style := *col.TextStyle
 	if style == (gg.TextStyle{}) {
-		style = gg.DefaultTextStyle
+		style = gg.CurrentTheme().TextStyleDef
 	}
 	return dataGridLineHeight(style, w)
 }
@@ -273,7 +273,7 @@ func dataGridFitHeights(cfg *DataGridCfg, w *gg.Window) {
 	cfg.placeholderAlpha = th.TextStylePlaceholder.Color.A
 	toolbarBorder := th.Cfg.SizeBorder
 	if cfg.ShowQuickFilter { // the toolbar's only input
-		toolbarBorder = f32Max(toolbarBorder, gg.DefaultDataGridStyle.SizeBorderFilter)
+		toolbarBorder = f32Max(toolbarBorder, gg.CurrentDataGridStyle().SizeBorderFilter)
 	}
 	cfg.toolbarMin = dataGridCeilPx(filterLine+2*toolbarBorder+2*dataGridBarInset, scale)
 	cfg.pagerMin = dataGridCeilPx(f32Max(filterLine, headerLine)+padFilter, scale)

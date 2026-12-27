@@ -220,11 +220,20 @@ func TestColorPickerRowsAlignWithGrownFields(t *testing.T) {
 	}
 }
 
+// bordered returns base with its borders kept or turned off.
+func bordered(base Theme, on bool) Theme {
+	return base.With(func(c *ThemeCfg) {
+		if !on {
+			c.SizeBorder = 0
+		}
+	})
+}
+
 func assertPickerRowsAligned(
 	t *testing.T, borders bool, measurer *stubTextMeasurer,
 ) {
 	w := &Window{}
-	w.SetTheme(ThemeDark.WithBorders(borders))
+	w.SetTheme(bordered(ThemeDark, borders))
 	// A real measurer is needed: the labels above each field are
 	// zero-width without one, so the defect would not show.
 	w.textMeasurer = measurer

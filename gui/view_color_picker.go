@@ -113,7 +113,7 @@ func (cv *colorPickerView) GenerateLayout(w *Window) Layout {
 
 	// The plane row must match the fields row's width. The
 	// fields row grows with the theme's body size (GNOME at
-	// 15, or an AdjustFontSize bump), so measure the same
+	// 15, or a larger text size), so measure the same
 	// field width here rather than using the fixed block
 	// width.
 	pad := colorFieldPadding(w, style.TextStyle)
@@ -213,7 +213,7 @@ func (cv *colorPickerView) GenerateLayout(w *Window) Layout {
 // padding, raised where needed so that, with the border, it holds half a
 // marker. The plane in the picker has no knob room (noKnobRoom), so this
 // padding is what keeps a marker on the plane's edge inside the picker;
-// with less (Theme.WithPadding(false)) a clip around the picker would
+// with less (ThemeCfg.Padding = PaddingNone) a clip around the picker would
 // cut the marker in half. raised reports whether the theme's padding
 // was too small; a theme with enough keeps its own.
 func colorPickerPadding(border float32) (p Padding, raised bool) {
@@ -260,7 +260,7 @@ const colorPickerMinPlane = 112
 // Row alignment is the invariant; sVSize only seeds a standalone
 // ColorPlane's default. The two do not cap one another: a theme
 // asking for a small plane is not grown to fill the row, and fields
-// widened by a measured font (GNOME at 15, an AdjustFontSize bump)
+// widened by a measured font (GNOME at 15, a larger text size)
 // grow the plane past sVSize rather than reintroduce the dead space.
 func colorPickerPlaneSizeFor(style ColorPickerStyle, blockWidth float32) float32 {
 	sliderThick := f32Max(style.sliderHeight, style.indicatorSize)

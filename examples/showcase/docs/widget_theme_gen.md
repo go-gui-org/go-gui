@@ -1,6 +1,6 @@
 Generate a complete theme from a `ThemeCfg` struct using `ThemeMaker`. Provides
 full control over colors, sizing, padding, radius, spacing, text sizes, and
-per-widget styles. Six built-in themes are included as starting points.
+per-widget styles. Nine built-in themes are included as starting points.
 
 ## Usage
 
@@ -16,14 +16,57 @@ gui.SetTheme(gui.ThemeMaker(cfg))
 
 ## Built-in Themes
 
-| Theme                         | Description                   |
-| ----------------------------- | ----------------------------- |
-| ThemeDark                     | Dark with padding and radius  |
-| ThemeDark.WithBorders(true)   | Dark with visible borders     |
-| ThemeDark.WithPadding(false)  | Dark, compact                 |
-| ThemeLight                    | Light with padding and radius |
-| ThemeLight.WithBorders(true)  | Light with visible borders    |
-| ThemeLight.WithPadding(false) | Light, compact                |
+| Name                      | Look                          |
+| ------------------------- | ----------------------------- |
+| `dark`, `light`           | The standard themes of Go-Gui |
+| `macos`, `macos-dark`     | Like macOS, light and dark    |
+| `gnome`, `gnome-dark`     | Like GNOME, light and dark    |
+| `windows`, `windows-dark` | Like Windows, light and dark  |
+| `graphite`                | Dark, with a violet accent    |
+
+The first two are also variables: `gui.ThemeDark` and `gui.ThemeLight`. Get the
+others by name:
+
+```go
+if theme, ok := gui.ThemeGet("macos-dark"); ok {
+    gui.SetTheme(theme)
+}
+```
+
+`Theme.With` makes a new theme from an existing one. It changes a copy of the
+settings; settings that you do not change stay as they are.
+
+```go
+compact := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
+    c.SizeBorder = 0
+    c.Padding = gui.PaddingNone
+    c.TextStyleDef.Size = 12
+})
+gui.SetTheme(compact)
+```
+
+## Register Your Own Theme
+
+`ThemeRegister` adds a theme to the list that `ThemePicker` shows. Call it once
+when the app starts:
+
+```go
+// registerOceanTheme adds a theme to the list that ThemePicker shows.
+func registerOceanTheme() {
+	ocean := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
+		c.Name = "ocean" // without a new name it replaces "dark"
+		c.ColorAccent = gui.RGB(0, 150, 170)
+		c.Radius = 10
+	})
+	gui.ThemeRegister(ocean)
+}
+```
+
+- **The name counts.** The picker shows it, and `ThemeGet` finds the theme by
+  it. A second theme with the same name replaces the first. A theme without a
+  name is not added, and `ThemeRegister` returns `false`.
+- **Registering does not switch the theme.** The user picks it in the picker, or
+  the app calls `SetTheme`.
 
 ## ThemeCfg Color Properties
 
@@ -41,37 +84,44 @@ gui.SetTheme(gui.ThemeMaker(cfg))
 | ColorSuccess     | Color | Success state color   |
 | ColorWarning     | Color | Warning state color   |
 | ColorError       | Color | Error state color     |
+| ColorTextLink    | Color | Link text             |
+| ColorTextError   | Color | Error text            |
+| ColorTextWarning | Color | Warning text          |
+| ColorTextSuccess | Color | Success text          |
+
+Leave the last four unset and the text follows ColorSelect, ColorError,
+ColorWarning and ColorSuccess, made lighter or darker until it is readable. A
+color you set is used exactly as it is.
 
 ## ThemeCfg Layout Properties
 
 | Property     | Type    | Description              |
 | ------------ | ------- | ------------------------ |
-| Fill         | bool    | Fill widget backgrounds  |
-| FillBorder   | bool    | Show widget borders      |
-| Padding      | Padding | Default padding          |
+| Padding      | Padding | Space inside containers  |
+| Spacing      | float32 | Gap between things       |
 | SizeBorder   | float32 | Default border width     |
 | Radius       | float32 | Default corner radius    |
 | TitlebarDark | bool    | Request dark OS titlebar |
 
-## ThemeCfg Size Scales
+## ThemeCfg Size Steps
 
-| Property       | Type    | Description           |
-| -------------- | ------- | --------------------- |
-| PaddingSmall   | Padding | Small padding preset  |
-| PaddingMedium  | Padding | Medium padding preset |
-| PaddingLarge   | Padding | Large padding preset  |
-| RadiusSmall    | float32 | Small radius          |
-| RadiusMedium   | float32 | Medium radius         |
-| RadiusLarge    | float32 | Large radius          |
-| SpacingSmall   | float32 | Small spacing         |
-| SpacingMedium  | float32 | Medium spacing        |
-| SpacingLarge   | float32 | Large spacing         |
-| SizeTextTiny   | float32 | Tiny text size        |
-| SizeTextXSmall | float32 | XSmall text size      |
-| SizeTextSmall  | float32 | Small text size       |
-| SizeTextMedium | float32 | Medium text size      |
-| SizeTextLarge  | float32 | Large text size       |
-| SizeTextXLarge | float32 | XLarge text size      |
+A theme states one value per size: `Padding`, `Radius`, `Spacing` and
+`TextStyleDef.Size`. The smaller and larger steps are calculated from it. Set
+the steps only if you want other proportions.
+
+| Property     | Type         | Default                        | Calculation             |
+| ------------ | ------------ | ------------------------------ | ----------------------- |
+| PaddingSteps | Steps        | 14 gives 6 and 22              | Padding times the step  |
+| RadiusSteps  | Steps        | 6 gives 4 and 12               | Radius times the step   |
+| SpacingSteps | SpacingSteps | 14 gives 2, 6 and 28           | Spacing times the step  |
+| TextSteps    | TextSteps    | 14 gives 10, 11, 12, 17 and 22 | Text size plus the step |
+
+```go
+round := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
+    c.Radius = 10
+    c.RadiusSteps = gui.Steps{Small: 0.5, Large: 2} // 5 and 20
+})
+```
 
 ## Color Strategies (Showcase)
 

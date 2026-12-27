@@ -17,8 +17,7 @@ import "fmt"
 // so a late correction would move the role and leave its copies
 // behind. Each derivation site asks for its floor instead:
 // themeTextRoles for the alpha roles, fillTextRungs for the status
-// and link roles. WithColors re-derives through the same functions,
-// so the two paths cannot drift.
+// and link roles.
 //
 // Only derived colors are corrected. A color the app states — the
 // body text color, a ThemeCfg.ColorText* field, a role forked by hand

@@ -93,7 +93,7 @@ func main() {
 	screenshot := flag.String("screenshot", "", "write screenshot and exit")
 	flag.Parse()
 
-	gui.SetTheme(gui.ThemeDark.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeDark))
 
 	w := gui.NewWindow(gui.WindowCfg{
 		State:     newCalculatorState(),
@@ -116,6 +116,14 @@ func main() {
 		os.Exit(0)
 	}
 	backend.Run(w)
+}
+
+// flat returns base without borders and without container padding.
+func flat(base gui.Theme) gui.Theme {
+	return base.With(func(c *gui.ThemeCfg) {
+		c.SizeBorder = 0
+		c.Padding = gui.PaddingNone
+	})
 }
 
 func newCalculatorState() *calculatorState {

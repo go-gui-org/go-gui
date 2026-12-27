@@ -650,7 +650,7 @@ func dataGridBodyStrip(cfg *DataGridCfg) float32 {
 }
 
 func dataGridScrollGutter() float32 {
-	style := gg.DefaultScrollbarStyle
+	style := gg.CurrentTheme().ScrollbarStyle
 	return style.Size + style.GapEdge + style.GapEnd
 }
 

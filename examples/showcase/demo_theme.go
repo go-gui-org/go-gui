@@ -5,6 +5,7 @@ import (
 	"math"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -231,7 +232,7 @@ func demoThemeGen(w *gui.Window) gui.View {
 														return
 													}
 													path := result.Paths[0].Path
-													cfg, err := themeCfgLoad(path)
+													cfg, changed, err := themeCfgLoad(path)
 													if err != nil {
 														appState(w).ThemeGenName = err.Error()
 														return
@@ -240,6 +241,9 @@ func demoThemeGen(w *gui.Window) gui.View {
 													app := appState(w)
 													syncThemeGenFromCfg(app, cfg)
 													app.ThemeGenName = filepath.Base(path)
+													if changed {
+														toastOldThemeChanged(w)
+													}
 												},
 											})
 										},
@@ -269,6 +273,19 @@ func demoThemeGen(w *gui.Window) gui.View {
 			}),
 			themeContrastPreview(),
 		},
+	})
+}
+
+// toastOldThemeChanged tells the user that a loaded theme looks different
+// than before, and how to repair it. Saving writes the new format, so the
+// message does not come back.
+func toastOldThemeChanged(w *gui.Window) {
+	w.Toast(gui.ToastCfg{
+		Title: "This theme file is from an older version",
+		Body: "Some corners or padding look different now. " +
+			"Adjust Radius and Pad on this page, then save the theme again.",
+		Severity: gui.ToastWarning,
+		Duration: 15 * time.Second,
 	})
 }
 
@@ -515,17 +532,9 @@ func generateThemeCfg(
 	cfg.Name = "generated"
 	cfg.SizeBorder = sizes.Border
 	cfg.Radius = sizes.Radius
-	cfg.RadiusSmall = sizes.Radius * 0.64
-	cfg.RadiusMedium = sizes.Radius
-	cfg.RadiusLarge = sizes.Radius * 1.36
-	// One Pad value drives the whole ladder, the same way one Radius
-	// value drives the radius ladder above. PaddingField stays alone:
-	// it is the text inset that sets form-control height, so scaling
-	// it with container padding would break row alignment.
+	cfg.RadiusSteps = gui.Steps{Small: 0.64, Large: 1.36}
 	cfg.Padding = gui.PadAll(sizes.Pad)
-	cfg.PaddingSmall = gui.PadAll(sizes.Pad * 0.5)
-	cfg.PaddingMedium = gui.PadAll(sizes.Pad)
-	cfg.PaddingLarge = gui.PadAll(sizes.Pad * 1.5)
+	cfg.PaddingSteps = gui.Steps{Small: 0.5, Large: 1.5}
 	cfg.SizeScrollbar = sizes.Scrollbar
 	// Some, not the plain value: zero offset is a bar flush against
 	// the edge, which must not read as "unset".

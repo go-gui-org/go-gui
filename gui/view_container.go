@@ -62,7 +62,7 @@ func (cv *containerView) GenerateLayout(w *Window) Layout {
 			// wants at least the hairline. A theme that states a
 			// border keeps it (applyContainerDefaults resolves it);
 			// NoBorder is explicit and wins. Fixed px, not
-			// BorderThin: WithBorders(false) zeroes the theme width,
+			// BorderThin: a borderless theme has a zero width,
 			// and the group box would lose its only edge (#867).
 			cfg.SizeBorder = BorderPx(sizeBorderDef)
 		}
@@ -94,7 +94,7 @@ const groupBoxInkAlpha = 0.6
 func groupBoxInk() Color {
 	ts := guiTheme.TextStyleDef
 	if !ts.Color.IsSet() {
-		ts = DefaultTextStyle
+		ts = defaultTextStyle
 	}
 	return ts.Color.WithOpacity(groupBoxInkAlpha)
 }

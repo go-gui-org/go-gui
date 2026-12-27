@@ -356,10 +356,10 @@ func TestButtonVariantLabelPath(t *testing.T) {
 	if c := buttonTextColor(t, w, "pri"); c != ThemeDark.ColorTextOnAccent {
 		t.Errorf("primary label = %v, want ColorTextOnAccent %v", c, ThemeDark.ColorTextOnAccent)
 	}
-	if c := buttonTextColor(t, w, "gho"); c != DefaultTextStyle.Color {
+	if c := buttonTextColor(t, w, "gho"); c != defaultTextStyle.Color {
 		t.Errorf("ghost label = %v, want the default text color", c)
 	}
-	if c := buttonTextColor(t, w, "sec"); c != DefaultTextStyle.Color {
+	if c := buttonTextColor(t, w, "sec"); c != defaultTextStyle.Color {
 		t.Errorf("secondary label = %v, want the default text color", c)
 	}
 }
@@ -391,7 +391,7 @@ func TestButtonVariantRecolorsDefaultedLabel(t *testing.T) {
 	if c := buttonTextColorAt(t, w, "pri", 1); c != Red {
 		t.Errorf("explicit label = %v, want Red — a caller's color must win", c)
 	}
-	if c := buttonTextColorAt(t, w, "gho", 0); c != DefaultTextStyle.Color {
+	if c := buttonTextColorAt(t, w, "gho", 0); c != defaultTextStyle.Color {
 		t.Errorf("ghost label = %v, want the default text color", c)
 	}
 }

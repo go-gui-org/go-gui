@@ -23,8 +23,8 @@ func (theme *Theme) fillTextRungs(
 	bold.Typeface = glyph.TypefaceBold
 
 	// Display and TitleSmall come off the ladder, not off a body
-	// style directly. The two agree on every preset (baseCfg states
-	// SizeTextMedium and the body size as the same 14) and on any
+	// style directly. The two agree on every preset (they state
+	// the body size only) and on any
 	// theme that states one of them, since the ladder derives the
 	// medium rung from the body. They part only when a Cfg states
 	// both and disagrees — and taking ts there left Body at the body
@@ -43,15 +43,15 @@ func (theme *Theme) fillTextRungs(
 	// The status colors are the resolved theme slots; Cfg.ColorError
 	// and friends may be unset. Link text is the same rule on
 	// ColorSelect, plus the underline that marks it as a link
-	// (issue #863).
+	// (issue #863). A stated Cfg.ColorText* wins over the rule.
 	theme.TextStyleError = textStyleOnPage(theme.TextStyleBody,
-		theme.ColorError, theme.ColorBackground, theme.ColorPanel)
+		theme.Cfg.ColorTextError, theme.ColorError, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleSuccess = textStyleOnPage(theme.TextStyleBody,
-		theme.ColorSuccess, theme.ColorBackground, theme.ColorPanel)
+		theme.Cfg.ColorTextSuccess, theme.ColorSuccess, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleWarning = textStyleOnPage(theme.TextStyleBody,
-		theme.ColorWarning, theme.ColorBackground, theme.ColorPanel)
+		theme.Cfg.ColorTextWarning, theme.ColorWarning, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleLink = textStyleOnPage(theme.TextStyleBody,
-		theme.ColorSelect, theme.ColorBackground, theme.ColorPanel)
+		theme.Cfg.ColorTextLink, theme.ColorSelect, theme.ColorBackground, theme.ColorPanel)
 	theme.TextStyleLink.Underline = true
 	theme.tableStyle.TextStyleHead = theme.TextStyleTitleSmall
 	theme.badgeStyle.TextStyle = theme.TextStyleCaption.Bold()
@@ -112,10 +112,14 @@ func (theme *Theme) fillTextRungs(
 		textOnFill(ts, true, theme.ColorTextOnSelect)
 }
 
-// textStyleOnPage is body with its color swapped for c at a lightness
-// that reads on the page surfaces. One spelling, so ThemeMaker and
-// WithColors cannot drift apart.
-func textStyleOnPage(body TextStyle, c, background, panel Color) TextStyle {
-	body.Color = readableOnPage(c, background, panel)
+// textStyleOnPage is body in the stated color, or, when none is stated,
+// in fill at a lightness that reads on the page surfaces. A stated color
+// is the app's and never moves. One spelling for every role.
+func textStyleOnPage(body TextStyle, stated, fill, background, panel Color) TextStyle {
+	if stated.IsSet() {
+		body.Color = stated
+		return body
+	}
+	body.Color = readableOnPage(fill, background, panel)
 	return body
 }

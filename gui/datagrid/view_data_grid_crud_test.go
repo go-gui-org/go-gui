@@ -444,7 +444,7 @@ func TestCrudClearPendingChanges(t *testing.T) {
 
 func TestCrudToolbarRowReturnsView(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleFilter: gg.DefaultTextStyle,
+		TextStyleFilter: gg.CurrentTheme().TextStyleDef,
 		ColorFilter:     gg.RGBA(240, 240, 240, 255),
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
@@ -460,7 +460,7 @@ func TestCrudToolbarRowReturnsView(t *testing.T) {
 
 func TestCrudToolbarRowWithUnsaved(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleFilter: gg.DefaultTextStyle,
+		TextStyleFilter: gg.CurrentTheme().TextStyleDef,
 		ColorFilter:     gg.RGBA(240, 240, 240, 255),
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},
@@ -478,7 +478,7 @@ func TestCrudToolbarRowWithUnsaved(t *testing.T) {
 
 func TestCrudToolbarRowSaving(t *testing.T) {
 	cfg := &DataGridCfg{
-		TextStyleFilter: gg.DefaultTextStyle,
+		TextStyleFilter: gg.CurrentTheme().TextStyleDef,
 		ColorFilter:     gg.RGBA(240, 240, 240, 255),
 		ColorsHeader:    gg.ColorSet{Hover: gg.RGBA(200, 200, 200, 255)},
 		ColorsRow:       gg.ColorSet{Border: gg.RGBA(180, 180, 180, 255)},

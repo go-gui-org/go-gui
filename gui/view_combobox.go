@@ -296,7 +296,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			// rows below the cap, so it is not optional (issue #492).
 			// Scroll state is keyed by ScopeID(Cfg.ID, "dropdown").
 			Scrollable: true,
-			Padding:    cfg.Padding,
+			Padding:    padForScrollbar(cfg.Padding, &guiTheme.ScrollbarStyle),
 			Spacing:    NoSpacing,
 			Content:    dropdownContent,
 		}))

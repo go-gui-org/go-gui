@@ -72,8 +72,8 @@ func TestScrollbarStockBehaviour(t *testing.T) {
 	w.EventFn(&Event{Type: EventMouseMove, MouseX: x, MouseY: y})
 	w.TestRender(nil)
 	thumb = stockBarY(t, w).Children[thumbIndex].Shape
-	if thumb.Color != DefaultScrollbarStyle.colorThumb {
-		t.Fatalf("hovered thumb color %v, want %v", thumb.Color, DefaultScrollbarStyle.colorThumb)
+	if thumb.Color != defaultScrollbarStyle.colorThumb {
+		t.Fatalf("hovered thumb color %v, want %v", thumb.Color, defaultScrollbarStyle.colorThumb)
 	}
 
 	// A drag on the thumb scrolls further.

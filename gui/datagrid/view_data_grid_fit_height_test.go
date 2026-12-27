@@ -35,7 +35,7 @@ func (dataGridScaleTextMeasurer) LayoutText(_ string, style gg.TextStyle, _ floa
 
 // dataGridLargeText sets every text style of the grid to size.
 func dataGridLargeText(cfg *DataGridCfg, size float32) {
-	s := gg.DefaultDataGridStyle
+	s := gg.CurrentDataGridStyle()
 	cfg.TextStyle, cfg.TextStyleHeader, cfg.TextStyleFilter = s.TextStyle, s.TextStyleHeader, s.TextStyleFilter
 	cfg.TextStyle.Size, cfg.TextStyleHeader.Size, cfg.TextStyleFilter.Size = size, size, size
 }
@@ -104,7 +104,7 @@ func TestDataGridHeightsFollowTheText(t *testing.T) {
 				// fit (TestDataGridRowsFitTheDeleteButton).
 				cfg.AllowDelete = new(false)
 				cfg.ShowFilterRow = !c.noFilterRow
-				cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
+				cfg.TextStyleFilter = gg.CurrentDataGridStyle().TextStyleFilter
 				cfg.TextStyleFilter.Size = c.size
 			case c.size > 0:
 				dataGridLargeText(&cfg, c.size)
@@ -136,7 +136,7 @@ func TestDataGridPagerKeepsItsControlsWhole(t *testing.T) {
 		line float32 // the arrows' line
 	}{
 		{name: "large header text", line: 28 * 1.15, mut: func(cfg *DataGridCfg) {
-			cfg.TextStyleHeader = gg.DefaultDataGridStyle.TextStyleHeader
+			cfg.TextStyleHeader = gg.CurrentDataGridStyle().TextStyleHeader
 			cfg.TextStyleHeader.Size = 28
 			cfg.HeaderHeight = 22
 		}},
@@ -278,7 +278,7 @@ func TestDataGridSourceStatusBandFitsItsText(t *testing.T) {
 			cfg.RowHeight = 20
 			cfg.AllowDelete = new(false) // keep the row at 30: the × shows filter text
 			cfg.PaddingFilter = c.pad
-			cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
+			cfg.TextStyleFilter = gg.CurrentDataGridStyle().TextStyleFilter
 			cfg.TextStyleFilter.Size = 28
 			got := dataGridResolveInputCfg(w, cfg)
 			band := dataGridSourceStatusRow(&got, "Loading", c.afterRow).GenerateLayout(w)
@@ -307,7 +307,7 @@ func TestDataGridGroupRowsFitTheHeaderText(t *testing.T) {
 			w.BackingScale = 1
 			cfg := dataGridFitCfg()
 			cfg.GroupBy = c.groupBy
-			cfg.TextStyleHeader = gg.DefaultDataGridStyle.TextStyleHeader
+			cfg.TextStyleHeader = gg.CurrentDataGridStyle().TextStyleHeader
 			cfg.TextStyleHeader.Size = 28
 			if got := dataGridResolveInputCfg(w, cfg).RowHeight; !near(got, c.want, 0.01) {
 				t.Errorf("row %v, want %v", got, c.want)
@@ -397,7 +397,7 @@ func TestDataGridRowsFitAColumnTextStyle(t *testing.T) {
 			w.SetTextMeasurer(dataGridScaleTextMeasurer{})
 			w.BackingScale = 1
 			cfg := dataGridFitCfg()
-			big := gg.DefaultDataGridStyle.TextStyle
+			big := gg.CurrentDataGridStyle().TextStyle
 			big.Size = 28
 			cfg.Columns[1].TextStyle = &big
 			if c.noID {
@@ -545,7 +545,7 @@ func TestDataGridRowsFitTheDeleteButton(t *testing.T) {
 			w.SetTextMeasurer(dataGridScaleTextMeasurer{})
 			w.BackingScale = 1
 			cfg := dataGridFitCfg()
-			cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
+			cfg.TextStyleFilter = gg.CurrentDataGridStyle().TextStyleFilter
 			cfg.TextStyleFilter.Size = 28
 			c.mut(&cfg)
 			if got := dataGridResolveInputCfg(w, cfg).RowHeight; !near(got, c.want, 0.01) {
@@ -575,11 +575,11 @@ func TestDataGridHiddenHeaderFitsOnlyTheFilterRow(t *testing.T) {
 			cfg := dataGridFitCfg()
 			cfg.ShowHeader = &hide
 			cfg.AllowDelete = new(false)
-			cfg.TextStyleHeader = gg.DefaultDataGridStyle.TextStyleHeader
+			cfg.TextStyleHeader = gg.CurrentDataGridStyle().TextStyleHeader
 			cfg.TextStyleHeader.Size = 40
 			cfg.ShowFilterRow = c.filterRow
 			if c.filterRow {
-				cfg.TextStyleFilter = gg.DefaultDataGridStyle.TextStyleFilter
+				cfg.TextStyleFilter = gg.CurrentDataGridStyle().TextStyleFilter
 				cfg.TextStyleFilter.Size = 28
 			}
 			if got := dataGridResolveInputCfg(w, cfg).HeaderHeight; !near(got, c.want, 0.01) {

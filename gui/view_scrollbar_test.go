@@ -414,8 +414,8 @@ func scrollbarTrackV(t *testing.T, override *ScrollbarCfg, dir TextDirection) (t
 // the left there. A bar left on the right covered the content.
 func TestScrollbarVerticalSitsOnEndEdge(t *testing.T) {
 	const winW = 300
-	size := DefaultScrollbarStyle.Size
-	gap := DefaultScrollbarStyle.GapEdge
+	size := defaultScrollbarStyle.Size
+	gap := defaultScrollbarStyle.GapEdge
 
 	ltr, ltrThumb := scrollbarTrackV(t, nil, TextDirLTR)
 	if got, want := ltr.Shape.X, winW-size-gap; got != want {
@@ -450,7 +450,7 @@ func TestScrollbarGapEdgeExplicitZero(t *testing.T) {
 	if zero <= unset {
 		t.Errorf("explicit zero gap X = %v, want right of the themed %v", zero, unset)
 	}
-	if got, want := zero-unset, DefaultScrollbarStyle.GapEdge; got != want {
+	if got, want := zero-unset, defaultScrollbarStyle.GapEdge; got != want {
 		t.Errorf("themed inset = %v, want %v", got, want)
 	}
 	if got, want := zero-wide, float32(20); got != want {
@@ -500,7 +500,7 @@ func scrollbarTrackH(t *testing.T, override *ScrollbarCfg) (track, scroller *Lay
 // outside its container instead of inset at both ends (issue #497).
 func TestScrollbarGapEndHorizontal(t *testing.T) {
 	track, sc := scrollbarTrackH(t, nil)
-	gapEnd := DefaultScrollbarStyle.GapEnd
+	gapEnd := defaultScrollbarStyle.GapEnd
 
 	gutterX := sc.Shape.X + sc.Shape.Padding.Left
 	gutterWidth := sc.Shape.Width - sc.Shape.Padding.Width()
@@ -526,7 +526,7 @@ func TestScrollbarGapEndHorizontal(t *testing.T) {
 // tracks.
 func scrollbarBothRTL(t *testing.T, row bool) (w *Window, sc, trackX, trackY *Layout) {
 	t.Helper()
-	pad := DefaultScrollbarStyle.Size + 2*DefaultScrollbarStyle.GapEdge
+	pad := defaultScrollbarStyle.Size + 2*defaultScrollbarStyle.GapEdge
 	w = NewWindow(WindowCfg{State: new(int), Width: 300, Height: 200})
 	w.viewGenerator = func(*Window) View {
 		kids := make([]View, 10)
@@ -575,7 +575,7 @@ func scrollbarBothRTL(t *testing.T, row bool) (w *Window, sc, trackX, trackY *La
 // must start after that gutter, not at Padding.Left. Before the fix both
 // bars covered the bottom-left corner.
 func TestScrollbarRTLBarsDoNotOverlap(t *testing.T) {
-	gapEnd := DefaultScrollbarStyle.GapEnd
+	gapEnd := defaultScrollbarStyle.GapEnd
 	for _, row := range []bool{false, true} {
 		_, sc, trackX, trackY := scrollbarBothRTL(t, row)
 		name := map[bool]string{false: "column", true: "row"}[row]
@@ -615,8 +615,8 @@ func TestScrollbarRTLGutterClickMeasuresFromContentStart(t *testing.T) {
 // applied after the return, and an empty bar sat flush against the edge.
 func TestScrollbarVerticalEmptyKeepsGapEdge(t *testing.T) {
 	const winW = 300
-	size := DefaultScrollbarStyle.Size
-	gap := DefaultScrollbarStyle.GapEdge
+	size := defaultScrollbarStyle.Size
+	gap := defaultScrollbarStyle.GapEdge
 	for _, tc := range []struct {
 		dir  TextDirection
 		want float32

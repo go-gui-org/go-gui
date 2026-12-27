@@ -538,7 +538,7 @@ func TestInputDragAutoScrollHorizontal(t *testing.T) {
 	d := &inputDragState{
 		text:        text,
 		displayText: text,
-		gl:          newTextBlockFromLayout(text, &gl, 0, DefaultTextStyle, TextModeSingleLine, w),
+		gl:          newTextBlockFromLayout(text, &gl, 0, defaultTextStyle, TextModeSingleLine, w),
 		focusID:     "f",
 		scrollID:    "inp",
 		lastMouseX:  150, // past viewRight

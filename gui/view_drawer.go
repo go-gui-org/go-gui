@@ -182,7 +182,7 @@ func drawerView(cfg DialogCfg) View {
 	return ViewFunc(func(w *Window) View {
 		ww, wh := w.WindowSize()
 		fw, fh := float32(ww), float32(wh)
-		dn := &DefaultDialogStyle
+		dn := &defaultDialogStyle
 
 		size := cfg.drawerSize
 		if size <= 0 || !f32IsFinite(size) {

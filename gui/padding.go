@@ -36,11 +36,12 @@ var (
 	// paddingField's 5/10), and at body 14 both land at the same ~31px
 	// control height — the invariant that keeps a Button, an Input and
 	// a Select in one row level (visual-refresh §3.1). It is the seed
-	// for ThemeCfg.PaddingButton (issue #850).
+	// for Theme.PaddingButton; ThemeCfg.Button.Padding changes it (#850).
 	paddingButton = NewPadding(5, 12, 5, 12)
 
 	// paddingField is the inset a text-bearing form control puts
-	// around its text — the seed for ThemeCfg.PaddingField.
+	// around its text — the seed for Theme.PaddingField;
+	// ThemeCfg.Input.Padding changes it.
 	//
 	// Six field widgets each picked their own: Input, NumericInput and
 	// ColorFields at (2,4), Select, Combobox and InputDate at (5,5).

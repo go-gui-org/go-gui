@@ -35,7 +35,7 @@ func TestCursorPosTrailingRTLSoftWrap(t *testing.T) {
 	if len(l.Lines) < 2 {
 		t.Fatalf("got %d lines, want a soft wrap", len(l.Lines))
 	}
-	b := newTextBlockFromLayout(text, &l, width, DefaultTextStyle, TextModeWrap, nil)
+	b := newTextBlockFromLayout(text, &l, width, defaultTextStyle, TextModeWrap, nil)
 
 	first := l.Lines[0]
 	idx := l.Lines[1].StartIndex

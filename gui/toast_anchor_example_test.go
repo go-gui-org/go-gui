@@ -13,13 +13,12 @@ import (
 // doc:snippet-begin toast-anchor
 //
 // useTopLeftToasts makes toasts stack in the top-left corner. The
-// anchor is part of ThemeCfg, so a theme built again from its Cfg
-// (WithPadding, WithBorders, AdjustFontSize) keeps it.
+// anchor is part of ThemeCfg, so a later Theme.With keeps it.
 
 func useTopLeftToasts() {
-	cfg := gui.ThemeDark.Cfg
-	cfg.ToastAnchor = gui.Some(gui.ToastTopLeft)
-	gui.SetTheme(gui.ThemeMaker(cfg))
+	gui.SetTheme(gui.ThemeDark.With(func(c *gui.ThemeCfg) {
+		c.ToastAnchor = gui.Some(gui.ToastTopLeft)
+	}))
 }
 
 // doc:snippet-end toast-anchor

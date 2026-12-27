@@ -567,9 +567,9 @@ func applyRollerDefaults(cfg *DatePickerRollerCfg) {
 		cfg.Radius = RadiusPx(d.radiusBorder)
 	}
 	if !cfg.Padding.IsSet() {
-		cfg.Padding = PaddingSmall
+		cfg.Padding = guiTheme.PaddingSmall
 	}
 	if cfg.TextStyle == (TextStyle{}) {
-		cfg.TextStyle = DefaultTextStyle
+		cfg.TextStyle = defaultTextStyle
 	}
 }

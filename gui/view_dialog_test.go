@@ -584,13 +584,13 @@ func TestDialogMinMaxWidthResolved(t *testing.T) {
 	w := &Window{}
 	layout := generateViewLayout(v, w)
 	s := layout.Shape
-	if s.MinWidth != DefaultDialogStyle.MinWidth {
+	if s.MinWidth != defaultDialogStyle.MinWidth {
 		t.Errorf("MinWidth=%f, want %f",
-			s.MinWidth, DefaultDialogStyle.MinWidth)
+			s.MinWidth, defaultDialogStyle.MinWidth)
 	}
-	if s.MaxWidth != DefaultDialogStyle.MaxWidth {
+	if s.MaxWidth != defaultDialogStyle.MaxWidth {
 		t.Errorf("MaxWidth=%f, want %f",
-			s.MaxWidth, DefaultDialogStyle.MaxWidth)
+			s.MaxWidth, defaultDialogStyle.MaxWidth)
 	}
 }
 
@@ -850,7 +850,7 @@ func TestDialogWidthIsFixed(t *testing.T) {
 // A caller MinWidth above the theme's MaxWidth wins, when the caller
 // states no MaxWidth. A theme default must not override a caller value.
 func TestDialogMinWidthBeatsThemeMaxWidth(t *testing.T) {
-	want := DefaultDialogStyle.MaxWidth + 100
+	want := defaultDialogStyle.MaxWidth + 100
 	s := arrangeDialog(t, DialogCfg{
 		DialogType: DialogMessage,
 		Body:       "short",
@@ -865,9 +865,9 @@ func TestDialogMinWidthBeatsThemeMaxWidth(t *testing.T) {
 // wraps inside MaxWidth.
 func TestDialogThemeWidthBoundsStillApply(t *testing.T) {
 	s := arrangeDialog(t, DialogCfg{DialogType: DialogMessage, Body: "short"})
-	if s.Width < DefaultDialogStyle.MinWidth || s.Width > DefaultDialogStyle.MaxWidth {
+	if s.Width < defaultDialogStyle.MinWidth || s.Width > defaultDialogStyle.MaxWidth {
 		t.Fatalf("Width = %v, want within [%v, %v]", s.Width,
-			DefaultDialogStyle.MinWidth, DefaultDialogStyle.MaxWidth)
+			defaultDialogStyle.MinWidth, defaultDialogStyle.MaxWidth)
 	}
 }
 

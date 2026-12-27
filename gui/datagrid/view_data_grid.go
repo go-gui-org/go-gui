@@ -105,7 +105,7 @@ func (cfg *DataGridCfg) rtl() bool {
 // applyDataGridDefaults fills zero-valued fields with theme
 // defaults and sensible fallbacks.
 func applyDataGridDefaults(cfg *DataGridCfg) {
-	s := gg.DefaultDataGridStyle
+	s := gg.CurrentDataGridStyle()
 	// One theme read for the whole grid. Every control downstream
 	// takes its cue from this struct rather than resolving its own.
 	sounds := gg.CurrentTheme().Sounds

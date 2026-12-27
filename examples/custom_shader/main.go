@@ -21,7 +21,7 @@ func main() {
 	screenshot := flag.String("screenshot", "", "write screenshot and exit")
 	flag.Parse()
 
-	gui.SetTheme(gui.ThemeDark.WithBorders(false))
+	gui.SetTheme(gui.ThemeDark.With(func(c *gui.ThemeCfg) { c.SizeBorder = 0 }))
 
 	w := gui.NewWindow(gui.WindowCfg{
 		Title:  "Custom Shader Demo",

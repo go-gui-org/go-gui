@@ -46,7 +46,7 @@ func TestNumericInputStepTriangleBounds(t *testing.T) {
 	// and below every named rung. The named floor lifts it to N6 (10),
 	// a value nothing else in this layout renders, so the assertion is
 	// not satisfied by the field text itself.
-	small := DefaultTextStyle
+	small := defaultTextStyle
 	small.Size = 12
 	smallSizes := textSizes(NumericInputCfg{
 		ID:        "ni-small",
@@ -63,9 +63,9 @@ func TestNumericInputStepTriangleBounds(t *testing.T) {
 		ID:      "ni-def",
 		StepCfg: NumericStepCfg{ShowButtons: true, Step: 1},
 	})
-	if got := minSize(defSizes); got != DefaultTextStyle.Size-4 {
+	if got := minSize(defSizes); got != defaultTextStyle.Size-4 {
 		t.Errorf("default layout triangle is %v, want %v; sizes = %v",
-			got, DefaultTextStyle.Size-4, defSizes)
+			got, defaultTextStyle.Size-4, defSizes)
 	}
 
 	// The ceiling: a field text below the bottom role (8 against
@@ -73,7 +73,7 @@ func TestNumericInputStepTriangleBounds(t *testing.T) {
 	// the text it decorates. The clamp keeps it at the text size. This
 	// is the bound a theme with a large SizeTextTiny crosses at ordinary
 	// text sizes.
-	belowFloor := DefaultTextStyle
+	belowFloor := defaultTextStyle
 	belowFloor.Size = guiTheme.TextStyleCaptionSmall.Size - 2
 	belowSizes := textSizes(NumericInputCfg{
 		ID:        "ni-below",

@@ -676,15 +676,17 @@ func TestInputContextMenuNumericFrameKeepsFocusBorder(t *testing.T) {
 	}
 }
 
-// A MenuPatch on the theme restyles the built-in Input menu, which an
+// ThemeCfg.Menu restyles the built-in Input menu, which an
 // app cannot reach through any Cfg (#1445).
-func TestInputContextMenuFollowsMenuPatch(t *testing.T) {
+func TestInputContextMenuFollowsMenuShape(t *testing.T) {
 	prior := currentDefaultTheme()
 	t.Cleanup(func() { SetTheme(prior) })
-	SetTheme(prior.With(MenuPatch{
-		SizeBorder:     BorderPx(3),
-		Radius:         RadiusPx(11),
-		RadiusMenuItem: RadiusPx(6),
+	SetTheme(prior.With(func(c *ThemeCfg) {
+		c.Menu = MenuShape{
+			SizeBorder:     BorderPx(3),
+			Radius:         RadiusPx(11),
+			RadiusMenuItem: RadiusPx(6),
+		}
 	}))
 
 	text := "hello world"

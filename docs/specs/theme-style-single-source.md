@@ -40,7 +40,7 @@ reader. `TestDefaultStylesMirrorThemeDark`
 
 Two literals in `gui/styles.go` are **not** mirrors and keep their values:
 
-- `DefaultTextStyle` — `baseDarkCfg` reads it while building `ThemeDark`, which
+- `defaultTextStyle` — `baseDarkCfg` reads it while building `ThemeDark`, which
   happens during `init` before any theme exists.
 - `defaultInspectorStyle` — `ThemeMaker` copies it into every theme.
 
@@ -70,7 +70,7 @@ Borders, revisited 2026-08: issue #300 removed the literal borders and left
 behind issue #325 then showed the borderless default missed the audience — 90 of
 104 example files re-opted in with `Theme.WithBorders(true)` — so `baseDarkCfg`
 carries `sizeBorderDef` again. Widgets render with their 1.5 (slider 1, radio 2)
-borders under `ThemeDark` and the app default. `Theme.WithBorders(false)`
+borders under `ThemeDark` and the app default. `SizeBorder = 0` in `Theme.With`
 restores the borderless look, and `light` remains borderless by omission.
 
 Everything else:
@@ -94,7 +94,7 @@ Everything else:
 To get the old borderless look:
 
 ```go
-gui.SetTheme(gui.ThemeDark.WithBorders(false))
+gui.SetTheme(gui.ThemeDark.With(func(c *gui.ThemeCfg) { c.SizeBorder = 0 }))
 ```
 
 ## Related

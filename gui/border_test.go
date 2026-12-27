@@ -38,16 +38,16 @@ func TestBorderThinFollowsTheme(t *testing.T) {
 }
 
 // The end-to-end regression for issue #867: a BorderThin container
-// draws no border under WithBorders(false). With SomeF(1) it kept
+// draws no border in a borderless theme. With SomeF(1) it kept
 // drawing one.
-func TestContainerBorderThinFollowsWithBorders(t *testing.T) {
+func TestContainerBorderThinFollowsTheme(t *testing.T) {
 	prior := CurrentTheme()
 	t.Cleanup(func() { SetTheme(prior) })
-	SetTheme(prior.WithBorders(false))
+	SetTheme(prior.With(func(c *ThemeCfg) { c.SizeBorder = 0 }))
 	w := &Window{}
 	shape := Column(ContainerCfg{SizeBorder: BorderThin}).GenerateLayout(w).Shape
 	if shape.SizeBorder != 0 {
-		t.Errorf("Column SizeBorder = %v, want 0 under WithBorders(false)",
+		t.Errorf("Column SizeBorder = %v, want 0 in a borderless theme",
 			shape.SizeBorder)
 	}
 }

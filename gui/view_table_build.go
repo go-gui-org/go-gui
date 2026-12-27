@@ -312,7 +312,7 @@ func tableFreezeLayout(
 
 	// The body keeps room on the right for the vertical scrollbar and
 	// at the bottom for the horizontal one, so neither covers a cell.
-	gutter := DefaultScrollbarStyle.Size + PadXSmall
+	gutter := defaultScrollbarStyle.Size + PadXSmall
 
 	// The header zone clips, so its row of columns no longer sets the
 	// table's minimum width: the table fits its parent and the body

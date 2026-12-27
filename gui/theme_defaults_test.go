@@ -47,15 +47,15 @@ func TestDarkThemeColors(t *testing.T) {
 }
 
 // ThemeDark carries the border since 2026-08 (issue #325 call-site
-// count: 90 of 104 examples opt in via WithBorders(true)); the flip
-// must keep WithBorders(false) able to restore the borderless look.
+// count: 90 of 104 examples turned borders on); the flip
+// must keep SizeBorder = 0 able to restore the borderless look.
 func TestDarkThemeBorderedDefault(t *testing.T) {
 	if ThemeDark.Cfg.SizeBorder != sizeBorderDef {
 		t.Errorf("ThemeDark SizeBorder = %v, want %v",
 			ThemeDark.Cfg.SizeBorder, sizeBorderDef)
 	}
-	if got := ThemeDark.WithBorders(false).Cfg.SizeBorder; got != 0 {
-		t.Errorf("WithBorders(false) SizeBorder = %v, want 0", got)
+	if got := ThemeDark.With(func(c *ThemeCfg) { c.SizeBorder = 0 }).SizeBorder; got != 0 {
+		t.Errorf("borderless SizeBorder = %v, want 0", got)
 	}
 }
 
@@ -67,8 +67,8 @@ func TestLightThemeBorderedDefault(t *testing.T) {
 		t.Errorf("ThemeLight SizeBorder = %v, want %v",
 			ThemeLight.Cfg.SizeBorder, sizeBorderDef)
 	}
-	if got := ThemeLight.WithBorders(false).Cfg.SizeBorder; got != 0 {
-		t.Errorf("WithBorders(false) SizeBorder = %v, want 0", got)
+	if got := ThemeLight.With(func(c *ThemeCfg) { c.SizeBorder = 0 }).SizeBorder; got != 0 {
+		t.Errorf("borderless SizeBorder = %v, want 0", got)
 	}
 }
 

@@ -135,18 +135,18 @@ func TestAlertIconWithoutTitle(t *testing.T) {
 
 // TestDialogDefaultsComeFromTargetWindowTheme is the regression test for the
 // review on #1624: Dialog (and so Alert) took its fill and text styles from
-// DefaultDialogStyle, the mirror of whichever window installed last. A window
+// defaultDialogStyle, the mirror of whichever window installed last. A window
 // pinned to its own theme must get that theme's styles.
 func TestDialogDefaultsComeFromTargetWindowTheme(t *testing.T) {
-	saved := DefaultDialogStyle
-	t.Cleanup(func() { DefaultDialogStyle = saved })
+	saved := defaultDialogStyle
+	t.Cleanup(func() { defaultDialogStyle = saved })
 
 	w := NewTestWindow(t, WindowCfg{})
 	w.SetTheme(ThemeLight)
 	want := w.Theme().dialogStyle.Colors.Base
 	// Another window's frame left its theme in the mirror.
 	foreign := RGB(1, 2, 3)
-	DefaultDialogStyle.Colors.Base = foreign
+	defaultDialogStyle.Colors.Base = foreign
 	if want == foreign {
 		t.Fatal("test needs distinct colors")
 	}

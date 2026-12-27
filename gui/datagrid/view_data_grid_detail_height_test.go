@@ -91,7 +91,7 @@ func detailTestContentHeight(t *testing.T, layout *gg.Layout) float32 {
 // drops the overlap cannot pass by expecting none.
 func detailTestOverlap(t *testing.T, layout *gg.Layout) float32 {
 	t.Helper()
-	want := gg.DefaultDataGridStyle.SizeBorder
+	want := gg.CurrentDataGridStyle().SizeBorder
 	if want <= 0 {
 		t.Fatalf("theme grid border = %v, the test needs one", want)
 	}
