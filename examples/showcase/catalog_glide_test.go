@@ -273,3 +273,18 @@ func TestCatalogGlideForgetsFilteredPlace(t *testing.T) {
 		t.Error("glided from a place in the old list")
 	}
 }
+
+// Reduced motion turned on during a glide ends it.
+func TestCatalogGlideReducedMotionEndsGlide(t *testing.T) {
+	app, w := glideWindow(t)
+	pick(t, w, 4)
+	w.TestRender(nil)
+	w.TestStep(catalogGlideDuration / 4)
+	w.SetNativePlatform(reducedMotion{})
+	w.InvalidateLayout()
+	pill, row := glideShapes(w, app)
+	onRow(t, pill, row)
+	if w.HasAnimation(catalogGlideAnimID) {
+		t.Error("reduced motion left the glide running")
+	}
+}

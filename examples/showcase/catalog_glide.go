@@ -57,7 +57,9 @@ func catalogGlideUpdate(w *gui.Window, app *ShowcaseApp) {
 		g.drawn = false
 	}
 	changed := g.selected != app.SelectedComponent
-	if !changed && (!filtered || g.t >= 1) {
+	// An unchanged selection matters only to a glide in progress, which a new
+	// filter or reduced motion ends.
+	if !changed && (g.t >= 1 || !filtered && !catalogReducedMotion(w)) {
 		return
 	}
 	if changed {
