@@ -103,7 +103,7 @@ c.Padding = PadAll(14)          c.Padding = PaddingNone
 - Text is added, not multiplied. That keeps text sizes on whole pixels, where
   text is sharpest.
 - A theme can choose its own steps. The Windows theme does, for its corners:
-  `RadiusSteps{Small: 0.5, Large: 2}` gives 2, 4 and 8.
+  `c.RadiusSteps = Steps{Small: 0.5, Large: 2}` gives 2, 4 and 8.
 - A theme that states no steps gets the default ones.
 
 Buttons and input fields have their own padding, because it sets the height of a
