@@ -50,7 +50,7 @@ Clip xy=2.00,70.00 wh=146.00,88.00
 Clip xy=2.00,160.00 wh=146.00,7.00
 Clip xy=2.00,70.00 wh=146.00,88.00
 Clip xy=150.00,70.00 wh=7.00,88.00
-Rect xy=150.00,72.00 wh=7.00,22.61 color=#e0e5ecff radius=4.00 fill
+Rect xy=150.00,72.00 wh=7.00,22.61 color=#878b92ff radius=4.00 fill
 Clip xy=2.00,70.00 wh=146.00,88.00
 Clip xy=0.00,0.00 wh=240.00,240.00
 Rect xy=2.00,170.00 wh=158.00,30.00 color=#ffffffff radius=6.00 fill

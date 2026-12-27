@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **The scrollbar thumb is visible on light themes (#1718).** The default thumb
+  took the pressed-surface color `ColorActive`, which was 1.27:1 on a light
+  panel. The thumb now takes the hue of `ColorBorder` and is at least 3:1 on the
+  background, panel and interior colors, in each preset. It is darker on light
+  themes and lighter on dark themes. `ScrollbarCfg.ColorThumb` still sets the
+  color of one scrollbar.
+
 ### Added
 
 - **A theme can state the text color of links and status lines (#1716).**

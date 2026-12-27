@@ -187,3 +187,19 @@ func TestReadableAlphaEdges(t *testing.T) {
 		t.Errorf("no surface: contrast %.2f on %v, want 21 on none", got, on)
 	}
 }
+
+// TestContrastScrollbarThumb holds the scrollbar thumb to the non-text
+// floor on every surface a scrolling region is painted on (issue #1718).
+// The thumb took ColorActive, the pressed-surface fill, which sat at
+// 1.27:1 on a light panel.
+func TestContrastScrollbarThumb(t *testing.T) {
+	for _, th := range statusPresets() {
+		thumb := th.ScrollbarStyle.colorThumb
+		got, on := worstContrast(thumb,
+			th.ColorBackground, th.ColorPanel, th.ColorInterior)
+		if got < contrastNonText {
+			t.Errorf("%s: thumb %v on %v contrast %.2f, want >= %.1f",
+				th.Name, thumb, on, got, contrastNonText)
+		}
+	}
+}

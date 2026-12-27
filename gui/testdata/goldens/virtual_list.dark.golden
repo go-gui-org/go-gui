@@ -9,6 +9,6 @@ Text xy=44.00,140.00 wh=0.00,0.00 color=#e6e8ebff text="row 13" size=14.00
 Clip xy=30.00,165.00 wh=260.00,7.00
 Clip xy=30.00,30.00 wh=260.00,130.00
 Clip xy=295.00,30.00 wh=7.00,130.00
-Rect xy=295.00,33.89 wh=7.00,16.00 color=#5d5d5fff radius=4.00 fill
+Rect xy=295.00,33.89 wh=7.00,16.00 color=#ffffff5b radius=4.00 fill
 Clip xy=30.00,30.00 wh=260.00,130.00
 Clip xy=0.00,0.00 wh=320.00,240.00

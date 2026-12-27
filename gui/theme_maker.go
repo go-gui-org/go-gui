@@ -120,6 +120,8 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 	// Off checkbox, radio, switch and the slider: see controlEdgeFor.
 	controlEdge := controlEdgeFor(cfg.ColorBorder, cfg.ColorBackground, cfg.ColorPanel)
 	edgeActive := controlEdgeActiveFor(controlEdge, cfg.ColorBackground, cfg.ColorPanel)
+	scrollThumb := scrollThumbFor(cfg.ColorBorder, cfg.ColorActive,
+		cfg.ColorBackground, cfg.ColorPanel, cfg.ColorInterior)
 
 	borderFocus := cfg.ColorBorderFocus
 	// Unset means "not specified" (Color carries its own set flag),
@@ -248,7 +250,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 		ScrollbarStyle: ScrollbarStyle{
 			Size:            cfg.SizeScrollbar,
 			minThumbSize:    cfg.SizeScrollbarMin,
-			colorThumb:      cfg.ColorActive,
+			colorThumb:      scrollThumb,
 			ColorBackground: ColorTransparent,
 			Radius:          radSmall,
 			radiusThumb:     radSmall,
