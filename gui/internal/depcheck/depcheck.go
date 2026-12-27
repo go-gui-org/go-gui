@@ -38,7 +38,9 @@ func NoChroma(t *testing.T, name string) {
 	}
 	// Output, not CombinedOutput: a module download notice on stderr
 	// must not enter the package list.
-	out, err := exec.Command(goTool, "list", "-deps", ".").Output()
+	// goTool is the go command from exec.LookPath and the arguments are
+	// constants, so no outside input reaches the command line.
+	out, err := exec.Command(goTool, "list", "-deps", ".").Output() // #nosec G204
 	if err != nil {
 		var stderr []byte
 		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
