@@ -443,7 +443,7 @@ func TestThemeCfgSaveLoadRoundTrip(t *testing.T) {
 		t.Fatalf("themeCfgSave failed: %v", err)
 	}
 
-	got, err := themeCfgLoad(path)
+	got, _, err := themeCfgLoad(path)
 	if err != nil {
 		t.Fatalf("themeCfgLoad failed: %v", err)
 	}
@@ -727,7 +727,7 @@ func TestThemeCfgLoadOmittedGapIsUnset(t *testing.T) {
 		t.Fatalf("write failed: %v", err)
 	}
 
-	got, err := themeCfgLoad(path)
+	got, _, err := themeCfgLoad(path)
 	if err != nil {
 		t.Fatalf("themeCfgLoad failed: %v", err)
 	}
@@ -737,30 +737,6 @@ func TestThemeCfgLoadOmittedGapIsUnset(t *testing.T) {
 	// Unset must reach ThemeMaker's built-in inset, not zero.
 	if gap := gui.ThemeMaker(got).ScrollbarStyle.GapEdge; gap != themeGenDefaultScrollGap {
 		t.Errorf("GapEdge = %v, want %v", gap, themeGenDefaultScrollGap)
-	}
-}
-
-// A theme file from before the step factors states the steps as sizes.
-// They must still have an effect.
-func TestThemeCfgLoadOldSteps(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "old.json")
-	old := `{"name":"old","radius":10,"radius_small":6.4,"radius_medium":10,"radius_large":13.6,
-"padding":{"top":10,"right":10,"bottom":10,"left":10},
-"padding_small":{"top":5,"right":5,"bottom":5,"left":5},
-"padding_large":{"top":15,"right":15,"bottom":15,"left":15}}`
-	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := themeCfgLoad(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	th := gui.ThemeMaker(cfg)
-	if th.RadiusSmall != 6 || th.RadiusLarge != 14 { // 6.4 and 13.6, rounded
-		t.Errorf("radii = %v, %v, want 6, 14", th.RadiusSmall, th.RadiusLarge)
-	}
-	if th.PaddingSmall != gui.PadAll(5) || th.PaddingLarge != gui.PadAll(15) {
-		t.Errorf("paddings = %v, %v, want 5, 15", th.PaddingSmall, th.PaddingLarge)
 	}
 }
 

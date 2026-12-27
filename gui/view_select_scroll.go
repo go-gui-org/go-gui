@@ -1,5 +1,33 @@
 package gui
 
+// selectListGeom is the padding, the borders and the icon style of an
+// open dropdown and its rows.
+type selectListGeom struct {
+	iconStyle  TextStyle
+	padding    Padding
+	sizeBorder float32
+	rowInsets  float32 // vertical padding and borders around a row's content
+}
+
+// selectListGeomFor returns the sizes the dropdown of cfg has in theme.
+// The layout and the scroll estimate for a dropdown not laid out yet both
+// read them, so the two agree. The right side of the padding is wider:
+// the scrollbar draws there.
+func selectListGeomFor(cfg *SelectCfg, theme *Theme) selectListGeom {
+	small := theme.PaddingSmall
+	return selectListGeom{
+		iconStyle: theme.TextStyleIconMedium,
+		padding: padForScrollbar(NewPadding(small.Top, theme.PaddingMedium.Right,
+			small.Bottom, small.Left), &theme.ScrollbarStyle),
+		sizeBorder: cfg.SizeBorder.Or(theme.selectStyle.SizeBorder),
+		// A row is two nested Rows (selectOptionView). The inner one has
+		// PadVH(2, 0). Neither sets SizeBorder, so each takes the theme's
+		// container border at the top and at the bottom. A bordered theme
+		// (ThemeDark) adds 4 px per row this way.
+		rowInsets: 4 + 4*theme.containerStyle.SizeBorder,
+	}
+}
+
 // selectScrollTo scrolls the open dropdown so option idx is in view.
 // It runs from the key handler, after generation (#1476).
 func selectScrollTo(cfg *SelectCfg, scrollID string, idx int, w *Window) {
@@ -10,18 +38,17 @@ func selectScrollTo(cfg *SelectCfg, scrollID string, idx int, w *Window) {
 		scrollEnsureSpanVisible(scrollID, top, bottom, listH, w)
 		return
 	}
-	// No laid-out dropdown yet: estimate the rows. Called from the key
-	// handler, after generation: read the window's theme rather than
-	// the frame-scoped style mirror.
-	theme := w.Theme()
-	rows := newSelectRowHeights(cfg, &theme, w)
+	// No laid-out dropdown yet: estimate the rows with the sizes of the
+	// theme that built the select (cfg.list). The window's theme can be
+	// another one: the select may sit in a Themed subtree.
+	rows := newSelectRowHeights(cfg, w)
 	var top float32
 	for i := range idx {
 		top += rows.at(i)
 	}
 	bottom := top + rows.at(idx)
 	scrollEnsureSpanVisible(scrollID, top, bottom,
-		selectEstimatedListH(cfg, &theme), w)
+		selectEstimatedListH(cfg), w)
 }
 
 // selectEstimatedListH is the visible height of a dropdown at its
@@ -29,10 +56,8 @@ func selectScrollTo(cfg *SelectCfg, scrollID string, idx int, w *Window) {
 // and padding, as selectArrangedSpan measures a laid-out one. Without
 // the padding the estimate was 12 px too tall, and a row scrolled to
 // the bottom (type-ahead on a closed select) ended up clipped.
-func selectEstimatedListH(cfg *SelectCfg, theme *Theme) float32 {
-	return selectDropdownMaxH -
-		2*cfg.SizeBorder.Or(theme.selectStyle.SizeBorder) -
-		selectDropdownPadding(theme).Height()
+func selectEstimatedListH(cfg *SelectCfg) float32 {
+	return selectDropdownMaxH - 2*cfg.list.sizeBorder - cfg.list.padding.Height()
 }
 
 // selectArrangedSpan reads row idx from the dropdown the last frame laid
@@ -66,7 +91,7 @@ func selectArrangedSpan(
 
 // selectRowHeights estimates the height of each dropdown row, for a
 // dropdown not laid out yet. It matches the rows selectOptionView builds
-// in the window's theme; section headings count as plain rows.
+// in the theme that built the select; section headings count as plain rows.
 type selectRowHeights struct {
 	cfg      *SelectCfg
 	w        *Window
@@ -76,12 +101,7 @@ type selectRowHeights struct {
 	n        int
 }
 
-func newSelectRowHeights(cfg *SelectCfg, theme *Theme, w *Window) selectRowHeights {
-	// A row is two nested Rows (selectOptionView). The inner one has
-	// PadVH(2, 0). Neither sets SizeBorder, so each takes the theme's
-	// container border at the top and at the bottom. A bordered theme
-	// (ThemeDark) adds 4 px per row this way.
-	insets := 4 + 4*theme.containerStyle.SizeBorder
+func newSelectRowHeights(cfg *SelectCfg, w *Window) selectRowHeights {
 	// Measure when possible so keyboard scroll tracks the laid-out
 	// rows under custom sizes; fall back to the nominal size with no
 	// measurer (tests).
@@ -92,9 +112,9 @@ func newSelectRowHeights(cfg *SelectCfg, theme *Theme, w *Window) selectRowHeigh
 	return selectRowHeights{
 		cfg:      cfg,
 		w:        w,
-		iconBase: textIconStyleFrom(theme.TextStyleIconMedium, cfg.TextStyle),
-		rowH:     textH + insets,
-		insets:   insets,
+		iconBase: textIconStyleFrom(cfg.list.iconStyle, cfg.TextStyle),
+		rowH:     textH + cfg.list.rowInsets,
+		insets:   cfg.list.rowInsets,
 		n:        cfg.optionCount(),
 	}
 }

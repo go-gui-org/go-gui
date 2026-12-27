@@ -87,6 +87,14 @@ const (
 	thumbIndex    = 0
 )
 
+// padForScrollbar widens the right side of p, the padding of a scrolling
+// list, so that a vertical bar drawn there does not cover the rows. A
+// theme with no padding would leave no room for it.
+func padForScrollbar(p Padding, sb *ScrollbarStyle) Padding {
+	p.Right = max(p.Right, sb.Size+sb.GapEdge)
+	return p
+}
+
 func applyScrollbarDefaults(cfg *ScrollbarCfg) {
 	if !cfg.ColorThumb.IsSet() {
 		cfg.ColorThumb = defaultScrollbarStyle.colorThumb

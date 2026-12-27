@@ -394,6 +394,10 @@ func dataGridColumnChooserPopup(cfg *DataGridCfg, w *gg.Window, buttonID, popupI
 			})},
 		}))
 	}
+	// Each row has the small padding too. Together they leave room for the
+	// scrollbar, which draws over the right side of the popup.
+	pad := t.PaddingSmall
+	pad.Right = max(pad.Right, t.ScrollbarStyle.Size+t.ScrollbarStyle.GapEdge-pad.Right)
 	return gg.Column(gg.ContainerCfg{
 		ID:            popupID,
 		Focusable:     true,
@@ -412,7 +416,7 @@ func dataGridColumnChooserPopup(cfg *DataGridCfg, w *gg.Window, buttonID, popupI
 		ColorBorder:   t.ColorBorder,
 		Radius:        gg.RadiusMedium,
 		Shadow:        t.Cfg.ShadowPopover,
-		Padding:       t.PaddingSmall,
+		Padding:       pad,
 		Spacing:       gg.NoSpacing,
 		A11YRole:      gg.AccessRoleGroup,
 		A11YCfg:       gg.A11YCfg{A11YLabel: gg.CurrentLocale().StrColumns},

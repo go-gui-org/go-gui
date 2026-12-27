@@ -5,6 +5,7 @@ import (
 	"math"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -231,7 +232,7 @@ func demoThemeGen(w *gui.Window) gui.View {
 														return
 													}
 													path := result.Paths[0].Path
-													cfg, err := themeCfgLoad(path)
+													cfg, changed, err := themeCfgLoad(path)
 													if err != nil {
 														appState(w).ThemeGenName = err.Error()
 														return
@@ -240,6 +241,7 @@ func demoThemeGen(w *gui.Window) gui.View {
 													app := appState(w)
 													syncThemeGenFromCfg(app, cfg)
 													app.ThemeGenName = filepath.Base(path)
+													reportChangedSizes(w, changed)
 												},
 											})
 										},
@@ -269,6 +271,20 @@ func demoThemeGen(w *gui.Window) gui.View {
 			}),
 			themeContrastPreview(),
 		},
+	})
+}
+
+// reportChangedSizes tells the user which sizes of an old theme file the
+// loaded theme does not have.
+func reportChangedSizes(w *gui.Window, changed []string) {
+	if len(changed) == 0 {
+		return
+	}
+	w.Toast(gui.ToastCfg{
+		Title:    "Some sizes of this old theme changed",
+		Body:     strings.Join(changed, "\n"),
+		Severity: gui.ToastWarning,
+		Duration: 15 * time.Second,
 	})
 }
 

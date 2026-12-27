@@ -201,7 +201,10 @@ func popTheme(prev Theme) {
 	applyTheme(&prev)
 }
 
-// CurrentTheme returns the active theme.
+// CurrentTheme returns the active theme, for reading. The result is a
+// copy, but a shadow, a text gradient or font features are shared with
+// the installed theme: do not write through them. Change a theme with
+// Theme.WithChanges.
 func CurrentTheme() Theme {
 	guiThemeMu.RLock()
 	defer guiThemeMu.RUnlock()
@@ -209,8 +212,10 @@ func CurrentTheme() Theme {
 }
 
 // CurrentDataGridStyle returns the data grid style of the active theme.
-// It is for reading: the result is a copy, and a theme changes only
-// through Theme.WithChanges.
+// It is for reading. The result is a shallow copy: a size or a color
+// written to it stays in the copy, but a gradient, a transform or font
+// features of its text styles are shared with the installed theme, so do
+// not write through them. Change a theme with Theme.WithChanges.
 //
 // The grid lives in its own package, and Theme keeps its widget styles
 // private, so it reads its style here.

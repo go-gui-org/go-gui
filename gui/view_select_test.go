@@ -720,10 +720,12 @@ func TestSelectHoverMovesHighlightInSameFrame(t *testing.T) {
 // nested Rows in the bordered default theme), otherwise Size + 8.
 func TestSelectScrollToUsesMeasuredRowHeight(t *testing.T) {
 	newCfg := func() *SelectCfg {
-		return &SelectCfg{
+		cfg := &SelectCfg{
 			TextStyle:  TextStyle{Size: 14},
 			SizeBorder: BorderPx(2),
 		}
+		cfg.list = selectListGeomFor(cfg, &ThemeDark)
+		return cfg
 	}
 	// listH = 200 - 2*2 border - 12 padding = 184. idx 10 with measured
 	// rowH 28 (fontHeight 20 + 8): bottom = 308, scroll = -(308-184).
@@ -1068,12 +1070,14 @@ func testSelectEstimatedListHeight(t *testing.T, pad Padding) {
 		t.Fatal("no laid-out dropdown")
 	}
 	theme := w.Theme()
+	cfg.list = selectListGeomFor(&cfg, &theme)
 	dd, _ := w.layout.findByID(ScopeID("s", "dropdown"))
+	bar := theme.ScrollbarStyle.Size + theme.ScrollbarStyle.GapEdge
 	if got, want := dd.Shape.Padding, NewPadding(theme.PaddingSmall.Top,
-		pad.Right, theme.PaddingSmall.Bottom, theme.PaddingSmall.Left); got != want {
+		max(pad.Right, bar), theme.PaddingSmall.Bottom, theme.PaddingSmall.Left); got != want {
 		t.Errorf("dropdown padding = %v, want %v", got, want)
 	}
-	if est := selectEstimatedListH(&cfg, &theme); est != arranged {
+	if est := selectEstimatedListH(&cfg); est != arranged {
 		t.Errorf("estimated listH = %v, laid-out listH = %v", est, arranged)
 	}
 }

@@ -140,6 +140,15 @@ and this project adheres to
 
 ### Fixed
 
+- **Typing in a closed Select shows the match in a `Themed` part too.** The list
+  opened at a position calculated with the theme of the window. With thicker
+  borders in the `Themed` part, the match could be outside the visible part of
+  the list. The position now uses the theme that draws the Select.
+
+- **The scrollbar no longer covers the rows of a Combobox with no padding.** The
+  list keeps room for the bar on its end side, also for a wider bar
+  (`ThemeCfg.SizeScrollbar`).
+
 - **A DataGrid's filter row now follows an `InputPatch` border (#1507).**
   `Theme.With(InputPatch{SizeBorder: ...})` previously updated `inputStyle`
   alone, so the filter row's inputs kept the theme's base border while the

@@ -215,6 +215,11 @@ type SelectCfg struct {
 	// noFocusRing drops the theme's focus glow from the field. Set only
 	// by InputGroup, which draws focus on its own frame (#820).
 	noFocusRing bool
+
+	// list holds the sizes of the dropdown in the theme that builds it.
+	// Set by GenerateLayout for the key handler, which runs later, when
+	// the theme of a Themed subtree is gone.
+	list selectListGeom
 }
 
 // selectView implements View for select (dropdown).
@@ -266,6 +271,7 @@ func Select(cfg SelectCfg) View {
 
 func (sv *selectView) GenerateLayout(w *Window) Layout {
 	cfg := &sv.cfg
+	cfg.list = selectListGeomFor(cfg, &guiTheme)
 	dn := &defaultSelectStyle
 	sizeBorder := cfg.SizeBorder.Or(dn.SizeBorder)
 	radius := cfg.Radius.Or(dn.Radius)
@@ -387,7 +393,7 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			FloatOffsetY:        -sizeBorder,
 			FloatZIndex:         cfg.FloatZIndex,
 			Scrollable:          true,
-			Padding:             selectDropdownPadding(&guiTheme),
+			Padding:             cfg.list.padding,
 			Spacing:             NoSpacing,
 			Content:             options,
 		}))
@@ -470,15 +476,6 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 		cfg:     ccfg,
 		content: content,
 	}, w)
-}
-
-// selectDropdownPadding is the open dropdown's padding. The layout and
-// the scroll estimate for a dropdown not laid out yet (selectEstimatedListH)
-// both read it, so the two agree on the visible height. The right side
-// is wider: the scrollbar draws there.
-func selectDropdownPadding(theme *Theme) Padding {
-	small := theme.PaddingSmall
-	return NewPadding(small.Top, theme.PaddingMedium.Right, small.Bottom, small.Left)
 }
 
 // selectClose closes the dropdown of the select keyed by id.

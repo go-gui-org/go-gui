@@ -180,6 +180,7 @@ func TestSelectScrollToUsesEachRowHeight(t *testing.T) {
 	// (14 + 8). idx 10: top = 48 + 9*22 = 246, bottom = 268,
 	// listH = 200 - 2*2 border - 12 padding = 184, scroll = -(268-184).
 	w := &Window{}
+	cfg.list = selectListGeomFor(cfg, &ThemeDark)
 	selectScrollTo(cfg, "sel-rows", 10, w)
 	got, _ := w.scrollY().Get("sel-rows")
 	if want := float32(-84); got != want {
@@ -204,6 +205,7 @@ func TestSelectScrollToIgnoresShadowedOptions(t *testing.T) {
 	}
 	// Plain rows 22: idx 10 bottom = 242, listH = 184, scroll = -58.
 	w := &Window{}
+	cfg.list = selectListGeomFor(cfg, &ThemeDark)
 	selectScrollTo(cfg, "sel-items", 10, w)
 	got, _ := w.scrollY().Get("sel-items")
 	if want := float32(-58); got != want {
@@ -230,7 +232,8 @@ func TestSelectScrollRowHeightsMatchArrangedRows(t *testing.T) {
 		},
 	}
 	theme := w.Theme()
-	rows := newSelectRowHeights(cfg, &theme, w)
+	cfg.list = selectListGeomFor(cfg, &theme)
+	rows := newSelectRowHeights(cfg, w)
 	for i, opt := range cfg.Options {
 		layers := arrangedIn(t, w, selectOptionView(cfg, "s", opt, i, false, 0))
 		got := layers[0].Children[0].Shape.Height

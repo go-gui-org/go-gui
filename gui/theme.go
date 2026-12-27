@@ -49,6 +49,12 @@ func nextThemeID() uint64 {
 // Theme describes a complete GUI theme. Only styles for existing
 // Go views are populated (Button, Container, Rectangle, Text,
 // Input, Scrollbar, Radio, Switch, Toggle, Select, Listbox, Tree).
+//
+// The exported fields are for reading. Do not write to them: ThemeMaker
+// has already copied the values into the widget styles. With SizeBorder
+// written, only a widget that asks for BorderThin changes, the other
+// borders stay, and the next WithChanges drops the value. Change a theme
+// with WithChanges.
 type Theme struct {
 	breadcrumbStyle  breadcrumbStyle
 	tabControlStyle  tabControlStyle
