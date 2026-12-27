@@ -40,6 +40,9 @@ var showcaseBreadcrumbPath = []gui.BreadcrumbItemCfg{
 
 // ShowcaseApp holds all state for the showcase example.
 type ShowcaseApp struct {
+	// CatalogGlide places the catalog's selection pill.
+	CatalogGlide catalogGlide
+
 	DataGridSelection   datagrid.GridSelection
 	DataSourceSelection datagrid.GridSelection
 	ButtonCopyUntil     time.Time

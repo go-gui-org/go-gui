@@ -169,8 +169,8 @@ func findShape(l *gui.Layout, id string) *gui.Shape {
 }
 
 // A selected catalog row keeps its selected fill under the pointer. The
-// row's hover color replaced it, so the hovered row no longer looked
-// selected.
+// pill behind the list draws that fill, so the hovered row must not paint
+// over it.
 func TestCatalogSelectedRowKeepsFillOnHover(t *testing.T) {
 	app := newShowcaseApp()
 	app.SelectedGroup = groupAll
@@ -201,8 +201,15 @@ func TestCatalogSelectedRowKeepsFillOnHover(t *testing.T) {
 	if s == nil {
 		t.Fatalf("no shape with ID %q", target)
 	}
-	if want := w.Theme().ColorActive; s.Color != want {
-		t.Errorf("hovered selected row fill = %v, want selected fill %v", s.Color, want)
+	if s.Color != gui.ColorTransparent {
+		t.Errorf("hovered selected row fill = %v, want transparent", s.Color)
+	}
+	pill := findShape(layout, catalogPillID)
+	if pill == nil {
+		t.Fatal("no selection pill")
+	}
+	if want := w.Theme().ColorActive; pill.Color != want {
+		t.Errorf("pill fill = %v, want selected fill %v", pill.Color, want)
 	}
 }
 

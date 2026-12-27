@@ -41,6 +41,9 @@ it. Picking an entry, tapping the dimmed page, ☰ or Esc closes the drawer. On 
 wider window the ☰ in the catalog header slides the catalog shut. `nav.go`
 holds the layout switch.
 
+The catalog's selected fill glides to the next pick. `catalog_glide.go` draws it
+behind the list and places it from the arranged row.
+
 To try the web build at phone width:
 
 ```sh
