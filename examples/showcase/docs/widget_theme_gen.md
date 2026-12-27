@@ -1,6 +1,6 @@
 Generate a complete theme from a `ThemeCfg` struct using `ThemeMaker`. Provides
 full control over colors, sizing, padding, radius, spacing, text sizes, and
-per-widget styles. Six built-in themes are included as starting points.
+per-widget styles. Nine built-in themes are included as starting points.
 
 ## Usage
 
@@ -16,10 +16,22 @@ gui.SetTheme(gui.ThemeMaker(cfg))
 
 ## Built-in Themes
 
-| Theme      | Description                            |
-| ---------- | -------------------------------------- |
-| ThemeDark  | Dark with borders, padding and radius  |
-| ThemeLight | Light with borders, padding and radius |
+| Name                      | Look                          |
+| ------------------------- | ----------------------------- |
+| `dark`, `light`           | The standard themes of Go-Gui |
+| `macos`, `macos-dark`     | Like macOS, light and dark    |
+| `gnome`, `gnome-dark`     | Like GNOME, light and dark    |
+| `windows`, `windows-dark` | Like Windows, light and dark  |
+| `graphite`                | Dark, with a violet accent    |
+
+The first two are also variables: `gui.ThemeDark` and `gui.ThemeLight`. Get the
+others by name:
+
+```go
+if theme, ok := gui.ThemeGet("macos-dark"); ok {
+    gui.SetTheme(theme)
+}
+```
 
 `WithChanges` makes a new theme from an existing one. It changes a copy of the
 settings; settings that you do not change stay as they are.
