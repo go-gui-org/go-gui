@@ -36,22 +36,27 @@ func NoChroma(t *testing.T, name string) {
 	if err != nil {
 		t.Skip("go tool not on PATH")
 	}
-	// Output, not CombinedOutput: a module download notice on stderr
-	// must not enter the package list.
-	// goTool is the go command from exec.LookPath and the arguments are
-	// constants, so no outside input reaches the command line.
-	out, err := exec.Command(goTool, "list", "-deps", ".").Output() // #nosec G204
-	if err != nil {
-		var stderr []byte
-		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
-			stderr = exit.Stderr
+	// A -tags flag given to go test does not reach the subprocess, so
+	// each variant of the build is listed by name. "gl" selects the
+	// OpenGL backend where another one is the default.
+	for _, tags := range []string{"", "gl"} {
+		// Output, not CombinedOutput: a module download notice on
+		// stderr must not enter the package list.
+		// goTool is the go command from exec.LookPath and the arguments
+		// are constants, so no outside input reaches the command line.
+		out, err := exec.Command(goTool, "list", "-tags="+tags, "-deps", ".").Output() // #nosec G204
+		if err != nil {
+			var stderr []byte
+			if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+				stderr = exit.Stderr
+			}
+			t.Fatalf("go list -tags=%q: %v\n%s", tags, err, stderr)
 		}
-		t.Fatalf("go list: %v\n%s", err, stderr)
-	}
-	for pkg := range strings.FieldsSeq(string(out)) {
-		if strings.HasPrefix(pkg, "github.com/alecthomas/chroma") ||
-			strings.HasPrefix(pkg, "github.com/dlclark/regexp2") {
-			t.Errorf("%s depends on %s", name, pkg)
+		for pkg := range strings.FieldsSeq(string(out)) {
+			if strings.HasPrefix(pkg, "github.com/alecthomas/chroma") ||
+				strings.HasPrefix(pkg, "github.com/dlclark/regexp2") {
+				t.Errorf("%s depends on %s (-tags=%q)", name, pkg, tags)
+			}
 		}
 	}
 }
