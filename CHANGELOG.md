@@ -70,6 +70,15 @@ and this project adheres to
 
 ### Changed
 
+- **An app that does not highlight code no longer links chroma (#1710).**
+  Package `gui` imported `gui/highlight` for two types, so every app carried all
+  of chroma's lexers and registered them at start. The types moved to the new
+  `gui/highlight/token` package, and `gui/highlight` keeps aliases, so no code
+  changes. In `examples/get_started`, built on macOS arm64 with
+  `-ldflags="-s -w"`, the binary goes from 18.3 MB to 14.7 MB, and about 32,000
+  allocations at start are gone. An app that calls `highlight.Default()` links
+  chroma as before.
+
 - **BREAKING: `NativePlatform` has a new method (#1417).** A backend outside
   this repo must add `WindowScreens() []gui.Screen`. Return `nil` where the OS
   does not list the monitors. Apps need no change.

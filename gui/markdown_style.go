@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-gui-org/go-glyph"
 
-	"github.com/go-gui-org/go-gui/gui/highlight"
+	"github.com/go-gui-org/go-gui/gui/highlight/token"
 	"github.com/go-gui-org/go-gui/gui/markdown"
 )
 
@@ -350,23 +350,23 @@ func highlightCodeBlock(
 	return out
 }
 
-func colorForKind(k highlight.Kind, style *MarkdownStyle) Color {
+func colorForKind(k token.Kind, style *MarkdownStyle) Color {
 	switch k {
-	case highlight.KindKeyword:
+	case token.KindKeyword:
 		return style.CodeKeywordColor
-	case highlight.KindString:
+	case token.KindString:
 		return style.CodeStringColor
-	case highlight.KindNumber:
+	case token.KindNumber:
 		return style.CodeNumberColor
-	case highlight.KindComment:
+	case token.KindComment:
 		return style.CodeCommentColor
-	case highlight.KindOperator, highlight.KindPunctuation:
+	case token.KindOperator, token.KindPunctuation:
 		return style.CodeOperatorColor
-	case highlight.KindType:
+	case token.KindType:
 		return style.CodeTypeColor
-	case highlight.KindFunction:
+	case token.KindFunction:
 		return style.CodeFunctionColor
-	case highlight.KindBuiltin:
+	case token.KindBuiltin:
 		return style.CodeBuiltinColor
 	}
 	return style.CodeOperatorColor

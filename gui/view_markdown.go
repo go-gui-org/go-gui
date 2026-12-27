@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/go-gui-org/go-gui/gui/highlight"
+	"github.com/go-gui-org/go-gui/gui/highlight/token"
 )
 
 // MarkdownStyle controls rendered markdown appearance.
@@ -33,8 +33,9 @@ type MarkdownStyle struct {
 	// CodeHighlighter, when non-nil, is used to re-tokenize fenced
 	// code blocks whose info string names a supported language.
 	// When nil, the markdown parser's built-in primitive tokenizer
-	// is used. Use highlight.Default() for chroma-backed coverage.
-	CodeHighlighter  highlight.Highlighter
+	// is used. Use highlight.Default() from gui/highlight for
+	// chroma-backed coverage; that import links chroma into the app.
+	CodeHighlighter  token.Highlighter
 	TableRowAlt      *Color
 	MathDPIDisplay   int
 	MathDPIInline    int

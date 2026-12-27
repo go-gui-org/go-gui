@@ -185,7 +185,8 @@ go-gui/
 │   ├── markdown/                 ← Markdown parse and render (goldmark)
 │   ├── svg/                      ← SVG animation support
 │   ├── shader/                   ← GLSL sources for the GL backend
-│   ├── highlight/                ← Syntax highlighting (chroma)
+│   ├── highlight/                ← Syntax highlighting (chroma, opt-in)
+│   │   └── token/                ← Highlighter types, no dependencies
 │   ├── audio/                    ← Opt-in sound effects and music
 │   ├── locales/                  ← Locale data (10 JSON files)
 │   ├── appinfo/                  ← App manifest (ID, name, version, icon)
