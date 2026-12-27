@@ -149,6 +149,7 @@ type Theme struct {
 	// at 4.5:1 (WCAG AA body text) on ColorBackground and ColorPanel;
 	// the status colors themselves are tuned as fills and fall near 3:1
 	// on light themes. Derived in fillTextRungs from the status color.
+	// To state the color, set ThemeCfg.ColorTextError and its siblings.
 	// exportaudit:keep — status text roles (issue #861).
 	TextStyleError TextStyle
 	// exportaudit:keep — status text roles (issue #861).
@@ -160,6 +161,7 @@ type Theme struct {
 	// ColorPanel (issue #863). ColorSelect is a fill color and sits
 	// near 3:1 on most presets. RichLink and markdown take only its
 	// color, so a link inside a heading keeps the heading's size.
+	// To state the color, set ThemeCfg.ColorTextLink.
 	// exportaudit:keep — link text role (issue #863).
 	TextStyleLink TextStyle
 
@@ -533,6 +535,23 @@ type ThemeCfg struct {
 	// exportaudit:keep — theme override seam (see above).
 	ColorTextPlaceholder Color
 
+	// Text colors for links and status lines (TextStyleLink,
+	// TextStyleError, TextStyleWarning, TextStyleSuccess). Unset follows
+	// the fill color, ColorSelect for a link and ColorError, ColorWarning
+	// or ColorSuccess for a status line, made lighter or darker until it
+	// reads as text. A stated color is used exactly as it is, also when it
+	// is hard to read; DebugLowContrast reports that. The fills do not
+	// change.
+
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextLink Color
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextError Color
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextWarning Color
+	// exportaudit:keep — theme override seam (see above).
+	ColorTextSuccess Color
+
 	// ColorSelect is the selection fill: selected rows, highlighted
 	// list items, the accent ramp's root. Unset resolves through
 	// ColorAccent, and an unstated accent resolves back to it.
@@ -540,7 +559,8 @@ type ThemeCfg struct {
 	// ColorSuccess, ColorWarning and ColorError are the status
 	// colors, tuned as fills. For status text use the derived
 	// TextStyleSuccess, TextStyleWarning and TextStyleError roles,
-	// moved to readable contrast.
+	// moved to readable contrast. ColorTextSuccess, ColorTextWarning
+	// and ColorTextError state that text color on its own.
 	ColorSuccess Color
 	ColorWarning Color
 	ColorError   Color

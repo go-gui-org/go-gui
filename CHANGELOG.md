@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **A theme can state the text color of links and status lines.**
+  `ThemeCfg.ColorTextLink`, `ColorTextError`, `ColorTextWarning` and
+  `ColorTextSuccess` color the text only; the fills `ColorSelect`, `ColorError`,
+  `ColorWarning` and `ColorSuccess` stay. Unset, the text follows the fill as
+  before, made lighter or darker until it is readable. A stated color is used
+  exactly as it is. Before, an app had to write `theme.TextStyleLink.Color` on
+  the finished theme.
+
 - **An app can show which monitor is which (#1417).** `gui.Screen` has five new
   string fields: `Name`, `Connector` (for example `DP-2`), `Maker` (for example
   `DEL`), `Model` and `Serial`. An empty field means that no value is available:

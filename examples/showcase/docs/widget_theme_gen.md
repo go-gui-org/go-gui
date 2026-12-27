@@ -84,6 +84,14 @@ func registerOceanTheme() {
 | ColorSuccess     | Color | Success state color   |
 | ColorWarning     | Color | Warning state color   |
 | ColorError       | Color | Error state color     |
+| ColorTextLink    | Color | Link text             |
+| ColorTextError   | Color | Error text            |
+| ColorTextWarning | Color | Warning text          |
+| ColorTextSuccess | Color | Success text          |
+
+Leave the last four unset and the text follows ColorSelect, ColorError,
+ColorWarning and ColorSuccess, made lighter or darker until it is readable. A
+color you set is used exactly as it is.
 
 ## ThemeCfg Layout Properties
 

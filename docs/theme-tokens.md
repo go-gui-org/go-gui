@@ -99,6 +99,10 @@ unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
 - `ColorTextSecondary`, `ColorTextLabel`, `ColorTextDisabled`,
   `ColorTextPlaceholder` — de-emphasis roles. Unset derives from
   `TextStyleDef.Color` and the theme polarity.
+- `ColorTextLink`, `ColorTextError`, `ColorTextWarning`, `ColorTextSuccess` —
+  text colors for links and status lines. Unset follows `ColorSelect`,
+  `ColorError`, `ColorWarning` or `ColorSuccess`, made readable. A stated color
+  is used exactly as it is.
 - `ColorSelect`, `ColorTextOnSelect` — selection fill and the text on it.
   Contrast is a property of the pair.
 - `ColorAccent`, `ColorAccentHover`, `ColorAccentPressed`, `ColorAccentSubtle`,
@@ -188,6 +192,9 @@ The status colors are tuned as fills and are too faint as text on light themes.
 | `TextStyleSuccess` | Saved or completed notice        | regular | Medium | Unrel. |
 | `TextStyleWarning` | Caution text                     | regular | Medium | Unrel. |
 | `TextStyleLink`    | Link text, underlined            | regular | Medium | Unrel. |
+
+To state one of these colors, set `ColorTextError`, `ColorTextSuccess`,
+`ColorTextWarning` or `ColorTextLink`. The fill colors do not change.
 
 `TextStyleLink` is the same rule applied to `ColorSelect` (issue #863).
 `ColorSelect` stays as it is for fills. `RichLink` and markdown links take only

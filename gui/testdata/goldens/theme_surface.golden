@@ -114,11 +114,15 @@ ThemeCfg.ColorSeparator gui.Color
 ThemeCfg.ColorSuccess gui.Color
 ThemeCfg.ColorSuccessSubtle gui.Color
 ThemeCfg.ColorTextDisabled gui.Color
+ThemeCfg.ColorTextError gui.Color
 ThemeCfg.ColorTextLabel gui.Color
+ThemeCfg.ColorTextLink gui.Color
 ThemeCfg.ColorTextOnAccent gui.Color
 ThemeCfg.ColorTextOnSelect gui.Color
 ThemeCfg.ColorTextPlaceholder gui.Color
 ThemeCfg.ColorTextSecondary gui.Color
+ThemeCfg.ColorTextSuccess gui.Color
+ThemeCfg.ColorTextWarning gui.Color
 ThemeCfg.ColorWarning gui.Color
 ThemeCfg.ColorWarningSubtle gui.Color
 ThemeCfg.Container gui.WidgetShape

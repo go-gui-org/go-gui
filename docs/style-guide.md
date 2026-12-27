@@ -34,7 +34,9 @@ reads `TextStyleError`, a saved notice `TextStyleSuccess`, a caution line
 reads at 4.5:1. Do not copy `Theme.ColorError` (or success, warning) onto a body
 style by hand. The raw status color is a fill color and is too faint as text on
 light themes. Link text is the same: use `TextStyleLink` (or `RichLink`), not
-`ColorSelect`.
+`ColorSelect`. A theme that wants another color for this text sets
+`ThemeCfg.ColorTextError`, `ColorTextSuccess`, `ColorTextWarning` or
+`ColorTextLink`.
 
 Never spell an alpha. An opaque color (`alpha 255`) is not de-emphasis and does
 not need a role. A fade, a ramp, or a fill is not text and is covered by the

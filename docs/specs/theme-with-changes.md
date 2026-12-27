@@ -166,8 +166,9 @@ The library code is about 900 lines shorter.
    moved both while they were equal. To recolor a theme, set `ColorAccent`.
 3. **Edits of a finished theme are not kept.** `theme.TextStyleLink.Color = c`
    survived `WithColors` and `With` before, but not `WithBorders`. The text
-   colors for links, errors, warnings and success have no setting yet, so an app
-   cannot state them another way.
+   colors for links, errors, warnings and success now have settings for this:
+   `ColorTextLink`, `ColorTextError`, `ColorTextWarning` and `ColorTextSuccess`.
+   A stated color is used exactly; unset, the text follows the fill color.
 4. **`Ext[ButtonPatch](theme)`** is gone with the patches. The value is in
    `theme.Cfg.Button`.
 5. **Six widgets now follow the padding of the theme:** the command palette, the
@@ -185,10 +186,9 @@ buttons and squared corners: `time_travel` has normal buttons again, and
 
 1. **Per-widget settings in `ThemeCfg`.** #754 and #755 decided against them.
    This adds one field per widget class, not one per property. Is that fine?
-2. **Text colors** for links, errors, warnings and success: add settings?
-3. **Removing the old functions:** in one release, or deprecated for one release
+2. **Removing the old functions:** in one release, or deprecated for one release
    first?
-4. **Style variables that an app can still write:** `DefaultScrollbarStyle`,
+3. **Style variables that an app can still write:** `DefaultScrollbarStyle`,
    `DefaultTextStyle`, `DefaultDialogStyle` and `DefaultDataGridStyle`. A value
    written there has an effect until the next theme change and is then lost.
    Make them private?
@@ -199,8 +199,7 @@ An issue (its number also goes into the two `CHANGELOG.md` entries), the wiki
 pages Theming (which also needs an example for `ThemeRegister`) and Getting
 Started, new screenshots for the three examples, the sibling changes, and the
 specs `per-widget-theme-overrides.md`, `spacing-roles.md` and
-`visual-refresh.md`, which still describe the old way. `widget-sound.md` still
-builds a theme with `ThemeMaker(cfg)`; it should show `WithChanges`.
+`visual-refresh.md`, which still describe the old way.
 
 ## Rejected Approaches
 
@@ -213,6 +212,8 @@ builds a theme with `ThemeMaker(cfg)`; it should show `WithChanges`.
   settings, and a widget that used the one you forgot kept its padding.
 - **A function that calculates the steps.** Settings that are plain values can
   be compared, printed and saved in a theme file. A function cannot.
+- **A full text style for links and status lines.** It would be a second way to
+  set a text size. Only the color was missing.
 - **Factors for text.** A theme with 15 px text would get sizes like 18.2 px, or
   uneven steps after rounding.
 - **On/off switches in the settings** (`BordersOff`, `PaddingOff`). They hide
