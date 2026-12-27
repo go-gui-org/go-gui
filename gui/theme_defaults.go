@@ -149,12 +149,6 @@ func baseCfg() ThemeCfg {
 		SpacingSmall:      gapSmall,
 		SpacingMedium:     gapMedium,
 		SpacingLarge:      gapLarge,
-		SizeTextTiny:      sizeTextTiny,
-		SizeTextXSmall:    sizeTextXSmall,
-		SizeTextSmall:     sizeTextSmall,
-		SizeTextMedium:    sizeTextMedium,
-		SizeTextLarge:     sizeTextLarge,
-		SizeTextXLarge:    sizeTextXLarge,
 		ScrollMultiplier:  scrollMultiplier,
 		ScrollDeltaLine:   scrollDeltaLine,
 		ScrollDeltaPage:   scrollDeltaPage,
@@ -193,9 +187,9 @@ func baseDarkCfg() ThemeCfg {
 	cfg.TextStyleDef = DefaultTextStyle
 	// Bordered by default since 2026-08: the call-site count behind
 	// issue #325 found 90 of 104 example files explicitly calling
-	// SetTheme(ThemeDark.WithBorders(true)), so bordered is what
-	// applications actually want. Theme.WithBorders(false) restores
-	// the borderless look.
+	// SetTheme(ThemeDark.WithBorders(true)), an older call that turned
+	// borders on, so bordered is what applications actually want.
+	// SizeBorder = 0 in Theme.WithChanges gives the borderless look.
 	cfg.SizeBorder = sizeBorderDef
 	// Elevation (visual-refresh §5.3): the dark preset floats its
 	// popovers and modals.

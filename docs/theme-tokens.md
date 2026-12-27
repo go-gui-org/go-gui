@@ -186,11 +186,10 @@ Contrast floors (issue #863). Every text role except `TextStyleDisabled`,
 contrast, listed in `contrastFloors` (`gui/theme_contrast.go`): 4.5:1 on
 `ColorBackground` and `ColorPanel`, and 3:1 for `TextStylePlaceholder` on
 `ColorInterior`. `TextStyleDisabled` has no floor, and neither do the code-small
-roles or the icon roles (glyphs, not text). `ThemeMaker` and `WithColors` raise
-a derived color to its floor: the quiet roles by alpha, the status and link
-roles by lightness. A color the app states (`TextStyleDef.Color`, a `ColorText*`
-field, a role set by hand) is never moved. `DebugLowContrast` reports it
-instead.
+roles or the icon roles (glyphs, not text). `ThemeMaker` raises a derived color
+to its floor: the quiet roles by alpha, the status and link roles by lightness.
+A color the app states (`TextStyleDef.Color`, a `ColorText*` field, a role set
+by hand) is never moved. `DebugLowContrast` reports it instead.
 
 Rules:
 

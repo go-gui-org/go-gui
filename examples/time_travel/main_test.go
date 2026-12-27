@@ -71,7 +71,7 @@ func TestSnapshotSize(t *testing.T) {
 // when DebugTimeTravel is enabled (the normal example path).
 // Not t.Parallel: see TestMainViewNoPanic (SetTheme is not race-safe).
 func TestMainViewWithDebugTimeTravel(t *testing.T) {
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeLight))
 	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:           &appState{Count: 7},
 		Title:           "Counter",
@@ -91,7 +91,7 @@ func TestMainViewWithDebugTimeTravel(t *testing.T) {
 // mutate state as expected.
 // Not t.Parallel: see TestMainViewNoPanic (SetTheme is not race-safe).
 func TestStateMutations(t *testing.T) {
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeLight))
 	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:           &appState{Count: 0},
 		Width:           320,

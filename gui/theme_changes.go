@@ -19,15 +19,18 @@ import (
 // SetTheme:
 //
 //	big := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
-//		c.SizeBorder = 3
-//		c.Button.Radius = gui.RadiusPx(2)
+//		c.SizeBorder = 0                    // no borders
+//		c.TextStyleDef.Size = 16            // scales all text
+//		c.ColorAccent = gui.RGB(0, 150, 90) // selection and focus follow
+//		c.Button.Radius = gui.RadiusPx(2)   // buttons only
 //	})
 //	gui.SetTheme(big)
 //
 // c is a private copy, valid only during the call. All changes made in
 // one call build one theme, so put changes that belong together in one
-// call. A color that the settings leave unset follows the color it
-// derives from; one that they state stays.
+// call. A setting that is unset follows the one it derives from; a
+// setting that is stated stays. The built-in themes state one accent
+// color and one text size and leave the rest of both unset.
 //
 // The result carries the extensions of t (WithExt). A value written to
 // a field of a built Theme instead of its settings is not kept.
@@ -92,27 +95,6 @@ type MenuShape struct {
 	RadiusMenuItem Radius
 	// SpacingItems is the gap between items.
 	SpacingItems Spacing
-}
-
-// applySwitches turns off what PaddingOff and BordersOff name. It works
-// on ThemeMaker's working copy: Theme.Cfg keeps the stated values, so
-// turning a switch back on needs no memory.
-func (c *ThemeCfg) applySwitches() {
-	if c.PaddingOff {
-		c.Padding = PaddingNone
-		c.PaddingSmall = PaddingNone
-		c.PaddingMedium = PaddingNone
-		c.PaddingLarge = PaddingNone
-		c.PaddingField = PaddingNone
-		c.PaddingButton = PaddingNone
-		c.Radius = radiusNone
-		c.RadiusSmall = radiusNone
-		c.RadiusMedium = radiusNone
-		c.RadiusLarge = radiusNone
-	}
-	if c.BordersOff {
-		c.SizeBorder = 0
-	}
 }
 
 // applyWidgetShapes writes the per-widget settings over the styles

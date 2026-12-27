@@ -112,48 +112,6 @@ func TestWithExtCoexistingTypes(t *testing.T) {
 	}
 }
 
-// TestWithExtSurvivesPaddingRestore pins the edited true path of
-// WithPadding: a strip followed by a restore still carries the
-// extension.
-func TestWithExtSurvivesPaddingRestore(t *testing.T) {
-	base := WithExt(ThemeMaker(themeDarkCfg), themeExtSample{Tag: "keep"})
-	restored := base.WithPadding(false).WithPadding(true)
-
-	got, ok := Ext[themeExtSample](restored)
-	if !ok || got.Tag != "keep" {
-		t.Errorf("restored Ext = (%v, %v), want ({keep}, true)", got, ok)
-	}
-}
-
-// TestWithExtSurvivesRebuilds pins the derive-at-build rule: every
-// rebuild path carries the extension, because siblings re-derive
-// from the base theme rather than tracking each path by hand.
-func TestWithExtSurvivesRebuilds(t *testing.T) {
-	base := WithExt(ThemeMaker(themeDarkCfg), themeExtSample{Tag: "keep"})
-
-	sized, err := base.AdjustFontSize(1, 1, 100)
-	if err != nil {
-		t.Fatalf("AdjustFontSize = %v", err)
-	}
-	rebuilt := []struct {
-		name  string
-		theme Theme
-	}{
-		{"WithColors", base.WithColors(ColorOverrides{})},
-		{"WithPadding", base.WithPadding(false)},
-		{"WithBorders", base.WithBorders(false)},
-		{"AdjustFontSize", sized},
-	}
-
-	for _, r := range rebuilt {
-		got, ok := Ext[themeExtSample](r.theme)
-		if !ok || got.Tag != "keep" {
-			t.Errorf("%s Ext = (%v, %v), want ({keep}, true)",
-				r.name, got, ok)
-		}
-	}
-}
-
 // TestExtFollowsThemedScope pins the generation-phase read rule: an
 // extension stored on a scoped theme is visible inside the Themed
 // subtree through the installed theme, and invisible outside it.

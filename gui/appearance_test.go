@@ -97,7 +97,7 @@ func TestSetThemeUnfollows(t *testing.T) {
 	defer unregisterWindow(w)
 	w.FollowSystemAppearance(ThemeLight, ThemeDark)
 
-	custom := ThemeLight.WithBorders(false)
+	custom := ThemeLight.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 })
 	w.SetTheme(custom)
 	p.fire(AppearanceLight)
 	w.flushCommands()

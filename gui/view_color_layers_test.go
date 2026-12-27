@@ -517,7 +517,9 @@ func TestColorKnobOnEdgeStaysWhole(t *testing.T) {
 			t.Run(cl.name+"/"+wc.name, func(t *testing.T) {
 				w := NewTestWindow(t, WindowCfg{Width: 600, Height: 700})
 				if wc.noPad {
-					w.SetTheme(ThemeDark.WithPadding(false))
+					w.SetTheme(ThemeDark.WithChanges(func(c *ThemeCfg) {
+						c.Padding, c.SizeBorder = PaddingNone, 0
+					}))
 				}
 				w.TestRender(func(*Window) View {
 					return Column(ContainerCfg{Content: []View{cl.wrap(wc.view())}})

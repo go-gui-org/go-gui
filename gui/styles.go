@@ -46,9 +46,9 @@ const (
 	sizeTextSmall  float32 = sizeTextMedium - 2
 	sizeTextLarge  float32 = sizeTextMedium + 3
 	sizeTextXLarge float32 = sizeTextMedium + 8
-	// sizeTextFloor is the smallest rung AdjustFontSize will produce.
-	// A legibility limit, not the caller's range: a large negative
-	// delta collapses the ladder onto this rather than to zero.
+	// sizeTextFloor is the smallest size a derived rung gets. A
+	// legibility limit: a very small body size puts the ladder on this
+	// rather than at zero.
 	sizeTextFloor float32 = 6
 	// sizeBorderDef is the hairline every platform draws. 1.5 was a
 	// 3-device-pixel stroke at 2x and the main reason the toolkit
@@ -74,19 +74,6 @@ func textSizes(body float32) textSizeLadder {
 		large:  body + 3,
 		xLarge: body + 8,
 	}
-}
-
-// setTextLadder seeds a ThemeCfg's SizeText* rungs from a native body
-// size. The body lands in TextStyleDef beside the call; SizeTextMedium
-// must agree with it (N3 reads TextStyleDef, B3 reads SizeTextMedium).
-func setTextLadder(cfg *ThemeCfg, body float32) {
-	ladder := textSizes(body)
-	cfg.SizeTextTiny = ladder.tiny
-	cfg.SizeTextXSmall = ladder.xSmall
-	cfg.SizeTextSmall = ladder.small
-	cfg.SizeTextMedium = ladder.medium
-	cfg.SizeTextLarge = ladder.large
-	cfg.SizeTextXLarge = ladder.xLarge
 }
 
 // TextStyle defines text rendering properties.

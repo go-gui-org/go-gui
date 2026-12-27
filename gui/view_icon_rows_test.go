@@ -271,7 +271,7 @@ func TestSelectScrollToUsesArrangedRows(t *testing.T) {
 		view View
 	}{
 		{"window theme", sel()},
-		{"borderless Themed", Themed(ThemeDark.WithBorders(false),
+		{"borderless Themed", Themed(ThemeDark.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 }),
 			func(*Window) View { return sel() })},
 	}
 	for _, tc := range cases {

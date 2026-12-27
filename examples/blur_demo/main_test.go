@@ -8,7 +8,7 @@ import (
 
 func TestMainViewNoPanic(t *testing.T) {
 	t.Parallel()
-	gui.SetTheme(gui.ThemeDark.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeDark))
 	w := gui.NewTestWindow(t, gui.WindowCfg{
 		Width:  800,
 		Height: 800,

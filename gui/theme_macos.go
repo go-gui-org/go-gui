@@ -83,7 +83,6 @@ func baseMacOSCfg() ThemeCfg {
 
 	// Text ladder at macOS's native body size (13), derived by
 	// textSizes like every theme's (visual-refresh §2.1).
-	setTextLadder(&cfg, 13)
 
 	cfg.ShadowPopover = macOSShadowPopover
 	cfg.ShadowDialog = macOSShadowDialog
@@ -107,7 +106,7 @@ func macOSCfg() ThemeCfg {
 	cfg.ColorFocus = mustThemeColor("#FFFFFF")
 	cfg.ColorActive = mustThemeColor("#E1E1E1")
 	cfg.ColorBorder = mustThemeColor("#C6C6C8")
-	cfg.ColorSelect = mustThemeColor("#007AFF")
+	cfg.ColorAccent = mustThemeColor("#007AFF")
 	cfg.ColorSuccess = mustThemeColor("#28A745")
 	cfg.ColorWarning = mustThemeColor("#FF9500")
 	cfg.ColorError = mustThemeColor("#FF3B30")
@@ -130,7 +129,7 @@ func macOSDarkCfg() ThemeCfg {
 	cfg.ColorFocus = mustThemeColor("#3A3A3C")
 	cfg.ColorActive = mustThemeColor("#545456")
 	cfg.ColorBorder = mustThemeColor("#48484A")
-	cfg.ColorSelect = mustThemeColor("#0A84FF")
+	cfg.ColorAccent = mustThemeColor("#0A84FF")
 	cfg.ColorSuccess = mustThemeColor("#32D74B")
 	cfg.ColorWarning = mustThemeColor("#FF9F0A")
 	cfg.ColorError = mustThemeColor("#FF453A")

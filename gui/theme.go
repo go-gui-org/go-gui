@@ -148,8 +148,7 @@ type Theme struct {
 	// The color is the status color moved on lightness until it reads
 	// at 4.5:1 (WCAG AA body text) on ColorBackground and ColorPanel;
 	// the status colors themselves are tuned as fills and fall near 3:1
-	// on light themes. Derived in fillTextRungs; WithColors moves each
-	// with its status color until the app forks it.
+	// on light themes. Derived in fillTextRungs from the status color.
 	// exportaudit:keep — status text roles (issue #861).
 	TextStyleError TextStyle
 	// exportaudit:keep — status text roles (issue #861).
@@ -435,13 +434,6 @@ type ThemeCfg struct {
 	SizeBorder float32
 	Radius     float32
 
-	// BordersOff builds the theme with no borders, and PaddingOff with
-	// no padding and square corners. The values above and the padding
-	// ladder stay stated, so clearing the switch brings them back. A
-	// fixed size in the per-widget settings below still applies.
-	BordersOff bool
-	PaddingOff bool
-
 	// --- Shape: per-widget overrides ---
 	// Each one overrides the padding, border and radius of one widget
 	// class; unset fields keep the theme's values. Button moves all four
@@ -704,28 +696,4 @@ type ThemeCfg struct {
 	//
 	// ergonomics-audit:deadcfg-keep — documented public API (showcase docs)
 	FillBorder bool
-}
-
-// WithPadding turns padding, corner radii and borders off (false) or
-// back on (true): ThemeCfg.PaddingOff and BordersOff in one call. The
-// stated values stay in the settings, so off and on round-trips.
-func (t Theme) WithPadding(padding bool) Theme {
-	return t.WithChanges(func(c *ThemeCfg) {
-		if padding && !c.PaddingOff {
-			return // nothing was turned off; leave the borders alone
-		}
-		c.PaddingOff, c.BordersOff = !padding, !padding
-	})
-}
-
-// WithBorders turns borders off (false) or back on (true) through
-// ThemeCfg.BordersOff. On keeps the stated width; a theme that states
-// none gets the default width.
-func (t Theme) WithBorders(borders bool) Theme {
-	return t.WithChanges(func(c *ThemeCfg) {
-		c.BordersOff = !borders
-		if borders && c.SizeBorder == 0 {
-			c.SizeBorder = sizeBorderDef
-		}
-	})
 }

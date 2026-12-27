@@ -15,10 +15,9 @@ import (
 // what "Zero takes the built-in defaults" on ThemeCfg.SizeText*
 // promises.
 //
-// Shared with AdjustFontSize, which tunes the rungs and so has to know
-// what they currently are: the Cfg's own fields are still zero on a
-// theme that never stated them, and adding a delta to zero is not a
-// tune, it is a collapse.
+// A derived rung never goes below sizeTextFloor. The built-in themes
+// state only the body size, so one change of TextStyleDef.Size scales
+// all of their text.
 func resolveTextLadder(cfg ThemeCfg) textSizeLadder {
 	body := cfg.TextStyleDef.Size
 	if body <= 0 {
@@ -29,12 +28,12 @@ func resolveTextLadder(cfg ThemeCfg) textSizeLadder {
 	}
 	derived := textSizes(body)
 	return textSizeLadder{
-		tiny:   cmp.Or(cfg.SizeTextTiny, derived.tiny),
-		xSmall: cmp.Or(cfg.SizeTextXSmall, derived.xSmall),
-		small:  cmp.Or(cfg.SizeTextSmall, derived.small),
-		medium: cmp.Or(cfg.SizeTextMedium, derived.medium),
-		large:  cmp.Or(cfg.SizeTextLarge, derived.large),
-		xLarge: cmp.Or(cfg.SizeTextXLarge, derived.xLarge),
+		tiny:   cmp.Or(cfg.SizeTextTiny, max(derived.tiny, sizeTextFloor)),
+		xSmall: cmp.Or(cfg.SizeTextXSmall, max(derived.xSmall, sizeTextFloor)),
+		small:  cmp.Or(cfg.SizeTextSmall, max(derived.small, sizeTextFloor)),
+		medium: cmp.Or(cfg.SizeTextMedium, max(derived.medium, sizeTextFloor)),
+		large:  cmp.Or(cfg.SizeTextLarge, max(derived.large, sizeTextFloor)),
+		xLarge: cmp.Or(cfg.SizeTextXLarge, max(derived.xLarge, sizeTextFloor)),
 	}
 }
 
@@ -52,13 +51,6 @@ func skeletonHighlight(interior Color) Color {
 
 // ThemeMaker builds a full Theme from a ThemeCfg.
 func ThemeMaker(cfg ThemeCfg) Theme {
-	// Elevation and focus pointers are per-theme values; isolate the
-	// local cfg so the styles and the stored theme.Cfg share copies
-	// nothing else can write through.
-	isolateThemeShadows(&cfg)
-	stated := cfg
-	cfg.applySwitches()
-
 	ts := cfg.TextStyleDef
 
 	ladder := resolveTextLadder(cfg)
@@ -202,6 +194,11 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 		buttonPad = paddingButton
 	}
 
+	// Elevation and focus pointers are per-theme values; isolate the
+	// local cfg so the styles and the stored theme.Cfg share copies
+	// nothing else can write through.
+	isolateThemeShadows(&cfg)
+
 	// Named text roles. Every de-emphasized style below draws from
 	// these rather than restating an alpha (issue #335).
 	textSecondary, textLabel, textDisabled, textPlaceholder :=
@@ -212,7 +209,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			accentPressed, colorError, borderFocus)
 
 	theme := Theme{
-		Cfg:                  stated,
+		Cfg:                  cfg,
 		Name:                 cfg.Name,
 		focusRing:            cfg.FocusRing,
 		TextStyleSecondary:   textSecondary,

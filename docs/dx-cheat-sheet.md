@@ -535,13 +535,13 @@ in `AmendLayout` and `OnScroll`, and both `EventCtx` methods are nil-safe. See
 ## Toast position
 
 Toasts stack in the bottom-right corner by default. To move them, set
-`ThemeCfg.ToastAnchor` and build the theme again (#1103):
+`ThemeCfg.ToastAnchor` with `WithChanges` (#1103):
 
 ```go
 func useTopLeftToasts() {
-	cfg := gui.ThemeDark.Cfg
-	cfg.ToastAnchor = gui.Some(gui.ToastTopLeft)
-	gui.SetTheme(gui.ThemeMaker(cfg))
+	gui.SetTheme(gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+		c.ToastAnchor = gui.Some(gui.ToastTopLeft)
+	}))
 }
 ```
 

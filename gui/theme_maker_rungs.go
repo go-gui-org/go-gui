@@ -23,8 +23,8 @@ func (theme *Theme) fillTextRungs(
 	bold.Typeface = glyph.TypefaceBold
 
 	// Display and TitleSmall come off the ladder, not off a body
-	// style directly. The two agree on every preset (baseCfg states
-	// SizeTextMedium and the body size as the same 14) and on any
+	// style directly. The two agree on every preset (they state
+	// the body size only) and on any
 	// theme that states one of them, since the ladder derives the
 	// medium rung from the body. They part only when a Cfg states
 	// both and disagrees — and taking ts there left Body at the body
@@ -113,8 +113,7 @@ func (theme *Theme) fillTextRungs(
 }
 
 // textStyleOnPage is body with its color swapped for c at a lightness
-// that reads on the page surfaces. One spelling, so ThemeMaker and
-// WithColors cannot drift apart.
+// that reads on the page surfaces. One spelling for every role.
 func textStyleOnPage(body TextStyle, c, background, panel Color) TextStyle {
 	body.Color = readableOnPage(c, background, panel)
 	return body

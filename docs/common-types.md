@@ -115,9 +115,9 @@ The border width.
 | `gui.NoBorder`    | No border, set                         |
 | `gui.Border{}`    | Unset: the theme default for the field |
 
-`Theme.WithBorders(false)` sets the theme border width to 0, so a `BorderThin`
-border goes away too. A container keeps space for its border also when it does
-not draw one. A container that only groups other views sets
+`SizeBorder = 0` in `Theme.WithChanges` turns off the theme border, so a
+`BorderThin` border goes away too. A container keeps space for its border also
+when it does not draw one. A container that only groups other views sets
 `SizeBorder: gui.NoBorder`.
 
 ## Spacing

@@ -621,7 +621,7 @@ func mdTaskCheckbox(checked bool, cfg MarkdownCfg) View {
 		// MarkdownStyle divider/border colors already use.
 		ColorBorder: cfg.Style.HRColor,
 		// Fixed px, not BorderThin: the outline is the checkbox, so
-		// it must survive WithBorders(false) (#867).
+		// it must survive a borderless theme (#867).
 		SizeBorder: BorderPx(sizeBorderDef),
 		Radius:     RadiusSmall,
 		// The toggle's inner inset, so the two boxes match.

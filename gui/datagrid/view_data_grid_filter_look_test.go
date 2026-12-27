@@ -167,14 +167,14 @@ func TestFrozenHeaderBandTooShortToOverlap(t *testing.T) {
 	}
 }
 
-// An InputPatch border reaches the filter row's inputs (matching the toolbar's
+// The border of ThemeCfg.Input reaches the filter row's inputs (matching the toolbar's
 // quick filter) unless the grid sets SizeBorderFilter itself, and the toolbar's
 // minimum line height counts the thicker input border too (issue #1507).
-func TestFilterInputBorderFollowsInputPatch(t *testing.T) {
+func TestFilterInputBorderFollowsInputShape(t *testing.T) {
 	prior := gg.CurrentTheme()
 	t.Cleanup(func() { gg.SetTheme(prior) })
 
-	gg.SetTheme(gg.ThemeDark.With(gg.InputPatch{SizeBorder: gg.BorderPx(4)}))
+	gg.SetTheme(gg.ThemeDark.WithChanges(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.BorderPx(4)} }))
 
 	t.Run("unset SizeBorderFilter takes patched border", func(t *testing.T) {
 		_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
@@ -216,7 +216,7 @@ func TestFilterInputBorderFollowsInputPatch(t *testing.T) {
 		}
 	})
 
-	t.Run("explicit SizeBorderFilter beats InputPatch", func(t *testing.T) {
+	t.Run("explicit SizeBorderFilter beats ThemeCfg.Input", func(t *testing.T) {
 		for _, tc := range []struct {
 			name   string
 			border gg.Border
@@ -239,8 +239,8 @@ func TestFilterInputBorderFollowsInputPatch(t *testing.T) {
 		}
 	})
 
-	t.Run("InputPatch NoBorder clears filter border and keeps toolbar button border room", func(t *testing.T) {
-		gg.SetTheme(gg.ThemeDark.With(gg.InputPatch{SizeBorder: gg.NoBorder}))
+	t.Run("NoBorder in ThemeCfg.Input clears filter border and keeps toolbar button border room", func(t *testing.T) {
+		gg.SetTheme(gg.ThemeDark.WithChanges(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.NoBorder} }))
 		w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
 		cfg := dataGridFitCfg()
 		cfg.ShowFilterRow = true
@@ -259,9 +259,9 @@ func TestFilterInputBorderFollowsInputPatch(t *testing.T) {
 	})
 }
 
-// A toolbar without the quick filter has no input, so a thick InputPatch
+// A toolbar without the quick filter has no input, so a thick ThemeCfg.Input
 // border does not make it taller (issue #1507).
-func TestToolbarWithoutInputIgnoresInputPatchBorder(t *testing.T) {
+func TestToolbarWithoutInputIgnoresInputShapeBorder(t *testing.T) {
 	prior := gg.CurrentTheme()
 	t.Cleanup(func() { gg.SetTheme(prior) })
 
@@ -285,7 +285,7 @@ func TestToolbarWithoutInputIgnoresInputPatchBorder(t *testing.T) {
 				return rowLinesFind(t, layout, gg.ScopeID("g", "toolbar")).Shape.Height
 			}
 			want := height(gg.ThemeDark)
-			got := height(gg.ThemeDark.With(gg.InputPatch{SizeBorder: gg.BorderPx(12)}))
+			got := height(gg.ThemeDark.WithChanges(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.BorderPx(12)} }))
 			if got != want {
 				t.Errorf("toolbar height = %v with a 12 px input border, want %v", got, want)
 			}

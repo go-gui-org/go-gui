@@ -94,7 +94,6 @@ Theme.TextStyleTitle gui.TextStyle
 Theme.TextStyleTitleSmall gui.TextStyle
 Theme.TextStyleWarning gui.TextStyle
 Theme.TitlebarDark bool
-ThemeCfg.BordersOff bool
 ThemeCfg.Button gui.WidgetShape
 ThemeCfg.ColorAccent gui.Color
 ThemeCfg.ColorAccentHover gui.Color
@@ -136,7 +135,6 @@ ThemeCfg.PaddingButton gui.Padding
 ThemeCfg.PaddingField gui.Padding
 ThemeCfg.PaddingLarge gui.Padding
 ThemeCfg.PaddingMedium gui.Padding
-ThemeCfg.PaddingOff bool
 ThemeCfg.PaddingSmall gui.Padding
 ThemeCfg.Radius float32
 ThemeCfg.RadiusLarge float32

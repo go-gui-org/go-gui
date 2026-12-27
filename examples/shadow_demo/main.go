@@ -21,7 +21,7 @@ func main() {
 	screenshot := flag.String("screenshot", "", "write screenshot and exit")
 	flag.Parse()
 
-	gui.SetTheme(gui.ThemeLight.WithPadding(false))
+	gui.SetTheme(flat(gui.ThemeLight))
 
 	w := gui.NewWindow(gui.WindowCfg{
 		State:  &App{LightTheme: true},
@@ -50,6 +50,14 @@ func main() {
 		os.Exit(0)
 	}
 	backend.Run(w)
+}
+
+// flat returns base without borders and without container padding.
+func flat(base gui.Theme) gui.Theme {
+	return base.WithChanges(func(c *gui.ThemeCfg) {
+		c.SizeBorder = 0
+		c.Padding = gui.PaddingNone
+	})
 }
 
 func mainView(w *gui.Window) gui.View {
@@ -175,9 +183,9 @@ func toggleTheme(app *App) gui.View {
 					a := gui.State[App](ctx.Window)
 					// Swap themes first, then flip the toggle state to match.
 					if a.LightTheme {
-						ctx.Window.SetTheme(gui.ThemeDark.WithPadding(false))
+						ctx.Window.SetTheme(flat(gui.ThemeDark))
 					} else {
-						ctx.Window.SetTheme(gui.ThemeLight.WithPadding(false))
+						ctx.Window.SetTheme(flat(gui.ThemeLight))
 					}
 					a.LightTheme = !a.LightTheme
 				},

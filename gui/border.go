@@ -5,7 +5,7 @@ package gui
 //
 //   - unset (the zero value): the widget's theme default applies.
 //   - BorderThin: the active theme's SizeBorder, read when the widget
-//     is built. Theme.WithBorders(false) sets that to 0, so a
+//     is built. It is 0 in a theme without borders, so a
 //     BorderThin border goes away with every themed border
 //     (issue #867).
 //   - a fixed number of pixels (BorderPx, NoBorder): the width stays
@@ -27,7 +27,7 @@ type Border struct {
 
 var (
 	// BorderThin is the theme's border width. It follows
-	// Theme.SizeBorder, so it is 0 under WithBorders(false).
+	// Theme.SizeBorder, so it is 0 in a theme without borders.
 	BorderThin = Border{thin: true, set: true}
 
 	// NoBorder is an explicit zero width. A structural wrapper sets it

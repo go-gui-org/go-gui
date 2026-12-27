@@ -91,20 +91,20 @@ func TestRadiusOrNoAlloc(t *testing.T) {
 	}
 }
 
-// A role in a theme patch resolves against the patched theme's own
+// A role in a widget setting resolves against the changed theme's own
 // ladder, not the installed theme, and moves with it on a rebuild.
-func TestThemePatchRadiusRoleUsesPatchedLadder(t *testing.T) {
+func TestShapeRadiusRoleUsesOwnLadder(t *testing.T) {
 	cfg := baseDarkCfg()
 	cfg.RadiusLarge = 17
 	cfg.SizeBorder = 2.5
-	patched := ThemeMaker(cfg).With(ButtonPatch{Radius: RadiusLarge, SizeBorder: BorderThin})
+	patched := ThemeMaker(cfg).WithChanges(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusLarge, SizeBorder: BorderThin} })
 	if got := patched.buttonStyle.Radius; got != 17 {
-		t.Errorf("button radius = %v, want patched theme RadiusLarge 17", got)
+		t.Errorf("button radius = %v, want the theme RadiusLarge 17", got)
 	}
 	if got := patched.buttonStyle.SizeBorder; got != 2.5 {
-		t.Errorf("button border = %v, want patched theme SizeBorder 2.5", got)
+		t.Errorf("button border = %v, want the theme SizeBorder 2.5", got)
 	}
-	if got := patched.WithBorders(false).buttonStyle.SizeBorder; got != 0 {
-		t.Errorf("WithBorders(false) button border = %v, want 0", got)
+	if got := patched.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 }).buttonStyle.SizeBorder; got != 0 {
+		t.Errorf("borderless button border = %v, want 0", got)
 	}
 }

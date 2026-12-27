@@ -16,14 +16,22 @@ gui.SetTheme(gui.ThemeMaker(cfg))
 
 ## Built-in Themes
 
-| Theme                         | Description                   |
-| ----------------------------- | ----------------------------- |
-| ThemeDark                     | Dark with padding and radius  |
-| ThemeDark.WithBorders(true)   | Dark with visible borders     |
-| ThemeDark.WithPadding(false)  | Dark, compact                 |
-| ThemeLight                    | Light with padding and radius |
-| ThemeLight.WithBorders(true)  | Light with visible borders    |
-| ThemeLight.WithPadding(false) | Light, compact                |
+| Theme      | Description                            |
+| ---------- | -------------------------------------- |
+| ThemeDark  | Dark with borders, padding and radius  |
+| ThemeLight | Light with borders, padding and radius |
+
+`WithChanges` makes a new theme from an existing one. It changes a copy of the
+settings; settings that you do not change stay as they are.
+
+```go
+compact := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+    c.SizeBorder = 0
+    c.Padding = gui.PaddingNone
+    c.TextStyleDef.Size = 12
+})
+gui.SetTheme(compact)
+```
 
 ## ThemeCfg Color Properties
 

@@ -65,7 +65,7 @@ func TestSeparatorVerticalFillsParentHeight(t *testing.T) {
 // thickness — that is the silent collapse bug the widget exists to kill.
 func TestSeparatorThicknessUnaffectedByBorders(t *testing.T) {
 	restoreTheme(t)
-	SetTheme(ThemeDark.WithBorders(true))
+	SetTheme(ThemeDark)
 	w := separatorWindow(t, false, SeparatorCfg{ID: "sep"})
 
 	sep := findShapeByID(&w.layout, "sep")

@@ -180,9 +180,9 @@ widget is built, so a platform theme or a custom `ThemeCfg` moves every site
 that names one (#867). `gui.RadiusPx(n)` is a fixed radius for geometry that
 must not follow the theme (a circle, a pill computed as `RadiusPx(h / 2)`), and
 `gui.NoRadius` is a square corner. A border width field takes a `gui.Border`:
-`gui.BorderThin` is the theme's `SizeBorder`, so it disappears under
-`Theme.WithBorders(false)`; `gui.BorderPx(n)` is a fixed stroke that is part of
-the widget's meaning (a selection or "today" ring), and `gui.NoBorder` is an
+`gui.BorderThin` is the theme's `SizeBorder`, so it disappears in a theme with
+`SizeBorder = 0`; `gui.BorderPx(n)` is a fixed stroke that is part of the
+widget's meaning (a selection or "today" ring), and `gui.NoBorder` is an
 explicit zero. `ergonomics-audit -mode spacing` flags `RadiusPx` and `BorderPx`
 with a literal above 0.
 

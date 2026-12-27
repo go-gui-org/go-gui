@@ -71,52 +71,89 @@ func TestWithChangesConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
-// Off and on gives back the stated width, not the default one.
-func TestBordersOffKeepsStatedWidth(t *testing.T) {
-	base := ThemeDark.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 3 })
-	off := base.WithBorders(false)
-	if off.SizeBorder != 0 || off.inputStyle.SizeBorder != 0 {
-		t.Errorf("borders off: theme %v, input %v, want 0", off.SizeBorder, off.inputStyle.SizeBorder)
+// Two calls give the same theme as one call with both changes, for
+// every built-in theme: a later change loses nothing of an earlier one.
+func TestWithChangesInStepsEqualsAtOnce(t *testing.T) {
+	first := func(c *ThemeCfg) {
+		c.ColorAccent, c.ColorBorder = RGB(200, 40, 90), RGB(10, 90, 10)
+		c.Button = WidgetShape{Padding: PadAll(9), SizeBorder: BorderPx(4), Radius: RadiusLarge}
+		c.Menu = MenuShape{Padding: PadAll(7), SpacingItems: SpacingSmall}
 	}
-	for name, th := range map[string]Theme{
-		"on again":      off.WithBorders(true),
-		"already on":    base.WithBorders(true),
-		"padding cycle": base.WithPadding(false).WithPadding(true),
-	} {
-		if th.SizeBorder != 3 || th.inputStyle.SizeBorder != 3 {
-			t.Errorf("%s: theme %v, input %v, want 3", name, th.SizeBorder, th.inputStyle.SizeBorder)
+	next := func(c *ThemeCfg) {
+		c.SizeBorder, c.Padding, c.TextStyleDef.Size = 0, PaddingNone, 18
+		c.Input.SizeBorder = BorderPx(2)
+	}
+	for _, name := range ThemeRegisteredNames() {
+		base, _ := ThemeGet(name)
+		steps := base.WithChanges(first).WithChanges(next)
+		once := base.WithChanges(func(c *ThemeCfg) { first(c); next(c) })
+		steps.id, once.id = 0, 0
+		if !reflect.DeepEqual(steps, once) {
+			t.Errorf("%s: two steps differ from one", name)
 		}
 	}
 }
 
-// A recolor survives a rebuild, in every built-in theme.
-func TestRecolorSurvivesRebuild(t *testing.T) {
+// Setting everything back gives back the theme it came from: no old
+// value stays behind in a style (issues #1507, #1703).
+func TestWithChangesSetBack(t *testing.T) {
+	shape := WidgetShape{Padding: PadAll(23), SizeBorder: BorderPx(12), Radius: RadiusPx(17)}
+	base := ThemeDark
+	got := base.WithChanges(func(c *ThemeCfg) {
+		c.SizeBorder, c.Padding = 0, PaddingNone
+		c.Button, c.Input, c.Select, c.Dialog, c.Container = shape, shape, shape, shape, shape
+		c.Menu = MenuShape{Padding: PadAll(24), RadiusMenuItem: RadiusPx(18), SpacingItems: SpacingPx(19)}
+	}).WithChanges(func(c *ThemeCfg) {
+		c.SizeBorder, c.Padding = base.Cfg.SizeBorder, base.Cfg.Padding
+		c.Button, c.Input, c.Select, c.Dialog, c.Container = WidgetShape{}, WidgetShape{}, WidgetShape{}, WidgetShape{}, WidgetShape{}
+		c.Menu = MenuShape{}
+	})
+	got.id = base.id
+	if !reflect.DeepEqual(got, base) {
+		t.Error("theme differs from its source after setting everything back")
+	}
+}
+
+// ColorAccent recolors every built-in theme the same way, and
+// ColorSelect moves only what derives from the selection.
+func TestAccentMovesDerivedColors(t *testing.T) {
 	for _, name := range ThemeRegisteredNames() {
 		base, _ := ThemeGet(name)
-		for what, o := range map[string]ColorOverrides{
-			"select": {ColorSelect: RGB(200, 40, 90)},
-			"accent": {ColorAccent: RGB(20, 150, 90)},
-			"border": {ColorBorder: RGB(10, 90, 10)},
-		} {
-			recolored := base.WithColors(o)
-			rebuilt := recolored.WithBorders(true)
-			recolored.id, rebuilt.id = 0, 0
-			if !reflect.DeepEqual(recolored, rebuilt) {
-				t.Errorf("%s: a rebuild lost part of the %s recolor", name, what)
-			}
+		got := base.WithChanges(func(c *ThemeCfg) { c.ColorAccent = Red })
+		if got.ColorAccent != Red || got.ColorSelect != Red || got.ColorBorderFocus != Red ||
+			got.buttonStylePrimary.Colors.Base != Red || got.ColorAccentHover != accentShift(Red, oklchRampDelta) {
+			t.Errorf("%s: accent %v, select %v, focus border %v, hover %v", name,
+				got.ColorAccent, got.ColorSelect, got.ColorBorderFocus, got.ColorAccentHover)
+		}
+		sel := base.WithChanges(func(c *ThemeCfg) { c.ColorSelect = Red })
+		if sel.ColorSelect != Red || sel.ColorBorderFocus != Red || sel.ColorAccent != base.ColorAccent {
+			t.Errorf("%s: select %v, focus border %v, accent %v", name,
+				sel.ColorSelect, sel.ColorBorderFocus, sel.ColorAccent)
 		}
 	}
 }
 
-// A lone ColorSelect set through WithChanges carries the focus border
-// with it: no built-in theme states a focus border that equals its
-// select color.
-func TestWithChangesSelectCarriesFocusBorder(t *testing.T) {
+// The body size scales all text of every built-in theme, down to the
+// legibility floor.
+func TestTextSizeScalesLadder(t *testing.T) {
+	ladder := func(t *Theme) [6]float32 {
+		return [6]float32{t.SizeTextTiny, t.SizeTextXSmall, t.SizeTextSmall,
+			t.SizeTextMedium, t.SizeTextLarge, t.SizeTextXLarge}
+	}
 	for _, name := range ThemeRegisteredNames() {
 		base, _ := ThemeGet(name)
-		if got := base.WithChanges(func(c *ThemeCfg) { c.ColorSelect = Red }); got.ColorBorderFocus != Red {
-			t.Errorf("%s: focus border = %v, want the new select color", name, got.ColorBorderFocus)
+		got := base.WithChanges(func(c *ThemeCfg) { c.TextStyleDef.Size += 2 })
+		want := ladder(&base)
+		for i := range want {
+			want[i] += 2
 		}
+		if ladder(&got) != want || got.TextStyleDisplay.Size != base.TextStyleDisplay.Size+2 {
+			t.Errorf("%s: ladder = %v, want %v", name, ladder(&got), want)
+		}
+	}
+	small := ThemeDark.WithChanges(func(c *ThemeCfg) { c.TextStyleDef.Size = 7 })
+	if want := [6]float32{6, 6, 6, 7, 10, 15}; ladder(&small) != want {
+		t.Errorf("small ladder = %v, want %v", ladder(&small), want)
 	}
 }
 

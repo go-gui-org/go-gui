@@ -65,7 +65,6 @@ func baseGnomeCfg() ThemeCfg {
 
 	// Text ladder at GNOME's native body size (15), derived by
 	// textSizes like every theme's (visual-refresh §2.1).
-	setTextLadder(&cfg, 15)
 
 	cfg.ShadowPopover = gnomeShadowPopover
 	cfg.ShadowDialog = gnomeShadowDialog
@@ -91,7 +90,7 @@ func gnomeCfg() ThemeCfg {
 	cfg.ColorFocus = mustThemeColor("#FFFFFF")
 	cfg.ColorActive = mustThemeColor("#E2E0DE")
 	cfg.ColorBorder = mustThemeColor("#C0BFBC")
-	cfg.ColorSelect = mustThemeColor("#3584E4")
+	cfg.ColorAccent = mustThemeColor("#3584E4")
 	cfg.ColorSuccess = mustThemeColor("#2EC27E")
 	cfg.ColorWarning = mustThemeColor("#F5C211")
 	cfg.ColorError = mustThemeColor("#E01B24")
@@ -114,7 +113,7 @@ func gnomeDarkCfg() ThemeCfg {
 	cfg.ColorFocus = mustThemeColor("#1E1E1E")
 	cfg.ColorActive = mustThemeColor("#3D3D3D")
 	cfg.ColorBorder = mustThemeColor("#505050")
-	cfg.ColorSelect = mustThemeColor("#3584E4")
+	cfg.ColorAccent = mustThemeColor("#3584E4")
 	cfg.ColorSuccess = mustThemeColor("#26A269")
 	cfg.ColorWarning = mustThemeColor("#C88800")
 	cfg.ColorError = mustThemeColor("#C01C28")

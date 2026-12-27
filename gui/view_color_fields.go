@@ -108,7 +108,7 @@ func (fv *colorFieldsView) GenerateLayout(w *Window) Layout {
 	pad := colorFieldPadding(w, cfg.TextStyle)
 	// Effective column width covers three digits at the
 	// theme's body size. The constant 52 holds 14pt; GNOME
-	// at 15 (and any AdjustFontSize bump) would clip the
+	// at 15 (and any larger text size) would clip the
 	// third digit without this, hence the measured growth.
 	colW := colorFieldColumnWidth(w, cfg.TextStyle, pad, cfg.FieldWidth)
 
@@ -434,7 +434,7 @@ func colorFieldTextWidth(w *Window, style TextStyle) float32 {
 // take. An explicit FieldWidth wins; otherwise the width grows from
 // the default to hold three digits at the current style/padding/
 // border, with a small caret slack. The default 52 holds 14pt with
-// margin, but GNOME at 15 (and any AdjustFontSize bump) needs more.
+// margin, but GNOME at 15 (and any larger text size) needs more.
 // Without a measurer we stay at the floor: the floor already covers
 // GNOME's 15pt with margin, and a fallback estimate (size*0.6) would
 // overestimate and enlarge every nil-window test beyond production

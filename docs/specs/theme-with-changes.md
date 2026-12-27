@@ -20,13 +20,15 @@ and they did:
 
 ## The idea
 
-Only the settings are stored. The styles are always calculated from them.
+Only the settings are stored. The styles are always calculated from them, and
+there is one way to change a setting:
 
 ```go
 big := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
-	c.SizeBorder = 3
-	c.Button.Radius = gui.RadiusPx(2)
-	c.Input.SizeBorder = gui.BorderThin
+	c.SizeBorder = 0                    // no borders
+	c.TextStyleDef.Size = 16            // scales all text
+	c.ColorAccent = gui.RGB(0, 150, 90) // selection and focus follow
+	c.Button.Radius = gui.RadiusPx(2)   // buttons only
 })
 gui.SetTheme(big) // only now does the screen change
 ```
@@ -45,89 +47,107 @@ window
 ```
 
 - **Several changes, one build.** All changes in one call make one theme.
+- **What you do not change stays.** The new theme starts as a copy of the old
+  one, so borders that are off stay off.
 - **Nothing to undo.** Fresh styles hold no leftovers, so the undo lists, the
   replay after a rebuild and `restoreCfg` are gone.
 - **No new lock.** Only the caller sees the copy, and a finished theme never
   changes. `SetTheme` keeps its rule: call it on the frame thread, or through
   `QueueCommand` from another goroutine.
 
-## What is new
+## What is new, what is gone
 
-`Theme.WithChanges`, the types `WidgetShape` and `MenuShape`, and eight settings
-in `ThemeCfg`: `Button`, `Input`, `Select`, `Dialog`, `Container`, `Menu`,
-`BordersOff` and `PaddingOff`.
+New: `Theme.WithChanges`, the types `WidgetShape` and `MenuShape`, and six
+settings in `ThemeCfg`: `Button`, `Input`, `Select`, `Dialog`, `Container` and
+`Menu`.
 
-`WithBorders`, `WithPadding`, `AdjustFontSize`, `WithColors` and `With(patch)`
-still exist, as short wrappers around `WithChanges`.
+Gone:
+
+| Before                                 | Now, inside `WithChanges`                     |
+| -------------------------------------- | --------------------------------------------- |
+| `WithBorders(false)`                   | `c.SizeBorder = 0`                            |
+| `WithBorders(true)`                    | `c.SizeBorder = 1`, already the default       |
+| `WithPadding(false)`                   | `c.Padding = PaddingNone`, `c.SizeBorder = 0` |
+| `WithPadding(true)`                    | use the theme from before                     |
+| `AdjustFontSize(1, min, max)`          | `c.TextStyleDef.Size++`, with your own limits |
+| `WithColors(ColorOverrides{…})`        | `c.ColorAccent = …`, `c.ColorBorder = …`      |
+| `With(ButtonPatch{…})` and five others | `c.Button = WidgetShape{…}`                   |
+
+`WithPadding(false)` also cleared the smaller padding steps, the padding of
+buttons and all corner radii. An app that wants that sets those fields too.
+
+## One rule for derived settings
+
+An unset setting follows the one it derives from. A stated setting stays.
+
+The built-in themes state one accent color and one text size and leave the rest
+unset. Two changes made this true for all nine:
+
+- The GNOME, macOS and Windows themes stated their accent in `ColorSelect`. They
+  now state it in `ColorAccent`, like the others.
+- They all repeated the six text sizes that follow from the body size anyway.
+  They no longer do.
+
+Both leave every built-in theme as it was.
 
 ## Results
 
-Nine built-in themes, each with 28 combinations of the old functions, were built
-on `main` and on this branch and compared value by value. Of 630,308 values,
-1,164 differ. They have two causes:
+Nine built-in themes, each with 13 combinations of changes, were built on `main`
+with the old functions and on this branch with `WithChanges`, and compared value
+by value. All 292,643 values are the same. No widget golden changed.
 
-| Difference                                                                          | `main`                      | Spike             |
-| ----------------------------------------------------------------------------------- | --------------------------- | ----------------- |
-| A recolor, then a rebuild                                                           | part of the recolor is lost | the recolor stays |
-| `WithPadding(false)`, then `(true)`, with `WithBorders(false)` before or in between | borders stay off            | borders come back |
+Recoloring and then changing something else keeps the color. On `main` it was
+partly lost.
 
-The built-in themes have the default border width, so the comparison does not
-show a third change: `WithBorders(true)` now keeps a width of 3.
+One `WithChanges` call takes about 0.05 ms. On `main`, `With(patch)` took 0.007
+ms because it did not build the theme. Most of a build is contrast checks. It
+runs when a theme is made, not on every frame, but a new theme per widget per
+frame would be a mistake.
 
-No widget golden changed. go-charts, go-edit, go-kite, go-map, go-term, go-video
-and go-speedtest compile against the branch without edits. Their tests were not
-run.
-
-| Time per call | `main`   | Spike    |
-| ------------- | -------- | -------- |
-| `With(patch)` | 0.007 ms | 0.053 ms |
-| `WithBorders` | 0.055 ms | 0.053 ms |
-| `WithColors`  | 0.076 ms | 0.068 ms |
-
-`With(patch)` is slower because it now builds the whole theme. Most of a build
-is contrast checks. It runs when a theme is made, not on every frame, but a new
-theme per widget per frame would be a mistake.
-
-The theme code is about 530 lines shorter.
+The library code is about 900 lines shorter.
 
 ## Behavior that changes
 
-1. **`Theme.Cfg` holds the stated settings.** After `WithBorders(false)`,
-   `theme.Cfg.SizeBorder` is still 1, and `theme.SizeBorder` is 0. Code that
-   wants the value in use must read the theme, not `Cfg`. One place in the data
-   grid needed this change.
-2. **Edits of a finished theme are not kept.** `theme.TextStyleLink.Color = c`
-   survived `WithColors` and `With` before, but not `WithBorders`. Now none of
-   them keeps it. The text colors for links, errors, warnings and success have
-   no setting yet, so an app cannot state them another way.
-3. **`Ext[ButtonPatch](theme)` finds nothing.** The patch is in
+1. **Code that calls the old functions no longer compiles.** In the siblings
+   these are 13 calls in go-charts, go-edit, go-kite, go-map and go-term. Almost
+   all are `ThemeDark.WithBorders(true)`, which can become `ThemeDark`.
+2. **`ColorSelect` alone moves the selection, not the accent.** `WithColors`
+   moved both while they were equal. To recolor a theme, set `ColorAccent`.
+3. **Edits of a finished theme are not kept.** `theme.TextStyleLink.Color = c`
+   survived `WithColors` and `With` before, but not `WithBorders`. The text
+   colors for links, errors, warnings and success have no setting yet, so an app
+   cannot state them another way.
+4. **`Ext[ButtonPatch](theme)`** is gone with the patches. The value is in
    `theme.Cfg.Button`.
 
-Three tests checked that such hand edits survive `WithColors`. The spike removes
-those checks. The other changed tests read `Theme` instead of `Cfg`, compare
-contents instead of pointers, or state a setting instead of editing a style.
+Three examples look different, because `WithPadding(false)` had also squeezed
+buttons and squared corners: `time_travel` has normal buttons again, and
+`blur_demo` and `shadow_demo` show the rounded corners that their code asks for.
 
 ## Open questions
 
 1. **Per-widget settings in `ThemeCfg`.** #754 and #755 decided against them.
    This adds one field per widget class, not one per property. Is that fine?
-2. **Colors follow a simpler rule in `WithChanges`:** a stated color stays, an
-   unset one follows. `WithColors` also moves a stated color that equals its
-   source. So on `ThemeDark`, `WithColors` with a new `ColorSelect` moves the
-   accent too, and `WithChanges` does not. Keep both rules?
-3. **Borders after `WithPadding(true)`:** is it fine that they come back?
-4. **Text colors** for links, errors, warnings and success: add settings?
-5. **The old functions:** keep them as shortcuts, or deprecate `With` and its
-   six patch types?
+2. **Text colors** for links, errors, warnings and success: add settings?
+3. **Removing the old functions:** in one release, or deprecated for one release
+   first?
 
 ## Missing for a pull request
 
-An issue, the `CHANGELOG.md` entry, `docs/theme-tokens.md`, the wiki page
-Theming, and the specs `per-widget-theme-overrides.md` and `spacing-roles.md`,
-which still describe the old way.
+An issue, the `CHANGELOG.md` entry with the table above, the wiki pages Theming
+and Getting Started, new screenshots for the three examples, the sibling
+changes, and the specs `per-widget-theme-overrides.md` and `spacing-roles.md`,
+which still describe the old way. `widget-sound.md` still builds a theme with
+`ThemeMaker(cfg)`; it should show `WithChanges`.
 
 ## Rejected Approaches
 
+- **Keeping the old functions as shortcuts.** This was the first version of the
+  spike (commit `7ae16f9d`). Two ways to change the same setting need rules for
+  how they mix: `WithPadding(true)` brought back borders that
+  `WithBorders(false)` had turned off.
+- **On/off switches in the settings** (`BordersOff`, `PaddingOff`). They hide
+  other settings, so `c.SizeBorder = 3` could do nothing.
 - **One theme changed in place behind a lock.** Every read while scrolling would
   take the lock, and a frame could be drawn with half of the changes.
 - **A builder with `Build()`.** The builder can leave the function and be
