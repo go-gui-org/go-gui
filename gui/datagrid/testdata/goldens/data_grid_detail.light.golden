@@ -37,6 +37,6 @@ Clip xy=1.00,35.00 wh=266.00,172.00
 Clip xy=1.00,209.00 wh=266.00,7.00
 Clip xy=1.00,35.00 wh=266.00,172.00
 Clip xy=269.00,35.00 wh=7.00,172.00
-Rect xy=269.00,37.00 wh=7.00,150.08 color=#e0e5ecff radius=4.00 fill
+Rect xy=269.00,37.00 wh=7.00,150.08 color=#878b92ff radius=4.00 fill
 Clip xy=1.00,35.00 wh=266.00,172.00
 Clip xy=0.00,0.00 wh=280.00,240.00

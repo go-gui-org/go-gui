@@ -67,6 +67,26 @@ func edgeReadable(c Color, minRatio float64, bg, panel Color) Color {
 	return readableOn(edge, minRatio, s[:n]...)
 }
 
+// scrollThumbFor is the scrollbar thumb color (issue #1718). The thumb is all
+// that shows that a region scrolls, so it is held to the non-text floor (WCAG
+// 1.4.11). A scrolling region can be the page, a panel or a field, so unlike
+// controlEdgeFor the interior counts too: on dark presets it is the lightest
+// of the three. The border gives the hue. A theme with no border starts from
+// the active color.
+func scrollThumbFor(border, active, bg, panel, interior Color) Color {
+	var surfaces [3]Color
+	n := 0
+	for _, c := range [...]Color{bg, panel, interior} {
+		// A bare ThemeCfg leaves surfaces unset. See contrastSurfaceColors.
+		if c.IsSet() {
+			surfaces[n] = c
+			n++
+		}
+	}
+	thumb := readableAlpha(colorOr(border, active), contrastNonText, surfaces[:n]...)
+	return readableOn(thumb, contrastNonText, surfaces[:n]...)
+}
+
 // radioUnselect is the off-state fill of a radio. With a border the
 // well takes the panel color, like Checkbox. With no border it takes
 // the active color, so the radio stays visible on a panel.

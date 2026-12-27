@@ -27,6 +27,6 @@ TransformEnd xy=0.00,0.00 wh=0.00,0.00
 Clip xy=15.00,105.00 wh=290.00,7.00
 Clip xy=15.00,15.00 wh=290.00,100.00
 Clip xy=295.00,15.00 wh=7.00,100.00
-Rect xy=295.00,17.00 wh=7.00,16.00 color=#5d5d5fff radius=4.00 fill
+Rect xy=295.00,17.00 wh=7.00,16.00 color=#ffffff5b radius=4.00 fill
 Clip xy=15.00,15.00 wh=290.00,100.00
 Clip xy=0.00,0.00 wh=320.00,240.00

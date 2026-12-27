@@ -31,7 +31,7 @@ Text xy=180.00,69.20 wh=0.00,0.00 color=#1a1d21ff text="g" size=14.00
 StrokeRect xy=233.00,66.20 wh=60.00,25.60 color=#d8dde4ff thickness=1.00
 Text xy=239.00,69.20 wh=0.00,0.00 color=#1a1d21ff text="h" size=14.00
 Clip xy=16.00,214.00 wh=277.00,7.00
-Rect xy=132.78,214.00 wh=158.22,7.00 color=#e0e5ecff radius=4.00 fill
+Rect xy=132.78,214.00 wh=158.22,7.00 color=#878b92ff radius=4.00 fill
 Clip xy=16.00,41.60 wh=277.00,171.40
 Clip xy=294.00,41.60 wh=7.00,171.40
 Clip xy=16.00,41.60 wh=277.00,171.40

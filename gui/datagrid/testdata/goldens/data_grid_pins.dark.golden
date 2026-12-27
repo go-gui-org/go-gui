@@ -195,7 +195,7 @@ Clip xy=303.00,129.00 wh=98.00,24.00
 Text xy=303.00,131.20 wh=0.00,0.00 color=#e6e8ebff text="2-2" size=14.00
 Clip xy=1.00,68.00 wh=406.00,119.00
 Clip xy=1.00,189.00 wh=406.00,7.00
-Rect xy=25.33,189.00 wh=147.09,7.00 color=#5d5d5fff radius=4.00 fill
+Rect xy=25.33,189.00 wh=147.09,7.00 color=#ffffff5b radius=4.00 fill
 Clip xy=1.00,68.00 wh=406.00,119.00
 Clip xy=409.00,68.00 wh=7.00,119.00
 Clip xy=1.00,68.00 wh=406.00,119.00
