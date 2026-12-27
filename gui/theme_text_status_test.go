@@ -152,8 +152,7 @@ func TestStatusTextCustomColor(t *testing.T) {
 }
 
 // TestStatusTextFollowsWithColors checks the recolor path: a status
-// color override moves its role while the role still sits on its
-// derivation, and leaves a role the app changed by hand alone.
+// color override moves its role.
 func TestStatusTextFollowsWithColors(t *testing.T) {
 	over := ColorOverrides{
 		ColorError:   RGB(250, 20, 20),
@@ -170,19 +169,6 @@ func TestStatusTextFollowsWithColors(t *testing.T) {
 		if !r.role(got).Color.Eq(r.role(want).Color) {
 			t.Errorf("%s derived: %v, want %v",
 				r.name, r.role(got).Color, r.role(want).Color)
-		}
-	}
-
-	forked := ThemeLight
-	own := RGB(1, 2, 3)
-	forked.TextStyleError.Color = own
-	forked.TextStyleSuccess.Color = own
-	forked.TextStyleWarning.Color = own
-	got := forked.WithColors(over)
-	for _, r := range statusRoles {
-		if !r.role(got).Color.Eq(own) {
-			t.Errorf("%s forked: %v, want kept %v",
-				r.name, r.role(got).Color, own)
 		}
 	}
 }

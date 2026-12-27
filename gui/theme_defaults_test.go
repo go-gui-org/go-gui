@@ -54,7 +54,7 @@ func TestDarkThemeBorderedDefault(t *testing.T) {
 		t.Errorf("ThemeDark SizeBorder = %v, want %v",
 			ThemeDark.Cfg.SizeBorder, sizeBorderDef)
 	}
-	if got := ThemeDark.WithBorders(false).Cfg.SizeBorder; got != 0 {
+	if got := ThemeDark.WithBorders(false).SizeBorder; got != 0 {
 		t.Errorf("WithBorders(false) SizeBorder = %v, want 0", got)
 	}
 }
@@ -67,7 +67,7 @@ func TestLightThemeBorderedDefault(t *testing.T) {
 		t.Errorf("ThemeLight SizeBorder = %v, want %v",
 			ThemeLight.Cfg.SizeBorder, sizeBorderDef)
 	}
-	if got := ThemeLight.WithBorders(false).Cfg.SizeBorder; got != 0 {
+	if got := ThemeLight.WithBorders(false).SizeBorder; got != 0 {
 		t.Errorf("WithBorders(false) SizeBorder = %v, want 0", got)
 	}
 }

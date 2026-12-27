@@ -298,28 +298,27 @@ func TestThemeWithPadding(t *testing.T) {
 	theme := ThemeMaker(cfg)
 
 	// Off: every padding/radius/border is zeroed.
+	// The settings keep the stated values; the built theme has none.
 	flat := theme.WithPadding(false)
-	if flat.Cfg.Padding != PaddingNone ||
-		flat.Cfg.PaddingSmall != PaddingNone ||
-		flat.Cfg.PaddingMedium != PaddingNone ||
-		flat.Cfg.PaddingLarge != PaddingNone {
+	if flat.containerStyle.Padding != PaddingNone ||
+		flat.PaddingSmall != PaddingNone ||
+		flat.PaddingMedium != PaddingNone ||
+		flat.PaddingLarge != PaddingNone {
 		t.Error("WithPadding(false) must zero all paddings")
 	}
 	// The button inset is a padding too (issue #850). Check the built
 	// style, not only the stored value: the style is what Button reads.
-	if flat.Cfg.PaddingButton != PaddingNone ||
-		flat.PaddingButton != PaddingNone ||
+	if flat.PaddingButton != PaddingNone ||
 		flat.buttonStyle.Padding != PaddingNone {
 		t.Errorf("WithPadding(false) must zero the button inset, got %+v",
 			flat.buttonStyle.Padding)
 	}
-	if flat.Cfg.SizeBorder != 0 {
-		t.Errorf("SizeBorder = %v, want 0", flat.Cfg.SizeBorder)
+	if flat.SizeBorder != 0 {
+		t.Errorf("SizeBorder = %v, want 0", flat.SizeBorder)
 	}
-	if flat.Cfg.Radius != radiusNone ||
-		flat.Cfg.RadiusSmall != radiusNone ||
-		flat.Cfg.RadiusMedium != radiusNone ||
-		flat.Cfg.RadiusLarge != radiusNone {
+	if flat.RadiusSmall != radiusNone ||
+		flat.RadiusMedium != radiusNone ||
+		flat.RadiusLarge != radiusNone {
 		t.Error("WithPadding(false) must zero all radii")
 	}
 	// Non-padding fields survive.

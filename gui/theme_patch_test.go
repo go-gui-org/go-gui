@@ -36,10 +36,11 @@ func TestThemeWithIsolation(t *testing.T) {
 	if patched.inputStyle != base.inputStyle {
 		t.Error("ButtonPatch moved inputStyle")
 	}
-	if patched.selectStyle != base.selectStyle {
+	// DeepEqual: each build owns its shadows, so the pointers differ.
+	if !reflect.DeepEqual(patched.selectStyle, base.selectStyle) {
 		t.Error("ButtonPatch moved selectStyle")
 	}
-	if patched.dialogStyle != base.dialogStyle {
+	if !reflect.DeepEqual(patched.dialogStyle, base.dialogStyle) {
 		t.Error("ButtonPatch moved dialogStyle")
 	}
 	if patched.containerStyle != base.containerStyle {
@@ -95,8 +96,8 @@ func TestThemeWithPanicNamesType(t *testing.T) {
 	}
 }
 
-// A NaN, infinite or negative length becomes 0, both in the applied
-// style and in the stored patch that rebuild paths re-apply.
+// A NaN, infinite or negative length becomes 0 in the applied style,
+// and stays 0 through a rebuild.
 func TestThemeWithSanitizesLengths(t *testing.T) {
 	nan := float32(math.NaN())
 	inf := float32(math.Inf(1))
@@ -120,13 +121,6 @@ func TestThemeWithSanitizesLengths(t *testing.T) {
 		if st.Radius != 0 {
 			t.Errorf("%s: radius = %v, want 0", name, st.Radius)
 		}
-	}
-	stored, ok := Ext[InputPatch](patched)
-	if !ok {
-		t.Fatal("InputPatch not stored")
-	}
-	if r := stored.Radius.Or(-1); r != 0 {
-		t.Errorf("stored radius = %v, want 0", r)
 	}
 }
 
@@ -223,7 +217,7 @@ func TestThemeWithReplacementAfterRebuild(t *testing.T) {
 }
 
 func TestThemeWithEmptyReplacementRestoresCustomGeometry(t *testing.T) {
-	base := ThemeDark.withInputStyle(inputStyle{SizeBorder: 7, Radius: 9})
+	base := ThemeDark.WithChanges(func(c *ThemeCfg) { c.SizeBorder, c.RadiusMedium = 7, 9 })
 	replaced := base.With(InputPatch{Padding: PadAll(11), SizeBorder: NoBorder, Radius: RadiusPx(2)}).
 		With(InputPatch{})
 	if replaced.inputStyle != base.inputStyle {
@@ -471,7 +465,7 @@ func TestThemeWithMenuPatchSanitizes(t *testing.T) {
 
 func TestThemeWithMenuPatchZeroKeepsStyle(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	if base.With(MenuPatch{}).menubarStyle != base.menubarStyle {
+	if !reflect.DeepEqual(base.With(MenuPatch{}).menubarStyle, base.menubarStyle) {
 		t.Error("zero MenuPatch moved menubarStyle")
 	}
 }

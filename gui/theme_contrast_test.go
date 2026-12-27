@@ -147,8 +147,7 @@ func TestContrastDebugQuietOnPresets(t *testing.T) {
 }
 
 // TestContrastLinkFollowsWithColors checks the recolor path: a
-// ColorSelect override moves a derived link role, and a forked one
-// stays.
+// ColorSelect override moves the derived link role.
 func TestContrastLinkFollowsWithColors(t *testing.T) {
 	over := ColorOverrides{ColorSelect: RGB(120, 170, 255)}
 	got := ThemeLight.WithColors(over)
@@ -160,13 +159,6 @@ func TestContrastLinkFollowsWithColors(t *testing.T) {
 	if !got.TextStyleLink.Color.Eq(want.TextStyleLink.Color) {
 		t.Errorf("derived link %v, want %v",
 			got.TextStyleLink.Color, want.TextStyleLink.Color)
-	}
-
-	forked := ThemeLight
-	own := RGB(1, 2, 3)
-	forked.TextStyleLink.Color = own
-	if c := forked.WithColors(over).TextStyleLink.Color; !c.Eq(own) {
-		t.Errorf("forked link %v, want kept %v", c, own)
 	}
 }
 

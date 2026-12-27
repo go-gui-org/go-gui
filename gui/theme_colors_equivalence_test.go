@@ -18,7 +18,7 @@ import (
 // styles: with nothing left unstated, WithColors' track/fork rule has
 // no room to disagree, so any difference is a mapping gap.
 //
-// What is deliberately excluded: Cfg and restoreCfg (the configuration,
+// What is deliberately excluded: Cfg (the configuration,
 // not the styles), id (fresh per derivation by contract) and Name.
 func TestWithColorsMatchesThemeMaker(t *testing.T) {
 	// Two polarities and two accent polarities, because the text roles
@@ -190,7 +190,7 @@ func diffCfgColors(t *testing.T, got, want ThemeCfg) {
 
 // themeDiffSkip names the fields that are allowed to differ.
 var themeDiffSkip = map[string]bool{
-	"Cfg": true, "restoreCfg": true, "id": true, "Name": true,
+	"Cfg": true, "id": true, "Name": true,
 }
 
 // diffThemeStyles reports every style field where got and want differ,
