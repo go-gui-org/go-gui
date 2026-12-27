@@ -460,3 +460,24 @@ func TestWaylandScreenMirrorMoveRedraws(t *testing.T) {
 		t.Error("the view was not rebuilt")
 	}
 }
+
+// A window on the second output of a mirrored pair never leaves the first, but
+// unplugging the first changes which entry it reports.
+func TestWaylandScreenUnplugMirrorRedraws(t *testing.T) {
+	d := newScreenTestDisplay()
+	for _, c := range []struct {
+		name  uint32
+		label string
+	}{{1, "a"}, {2, "b"}} {
+		o := addTestOutput(d, c.name, 4)
+		d.outputDescription(o, c.label)
+		placeTestOutput(d, o, 0, 0, 800, 600)
+	}
+	ww := newOutputTestWindow(d, 1)
+	ww.enterOutput(d.outputs[2])
+	rebuilt := watchRebuild(t, ww)
+	d.removeGlobal(1)
+	if !rebuilt() {
+		t.Error("the view was not rebuilt")
+	}
+}
