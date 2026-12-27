@@ -116,7 +116,7 @@ func (d *wlDisplay) applyOutputInfo(o *wlOutput) {
 	if o.info == o.next {
 		return
 	}
-	o.info = o.next
+	d.changeOutputs(func() { o.info = o.next })
 	d.screensChanged()
 }
 

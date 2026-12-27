@@ -126,12 +126,14 @@ func (d *wlDisplay) outputDone(o *wlOutput) {
 // removeOutput forgets an unplugged output. The compositor sends no leave
 // for it, so it is dropped from every window here.
 func (d *wlDisplay) removeOutput(o *wlOutput) {
-	// Deleted after the windows left it: leaveOutput compares Screen before
-	// and after, and the old answer needs the output still listed.
-	for _, b := range d.wins {
-		b.plat.wl.leaveOutput(o)
-	}
-	delete(d.outputs, o.name)
+	// Deleted before the windows leave it: a rescale there runs app code,
+	// which must not find the output in Screens.
+	d.changeOutputs(func() {
+		delete(d.outputs, o.name)
+		for _, b := range d.wins {
+			b.plat.wl.leaveOutput(o)
+		}
+	})
 	o.destroy()
 	d.screensChanged()
 }
@@ -160,7 +162,9 @@ func (ww *wlWindow) enterOutput(o *wlOutput) {
 	if slices.Contains(ww.outputs, o) {
 		return
 	}
-	ww.redrawIfMonitorChanges(func() { ww.outputs = append(ww.outputs, o) })
+	check := ww.watchMonitor()
+	ww.outputs = append(ww.outputs, o)
+	check()
 	ww.applyOutputScale()
 }
 
@@ -170,21 +174,36 @@ func (ww *wlWindow) leaveOutput(o *wlOutput) {
 	if i < 0 {
 		return
 	}
-	ww.redrawIfMonitorChanges(func() {
-		ww.outputs = slices.Delete(ww.outputs, i, i+1)
-	})
+	check := ww.watchMonitor()
+	ww.outputs = slices.Delete(ww.outputs, i, i+1)
+	check()
 	ww.applyOutputScale()
 }
 
-// redrawIfMonitorChanges runs change, which edits ww.outputs, and rebuilds
-// the view if Window.Screen then answers differently. No event reports it, and
-// the first view is built before the surface is on any output.
-func (ww *wlWindow) redrawIfMonitorChanges(change func()) {
+// watchMonitor notes what Window.Screen answers now. The func it returns
+// rebuilds the view if the answer is different by then. No event reports that,
+// and the first view is built before the surface is on any output.
+func (ww *wlWindow) watchMonitor() (check func()) {
 	before, beforeOK := ww.screen()
+	return func() {
+		after, ok := ww.screen()
+		if w := ww.b.plat.w; w != nil && (ok != beforeOK || after != before) {
+			w.InvalidateLayout()
+		}
+	}
+}
+
+// changeOutputs runs change, which edits the outputs, between a watchMonitor
+// of every window and its check. All note their answer first, because change
+// alters what each of them reads.
+func (d *wlDisplay) changeOutputs(change func()) {
+	checks := make([]func(), 0, len(d.wins))
+	for _, b := range d.wins {
+		checks = append(checks, b.plat.wl.watchMonitor())
+	}
 	change()
-	after, ok := ww.screen()
-	if w := ww.b.plat.w; w != nil && (ok != beforeOK || after != before) {
-		w.InvalidateLayout()
+	for _, check := range checks {
+		check()
 	}
 }
 

@@ -419,6 +419,16 @@ func TestWaylandScreenUnplugRedraws(t *testing.T) {
 	ww.outputScale = false
 	ww.enterOutput(a)
 	ww.enterOutput(b)
+	rebuilt := watchRebuild(t, ww)
+	d.removeGlobal(a.name)
+	if !rebuilt() {
+		t.Error("the view was not rebuilt")
+	}
+}
+
+// watchRebuild gives ww a gui window, and returns whether its view is built
+// again by the next frame.
+func watchRebuild(t *testing.T, ww *wlWindow) func() bool {
 	builds := 0
 	w := gui.NewTestWindow(t, gui.WindowCfg{State: new(int), Width: 100, Height: 80})
 	w.SetView(func(_ *gui.Window) gui.View {
@@ -428,9 +438,25 @@ func TestWaylandScreenUnplugRedraws(t *testing.T) {
 	ww.b.plat.w = w
 	w.FrameFn()
 	before := builds
-	d.removeGlobal(a.name)
-	w.FrameFn()
-	if builds == before {
+	return func() bool {
+		w.FrameFn()
+		return builds != before
+	}
+}
+
+// A mirrored output can move to another mirror group and leave the list as it
+// was, while the window on it now has the other entry.
+func TestWaylandScreenMirrorMoveRedraws(t *testing.T) {
+	d := newScreenTestDisplay()
+	a, b, c := addTestOutput(d, 1, 4), addTestOutput(d, 2, 4), addTestOutput(d, 3, 4)
+	placeTestOutput(d, a, 0, 0, 800, 600)
+	placeTestOutput(d, b, 800, 0, 800, 600)
+	placeTestOutput(d, c, 0, 0, 800, 600)
+	ww := newOutputTestWindow(d, 1)
+	ww.enterOutput(c)
+	rebuilt := watchRebuild(t, ww)
+	placeTestOutput(d, c, 800, 0, 800, 600)
+	if !rebuilt() {
 		t.Error("the view was not rebuilt")
 	}
 }
