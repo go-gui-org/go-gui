@@ -32,12 +32,13 @@ func NoChroma(t *testing.T, name string) {
 	case "js", "wasip1", "ios", "android":
 		t.Skipf("cannot run go on %s", runtime.GOOS)
 	}
-	if _, err := exec.LookPath("go"); err != nil {
+	goTool, err := exec.LookPath("go")
+	if err != nil {
 		t.Skip("go tool not on PATH")
 	}
 	// Output, not CombinedOutput: a module download notice on stderr
 	// must not enter the package list.
-	out, err := exec.Command("go", "list", "-deps", ".").Output()
+	out, err := exec.Command(goTool, "list", "-deps", ".").Output()
 	if err != nil {
 		var stderr []byte
 		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
