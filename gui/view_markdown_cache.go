@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-gui-org/go-glyph"
 
-	"github.com/go-gui-org/go-gui/gui/highlight"
+	"github.com/go-gui-org/go-gui/gui/highlight/token"
 	"github.com/go-gui-org/go-gui/gui/markdown"
 )
 
@@ -57,7 +57,7 @@ func newMarkdownCacheKey(
 // highlighter's type; two highlighters of one type with different
 // token tables compare apart here, so they never share blocks.
 type markdownCacheEntry struct {
-	highlighter highlight.Highlighter
+	highlighter token.Highlighter
 	blocks      []markdownBlock
 }
 
@@ -79,7 +79,7 @@ type markdownCacheEntry struct {
 //     value rebuilt each frame re-parses each frame. Neither case
 //     shares wrong blocks.
 func sameMarkdownHighlighter(
-	a, b highlight.Highlighter,
+	a, b token.Highlighter,
 ) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
@@ -99,7 +99,7 @@ func sameMarkdownHighlighter(
 // ifaceData returns the data word of a non-empty interface. Two
 // values of one dynamic type with the same data word are the same
 // value. The caller checks the types first.
-func ifaceData(h highlight.Highlighter) unsafe.Pointer {
+func ifaceData(h token.Highlighter) unsafe.Pointer {
 	return (*[2]unsafe.Pointer)(unsafe.Pointer(&h))[1]
 }
 

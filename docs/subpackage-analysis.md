@@ -15,8 +15,9 @@ root `gui` package into subpackages (`gui/layout/`, `gui/animation/`, and more).
   `audio`, `shader`, `appinfo`, `instance`, `backend`, `internal`, `locales`,
   `assets` — leaf subsystems that import `gui`. Most invert the dependency back
   through interfaces so `gui` never imports them; `gui` does import three back:
-  `gui/appinfo` for window metadata, `gui/markdown` and `gui/highlight` for the
-  markdown widget
+  `gui/appinfo` for window metadata, `gui/markdown` and `gui/highlight/token`
+  for the markdown widget. `gui` must not import `gui/highlight`, which links
+  chroma (#1710)
 
 ## Why core subsystems can't move
 
@@ -78,7 +79,7 @@ The existing approach is right:
 - **Leaf subsystems become subpackages** — `datagrid/`, `markdown/`, `svg/`,
   `highlight/`. They import `gui` and are imported by user code. `gui` does not
   import most of them back (interface-based inversion where needed); it does
-  import `gui/appinfo`, `gui/markdown` and `gui/highlight` directly.
+  import `gui/appinfo`, `gui/markdown` and `gui/highlight/token` directly.
 
 ## Decision
 
