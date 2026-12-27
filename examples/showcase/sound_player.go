@@ -127,7 +127,7 @@ func cueGain(gain float32) (float32, bool) {
 // that names a cue per role, and a player that renders them. Both are
 // required — either alone is silent.
 func installWidgetSounds(w *gui.Window, kind soundPlayerKind) {
-	w.SetTheme(w.Theme().WithChanges(func(c *gui.ThemeCfg) {
+	w.SetTheme(w.Theme().With(func(c *gui.ThemeCfg) {
 		c.Sounds = gui.SoundsDefault()
 	}))
 

@@ -11,10 +11,10 @@ import (
 
 func TestButtonShapeRadius(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	patched := base.WithChanges(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusPx(2)} })
+	patched := base.With(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusPx(2)} })
 
 	if patched.id == base.id {
-		t.Error("WithChanges reused the parent theme id")
+		t.Error("Theme.With reused the parent theme id")
 	}
 	for name, got := range map[string]float32{
 		"buttonStyle":        patched.buttonStyle.Radius,
@@ -30,7 +30,7 @@ func TestButtonShapeRadius(t *testing.T) {
 
 func TestButtonShapeLeavesOtherWidgets(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	patched := base.WithChanges(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusPx(2)} })
+	patched := base.With(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusPx(2)} })
 
 	if patched.inputStyle != base.inputStyle {
 		t.Error("Button settings moved inputStyle")
@@ -53,13 +53,13 @@ func TestButtonShapeLeavesOtherWidgets(t *testing.T) {
 
 func TestZeroShapeKeepsStyles(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	patched := base.WithChanges(func(c *ThemeCfg) { c.Button = WidgetShape{} })
+	patched := base.With(func(c *ThemeCfg) { c.Button = WidgetShape{} })
 
 	if patched.buttonStyle != base.buttonStyle {
 		t.Error("zero Button settings moved buttonStyle")
 	}
 	if patched.id == base.id {
-		t.Error("WithChanges reused the parent theme id")
+		t.Error("Theme.With reused the parent theme id")
 	}
 }
 
@@ -68,7 +68,7 @@ func TestZeroShapeKeepsStyles(t *testing.T) {
 func TestShapeSanitizesLengths(t *testing.T) {
 	nan := float32(math.NaN())
 	inf := float32(math.Inf(1))
-	patched := ThemeMaker(themeDarkCfg).WithChanges(func(c *ThemeCfg) {
+	patched := ThemeMaker(themeDarkCfg).With(func(c *ThemeCfg) {
 		c.Input = WidgetShape{
 			Padding:    NewPadding(nan, -4, inf, 5),
 			SizeBorder: BorderPx(-1),
@@ -78,7 +78,7 @@ func TestShapeSanitizesLengths(t *testing.T) {
 	want := NewPadding(0, 0, 0, 5)
 	for name, theme := range map[string]Theme{
 		"changed": patched,
-		"rebuilt": patched.WithChanges(func(*ThemeCfg) {}),
+		"rebuilt": patched.With(func(*ThemeCfg) {}),
 	} {
 		st := theme.inputStyle
 		if st.Padding != want {
@@ -95,7 +95,7 @@ func TestShapeSanitizesLengths(t *testing.T) {
 
 func TestContainerShape(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	patched := base.WithChanges(func(c *ThemeCfg) {
+	patched := base.With(func(c *ThemeCfg) {
 		c.Container = WidgetShape{
 			Padding:    PadAll(3),
 			SizeBorder: NoBorder,
@@ -121,7 +121,7 @@ func TestContainerShape(t *testing.T) {
 func TestInputSelectDialogShape(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
 
-	patchedInput := base.WithChanges(func(c *ThemeCfg) {
+	patchedInput := base.With(func(c *ThemeCfg) {
 		c.Input = WidgetShape{
 			Padding:    PadAll(3),
 			SizeBorder: NoBorder,
@@ -142,7 +142,7 @@ func TestInputSelectDialogShape(t *testing.T) {
 		t.Error("Input settings moved buttonStyle")
 	}
 
-	patchedSelect := base.WithChanges(func(c *ThemeCfg) { c.Select = WidgetShape{Radius: RadiusSmall} })
+	patchedSelect := base.With(func(c *ThemeCfg) { c.Select = WidgetShape{Radius: RadiusSmall} })
 	if patchedSelect.selectStyle.Radius != 4 {
 		t.Errorf("select radius = %v, want 4", patchedSelect.selectStyle.Radius)
 	}
@@ -150,7 +150,7 @@ func TestInputSelectDialogShape(t *testing.T) {
 		t.Error("Select settings moved inputStyle")
 	}
 
-	patchedDialog := base.WithChanges(func(c *ThemeCfg) { c.Dialog = WidgetShape{Radius: RadiusMedium} })
+	patchedDialog := base.With(func(c *ThemeCfg) { c.Dialog = WidgetShape{Radius: RadiusMedium} })
 	if patchedDialog.dialogStyle.Radius != 6 {
 		t.Errorf("dialog radius = %v, want 6", patchedDialog.dialogStyle.Radius)
 	}
@@ -176,7 +176,7 @@ func TestGoldenWidgetPatch(t *testing.T) {
 	}
 	c := goldenCase{name: "button_patch", build: build}
 	for _, th := range goldenThemes() {
-		patched := th.theme.WithChanges(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusPx(2)} })
+		patched := th.theme.With(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusPx(2)} })
 		name := c.name + "." + th.name
 		t.Run(name, func(t *testing.T) {
 			got := renderGolden(t, patched, c)
@@ -190,7 +190,7 @@ func TestGoldenWidgetPatch(t *testing.T) {
 
 func TestMenuShapeMovesMenubarStyle(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	patched := base.WithChanges(func(c *ThemeCfg) {
+	patched := base.With(func(c *ThemeCfg) {
 		c.Menu = MenuShape{
 			Padding:         PadAll(7),
 			PaddingMenuItem: NewPadding(1, 2, 3, 4),
@@ -228,7 +228,7 @@ func TestMenuShapeMovesMenubarStyle(t *testing.T) {
 		t.Error("Menu settings moved containerStyle")
 	}
 	if patched.id == base.id {
-		t.Error("WithChanges reused the parent theme id")
+		t.Error("Theme.With reused the parent theme id")
 	}
 	if base.menubarStyle.radiusSubmenu == 9 {
 		t.Error("patch leaked into the parent theme")
@@ -237,7 +237,7 @@ func TestMenuShapeMovesMenubarStyle(t *testing.T) {
 
 func TestMenuShapeSanitizes(t *testing.T) {
 	nan := float32(math.NaN())
-	p := ThemeMaker(themeDarkCfg).WithChanges(func(c *ThemeCfg) {
+	p := ThemeMaker(themeDarkCfg).With(func(c *ThemeCfg) {
 		c.Menu = MenuShape{
 			Padding:         NewPadding(nan, -1, 2, 2),
 			PaddingMenuItem: NewPadding(-4, 0, 0, 0),
@@ -262,7 +262,7 @@ func TestMenuShapeSanitizes(t *testing.T) {
 
 func TestMenuShapeZeroKeepsStyle(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	if !reflect.DeepEqual(base.WithChanges(func(c *ThemeCfg) { c.Menu = MenuShape{} }).menubarStyle, base.menubarStyle) {
+	if !reflect.DeepEqual(base.With(func(c *ThemeCfg) { c.Menu = MenuShape{} }).menubarStyle, base.menubarStyle) {
 		t.Error("zero Menu settings moved menubarStyle")
 	}
 }
@@ -273,7 +273,7 @@ func installMenuShape(t *testing.T, m MenuShape) {
 	t.Helper()
 	prior := currentDefaultTheme()
 	t.Cleanup(func() { SetTheme(prior) })
-	SetTheme(prior.WithChanges(func(c *ThemeCfg) { c.Menu = m }))
+	SetTheme(prior.With(func(c *ThemeCfg) { c.Menu = m }))
 }
 
 // Menubar fills its frame, border and pane radius from the patched
@@ -398,7 +398,7 @@ func TestContextMenuRadiusReachesSubmenuPane(t *testing.T) {
 // A role in the settings resolves against the theme's own ladder, not a
 // px frozen when the setting was made.
 func TestMenuShapeRolesFollowLadder(t *testing.T) {
-	th := ThemeMaker(themeDarkCfg).WithChanges(func(c *ThemeCfg) {
+	th := ThemeMaker(themeDarkCfg).With(func(c *ThemeCfg) {
 		c.Menu = MenuShape{
 			Radius: RadiusLarge, RadiusMenuItem: RadiusMedium,
 			SpacingItems: SpacingMedium,
@@ -416,7 +416,7 @@ func TestMenuShapeRolesFollowLadder(t *testing.T) {
 // cell border, filter padding and radius alone (issue #1507).
 func TestInputShapeMovesDataGridFilterBorder(t *testing.T) {
 	base := ThemeMaker(themeDarkCfg)
-	patched := base.WithChanges(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: BorderPx(4)} })
+	patched := base.With(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: BorderPx(4)} })
 
 	if patched.inputStyle.SizeBorder != 4 {
 		t.Fatalf("inputStyle.SizeBorder = %v, want 4", patched.inputStyle.SizeBorder)
@@ -443,24 +443,24 @@ func TestInputShapeMovesDataGridFilterBorder(t *testing.T) {
 
 	// NoBorder clears the filter input border; settings without SizeBorder
 	// keeps the theme's border; a negative length sanitizes to 0.
-	if got := base.WithChanges(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: NoBorder} }).dataGridStyle.SizeBorderFilter; got != 0 {
+	if got := base.With(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: NoBorder} }).dataGridStyle.SizeBorderFilter; got != 0 {
 		t.Errorf("NoBorder: SizeBorderFilter = %v, want 0", got)
 	}
-	if got := base.WithChanges(func(c *ThemeCfg) { c.Input = WidgetShape{Padding: PadAll(3), Radius: RadiusPx(7)} }).dataGridStyle.SizeBorderFilter; got != base.dataGridStyle.SizeBorderFilter {
+	if got := base.With(func(c *ThemeCfg) { c.Input = WidgetShape{Padding: PadAll(3), Radius: RadiusPx(7)} }).dataGridStyle.SizeBorderFilter; got != base.dataGridStyle.SizeBorderFilter {
 		t.Errorf("unset SizeBorder moved SizeBorderFilter to %v, want %v",
 			got, base.dataGridStyle.SizeBorderFilter)
 	}
-	if got := base.WithChanges(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: BorderPx(-1)} }).dataGridStyle.SizeBorderFilter; got != 0 {
+	if got := base.With(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: BorderPx(-1)} }).dataGridStyle.SizeBorderFilter; got != 0 {
 		t.Errorf("negative SizeBorder: SizeBorderFilter = %v, want 0", got)
 	}
 
 	// BorderThin resolves against the theme's own border ladder.
-	thin := base.WithChanges(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: BorderThin} })
+	thin := base.With(func(c *ThemeCfg) { c.Input = WidgetShape{SizeBorder: BorderThin} })
 	if thin.dataGridStyle.SizeBorderFilter != thin.SizeBorder {
 		t.Errorf("BorderThin: SizeBorderFilter = %v, want %v",
 			thin.dataGridStyle.SizeBorderFilter, thin.SizeBorder)
 	}
-	if got := thin.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 }).dataGridStyle.SizeBorderFilter; got != 0 {
+	if got := thin.With(func(c *ThemeCfg) { c.SizeBorder = 0 }).dataGridStyle.SizeBorderFilter; got != 0 {
 		t.Errorf("BorderThin in a borderless theme: SizeBorderFilter = %v, want 0", got)
 	}
 }

@@ -149,7 +149,7 @@ func TestContrastDebugQuietOnPresets(t *testing.T) {
 // TestContrastLinkFollowsSelect checks the recolor path: a new
 // ColorSelect moves the derived link role.
 func TestContrastLinkFollowsSelect(t *testing.T) {
-	got := ThemeLight.WithChanges(func(c *ThemeCfg) { c.ColorSelect = RGB(120, 40, 20) })
+	got := ThemeLight.With(func(c *ThemeCfg) { c.ColorSelect = RGB(120, 40, 20) })
 	want := readableOnPage(got.ColorSelect, got.ColorBackground, got.ColorPanel)
 	if !got.TextStyleLink.Color.Eq(want) || got.TextStyleLink.Color.Eq(ThemeLight.TextStyleLink.Color) {
 		t.Errorf("derived link %v, want %v", got.TextStyleLink.Color, want)

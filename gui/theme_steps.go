@@ -58,7 +58,7 @@ func stepOf(base, factor float32) float32 {
 }
 
 // fillSteps states the default steps where a theme states none. Theme.Cfg
-// then holds the real factors, and WithChanges can change one of them
+// then holds the real factors, and Theme.With can change one of them
 // without setting the others to 0.
 func (c *ThemeCfg) fillSteps() {
 	c.PaddingSteps = cmp.Or(c.PaddingSteps, paddingStepsDef)

@@ -119,7 +119,7 @@ func TestRecolorBadge(t *testing.T) {
 	t.Parallel()
 	theme := ThemeMaker(baseDarkCfg())
 	sel := RGB(100, 200, 50)
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorSelect = sel })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorSelect = sel })
 	if updated.badgeStyle.colorInfo != sel {
 		t.Error("badge info not propagated from select")
 	}
@@ -176,7 +176,7 @@ func TestRecolorSlider(t *testing.T) {
 	// The slider's edge and its hover cue derive from the border
 	// (see controlEdgeFor), so a border override moves both.
 	border := RGB(200, 60, 60)
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorBorder = border })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorBorder = border })
 	bg, panel := updated.ColorBackground, updated.ColorPanel
 	edge := controlEdgeFor(border, bg, panel)
 	if updated.sliderStyle.Colors.Border != edge {

@@ -35,13 +35,13 @@ rather than treat it as an error. Do not write an exhaustive switch over
 ## Turn it on in three lines
 
 ```go
-w.SetTheme(w.Theme().WithChanges(func(c *gui.ThemeCfg) {
+w.SetTheme(w.Theme().With(func(c *gui.ThemeCfg) {
     c.Sounds = gui.SoundsDefault() // name a cue per role
 }))
 w.SetSoundPlayer(gui.NewBeepSoundPlayer(w)) // render them
 ```
 
-Use `WithChanges` and do not write to the theme value directly. `SetTheme` skips
+Use `Theme.With` and do not write to the theme value directly. `SetTheme` skips
 a theme that is already installed, and a theme that was only written to still
 counts as the same one, so a second window can miss the change.
 

@@ -45,8 +45,8 @@ func TestThemeMakerToastAnchorOutOfRange(t *testing.T) {
 // TestThemeToastAnchorSurvivesRebuild checks that the anchor stays
 // when a later change builds the theme again.
 func TestThemeToastAnchorSurvivesRebuild(t *testing.T) {
-	got := ThemeDark.WithChanges(func(c *ThemeCfg) { c.ToastAnchor = Some(ToastTopLeft) }).
-		WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 })
+	got := ThemeDark.With(func(c *ThemeCfg) { c.ToastAnchor = Some(ToastTopLeft) }).
+		With(func(c *ThemeCfg) { c.SizeBorder = 0 })
 	if got.toastStyle.Anchor != ToastTopLeft {
 		t.Errorf("toastStyle.Anchor = %d, want ToastTopLeft", got.toastStyle.Anchor)
 	}

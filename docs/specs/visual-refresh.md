@@ -10,8 +10,8 @@
 - **Breaking:** yes, deliberately. All goldens re-record, every preset changes
   appearance, six registered theme names are removed.
 - **Later change:** `WithBorders`, `WithPadding`, `WithColors` and
-  `DefaultTextStyle`, named below, are gone. `Theme.WithChanges` is the one way
-  to change a theme: see `theme-with-changes.md`.
+  `DefaultTextStyle`, named below, are gone. `Theme.With` is the one way to
+  change a theme: see `theme-with.md`.
 
 ## Problem
 

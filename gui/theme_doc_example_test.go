@@ -14,7 +14,7 @@ import (
 
 // registerOceanTheme adds a theme to the list that ThemePicker shows.
 func registerOceanTheme() {
-	ocean := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+	ocean := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
 		c.Name = "ocean" // without a new name it replaces "dark"
 		c.ColorAccent = gui.RGB(0, 150, 170)
 		c.Radius = 10

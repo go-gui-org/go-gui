@@ -177,7 +177,7 @@ func TestSkeletonHighlightLighterOnDarkTheme(t *testing.T) {
 }
 
 func TestSkeletonHighlightRecolorTracksPolarity(t *testing.T) {
-	light := ThemeDark.WithChanges(func(c *ThemeCfg) { c.ColorInterior = RGB(255, 255, 255) })
+	light := ThemeDark.With(func(c *ThemeCfg) { c.ColorInterior = RGB(255, 255, 255) })
 	lb := light.skeletonStyle.Colors.Base
 	lh := light.skeletonStyle.ColorHighlight
 	if lb == lh {

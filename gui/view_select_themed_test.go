@@ -37,7 +37,7 @@ func TestDropdownRowsStopBeforeScrollbar(t *testing.T) {
 			for _, dir := range []TextDirection{TextDirLTR, TextDirRTL} {
 				t.Run(fmt.Sprintf("%s bar %v dir %v", name, bar, dir), func(t *testing.T) {
 					w := NewTestWindow(t, WindowCfg{Width: 500, Height: 500})
-					w.SetTheme(ThemeDark.WithChanges(func(c *ThemeCfg) {
+					w.SetTheme(ThemeDark.With(func(c *ThemeCfg) {
 						c.Padding = PaddingNone
 						c.Input.Padding = PaddingNone
 						c.SizeScrollbar = bar
@@ -83,7 +83,7 @@ func TestSelectFirstScrollInThemedSubtree(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := NewTestWindow(t, WindowCfg{Width: 500, Height: 600})
 			w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 20}
-			sub := ThemeDark.WithChanges(change)
+			sub := ThemeDark.With(change)
 			w.TestRender(func(*Window) View {
 				return Themed(sub, func(*Window) View {
 					return Select(SelectCfg{ID: "x", Items: items})

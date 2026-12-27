@@ -192,7 +192,7 @@ theme's container border and silently adds height.
   package vars have no initializers — never add one.** They are mirrors filled
   by `init`/`installTheme`. Exceptions: `defaultTextStyle` and
   `defaultInspectorStyle` are ThemeMaker _inputs_. `ThemeDark` is bordered; set
-  `SizeBorder = 0` in `Theme.WithChanges` for the borderless look.
+  `SizeBorder = 0` in `Theme.With` for the borderless look.
   `TestDefaultStylesMirrorThemeDark` is the gate.
   (`docs/specs/theme-style-single-source.md`)
 

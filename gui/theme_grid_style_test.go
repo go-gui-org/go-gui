@@ -9,7 +9,7 @@ func TestCurrentDataGridStyle(t *testing.T) {
 	prev := currentDefaultTheme()
 	t.Cleanup(func() { SetTheme(prev) })
 
-	thick := ThemeDark.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 3 })
+	thick := ThemeDark.With(func(c *ThemeCfg) { c.SizeBorder = 3 })
 	SetTheme(thick)
 	got := CurrentDataGridStyle()
 	if got.SizeBorder != 3 || got.SizeBorderFilter != 3 {
@@ -23,7 +23,7 @@ func TestCurrentDataGridStyle(t *testing.T) {
 
 	w := NewTestWindow(t, WindowCfg{Width: 100, Height: 100})
 	var inside, outside float32
-	thin := ThemeDark.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 })
+	thin := ThemeDark.With(func(c *ThemeCfg) { c.SizeBorder = 0 })
 	w.TestRender(func(*Window) View {
 		outside = CurrentDataGridStyle().SizeBorder
 		return Themed(thin, func(*Window) View {

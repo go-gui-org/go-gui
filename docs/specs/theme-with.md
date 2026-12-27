@@ -8,7 +8,8 @@ An app could change a theme in five ways: `WithColors`, `WithBorders`,
 `WithPadding`, `AdjustFontSize` and `With(…Patch)`. They were added one after
 another for separate needs, and each one stored its change differently, so a
 later call could undo part of an earlier one. Now there is one way: a theme is
-calculated from its settings, and `WithChanges` changes those settings.
+calculated from its settings, and `Theme.With` changes those settings. The name
+is the old one, but it now takes a function instead of patches.
 
 **Before:** the order of the calls matters.
 
@@ -22,7 +23,7 @@ th = th.With(gui.ButtonPatch{Radius: gui.RadiusPx(2)})
 **After:** one call, in any order, and nothing gets lost.
 
 ```go
-th := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+th := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
 	c.ColorAccent = green
 	c.SizeBorder = 0
 	c.TextStyleDef.Size += 2
@@ -52,7 +53,7 @@ Only the settings are stored. The styles are always calculated from them, and
 there is one way to change a setting:
 
 ```go
-big := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+big := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
 	c.SizeBorder = 0                    // no borders
 	c.TextStyleDef.Size = 16            // scales all text
 	c.ColorAccent = gui.RGB(0, 150, 90) // selection and focus follow
@@ -85,13 +86,14 @@ window
 
 ## What is new, what is gone
 
-New: `Theme.WithChanges`; six settings in `ThemeCfg` for one kind of widget each
-(`Button`, `Input`, `Select`, `Dialog`, `Container`, `Menu`) with their types
-`WidgetShape` and `MenuShape`; and the settings for sizes in the next section.
+New: `Theme.With` with a function; six settings in `ThemeCfg` for one kind of
+widget each (`Button`, `Input`, `Select`, `Dialog`, `Container`, `Menu`) with
+their types `WidgetShape` and `MenuShape`; and the settings for sizes in the
+next section.
 
 Gone:
 
-| Before                                 | Now, inside `WithChanges`                     |
+| Before                                 | Now, inside `Theme.With`                      |
 | -------------------------------------- | --------------------------------------------- |
 | `WithBorders(false)`                   | `c.SizeBorder = 0`                            |
 | `WithBorders(true)`                    | `c.SizeBorder = 1`, already the default       |
@@ -170,7 +172,7 @@ Both leave every built-in theme as it was.
 ## Results
 
 Nine built-in themes, each with 13 combinations of changes, were built on `main`
-with the old functions and on this branch with `WithChanges`, and compared value
+with the old functions and on this branch with `Theme.With`, and compared value
 by value. Of 292,643 values, 36 differ, all in one setting: button padding now
 also shows in `theme.PaddingButton`, which on `main` kept the old number. No
 widget golden changed.
@@ -178,12 +180,12 @@ widget golden changed.
 Recoloring and then changing something else keeps the color. On `main` it was
 partly lost.
 
-One `WithChanges` call takes about 0.05 ms. On `main`, `With(patch)` took 0.007
+One `Theme.With` call takes about 0.05 ms. On `main`, `With(patch)` took 0.007
 ms because it did not build the theme. Most of a build is contrast checks. It
 runs when a theme is made, not on every frame, but a new theme per widget per
 frame would be a mistake.
 
-The library code is about 900 lines shorter.
+The library code is about 800 lines shorter.
 
 ## Behavior that changes
 
@@ -239,6 +241,8 @@ buttons and squared corners: `time_travel` has normal buttons again, and
 
 ## Rejected Approaches
 
+- **The name `WithChanges`.** The spike used it. `With` is shorter, and the old
+  `With(…Patch)` is gone, so the name is free. An old call does not compile.
 - **Keeping the old functions as shortcuts.** This was the first version of the
   spike (commit `7ae16f9d`). Two ways to change the same setting need rules for
   how they mix: `WithPadding(true)` brought back borders that
@@ -249,7 +253,7 @@ buttons and squared corners: `time_travel` has normal buttons again, and
 - **A function that calculates the steps.** Settings that are plain values can
   be compared, printed and saved in a theme file. A function cannot.
 - **Making every field of `Theme` private.** An app can still change a field on
-  its own copy of a finished theme, and the next `WithChanges` drops it. Closing
+  its own copy of a finished theme, and the next `Theme.With` drops it. Closing
   that would turn about 100 fields that apps read into functions.
 - **A full text style for links and status lines.** It would be a second way to
   set a text size. Only the color was missing.

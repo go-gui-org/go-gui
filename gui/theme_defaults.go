@@ -184,7 +184,7 @@ func baseDarkCfg() ThemeCfg {
 	// issue #325 found 90 of 104 example files explicitly calling
 	// SetTheme(ThemeDark.WithBorders(true)), an older call that turned
 	// borders on, so bordered is what applications actually want.
-	// SizeBorder = 0 in Theme.WithChanges gives the borderless look.
+	// SizeBorder = 0 in Theme.With gives the borderless look.
 	cfg.SizeBorder = sizeBorderDef
 	// Elevation (visual-refresh §5.3): the dark preset floats its
 	// popovers and modals.

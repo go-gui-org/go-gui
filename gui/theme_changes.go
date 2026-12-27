@@ -9,16 +9,16 @@ import (
 // One setter for every theme setting.
 //
 // A theme is built from its settings (ThemeCfg) and never changes
-// afterwards. WithChanges copies the settings, lets the caller change
+// afterwards. Theme.With copies the settings, lets the caller change
 // as many as it wants, and builds a new theme from the copy. The
 // settings are the only source: no style value is written past them,
 // so nothing has to be remembered, replayed or undone.
 
-// WithChanges returns a new theme with changed settings. t stays as it
+// With returns a new theme with changed settings. t stays as it
 // is, and nothing changes on screen until the result is installed with
 // SetTheme:
 //
-//	big := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+//	big := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
 //		c.SizeBorder = 0                    // no borders
 //		c.TextStyleDef.Size = 16            // scales all text
 //		c.ColorAccent = gui.RGB(0, 150, 90) // selection and focus follow
@@ -42,7 +42,7 @@ import (
 // a field of a built Theme instead of its settings is not kept.
 //
 // exportaudit:keep — the setter for all theme settings.
-func (t Theme) WithChanges(change func(c *ThemeCfg)) Theme {
+func (t Theme) With(change func(c *ThemeCfg)) Theme {
 	cfg := t.Cfg
 	// ThemeMaker isolates these too, but only after change ran.
 	isolateThemeShadows(&cfg)

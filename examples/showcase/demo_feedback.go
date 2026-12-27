@@ -463,7 +463,7 @@ var toastAnchorOptions = []struct {
 // withToastAnchor returns t with anchor a. The anchor is part of
 // ThemeCfg (#1103); the rest of the theme stays the same.
 func withToastAnchor(t gui.Theme, a gui.ToastAnchor) gui.Theme {
-	return t.WithChanges(func(c *gui.ThemeCfg) { c.ToastAnchor = gui.Some(a) })
+	return t.With(func(c *gui.ThemeCfg) { c.ToastAnchor = gui.Some(a) })
 }
 
 // toastAnchorValue returns the radio value for the anchor of t. The

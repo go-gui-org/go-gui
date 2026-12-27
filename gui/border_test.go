@@ -43,7 +43,7 @@ func TestBorderThinFollowsTheme(t *testing.T) {
 func TestContainerBorderThinFollowsTheme(t *testing.T) {
 	prior := CurrentTheme()
 	t.Cleanup(func() { SetTheme(prior) })
-	SetTheme(prior.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 }))
+	SetTheme(prior.With(func(c *ThemeCfg) { c.SizeBorder = 0 }))
 	w := &Window{}
 	shape := Column(ContainerCfg{SizeBorder: BorderThin}).GenerateLayout(w).Shape
 	if shape.SizeBorder != 0 {

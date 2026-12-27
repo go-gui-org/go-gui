@@ -38,7 +38,7 @@ func TestTextColorSettingIsUsedExactly(t *testing.T) {
 	faint := RGB(200, 200, 200)
 	for _, tc := range textColorSettings {
 		t.Run(tc.name, func(t *testing.T) {
-			th := ThemeLight.WithChanges(func(c *ThemeCfg) { tc.set(c, faint) })
+			th := ThemeLight.With(func(c *ThemeCfg) { tc.set(c, faint) })
 			for _, other := range textColorSettings {
 				want := other.role(&ThemeLight)
 				if other.name == tc.name {
@@ -75,15 +75,15 @@ func TestTextColorSettingSurvivesLaterChanges(t *testing.T) {
 	want := RGB(90, 20, 110)
 	for _, tc := range textColorSettings {
 		t.Run(tc.name, func(t *testing.T) {
-			th := ThemeLight.WithChanges(func(c *ThemeCfg) { tc.set(c, want) }).
-				WithChanges(func(c *ThemeCfg) { tc.fill(c, RGB(10, 90, 60)) }).
-				WithChanges(func(c *ThemeCfg) { c.TextStyleDef.Size = 20 })
+			th := ThemeLight.With(func(c *ThemeCfg) { tc.set(c, want) }).
+				With(func(c *ThemeCfg) { tc.fill(c, RGB(10, 90, 60)) }).
+				With(func(c *ThemeCfg) { c.TextStyleDef.Size = 20 })
 			if got := tc.role(&th); !got.Color.Eq(want) || got.Size != 20 {
 				t.Errorf("color %v size %v, want %v size 20", got.Color, got.Size, want)
 			}
 
 			// Taking the setting away makes the text follow the fill again.
-			back := th.WithChanges(func(c *ThemeCfg) { tc.set(c, Color{}) })
+			back := th.With(func(c *ThemeCfg) { tc.set(c, Color{}) })
 			follow := readableOnPage(RGB(10, 90, 60), back.ColorBackground, back.ColorPanel)
 			if got := tc.role(&back).Color; !got.Eq(follow) {
 				t.Errorf("unset again = %v, want %v", got, follow)
@@ -98,7 +98,7 @@ func TestTextColorLinkReachesWidgets(t *testing.T) {
 	prev := currentDefaultTheme()
 	t.Cleanup(func() { SetTheme(prev) })
 	want := RGB(90, 20, 110)
-	SetTheme(ThemeLight.WithChanges(func(c *ThemeCfg) { c.ColorTextLink = want }))
+	SetTheme(ThemeLight.With(func(c *ThemeCfg) { c.ColorTextLink = want }))
 	if got := RichLink("a", "https://example.com", TextStyle{}).Style.Color; !got.Eq(want) {
 		t.Errorf("RichLink = %v, want %v", got, want)
 	}

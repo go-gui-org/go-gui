@@ -154,7 +154,7 @@ func TestStatusTextCustomColor(t *testing.T) {
 // TestStatusTextFollowsRecolor checks the recolor path: a new status
 // color moves its role.
 func TestStatusTextFollowsRecolor(t *testing.T) {
-	got := ThemeLight.WithChanges(func(c *ThemeCfg) {
+	got := ThemeLight.With(func(c *ThemeCfg) {
 		c.ColorError = RGB(250, 20, 20)
 		c.ColorSuccess = RGB(20, 250, 20)
 		c.ColorWarning = RGB(250, 200, 20)

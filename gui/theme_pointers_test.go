@@ -8,15 +8,15 @@ import (
 	"github.com/go-gui-org/go-glyph"
 )
 
-// TestWithChangesCopiesAssignedPointers checks that a theme keeps copies
+// TestThemeWithCopiesAssignedPointers checks that a theme keeps copies
 // of the objects an app assigns: a later write to them reaches no theme.
-func TestWithChangesCopiesAssignedPointers(t *testing.T) {
+func TestThemeWithCopiesAssignedPointers(t *testing.T) {
 	shadow := &BoxShadow{BlurRadius: 5}
 	ring := &BoxShadow{Spread: 2}
 	transform := &glyph.AffineTransform{XX: 1, YY: 1}
 	gradient := &glyph.GradientConfig{Stops: []glyph.GradientStop{{Position: 0}}}
 	features := &glyph.FontFeatures{OpenTypeFeatures: []glyph.FontFeature{{Tag: "liga"}}}
-	got := ThemeDark.WithChanges(func(c *ThemeCfg) {
+	got := ThemeDark.With(func(c *ThemeCfg) {
 		c.ShadowPopover, c.ShadowDialog, c.FocusRing = shadow, shadow, ring
 		c.TextStyleDef.AffineTransform = transform
 		c.TextStyleDef.Gradient = gradient
@@ -58,7 +58,7 @@ func TestReplacedThemeIsFreed(t *testing.T) {
 	th := ThemeDark
 	for i := range n {
 		old := new(Theme)
-		*old = th.WithChanges(func(c *ThemeCfg) { c.Radius = float32(i) })
+		*old = th.With(func(c *ThemeCfg) { c.Radius = float32(i) })
 		themes[i], shadows[i] = weak.Make(old), weak.Make(old.Cfg.ShadowPopover)
 		w.SetTheme(*old)
 		w.TestRender(nil)

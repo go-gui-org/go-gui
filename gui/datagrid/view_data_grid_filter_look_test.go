@@ -174,7 +174,7 @@ func TestFilterInputBorderFollowsInputShape(t *testing.T) {
 	prior := gg.CurrentTheme()
 	t.Cleanup(func() { gg.SetTheme(prior) })
 
-	gg.SetTheme(gg.ThemeDark.WithChanges(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.BorderPx(4)} }))
+	gg.SetTheme(gg.ThemeDark.With(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.BorderPx(4)} }))
 
 	t.Run("unset SizeBorderFilter takes patched border", func(t *testing.T) {
 		_, layout := rowLinesGrid(t, 2, func(cfg *DataGridCfg) {
@@ -240,7 +240,7 @@ func TestFilterInputBorderFollowsInputShape(t *testing.T) {
 	})
 
 	t.Run("NoBorder in ThemeCfg.Input clears filter border and keeps toolbar button border room", func(t *testing.T) {
-		gg.SetTheme(gg.ThemeDark.WithChanges(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.NoBorder} }))
+		gg.SetTheme(gg.ThemeDark.With(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.NoBorder} }))
 		w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 600, Height: 300})
 		cfg := dataGridFitCfg()
 		cfg.ShowFilterRow = true
@@ -285,7 +285,7 @@ func TestToolbarWithoutInputIgnoresInputShapeBorder(t *testing.T) {
 				return rowLinesFind(t, layout, gg.ScopeID("g", "toolbar")).Shape.Height
 			}
 			want := height(gg.ThemeDark)
-			got := height(gg.ThemeDark.WithChanges(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.BorderPx(12)} }))
+			got := height(gg.ThemeDark.With(func(c *gg.ThemeCfg) { c.Input = gg.WidgetShape{SizeBorder: gg.BorderPx(12)} }))
 			if got != want {
 				t.Errorf("toolbar height = %v with a 12 px input border, want %v", got, want)
 			}

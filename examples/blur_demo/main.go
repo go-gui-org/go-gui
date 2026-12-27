@@ -39,7 +39,7 @@ func main() {
 
 // flat returns base without borders and without container padding.
 func flat(base gui.Theme) gui.Theme {
-	return base.WithChanges(func(c *gui.ThemeCfg) {
+	return base.With(func(c *gui.ThemeCfg) {
 		c.SizeBorder = 0
 		c.Padding = gui.PaddingNone
 	})

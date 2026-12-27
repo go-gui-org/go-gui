@@ -681,7 +681,7 @@ func TestInputContextMenuNumericFrameKeepsFocusBorder(t *testing.T) {
 func TestInputContextMenuFollowsMenuShape(t *testing.T) {
 	prior := currentDefaultTheme()
 	t.Cleanup(func() { SetTheme(prior) })
-	SetTheme(prior.WithChanges(func(c *ThemeCfg) {
+	SetTheme(prior.With(func(c *ThemeCfg) {
 		c.Menu = MenuShape{
 			SizeBorder:     BorderPx(3),
 			Radius:         RadiusPx(11),

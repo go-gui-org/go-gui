@@ -222,7 +222,7 @@ func TestColorPickerRowsAlignWithGrownFields(t *testing.T) {
 
 // bordered returns base with its borders kept or turned off.
 func bordered(base Theme, on bool) Theme {
-	return base.WithChanges(func(c *ThemeCfg) {
+	return base.With(func(c *ThemeCfg) {
 		if !on {
 			c.SizeBorder = 0
 		}

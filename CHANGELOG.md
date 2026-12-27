@@ -78,11 +78,12 @@ and this project adheres to
 
 ### Changed
 
-- **BREAKING: `Theme.WithChanges` is the one way to change a theme.** It copies
-  the settings of a theme, lets a function change them, and builds a new theme:
+- **BREAKING: `Theme.With` is the one way to change a theme.** It now takes a
+  function instead of patches. It copies the settings of a theme, lets the
+  function change them, and builds a new theme:
 
   ```go
-  big := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+  big := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
   	c.SizeBorder = 0
   	c.TextStyleDef.Size = 16
   })
@@ -92,7 +93,7 @@ and this project adheres to
   was partly lost when a theme changed again later, and a second patch of one
   widget class kept values of the first (#1703). Migration:
 
-  | Before                            | Now, inside `WithChanges`                                                                                                    |
+  | Before                            | Now, inside `Theme.With`                                                                                                     |
   | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
   | `WithBorders(false)`              | `c.SizeBorder = 0`                                                                                                           |
   | `WithBorders(true)`               | `c.SizeBorder = 1`, already the default                                                                                      |
@@ -125,7 +126,7 @@ and this project adheres to
   `DefaultTextStyle`, `DefaultScrollbarStyle`, `DefaultDialogStyle` and
   `DefaultDataGridStyle` are now private, and so is the type `DialogStyle`. A
   value written there was lost at the next theme change. Change a theme with
-  `Theme.WithChanges`, or one widget with its `Cfg`. To read:
+  `Theme.With`, or one widget with its `Cfg`. To read:
 
   | Before                         | Now                             |
   | ------------------------------ | ------------------------------- |

@@ -10,7 +10,7 @@ import (
 // theme with no padding.
 func TestColumnChooserLeavesRoomForScrollbar(t *testing.T) {
 	w := gg.NewTestWindow(t, gg.WindowCfg{Width: 1400, Height: 900})
-	w.SetTheme(gg.ThemeDark.WithChanges(func(c *gg.ThemeCfg) { c.Padding = gg.PaddingNone }))
+	w.SetTheme(gg.ThemeDark.With(func(c *gg.ThemeCfg) { c.Padding = gg.PaddingNone }))
 	w.TestRender(func(w *gg.Window) gg.View {
 		return pinGrid(w, nil, func(c *DataGridCfg) {
 			c.ShowColumnChooser = true

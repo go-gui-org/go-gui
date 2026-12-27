@@ -331,7 +331,7 @@ func TestInputDateCalendarGetsDayStyle(t *testing.T) {
 // weekend color, which sits on that role, must move with it. A stale
 // weekend would keep the old page's gray on the new background.
 func TestRecolorWeekendFollowsSecondary(t *testing.T) {
-	theme := ThemeLight.WithChanges(func(c *ThemeCfg) {
+	theme := ThemeLight.With(func(c *ThemeCfg) {
 		c.ColorBackground = RGB(20, 24, 32)
 		c.ColorPanel = RGB(30, 34, 44)
 	})

@@ -257,11 +257,10 @@ var defaultToggleStyle = toggleStyle{...}
 ```
 
 The style struct is unexported on purpose. Apps style a widget through the theme
-roles and `Theme.WithChanges`, never by naming the struct, and no exported
-function or field hands one out, so nothing outside `gui` can hold a value of it
-(#735, #1235). Field case carries no API meaning on a type no other package can
-reach, so most fields keep capitals; the theme tests read these structs by
-reflection.
+roles and `Theme.With`, never by naming the struct, and no exported function or
+field hands one out, so nothing outside `gui` can hold a value of it (#735,
+#1235). Field case carries no API meaning on a type no other package can reach,
+so most fields keep capitals; the theme tests read these structs by reflection.
 
 And in the theme's `init()` or `buildTheme()` function, populate the light/dark
 variants. The factory's `applyDefaults` function provides any field the user did

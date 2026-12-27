@@ -33,11 +33,11 @@ if theme, ok := gui.ThemeGet("macos-dark"); ok {
 }
 ```
 
-`WithChanges` makes a new theme from an existing one. It changes a copy of the
+`Theme.With` makes a new theme from an existing one. It changes a copy of the
 settings; settings that you do not change stay as they are.
 
 ```go
-compact := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+compact := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
     c.SizeBorder = 0
     c.Padding = gui.PaddingNone
     c.TextStyleDef.Size = 12
@@ -53,7 +53,7 @@ when the app starts:
 ```go
 // registerOceanTheme adds a theme to the list that ThemePicker shows.
 func registerOceanTheme() {
-	ocean := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+	ocean := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
 		c.Name = "ocean" // without a new name it replaces "dark"
 		c.ColorAccent = gui.RGB(0, 150, 170)
 		c.Radius = 10
@@ -117,7 +117,7 @@ the steps only if you want other proportions.
 | TextSteps    | TextSteps    | 14 gives 10, 11, 12, 17 and 22 | Text size plus the step |
 
 ```go
-round := gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+round := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
     c.Radius = 10
     c.RadiusSteps = gui.Steps{Small: 0.5, Large: 2} // 5 and 20
 })

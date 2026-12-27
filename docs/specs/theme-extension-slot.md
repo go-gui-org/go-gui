@@ -24,8 +24,8 @@ A sibling stores its style value in the theme with `WithExt` and reads it with
 - Stored values are immutable. Theme copies share the backing map, and `WithExt`
   clones on write. A stored value that aliases writable caller memory breaks
   that promise.
-- `Theme.WithChanges` carries the values. A sibling derives once at build time.
-  A theme built directly with `ThemeMaker` has none.
+- `Theme.With` carries the values. A sibling derives once at build time. A theme
+  built directly with `ThemeMaker` has none.
 - Reads during generation use the installed theme (`CurrentTheme`), not
   `w.Theme()`. `Themed` scopes the installed theme, so `w.Theme()` misses the
   scope.

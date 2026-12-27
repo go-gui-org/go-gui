@@ -43,7 +43,7 @@ func TestThemeResolvedColorsMatchWidgets(t *testing.T) {
 }
 
 func TestRecolorUpdatesResolvedColors(t *testing.T) {
-	got := ThemeDark.WithChanges(func(c *ThemeCfg) {
+	got := ThemeDark.With(func(c *ThemeCfg) {
 		c.ColorBorderFocus = Red
 		c.ColorSeparator = Green
 		c.ColorSuccess = Blue
@@ -60,11 +60,11 @@ func TestRecolorUpdatesResolvedColors(t *testing.T) {
 
 	// Unset slots follow the color they derive from. Dark
 	// states its own separator, so it takes a bare theme to check that one.
-	moved := ThemeDark.WithChanges(func(c *ThemeCfg) { c.ColorSelect = Red })
+	moved := ThemeDark.With(func(c *ThemeCfg) { c.ColorSelect = Red })
 	if moved.ColorBorderFocus != Red {
 		t.Errorf("ColorBorderFocus = %v, want it to follow select", moved.ColorBorderFocus)
 	}
-	sep := ThemeMaker(ThemeCfg{ColorBorder: Blue}).WithChanges(func(c *ThemeCfg) { c.ColorBorder = Green })
+	sep := ThemeMaker(ThemeCfg{ColorBorder: Blue}).With(func(c *ThemeCfg) { c.ColorBorder = Green })
 	if sep.ColorSeparator != Green {
 		t.Errorf("ColorSeparator = %v, want it to follow border", sep.ColorSeparator)
 	}
@@ -79,7 +79,7 @@ func TestRecolorKeepsStatedResolvedColors(t *testing.T) {
 		ColorBorderFocus: Red,
 		ColorSeparator:   Green,
 	})
-	got := base.WithChanges(func(c *ThemeCfg) {
+	got := base.With(func(c *ThemeCfg) {
 		c.ColorSelect = Yellow
 		c.ColorBorder = Yellow
 	})
@@ -96,7 +96,7 @@ func TestSeparatorWithoutBorder(t *testing.T) {
 	if bare.ColorSeparator != ColorTransparent {
 		t.Errorf("ColorSeparator = %v, want transparent", bare.ColorSeparator)
 	}
-	got := bare.WithChanges(func(c *ThemeCfg) { c.ColorBorder = Green })
+	got := bare.With(func(c *ThemeCfg) { c.ColorBorder = Green })
 	if got.ColorSeparator != Green || got.separatorStyle.Colors.Base != Green {
 		t.Errorf("separator = %v, style = %v, want both to follow border",
 			got.ColorSeparator, got.separatorStyle.Colors.Base)
@@ -106,10 +106,10 @@ func TestSeparatorWithoutBorder(t *testing.T) {
 // A theme that states a transparent separator means it. It must not follow a
 // border override, or the recolor disagrees with the next rebuild from Cfg.
 func TestStatedTransparentSeparatorStays(t *testing.T) {
-	got := ThemeMaker(ThemeCfg{ColorSeparator: ColorTransparent}).WithChanges(func(c *ThemeCfg) { c.ColorBorder = Green })
+	got := ThemeMaker(ThemeCfg{ColorSeparator: ColorTransparent}).With(func(c *ThemeCfg) { c.ColorBorder = Green })
 	for name, th := range map[string]Theme{
 		"recolor": got,
-		"rebuild": got.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 }),
+		"rebuild": got.With(func(c *ThemeCfg) { c.SizeBorder = 0 }),
 	} {
 		if th.ColorSeparator != ColorTransparent {
 			t.Errorf("%s: ColorSeparator = %v, want transparent",

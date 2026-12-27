@@ -64,7 +64,7 @@ func subheadingRuleColor(ly *Layout) Color {
 // subheading, which sits on that role, must move with it. A stale
 // subheading would keep the old page's gray on the new background.
 func TestRecolorSubheadingFollowsSecondary(t *testing.T) {
-	theme := ThemeLight.WithChanges(func(c *ThemeCfg) {
+	theme := ThemeLight.With(func(c *ThemeCfg) {
 		c.ColorBackground = RGB(20, 24, 32)
 		c.ColorPanel = RGB(30, 34, 44)
 	})

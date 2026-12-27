@@ -1054,7 +1054,7 @@ func TestSelectEstimatedListHeightMatchesArranged(t *testing.T) {
 
 func testSelectEstimatedListHeight(t *testing.T, pad Padding) {
 	w := NewTestWindow(t, WindowCfg{})
-	w.SetTheme(ThemeDark.WithChanges(func(c *ThemeCfg) { c.Padding = pad }))
+	w.SetTheme(ThemeDark.With(func(c *ThemeCfg) { c.Padding = pad }))
 	items := make([]string, 30)
 	for i := range items {
 		items[i] = "x"

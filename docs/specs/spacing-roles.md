@@ -1,8 +1,8 @@
 # Spacing and padding roles: snap call sites, gate numbers
 
 Issue #851. `WithPadding`, `WithBorders` and the patches named below are gone:
-`Theme.WithChanges` replaced them (`theme-with-changes.md`). The rules for steps
-and roles did not change.
+`Theme.With` replaced them (`theme-with.md`). The rules for steps and roles did
+not change.
 
 - **Status:** landed in go-gui (audit mode, examples migrated). Sibling repos
   migrate and gate one at a time after a go-gui release.

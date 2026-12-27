@@ -53,8 +53,8 @@ func nextThemeID() uint64 {
 // The exported fields are for reading. Do not write to them: ThemeMaker
 // has already copied the values into the widget styles. With SizeBorder
 // written, only a widget that asks for BorderThin changes, the other
-// borders stay, and the next WithChanges drops the value. Change a theme
-// with WithChanges.
+// borders stay, and the next Theme.With drops the value. Change a theme
+// with Theme.With.
 type Theme struct {
 	breadcrumbStyle  breadcrumbStyle
 	tabControlStyle  tabControlStyle

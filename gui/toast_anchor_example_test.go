@@ -13,10 +13,10 @@ import (
 // doc:snippet-begin toast-anchor
 //
 // useTopLeftToasts makes toasts stack in the top-left corner. The
-// anchor is part of ThemeCfg, so a later WithChanges keeps it.
+// anchor is part of ThemeCfg, so a later Theme.With keeps it.
 
 func useTopLeftToasts() {
-	gui.SetTheme(gui.ThemeDark.WithChanges(func(c *gui.ThemeCfg) {
+	gui.SetTheme(gui.ThemeDark.With(func(c *gui.ThemeCfg) {
 		c.ToastAnchor = gui.Some(gui.ToastTopLeft)
 	}))
 }

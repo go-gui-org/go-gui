@@ -33,7 +33,7 @@ func TestBuiltInThemeSteps(t *testing.T) {
 func TestZeroBaseClearsAllSteps(t *testing.T) {
 	for _, name := range ThemeRegisteredNames() {
 		base, _ := ThemeGet(name)
-		th := base.WithChanges(func(c *ThemeCfg) { c.Padding, c.Radius, c.Spacing = PaddingNone, 0, 0 })
+		th := base.With(func(c *ThemeCfg) { c.Padding, c.Radius, c.Spacing = PaddingNone, 0, 0 })
 		if th.PaddingSmall != PaddingNone || th.PaddingMedium != PaddingNone || th.PaddingLarge != PaddingNone ||
 			th.RadiusSmall != 0 || th.RadiusMedium != 0 || th.RadiusLarge != 0 ||
 			th.SpacingTight != 0 || th.SpacingSmall != 0 || th.SpacingMedium != 0 || th.SpacingLarge != 0 {
@@ -48,12 +48,12 @@ func TestZeroBaseClearsAllSteps(t *testing.T) {
 // A theme can state its own proportions. They stay when the base
 // changes later, and one step can change alone.
 func TestOwnSteps(t *testing.T) {
-	th := ThemeDark.WithChanges(func(c *ThemeCfg) {
+	th := ThemeDark.With(func(c *ThemeCfg) {
 		c.PaddingSteps = Steps{Small: 0.5, Large: 3}
 		c.RadiusSteps.Large = 1
 		c.SpacingSteps.Tight = 0.5
 		c.TextSteps.XLarge = 20
-	}).WithChanges(func(c *ThemeCfg) {
+	}).With(func(c *ThemeCfg) {
 		c.Padding, c.Radius, c.Spacing = NewPadding(10, 20, 10, 20), 9, 10
 		c.TextStyleDef.Size = 16
 	})
@@ -75,7 +75,7 @@ func TestOwnSteps(t *testing.T) {
 // changing one of them later leaves the others alone.
 func TestUnstatedStepsThenOneChanged(t *testing.T) {
 	th := ThemeMaker(ThemeCfg{Padding: PadAll(14), Radius: 6, Spacing: 14}).
-		WithChanges(func(c *ThemeCfg) { c.RadiusSteps.Large = 1 })
+		With(func(c *ThemeCfg) { c.RadiusSteps.Large = 1 })
 	if th.RadiusSmall != 4 || th.RadiusLarge != 6 {
 		t.Errorf("radius steps = %v, %v, want 4, 6", th.RadiusSmall, th.RadiusLarge)
 	}
@@ -99,7 +99,7 @@ func TestStepOfBadValues(t *testing.T) {
 func TestSmallPaddingFollowsTheme(t *testing.T) {
 	prior := currentDefaultTheme()
 	t.Cleanup(func() { SetTheme(prior) })
-	SetTheme(ThemeDark.WithChanges(func(c *ThemeCfg) { c.Padding = PadAll(21) })) // small step 9
+	SetTheme(ThemeDark.With(func(c *ThemeCfg) { c.Padding = PadAll(21) })) // small step 9
 
 	var roller DatePickerRollerCfg
 	applyRollerDefaults(&roller)

@@ -8,9 +8,9 @@ import (
 	"github.com/go-gui-org/go-glyph"
 )
 
-// WithChanges builds one new theme from a private copy: the source
+// Theme.With builds one new theme from a private copy: the source
 // theme, its settings and what they point at stay as they are.
-func TestWithChangesLeavesSourceAlone(t *testing.T) {
+func TestThemeWithLeavesSourceAlone(t *testing.T) {
 	src := ThemeMaker(func() ThemeCfg {
 		cfg := themeDarkCfg
 		cfg.TextStyleDef.AffineTransform = &glyph.AffineTransform{XX: 1, YY: 1}
@@ -21,7 +21,7 @@ func TestWithChangesLeavesSourceAlone(t *testing.T) {
 	}())
 	blur := src.Cfg.ShadowDialog.BlurRadius
 
-	got := src.WithChanges(func(c *ThemeCfg) {
+	got := src.With(func(c *ThemeCfg) {
 		c.SizeBorder = 3
 		c.ColorSelect = Red
 		c.Button.Radius = RadiusPx(2)
@@ -46,18 +46,18 @@ func TestWithChangesLeavesSourceAlone(t *testing.T) {
 		src.dialogStyle.Shadow.BlurRadius != blur || src.menubarStyle.Shadow.BlurRadius == 77 ||
 		ts.AffineTransform.XX != 1 || ts.Gradient.Stops[0].Position != 0 ||
 		ts.Features.OpenTypeFeatures[0].Value != 0 || ts.Features.VariationAxes[0].Value != 0 {
-		t.Error("WithChanges wrote through to its source theme")
+		t.Error("Theme.With wrote through to its source theme")
 	}
 }
 
 // Goroutines may derive themes from one source at the same time. The
 // race detector is the check.
-func TestWithChangesConcurrent(t *testing.T) {
+func TestThemeWithConcurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range 8 {
 		wg.Go(func() {
 			for range 5 {
-				got := ThemeDark.WithChanges(func(c *ThemeCfg) {
+				got := ThemeDark.With(func(c *ThemeCfg) {
 					c.SizeBorder = float32(i)
 					c.ShadowDialog.BlurRadius = float32(i)
 					c.FocusRing.Spread = float32(i)
@@ -73,7 +73,7 @@ func TestWithChangesConcurrent(t *testing.T) {
 
 // Two calls give the same theme as one call with both changes, for
 // every built-in theme: a later change loses nothing of an earlier one.
-func TestWithChangesInStepsEqualsAtOnce(t *testing.T) {
+func TestThemeWithInStepsEqualsAtOnce(t *testing.T) {
 	first := func(c *ThemeCfg) {
 		c.ColorAccent, c.ColorBorder = RGB(200, 40, 90), RGB(10, 90, 10)
 		c.Button = WidgetShape{Padding: PadAll(9), SizeBorder: BorderPx(4), Radius: RadiusLarge}
@@ -85,8 +85,8 @@ func TestWithChangesInStepsEqualsAtOnce(t *testing.T) {
 	}
 	for _, name := range ThemeRegisteredNames() {
 		base, _ := ThemeGet(name)
-		steps := base.WithChanges(first).WithChanges(next)
-		once := base.WithChanges(func(c *ThemeCfg) { first(c); next(c) })
+		steps := base.With(first).With(next)
+		once := base.With(func(c *ThemeCfg) { first(c); next(c) })
 		steps.id, once.id = 0, 0
 		if !reflect.DeepEqual(steps, once) {
 			t.Errorf("%s: two steps differ from one", name)
@@ -96,14 +96,14 @@ func TestWithChangesInStepsEqualsAtOnce(t *testing.T) {
 
 // Setting everything back gives back the theme it came from: no old
 // value stays behind in a style (issues #1507, #1703).
-func TestWithChangesSetBack(t *testing.T) {
+func TestThemeWithSetBack(t *testing.T) {
 	shape := WidgetShape{Padding: PadAll(23), SizeBorder: BorderPx(12), Radius: RadiusPx(17)}
 	base := ThemeDark
-	got := base.WithChanges(func(c *ThemeCfg) {
+	got := base.With(func(c *ThemeCfg) {
 		c.SizeBorder, c.Padding = 0, PaddingNone
 		c.Button, c.Input, c.Select, c.Dialog, c.Container = shape, shape, shape, shape, shape
 		c.Menu = MenuShape{Padding: PadAll(24), RadiusMenuItem: RadiusPx(18), SpacingItems: SpacingPx(19)}
-	}).WithChanges(func(c *ThemeCfg) {
+	}).With(func(c *ThemeCfg) {
 		c.SizeBorder, c.Padding = base.Cfg.SizeBorder, base.Cfg.Padding
 		c.Button, c.Input, c.Select, c.Dialog, c.Container = WidgetShape{}, WidgetShape{}, WidgetShape{}, WidgetShape{}, WidgetShape{}
 		c.Menu = MenuShape{}
@@ -119,13 +119,13 @@ func TestWithChangesSetBack(t *testing.T) {
 func TestAccentMovesDerivedColors(t *testing.T) {
 	for _, name := range ThemeRegisteredNames() {
 		base, _ := ThemeGet(name)
-		got := base.WithChanges(func(c *ThemeCfg) { c.ColorAccent = Red })
+		got := base.With(func(c *ThemeCfg) { c.ColorAccent = Red })
 		if got.ColorAccent != Red || got.ColorSelect != Red || got.ColorBorderFocus != Red ||
 			got.buttonStylePrimary.Colors.Base != Red || got.ColorAccentHover != accentShift(Red, oklchRampDelta) {
 			t.Errorf("%s: accent %v, select %v, focus border %v, hover %v", name,
 				got.ColorAccent, got.ColorSelect, got.ColorBorderFocus, got.ColorAccentHover)
 		}
-		sel := base.WithChanges(func(c *ThemeCfg) { c.ColorSelect = Red })
+		sel := base.With(func(c *ThemeCfg) { c.ColorSelect = Red })
 		if sel.ColorSelect != Red || sel.ColorBorderFocus != Red || sel.ColorAccent != base.ColorAccent {
 			t.Errorf("%s: select %v, focus border %v, accent %v", name,
 				sel.ColorSelect, sel.ColorBorderFocus, sel.ColorAccent)
@@ -142,7 +142,7 @@ func TestTextSizeScalesLadder(t *testing.T) {
 	}
 	for _, name := range ThemeRegisteredNames() {
 		base, _ := ThemeGet(name)
-		got := base.WithChanges(func(c *ThemeCfg) { c.TextStyleDef.Size += 2 })
+		got := base.With(func(c *ThemeCfg) { c.TextStyleDef.Size += 2 })
 		want := ladder(&base)
 		for i := range want {
 			want[i] += 2
@@ -151,24 +151,24 @@ func TestTextSizeScalesLadder(t *testing.T) {
 			t.Errorf("%s: ladder = %v, want %v", name, ladder(&got), want)
 		}
 	}
-	small := ThemeDark.WithChanges(func(c *ThemeCfg) { c.TextStyleDef.Size = 7 })
+	small := ThemeDark.With(func(c *ThemeCfg) { c.TextStyleDef.Size = 7 })
 	if want := [6]float32{6, 6, 6, 7, 10, 15}; ladder(&small) != want {
 		t.Errorf("small ladder = %v, want %v", ladder(&small), want)
 	}
 }
 
-func TestWithChangesKeepsExtensions(t *testing.T) {
+func TestThemeWithKeepsExtensions(t *testing.T) {
 	type ext struct{ n int }
-	got, ok := Ext[ext](WithExt(ThemeDark, ext{4}).WithChanges(func(c *ThemeCfg) { c.SizeBorder = 2 }))
+	got, ok := Ext[ext](WithExt(ThemeDark, ext{4}).With(func(c *ThemeCfg) { c.SizeBorder = 2 }))
 	if !ok || got.n != 4 {
 		t.Errorf("extension = %+v, %v, want kept", got, ok)
 	}
 }
 
-func BenchmarkWithChanges(b *testing.B) {
+func BenchmarkThemeWith(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
-		_ = ThemeDark.WithChanges(func(c *ThemeCfg) {
+		_ = ThemeDark.With(func(c *ThemeCfg) {
 			c.SizeBorder = 3
 			c.ColorSelect = Blue
 			c.Button.Radius = RadiusPx(2)

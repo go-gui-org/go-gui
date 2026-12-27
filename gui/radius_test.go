@@ -96,14 +96,14 @@ func TestShapeRadiusRoleUsesOwnLadder(t *testing.T) {
 	cfg := baseDarkCfg()
 	cfg.Radius, cfg.RadiusSteps = 10, Steps{Small: 0.5, Large: 1.7}
 	cfg.SizeBorder = 2.5
-	patched := ThemeMaker(cfg).WithChanges(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusLarge, SizeBorder: BorderThin} })
+	patched := ThemeMaker(cfg).With(func(c *ThemeCfg) { c.Button = WidgetShape{Radius: RadiusLarge, SizeBorder: BorderThin} })
 	if got := patched.buttonStyle.Radius; got != 17 {
 		t.Errorf("button radius = %v, want the theme RadiusLarge 17", got)
 	}
 	if got := patched.buttonStyle.SizeBorder; got != 2.5 {
 		t.Errorf("button border = %v, want the theme SizeBorder 2.5", got)
 	}
-	if got := patched.WithChanges(func(c *ThemeCfg) { c.SizeBorder = 0 }).buttonStyle.SizeBorder; got != 0 {
+	if got := patched.With(func(c *ThemeCfg) { c.SizeBorder = 0 }).buttonStyle.SizeBorder; got != 0 {
 		t.Errorf("borderless button border = %v, want 0", got)
 	}
 }

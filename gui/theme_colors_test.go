@@ -4,7 +4,7 @@ import "testing"
 
 func TestRecolorNilPreservesDefaults(t *testing.T) {
 	theme := ThemeDark
-	updated := theme.WithChanges(func(c *ThemeCfg) {})
+	updated := theme.With(func(c *ThemeCfg) {})
 	if updated.ColorBackground != theme.ColorBackground {
 		t.Error("nil override should preserve background")
 	}
@@ -16,7 +16,7 @@ func TestRecolorNilPreservesDefaults(t *testing.T) {
 func TestRecolorOverridesBackground(t *testing.T) {
 	theme := ThemeDark
 	newBg := Red
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorBackground = newBg })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorBackground = newBg })
 	if updated.ColorBackground != Red {
 		t.Error("background should be overridden")
 	}
@@ -25,7 +25,7 @@ func TestRecolorOverridesBackground(t *testing.T) {
 func TestRecolorOverridesPropagates(t *testing.T) {
 	theme := ThemeDark
 	newInterior := Blue
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorInterior = newInterior })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorInterior = newInterior })
 	if updated.buttonStyle.Colors.Base != Blue {
 		t.Error("interior override should propagate to button color")
 	}
@@ -40,7 +40,7 @@ func TestRecolorOverridesPropagates(t *testing.T) {
 func TestRecolorOverridesBorder(t *testing.T) {
 	theme := ThemeDark
 	newBorder := Green
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorBorder = newBorder })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorBorder = newBorder })
 	if updated.ColorBorder != Green {
 		t.Error("border should be overridden on theme")
 	}
@@ -55,7 +55,7 @@ func TestRecolorOverridesBorder(t *testing.T) {
 func TestRecolorSelectPropagates(t *testing.T) {
 	theme := ThemeDark
 	newSel := RGBA(255, 0, 255, 255)
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorSelect = newSel })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorSelect = newSel })
 	if updated.ColorSelect != newSel {
 		t.Error("select should be overridden on theme")
 	}
@@ -80,7 +80,7 @@ func colorTextOnSelectByStyle(t Theme) map[string]Color {
 func TestRecolorTextOnSelectPropagates(t *testing.T) {
 	theme := ThemeDark
 	newTxt := RGBA(10, 20, 30, 255)
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorTextOnSelect = newTxt })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorTextOnSelect = newTxt })
 	if updated.ColorTextOnSelect != newTxt {
 		t.Error("text-on-select should be overridden on theme")
 	}
@@ -101,7 +101,7 @@ func TestRecolorPreservesBorderFocusWithoutOverride(t *testing.T) {
 	cfg.ColorBorderFocus = RGBA(200, 100, 50, 255)
 	theme := ThemeMaker(cfg)
 	newBg := Red
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorBackground = newBg })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorBackground = newBg })
 	if updated.buttonStyle.Colors.BorderFocus != cfg.ColorBorderFocus {
 		t.Errorf("ButtonStyle.ColorBorderFocus = %v, want %v",
 			updated.buttonStyle.Colors.BorderFocus, cfg.ColorBorderFocus)
@@ -112,16 +112,16 @@ func TestRecolorPreservesBorderFocusWithoutOverride(t *testing.T) {
 	}
 }
 
-// WithChanges stamps a fresh id like every with*Style helper, so the
+// Theme.With stamps a fresh id like every with*Style helper, so the
 // install fast path reinstalls instead of keeping stale mirrors.
 func TestRecolorStampsFreshID(t *testing.T) {
 	theme := ThemeMaker(baseDarkCfg())
-	updated := theme.WithChanges(func(c *ThemeCfg) {})
+	updated := theme.With(func(c *ThemeCfg) {})
 	if updated.id == 0 {
 		t.Error("id = 0, want a fresh stamped id")
 	}
 	if updated.id == theme.id {
-		t.Error("WithChanges reused the parent id, want a fresh one")
+		t.Error("Theme.With reused the parent id, want a fresh one")
 	}
 }
 
@@ -129,7 +129,7 @@ func TestRecolorStampsFreshID(t *testing.T) {
 // reading as "unset".
 func TestRecolorTransparentOverrideWins(t *testing.T) {
 	theme := ThemeMaker(baseDarkCfg())
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorBorderFocus = ColorTransparent })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorBorderFocus = ColorTransparent })
 	if updated.buttonStyle.Colors.BorderFocus != ColorTransparent {
 		t.Errorf("border focus = %v, want transparent %v",
 			updated.buttonStyle.Colors.BorderFocus, ColorTransparent)
@@ -141,7 +141,7 @@ func TestRecolorTransparentOverrideWins(t *testing.T) {
 func TestRecolorSemanticFanOut(t *testing.T) {
 	theme := ThemeMaker(baseDarkCfg())
 	newErr := RGB(200, 30, 30)
-	updated := theme.WithChanges(func(c *ThemeCfg) { c.ColorError = newErr })
+	updated := theme.With(func(c *ThemeCfg) { c.ColorError = newErr })
 	if updated.toastStyle.ColorError != newErr {
 		t.Errorf("toast error = %v, want %v",
 			updated.toastStyle.ColorError, newErr)
@@ -159,7 +159,7 @@ func TestRecolorSemanticFanOut(t *testing.T) {
 	}
 
 	explicit := RGBA(1, 2, 3, 40)
-	updated = theme.WithChanges(func(c *ThemeCfg) {
+	updated = theme.With(func(c *ThemeCfg) {
 		c.ColorError = newErr
 		c.ColorErrorSubtle = explicit
 	})
@@ -175,7 +175,7 @@ func TestDataGridResizeHandleTransparent(t *testing.T) {
 	for name, theme := range map[string]Theme{
 		"dark":           ThemeDark,
 		"light":          ThemeLight,
-		"dark recolored": ThemeDark.WithChanges(func(c *ThemeCfg) { c.ColorBorder, c.ColorSelect = Green, Blue }),
+		"dark recolored": ThemeDark.With(func(c *ThemeCfg) { c.ColorBorder, c.ColorSelect = Green, Blue }),
 	} {
 		got := theme.dataGridStyle.ColorsResize
 		if got.Base != ColorTransparent || got.Click != ColorTransparent {
