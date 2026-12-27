@@ -10,7 +10,7 @@ and this project adheres to
 
 ### Added
 
-- **A theme can state the text color of links and status lines.**
+- **A theme can state the text color of links and status lines (#1716).**
   `ThemeCfg.ColorTextLink`, `ColorTextError`, `ColorTextWarning` and
   `ColorTextSuccess` color the text only; the fills `ColorSelect`, `ColorError`,
   `ColorWarning` and `ColorSuccess` stay. Unset, the text follows the fill as
@@ -78,9 +78,9 @@ and this project adheres to
 
 ### Changed
 
-- **BREAKING: `Theme.With` is the one way to change a theme.** It now takes a
-  function instead of patches. It copies the settings of a theme, lets the
-  function change them, and builds a new theme:
+- **BREAKING: `Theme.With` is the one way to change a theme (#1716).** It now
+  takes a function instead of patches. It copies the settings of a theme, lets
+  the function change them, and builds a new theme:
 
   ```go
   big := gui.ThemeDark.With(func(c *gui.ThemeCfg) {
@@ -104,14 +104,14 @@ and this project adheres to
   | `With(ButtonPatch{…})`            | `c.Button = WidgetShape{…}`, also `Input`, `Select`, `Dialog`, `Container`                                                   |
   | `With(MenuPatch{…})`              | `c.Menu = MenuShape{…}`                                                                                                      |
 
-- **BREAKING: a theme states one value per size.** `ThemeCfg.Padding`, `Radius`,
-  `Spacing` and `TextStyleDef.Size` are the medium step. The smaller and larger
-  steps are calculated from them, so one change moves them all. A theme that
-  wants other proportions sets the steps. The built-in themes look the same. The
-  command palette, the theme picker, the date roller, the list of a Select, the
-  rows of the file browser and the column chooser of the data grid now follow
-  the padding of the theme. The fields of `Theme`, such as `Theme.PaddingSmall`,
-  stay. Migration for `ThemeCfg`:
+- **BREAKING: a theme states one value per size (#1716).** `ThemeCfg.Padding`,
+  `Radius`, `Spacing` and `TextStyleDef.Size` are the medium step. The smaller
+  and larger steps are calculated from them, so one change moves them all. A
+  theme that wants other proportions sets the steps. The built-in themes look
+  the same. The command palette, the theme picker, the date roller, the list of
+  a Select, the rows of the file browser and the column chooser of the data grid
+  now follow the padding of the theme. The fields of `Theme`, such as
+  `Theme.PaddingSmall`, stay. Migration for `ThemeCfg`:
 
   | Removed                                                         | Now                               |
   | --------------------------------------------------------------- | --------------------------------- |
@@ -122,7 +122,7 @@ and this project adheres to
   | `PaddingButton`, `PaddingField`                                 | `Button.Padding`, `Input.Padding` |
   | `FillBorder`                                                    | nothing: no code read it          |
 
-- **BREAKING: an app can no longer write the current widget styles.**
+- **BREAKING: an app can no longer write the current widget styles (#1716).**
   `DefaultTextStyle`, `DefaultScrollbarStyle`, `DefaultDialogStyle` and
   `DefaultDataGridStyle` are now private, and so is the type `DialogStyle`. A
   value written there was lost at the next theme change. Change a theme with
@@ -160,19 +160,19 @@ and this project adheres to
 
 ### Fixed
 
-- **A finished theme no longer changes through the app's own objects.** A theme
-  now keeps a copy of the gradient, transform and font features of
+- **A finished theme no longer changes through the app's own objects (#1716).**
+  A theme now keeps a copy of the gradient, transform and font features of
   `ThemeCfg.TextStyleDef`, as it already did for the shadows. Before, an app
   that changed such an object later also changed the theme.
 
-- **Typing in a closed Select shows the match in a `Themed` part too.** The list
-  opened at a position calculated with the theme of the window. With thicker
-  borders in the `Themed` part, the match could be outside the visible part of
-  the list. The position now uses the theme that draws the Select.
+- **Typing in a closed Select shows the match in a `Themed` part too (#1716).**
+  The list opened at a position calculated with the theme of the window. With
+  thicker borders in the `Themed` part, the match could be outside the visible
+  part of the list. The position now uses the theme that draws the Select.
 
-- **The scrollbar no longer covers the rows of a Combobox with no padding .**
-  The list keeps room for the bar on its end side, also for a wider bar
-  (`ThemeCfg.SizeScrollbar`).
+- **The scrollbar no longer covers the rows of a Combobox with no padding
+  (#1716).** The list keeps room for the bar on its end side, also for a wider
+  bar (`ThemeCfg.SizeScrollbar`).
 
 - **A DataGrid's filter row has the input border of the theme (#1507).** Before,
   a theme that changed the border of all inputs did not change the inputs of the

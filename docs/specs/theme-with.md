@@ -1,6 +1,6 @@
 # One setter for all theme settings
 
-Status: **implemented**.
+Issue #1716. Status: **implemented**.
 
 ## In short
 
