@@ -391,3 +391,46 @@ func TestWaylandScreenVersion1XdgBatch(t *testing.T) {
 		t.Fatalf("after done: %+v, want the new rect", got)
 	}
 }
+
+// An xdg-output manager below v3 ends its own batch. A wl_output.done that
+// arrives inside it must not publish a position without its size.
+func TestWaylandScreenOldXdgBatchWithOutputDone(t *testing.T) {
+	d := newScreenTestDisplay()
+	o := addTestOutput(d, 1, 2)
+	o.xdgVersion = 2
+	d.xdgPosition(o, 0, 0)
+	d.xdgSize(o, 1920, 1080)
+	d.xdgDone(o)
+	d.xdgPosition(o, 1920, 0)
+	d.outputDone(o)
+	if got := d.screens(); len(got) != 1 || got[0].Bounds != image.Rect(0, 0, 1920, 1080) {
+		t.Fatalf("inside a batch: %+v, want the old rect", got)
+	}
+}
+
+// Unplugging the window's monitor while it spans two changes what Screen
+// answers, so the view is rebuilt.
+func TestWaylandScreenUnplugRedraws(t *testing.T) {
+	d := newScreenTestDisplay()
+	a, b := addTestOutput(d, 1, 4), addTestOutput(d, 2, 4)
+	placeTestOutput(d, a, 0, 0, 800, 600)
+	placeTestOutput(d, b, 800, 0, 800, 600)
+	ww := newOutputTestWindow(d, 1)
+	ww.outputScale = false
+	ww.enterOutput(a)
+	ww.enterOutput(b)
+	builds := 0
+	w := gui.NewTestWindow(t, gui.WindowCfg{State: new(int), Width: 100, Height: 80})
+	w.SetView(func(_ *gui.Window) gui.View {
+		builds++
+		return gui.Column(gui.ContainerCfg{})
+	})
+	ww.b.plat.w = w
+	w.FrameFn()
+	before := builds
+	d.removeGlobal(a.name)
+	w.FrameFn()
+	if builds == before {
+		t.Error("the view was not rebuilt")
+	}
+}

@@ -26,12 +26,15 @@ const maxOutputText = 128
 // wlOutputInfo is what an output says about its monitor. The texts are
 // cleaned when they arrive.
 type wlOutputInfo struct {
-	x, y, w, h  int32 // logical rect
+	wlRect      // logical rect
 	maker       string
 	model       string
 	name        string
 	description string
 }
+
+// wlRect is a logical position and size as the compositor sends them.
+type wlRect struct{ x, y, w, h int32 }
 
 // bounds is the logical rect. ok is false until a size arrived, and for a
 // rect no real monitor has.
@@ -74,27 +77,37 @@ func (d *wlDisplay) xdgDescription(o *wlOutput, s string) {
 }
 
 func (d *wlDisplay) xdgPosition(o *wlOutput, x, y int32) {
-	o.next.x, o.next.y = x, y
-	d.outputEvent(o)
+	o.xdgRect.x, o.xdgRect.y = x, y
+	d.xdgRectEvent(o)
 }
 
 func (d *wlDisplay) xdgSize(o *wlOutput, w, h int32) {
-	o.next.w, o.next.h = w, h
-	d.outputEvent(o)
+	o.xdgRect.w, o.xdgRect.h = w, h
+	d.xdgRectEvent(o)
+}
+
+// xdgRectEvent stages a new rect. From manager v3 it joins the wl_output
+// batch. Below v3 it waits for xdgDone, so that a wl_output.done in between
+// cannot publish a position without its size.
+func (d *wlDisplay) xdgRectEvent(o *wlOutput) {
+	if o.xdgVersion >= 3 {
+		o.next.wlRect = o.xdgRect
+		d.outputEvent(o)
+	}
 }
 
 // xdgDone ends a batch for a manager below v3. From v3 the compositor ends it
 // with wl_output.done.
 func (d *wlDisplay) xdgDone(o *wlOutput) {
 	if o.xdgVersion < 3 {
+		o.next.wlRect = o.xdgRect
 		d.applyOutputInfo(o)
 	}
 }
 
-// outputEvent applies at once where nothing ends a batch: wl_output v1 has no
-// done. With a manager below v3, xdg_output.done still ends it (xdgDone).
+// outputEvent applies at once on wl_output v1, which has no done.
 func (d *wlDisplay) outputEvent(o *wlOutput) {
-	if o.version < 2 && (o.xdgVersion == 0 || o.xdgVersion >= 3) {
+	if o.version < 2 {
 		d.applyOutputInfo(o)
 	}
 }

@@ -45,6 +45,9 @@ type wlOutput struct {
 	// info is the applied description of the monitor. next collects the
 	// events of a batch and keeps the values no event changed.
 	info, next wlOutputInfo
+	// xdgRect is the rect the xdg-output last sent. It moves to next when its
+	// batch allows (xdgRectEvent, xdgDone).
+	xdgRect wlRect
 }
 
 // addOutput binds a wl_output global. Every output is bound, also one
@@ -123,10 +126,12 @@ func (d *wlDisplay) outputDone(o *wlOutput) {
 // removeOutput forgets an unplugged output. The compositor sends no leave
 // for it, so it is dropped from every window here.
 func (d *wlDisplay) removeOutput(o *wlOutput) {
-	delete(d.outputs, o.name)
+	// Deleted after the windows left it: leaveOutput compares Screen before
+	// and after, and the old answer needs the output still listed.
 	for _, b := range d.wins {
 		b.plat.wl.leaveOutput(o)
 	}
+	delete(d.outputs, o.name)
 	o.destroy()
 	d.screensChanged()
 }
