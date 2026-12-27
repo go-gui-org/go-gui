@@ -4,7 +4,6 @@ package gl
 
 import (
 	"math"
-	"unsafe"
 
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/xproto"
@@ -53,11 +52,10 @@ func setNetWMWindowOpacity(conn *xgb.Conn, win xproto.Window,
 		return
 	}
 	val := opacityCardinal(opacity)
-	// Values are in the client's byte order, the same local-connection
-	// assumption setWindowDecorations makes for _MOTIF_WM_HINTS.
+	// The value goes on the wire little-endian, matching xgb's LSBFirst
+	// connection setup.
 	xproto.ChangeProperty(conn, xproto.PropModeReplace, win,
-		atom, xproto.AtomCardinal, 32, 1,
-		unsafe.Slice((*byte)(unsafe.Pointer(&val)), 4))
+		atom, xproto.AtomCardinal, 32, 1, encodeCardinals([]uint32{val}))
 }
 
 // applyWindowOpacity sets the fade and reports the ways it degrades.

@@ -9,7 +9,6 @@ import (
 	"image/png"
 	"log"
 	"math"
-	"unsafe"
 
 	"github.com/go-gui-org/go-gui/gui"
 	"github.com/jezek/xgb"
@@ -63,16 +62,15 @@ func setWindowIcon(conn *xgb.Conn, win xproto.Window, cfg gui.WindowCfg) {
 		return
 	}
 	// _NET_WM_ICON is [width, height, argb...] with one CARDINAL per
-	// pixel in the client's byte order. Client and server share a
-	// machine here (local X connection), so native endianness is the
-	// de-facto encoding every WM expects.
+	// pixel, packed little-endian to match xgb's LSBFirst connection
+	// setup regardless of the host's byte order.
 	data := make([]uint32, 2, len(argb)+2)
 	data[0], data[1] = uint32(w), uint32(h)
 	data = append(data, argb...)
 	xproto.ChangeProperty(conn, xproto.PropModeReplace, win,
 		atom, xproto.AtomCardinal, 32,
 		uint32(len(data)),
-		unsafe.Slice((*byte)(unsafe.Pointer(&data[0])), len(data)*4))
+		encodeCardinals(data))
 }
 
 // scaleARGB shrinks a w*h ARGB32 image to tw*th with nearest-neighbor
