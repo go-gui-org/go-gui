@@ -5,6 +5,9 @@ package gl
 import (
 	"bytes"
 	"encoding/binary"
+	"image"
+	"image/color"
+	"image/png"
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -33,7 +36,15 @@ func TestEncodeCardinals(t *testing.T) {
 func TestX11PropertyWireBytes(t *testing.T) {
 	conn, win := openTestX11Window(t)
 
-	setWindowIcon(conn, win, gui.WindowCfg{})
+	img := image.NewNRGBA(image.Rect(0, 0, 2, 1))
+	img.SetNRGBA(0, 0, color.NRGBA{R: 0x11, G: 0x22, B: 0x33, A: 0xFF})
+	img.SetNRGBA(1, 0, color.NRGBA{R: 0x44, G: 0x55, B: 0x66, A: 0xFF})
+	var iconPNG bytes.Buffer
+	if err := png.Encode(&iconPNG, img); err != nil {
+		t.Fatalf("encode test icon: %v", err)
+	}
+
+	setWindowIcon(conn, win, gui.WindowCfg{IconPNG: iconPNG.Bytes()})
 	setNetWMWindowOpacity(conn, win, internAtom(conn, netWMOpacityProp), 0.5)
 	setWindowDecorations(conn, win, gui.DecorationNone)
 
@@ -55,8 +66,14 @@ func TestX11PropertyWireBytes(t *testing.T) {
 	}
 
 	icon := read("_NET_WM_ICON")
-	if len(icon) < 8 || binary.LittleEndian.Uint32(icon[0:4]) == 0 {
-		t.Errorf("_NET_WM_ICON = % x, want a little-endian width word followed by pixels", icon[:min(len(icon), 16)])
+	wantIcon := []byte{
+		0x02, 0x00, 0x00, 0x00, // width = 2
+		0x01, 0x00, 0x00, 0x00, // height = 1
+		0x33, 0x22, 0x11, 0xFF, // (0,0): ARGB 0xFF112233
+		0x66, 0x55, 0x44, 0xFF, // (1,0): ARGB 0xFF445566
+	}
+	if !bytes.Equal(icon, wantIcon) {
+		t.Errorf("_NET_WM_ICON = % x, want % x", icon, wantIcon)
 	}
 	opacity := read(netWMOpacityProp)
 	if got := binary.LittleEndian.Uint32(opacity); got != 0x80000000 {
