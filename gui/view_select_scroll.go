@@ -32,7 +32,7 @@ func selectScrollTo(cfg *SelectCfg, scrollID string, idx int, w *Window) {
 func selectEstimatedListH(cfg *SelectCfg, theme *Theme) float32 {
 	return selectDropdownMaxH -
 		2*cfg.SizeBorder.Or(theme.selectStyle.SizeBorder) -
-		selectDropdownPadding().Height()
+		selectDropdownPadding(theme).Height()
 }
 
 // selectArrangedSpan reads row idx from the dropdown the last frame laid

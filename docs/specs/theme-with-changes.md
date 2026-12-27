@@ -170,9 +170,10 @@ The library code is about 900 lines shorter.
    cannot state them another way.
 4. **`Ext[ButtonPatch](theme)`** is gone with the patches. The value is in
    `theme.Cfg.Button`.
-5. **Four widgets now follow the padding of the theme:** the command palette,
-   the theme picker, the date roller and the column chooser of the data grid.
-   They used the fixed 6 px before, in every theme.
+5. **Six widgets now follow the padding of the theme:** the command palette, the
+   theme picker, the date roller, the list of a Select, the rows of the file
+   browser and the column chooser of the data grid. They used fixed sizes
+   before, in every theme.
 6. **`c.Padding` moves every container padding**, and `c.Radius` every corner. A
    theme that stated only one of the old steps states the steps now.
 
@@ -187,6 +188,10 @@ buttons and squared corners: `time_travel` has normal buttons again, and
 2. **Text colors** for links, errors, warnings and success: add settings?
 3. **Removing the old functions:** in one release, or deprecated for one release
    first?
+4. **Style variables that an app can still write:** `DefaultScrollbarStyle`,
+   `DefaultTextStyle`, `DefaultDialogStyle` and `DefaultDataGridStyle`. A value
+   written there has an effect until the next theme change and is then lost.
+   Make them private?
 
 ## Missing for a pull request
 

@@ -460,13 +460,10 @@ var toastAnchorOptions = []struct {
 	{"Bottom right", "bottom-right", gui.ToastBottomRight},
 }
 
-// withToastAnchor returns t built again with anchor a. The anchor is
-// part of ThemeCfg (#1103), so the theme is built from its Cfg; the
-// rest of the theme stays the same.
+// withToastAnchor returns t with anchor a. The anchor is part of
+// ThemeCfg (#1103); the rest of the theme stays the same.
 func withToastAnchor(t gui.Theme, a gui.ToastAnchor) gui.Theme {
-	cfg := t.Cfg
-	cfg.ToastAnchor = gui.Some(a)
-	return gui.ThemeMaker(cfg)
+	return t.WithChanges(func(c *gui.ThemeCfg) { c.ToastAnchor = gui.Some(a) })
 }
 
 // toastAnchorValue returns the radio value for the anchor of t. The

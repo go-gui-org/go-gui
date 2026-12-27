@@ -90,9 +90,10 @@ and this project adheres to
   `Spacing` and `TextStyleDef.Size` are the medium step. The smaller and larger
   steps are calculated from them, so one change moves them all. A theme that
   wants other proportions sets the steps. The built-in themes look the same. The
-  command palette, the theme picker, the date roller and the column chooser of
-  the data grid now follow the padding of the theme. The fields of `Theme`, such
-  as `Theme.PaddingSmall`, stay. Migration for `ThemeCfg`:
+  command palette, the theme picker, the date roller, the list of a Select, the
+  rows of the file browser and the column chooser of the data grid now follow
+  the padding of the theme. The fields of `Theme`, such as `Theme.PaddingSmall`,
+  stay. Migration for `ThemeCfg`:
 
   | Removed                                                         | Now                               |
   | --------------------------------------------------------------- | --------------------------------- |

@@ -541,12 +541,14 @@ func fileBrowserRowContent(e fileBrowserEntry, label string, ts TextStyle) []Vie
 // the bar covers the end of the date column. The room is kept when the
 // folder is short and has no bar, so the columns do not move.
 //
-// The rows are taller than listbox rows (PadSmall above and below, not
-// 2 px): a file list is read and clicked row by row, and the compact
+// The rows are taller than listbox rows (the small padding above and below,
+// not 2 px): a file list is read and clicked row by row, and the compact
 // rows made the dialog look crowded.
 func fileBrowserRowPad() Padding {
 	sb := &guiTheme.ScrollbarStyle
-	return NewPadding(PadSmall, PadSmall+sb.Size+sb.GapEdge*2, PadSmall, PadSmall)
+	p := guiTheme.PaddingSmall
+	p.Right += sb.Size + sb.GapEdge*2
+	return p
 }
 
 func fileBrowserMetaCell(text string, ts TextStyle) View {

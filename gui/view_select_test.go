@@ -1043,7 +1043,16 @@ func TestSelectSubHeaderSpacingAndAlignment(t *testing.T) {
 // Type-ahead on a closed select scrolls through the estimate, and a
 // taller estimate left the match clipped under the bottom padding.
 func TestSelectEstimatedListHeightMatchesArranged(t *testing.T) {
+	for name, pad := range map[string]Padding{
+		"default": PaddingMedium, "none": PaddingNone, "wide": PadAll(28),
+	} {
+		t.Run(name, func(t *testing.T) { testSelectEstimatedListHeight(t, pad) })
+	}
+}
+
+func testSelectEstimatedListHeight(t *testing.T, pad Padding) {
 	w := NewTestWindow(t, WindowCfg{})
+	w.SetTheme(ThemeDark.WithChanges(func(c *ThemeCfg) { c.Padding = pad }))
 	items := make([]string, 30)
 	for i := range items {
 		items[i] = "x"
@@ -1059,6 +1068,11 @@ func TestSelectEstimatedListHeightMatchesArranged(t *testing.T) {
 		t.Fatal("no laid-out dropdown")
 	}
 	theme := w.Theme()
+	dd, _ := w.layout.findByID(ScopeID("s", "dropdown"))
+	if got, want := dd.Shape.Padding, NewPadding(theme.PaddingSmall.Top,
+		pad.Right, theme.PaddingSmall.Bottom, theme.PaddingSmall.Left); got != want {
+		t.Errorf("dropdown padding = %v, want %v", got, want)
+	}
 	if est := selectEstimatedListH(&cfg, &theme); est != arranged {
 		t.Errorf("estimated listH = %v, laid-out listH = %v", est, arranged)
 	}

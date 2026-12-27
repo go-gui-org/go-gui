@@ -34,16 +34,15 @@ rather than treat it as an error. Do not write an exhaustive switch over
 ## Turn it on in three lines
 
 ```go
-cfg := w.Theme().Cfg
-cfg.Sounds = gui.SoundsDefault()            // name a cue per role
-w.SetTheme(gui.ThemeMaker(cfg))
+w.SetTheme(w.Theme().WithChanges(func(c *gui.ThemeCfg) {
+    c.Sounds = gui.SoundsDefault() // name a cue per role
+}))
 w.SetSoundPlayer(gui.NewBeepSoundPlayer(w)) // render them
 ```
 
-Rebuild through `ThemeMaker` rather than mutating the theme value in place. A
-`Theme` carries an `id`, and theme installation skips a theme whose id is
-already installed, so a mutated copy can silently lose the change in a second
-window. `ThemeMaker` stamps a fresh id.
+Use `WithChanges` and do not write to the theme value directly. `SetTheme` skips
+a theme that is already installed, and a theme that was only written to still
+counts as the same one, so a second window can miss the change.
 
 Set `Sounds` wherever you build the themes your app installs — switching to a
 theme that does not name cues turns sound off again.

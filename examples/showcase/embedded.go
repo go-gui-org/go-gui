@@ -229,7 +229,36 @@ func themeCfgLoad(path string) (gui.ThemeCfg, error) {
 	if err := json.Unmarshal(data, &stored); err != nil {
 		return gui.ThemeCfg{}, err
 	}
+	var old oldStepsJSON
+	if err := json.Unmarshal(data, &old); err != nil {
+		return gui.ThemeCfg{}, err
+	}
+	old.migrate(&stored)
 	return stored.toThemeCfg(), nil
+}
+
+// oldStepsJSON is how a theme file stated its steps before
+// padding_steps and radius_steps: as sizes, not as factors.
+type oldStepsJSON struct {
+	RadiusSmall  float32     `json:"radius_small"`
+	RadiusLarge  float32     `json:"radius_large"`
+	PaddingSmall paddingJSON `json:"padding_small"`
+	PaddingLarge paddingJSON `json:"padding_large"`
+}
+
+// migrate turns the old sizes into factors, so an old file keeps its
+// look. The showcase always wrote the same padding on all four sides,
+// so the top side stands for all.
+func (old oldStepsJSON) migrate(cfg *themeCfgJSON) {
+	if cfg.RadiusSteps == (stepsJSON{}) && cfg.Radius > 0 {
+		cfg.RadiusSteps = stepsJSON{
+			Small: old.RadiusSmall / cfg.Radius, Large: old.RadiusLarge / cfg.Radius}
+	}
+	if cfg.PaddingSteps == (stepsJSON{}) && cfg.Padding.Top > 0 {
+		cfg.PaddingSteps = stepsJSON{
+			Small: old.PaddingSmall.Top / cfg.Padding.Top,
+			Large: old.PaddingLarge.Top / cfg.Padding.Top}
+	}
 }
 
 type themeCfgJSON struct {

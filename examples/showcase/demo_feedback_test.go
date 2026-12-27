@@ -48,14 +48,19 @@ func TestSkeletonCustomColorsLightGround(t *testing.T) {
 // toast demo builds a theme with that anchor, and that the demo reads
 // the same value back from the theme.
 func TestToastAnchorDemoRoundTrip(t *testing.T) {
+	type ext struct{ n int }
+	light := gui.WithExt(gui.ThemeLight, ext{4})
 	for _, o := range toastAnchorOptions {
-		th := withToastAnchor(gui.ThemeLight, o.anchor)
+		th := withToastAnchor(light, o.anchor)
 		if got := toastAnchorValue(th); got != o.value {
 			t.Errorf("%s: read back %q", o.value, got)
 		}
 		// The rest of the theme stays: only the anchor changes.
 		if th.ColorBackground != gui.ThemeLight.ColorBackground {
 			t.Errorf("%s: background changed", o.value)
+		}
+		if got, _ := gui.Ext[ext](th); got.n != 4 {
+			t.Errorf("%s: the theme lost its extension", o.value)
 		}
 	}
 }

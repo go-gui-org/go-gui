@@ -127,13 +127,9 @@ func cueGain(gain float32) (float32, bool) {
 // that names a cue per role, and a player that renders them. Both are
 // required — either alone is silent.
 func installWidgetSounds(w *gui.Window, kind soundPlayerKind) {
-	// Rebuild through ThemeMaker rather than mutating the theme in
-	// place: a Theme carries an id, and installTheme skips a theme
-	// whose id is already installed, so a mutated copy can silently
-	// lose the change in a second window. ThemeMaker stamps a fresh id.
-	cfg := w.Theme().Cfg
-	cfg.Sounds = gui.SoundsDefault()
-	w.SetTheme(gui.ThemeMaker(cfg))
+	w.SetTheme(w.Theme().WithChanges(func(c *gui.ThemeCfg) {
+		c.Sounds = gui.SoundsDefault()
+	}))
 
 	var p gui.SoundPlayer = cueSoundPlayer{w: w}
 	switch kind {

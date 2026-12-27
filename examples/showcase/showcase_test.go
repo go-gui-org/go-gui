@@ -740,6 +740,30 @@ func TestThemeCfgLoadOmittedGapIsUnset(t *testing.T) {
 	}
 }
 
+// A theme file from before the step factors states the steps as sizes.
+// They must still have an effect.
+func TestThemeCfgLoadOldSteps(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.json")
+	old := `{"name":"old","radius":10,"radius_small":6.4,"radius_medium":10,"radius_large":13.6,
+"padding":{"top":10,"right":10,"bottom":10,"left":10},
+"padding_small":{"top":5,"right":5,"bottom":5,"left":5},
+"padding_large":{"top":15,"right":15,"bottom":15,"left":15}}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := themeCfgLoad(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	th := gui.ThemeMaker(cfg)
+	if th.RadiusSmall != 6 || th.RadiusLarge != 14 { // 6.4 and 13.6, rounded
+		t.Errorf("radii = %v, %v, want 6, 14", th.RadiusSmall, th.RadiusLarge)
+	}
+	if th.PaddingSmall != gui.PadAll(5) || th.PaddingLarge != gui.PadAll(15) {
+		t.Errorf("paddings = %v, %v, want 5, 15", th.PaddingSmall, th.PaddingLarge)
+	}
+}
+
 // TestSyncThemeGenFromCfgMirrorsDensity pins the read-back path: after
 // Load Theme or a preset reset, the three density knobs must show the
 // values the cfg actually carries, text buffers included.
