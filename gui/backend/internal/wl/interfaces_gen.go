@@ -18,6 +18,7 @@ func defineInterfaces() {
 	defineInputMethodUnstableV2()
 	defineIdleInhibitUnstableV1()
 	defineXdgActivationV1()
+	defineXdgOutputUnstableV1()
 }
 
 // allInterfaces lists every generated table, for tests.
@@ -73,4 +74,6 @@ var allInterfaces = []*Interface{
 	&ZwpIdleInhibitorV1Interface,
 	&XdgActivationV1Interface,
 	&XdgActivationTokenV1Interface,
+	&ZxdgOutputManagerV1Interface,
+	&ZxdgOutputV1Interface,
 }

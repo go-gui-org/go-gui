@@ -190,6 +190,7 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
 - **Screen information** — `Window.Screen` gives the monitor, its name, work
   area and the desktop scale, `Window.Screens` lists all monitors, and
   `Window.FrameInsets` gives the window frame, on Windows, macOS and X11.
+  Wayland lists the monitors too, without a work area or a frame.
   `EventScreensChanged` reports a change of the monitors
   ([`examples/multi_window/`](examples/multi_window/),
   [`examples/window_state/`](examples/window_state/))

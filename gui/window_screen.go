@@ -21,6 +21,7 @@ type Screen struct {
 	// Window.Position reports.
 	Bounds image.Rectangle
 	// WorkArea is Bounds without the taskbar, menu bar, Dock and panels.
+	// Empty on Wayland, which has no way to ask.
 	WorkArea image.Rectangle
 	// DesktopScale is the number of desktop units in one logical pixel of
 	// the window: multiply a WindowSize value by it to get the size in the
@@ -29,6 +30,7 @@ type Screen struct {
 	DesktopScale float32
 	// Primary marks the monitor the OS names as the main one. On X11 the
 	// user can leave that unset, and then it is false on every monitor.
+	// Wayland has no primary monitor.
 	Primary bool
 
 	// The five fields below describe the monitor, for a label or a settings
@@ -42,12 +44,14 @@ type Screen struct {
 	// Connector is the output the monitor is on, for example "HDMI" or
 	// "DP-2". The text differs between platforms. Empty on macOS.
 	Connector string
-	// Maker is the three-letter manufacturer code, for example "DEL".
+	// Maker is the three-letter manufacturer code, for example "DEL". On
+	// Wayland it is empty when the compositor sends a company name instead.
 	Maker string
 	// Model is the product code as four hex digits, for example "A061".
+	// Empty on Wayland.
 	Model string
 	// Serial is the serial text of the monitor, else its serial number in
-	// decimal. macOS gives only the number.
+	// decimal. macOS gives only the number. Empty on Wayland.
 	Serial string
 }
 
@@ -57,10 +61,12 @@ type Insets struct {
 	Top, Right, Bottom, Left int
 }
 
-// Screen returns the monitor the window is mostly on. ok is false where the
-// OS does not say: on Wayland, web, iOS and Android, on a macOS window that
-// is on no screen, on a destroyed window, and before the backend attaches.
-// Nil-safe.
+// Screen returns the monitor the window is mostly on. A Wayland client does
+// not know where its window is: there it is the first monitor the window
+// entered and has not left. ok is false where the OS does not say: on web, iOS
+// and Android, on a macOS window that is on no screen, on a Wayland window
+// before its first frame or with a compositor that has no xdg-output, on a
+// destroyed window, and before the backend attaches. Nil-safe.
 func (w *Window) Screen() (Screen, bool) {
 	if w == nil || w.destroyed.Load() || w.nativePlatform == nil {
 		return Screen{}, false
@@ -72,8 +78,8 @@ func (w *Window) Screen() (Screen, bool) {
 // area on each side, in OS desktop units. So the frame's left edge is the x
 // of Position minus Left. On Windows the frame includes the invisible resize
 // border. A frameless window reports zeros with ok true. ok is false on a
-// minimized window, and where Screen has no answer for the platform.
-// Nil-safe.
+// minimized window, on Wayland, web, iOS and Android, and on a destroyed
+// window. Nil-safe.
 func (w *Window) FrameInsets() (Insets, bool) {
 	if w == nil || w.destroyed.Load() || w.nativePlatform == nil {
 		return Insets{}, false
@@ -82,8 +88,8 @@ func (w *Window) FrameInsets() (Insets, bool) {
 }
 
 // Screens lists the monitors, in the order the OS gives. It is nil where the
-// OS does not say (Wayland, web, iOS and Android), on a destroyed window, and
-// before the backend attaches. EventScreensChanged reports a change. Call it
+// OS does not say (web, iOS, Android, and a Wayland compositor without
+// xdg-output), on a destroyed window, and before the backend attaches. EventScreensChanged reports a change. Call it
 // on the UI thread. Nil-safe.
 func (w *Window) Screens() []Screen {
 	if w == nil || w.destroyed.Load() || w.nativePlatform == nil {

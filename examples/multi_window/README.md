@@ -22,7 +22,8 @@ window creation.
 
 "Open New Window" puts the new window beside the main window: on the right, or
 on the left when there is no room. `Window.Screen`, `Window.FrameInsets` and
-`Window.Position` give the numbers, and `besidePoint` does the arithmetic.
-Wayland and web do not give them, and the OS then places the window.
+`Window.Position` give the numbers, and `besidePoint` does the arithmetic. Web
+gives none of them, and Wayland gives no position or frame. The OS then places
+the window.
 
 See `main.go` for the implementation.
