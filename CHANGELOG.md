@@ -22,6 +22,11 @@ and this project adheres to
 
 ### Fixed
 
+- **iOS: no `traitCollectionDidChange:` deprecation warning (#1696).** An app
+  built for iOS 17 or later now learns of light/dark changes through
+  `registerForTraitChanges:`. iOS 15 and 16 keep the old override. On all
+  versions, a trait change that is not light/dark (a size class change on
+  rotation, for example) no longer sends an appearance change.
 - **Derived colors stay visible on themes that mix light and dark surfaces
   (#1718).** A theme with, for example, a white background and a black panel
   could get a control edge or a status text color that was the same as one of
