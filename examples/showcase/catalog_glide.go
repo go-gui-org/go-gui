@@ -2,6 +2,11 @@
 // the list, and an AmendLayout hook moves it to the selected row after
 // arrange. The list measures its rows and builds only those in view, so the
 // position is read from the arranged row and not computed from row heights.
+//
+// A second childless shape sits under the pill. It keeps the hover fill on a
+// clicked row until the pill arrives. The row cannot draw that fill itself:
+// rows draw above the pill and an opaque fill would hide it. Stack order,
+// bottom first: hover fill, pill, list.
 
 package main
 
@@ -13,6 +18,7 @@ import (
 
 const (
 	catalogPillID        = "showcase-cat-pill"
+	catalogHoverID       = "showcase-cat-hover"
 	catalogGlideAnimID   = "showcase-cat-glide"
 	catalogGlideDuration = 200 * time.Millisecond
 )
@@ -37,6 +43,10 @@ type catalogGlide struct {
 	// drawn says that last holds a real position. Without it there is
 	// nothing to glide from.
 	drawn bool
+	// hovered says that the pointer was on the row when the glide started.
+	// It holds for the whole glide, so that a pointer that leaves does not
+	// make the fill flicker.
+	hovered bool
 }
 
 // catalogRowID is the effective ID of an entry's row button.
@@ -74,6 +84,7 @@ func catalogGlideUpdate(w *gui.Window, app *ShowcaseApp) {
 	}
 	// A change during a glide starts from the pill's current place.
 	g.from, g.t = g.last, 0
+	g.hovered = w.IsHovered(g.rowID)
 	tween := gui.NewTweenAnimation(catalogGlideAnimID, 0, 1,
 		catalogGlideValue(g.gen))
 	tween.Duration = catalogGlideDuration
@@ -96,8 +107,8 @@ func catalogReducedMotion(w *gui.Window) bool {
 	return ok && p.PrefersReducedMotion()
 }
 
-// catalogGlideStack puts the pill under the list. The pill comes first, so
-// every label draws above it.
+// catalogGlideStack puts the hover fill and the pill under the list. They come
+// first, so every label draws above them.
 func catalogGlideStack(list gui.View) gui.View {
 	t := gui.CurrentTheme()
 	return gui.Stack(gui.ContainerCfg{
@@ -107,6 +118,14 @@ func catalogGlideStack(list gui.View) gui.View {
 		SizeBorder:  gui.NoBorder,
 		AmendLayout: catalogGlideAmend,
 		Content: []gui.View{
+			gui.Column(gui.ContainerCfg{
+				ID:         catalogHoverID,
+				Sizing:     gui.FixedFixed,
+				Color:      gui.ColorTransparent,
+				Radius:     gui.RadiusSmall,
+				Padding:    gui.NoPadding,
+				SizeBorder: gui.NoBorder,
+			}),
 			gui.Column(gui.ContainerCfg{
 				ID:         catalogPillID,
 				Sizing:     gui.FixedFixed,
@@ -120,14 +139,15 @@ func catalogGlideStack(list gui.View) gui.View {
 	})
 }
 
-// catalogGlideAmend places the pill. It runs under the frame lock, so it
+// catalogGlideAmend places the pill and the hover fill. It runs under the frame lock, so it
 // writes only shape fields and app state.
 func catalogGlideAmend(ctx gui.EventCtx) {
-	if len(ctx.Layout.Children) < 2 {
+	if len(ctx.Layout.Children) < 3 {
 		return
 	}
-	pill := ctx.Layout.Children[0].Shape
-	list := &ctx.Layout.Children[1]
+	hover := ctx.Layout.Children[0].Shape
+	pill := ctx.Layout.Children[1].Shape
+	list := &ctx.Layout.Children[2]
 	app := appState(ctx.Window)
 	g := &app.CatalogGlide
 	row := catalogSelectedRow(list, g.rowID)
@@ -146,6 +166,12 @@ func catalogGlideAmend(ctx gui.EventCtx) {
 	g.last, g.drawn = y, true
 	pill.X, pill.Y = row.X, top+y
 	pill.Width, pill.Height = row.Width, row.Height
+	// The shape is built transparent, so it needs a write only to show.
+	if g.t < 1 && g.hovered {
+		hover.X, hover.Y = row.X, row.Y
+		hover.Width, hover.Height = row.Width, row.Height
+		hover.Color = ctx.Window.Theme().ColorHover
+	}
 }
 
 // catalogSelectedRow returns the row button with the given ID, or nil when
