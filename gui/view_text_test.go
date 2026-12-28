@@ -395,4 +395,12 @@ func TestEllipsizeMeasurerBudget(t *testing.T) {
 	if got := ellipsize(text, style, 60, w); got != "aaaaaaa…" {
 		t.Errorf("narrow cut %q", got)
 	}
+
+	// A single grapheme cluster larger than the budget has no boundary
+	// inside it: the box shows the ellipsis alone, not an unmeasurable
+	// whole cluster with an ellipsis appended (#1737 review).
+	cluster := strings.Repeat("\u2764\ufe0f\u200d", 4000) + "\u2764\ufe0f"
+	if got := ellipsize(cluster, style, 1e9, w); got != ellipsis {
+		t.Errorf("giant cluster cut %q, want the ellipsis alone", got)
+	}
 }

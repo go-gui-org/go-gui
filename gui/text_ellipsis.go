@@ -44,13 +44,17 @@ func ellipsizeText(shape *Shape, tc *ShapeTextConfig, w *Window) {
 func ellipsize(text string, style TextStyle, width float32, w *Window) string {
 	// lo is a cluster boundary that fits, hi the longest length that may.
 	lo, hi := 0, len(text)
-	// No boundary inside the budget (a single cluster larger than it)
-	// leaves the search as it was: nothing about that input is
-	// measurable either way.
+	// No boundary inside the budget — a single cluster larger than it —
+	// leaves no candidate the measurer can answer for, so the box shows
+	// the ellipsis alone (the function's degenerate answer) rather than
+	// returning an oversize string the shaper would refuse anyway
+	// (#1737 review).
 	if hi > maxEllipsizeCut {
-		if before, _ := clusterAround(text, maxEllipsizeCut); before > lo {
-			hi = before
+		before, _ := clusterAround(text, maxEllipsizeCut)
+		if before <= lo {
+			return ellipsis
 		}
+		hi = before
 	}
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
