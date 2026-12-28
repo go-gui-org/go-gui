@@ -199,7 +199,7 @@ func Radio(cfg RadioCfg) View {
 				}
 				// hovered stays false: this pass has no Event and so no
 				// pointer. The hover pass runs later and re-picks.
-				focused := ctx.Window.IsFocus(ctx.Layout.Shape.idKey())
+				focused := ctx.Window.focusCue(ctx.Layout.Shape.idKey())
 				ring, _ := ringColors.pick(stateFlags{
 					disabled: ctx.Layout.Shape.Disabled,
 					pressed: ctx.Window.isKeyPressed(
@@ -230,7 +230,7 @@ func Radio(cfg RadioCfg) View {
 			ring, _ := ringColors.pick(stateFlags{
 				disabled: ctx.Layout.Shape.Disabled,
 				pressed:  ctx.Window.IsPressed(ctx.Layout.Shape.idKey()),
-				focused:  ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+				focused:  ctx.Window.focusCue(ctx.Layout.Shape.idKey()),
 				hovered:  true,
 			})
 			ctx.Layout.Children[0].Shape.ColorBorder = ring

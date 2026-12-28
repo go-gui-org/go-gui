@@ -35,7 +35,7 @@ func (tv *tabBarView) frame(
 	ring := guiTheme.focusRing
 	frame.AmendLayout = func(ctx EventCtx) {
 		shape := ctx.Layout.Shape
-		if shape.Disabled || !ctx.Window.IsFocus(effID) {
+		if shape.Disabled || !ctx.Window.focusCue(effID) {
 			return
 		}
 		if colorFocus.IsSet() {

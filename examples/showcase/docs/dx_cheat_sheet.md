@@ -212,6 +212,10 @@ gui.Interactive("ok", func(s gui.InteractionState) gui.View {
 })
 ```
 
+For the focus ring of a non-text control, read `s.FocusVisible`, not
+`s.Focused`. `FocusVisible` is false after a click or a tap, and `Focused` stays
+true (#1720). A look around a text field reads `Focused` or `FocusWithin`.
+
 A view that already has its own `GenerateLayout` can call `IsHovered` and
 `IsPressed` directly, with `w.EffID(cfg.ID)`.
 

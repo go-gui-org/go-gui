@@ -79,8 +79,9 @@ type DatePickerRollerCfg struct {
 	// Color and ColorBorder are the fill and border of the roller.
 	Color       Color
 	ColorBorder Color
-	// ColorBorderFocus replaces ColorBorder while the roller has focus.
-	// It needs Focusable.
+	// ColorBorderFocus replaces ColorBorder while the roller shows its
+	// focus cue: it has focus and the last input was a key (#1720). It
+	// needs Focusable.
 	ColorBorderFocus Color
 	// DisplayMode picks which drums are shown.
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -172,7 +173,7 @@ func (rv *datePickerRollerView) GenerateLayout(w *Window) Layout {
 			}
 		},
 		AmendLayout: func(ctx EventCtx) {
-			if cfg.Focusable && ctx.Window.IsFocus(cfg.ID) {
+			if cfg.Focusable && ctx.Window.focusCue(cfg.ID) {
 				ctx.Layout.Shape.ColorBorder = cfg.ColorBorderFocus
 			}
 			ctx.Layout.Shape.events.OnMouseScroll = func(ctx EventCtx) {

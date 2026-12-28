@@ -122,7 +122,8 @@ func sliderThumbStylingDemo(t gui.Theme, app *ShowcaseApp) gui.View {
 ```
 
 Keyboard focus draws the theme's focus ring around the thumb, not around the
-whole control, so the glow follows the handle the arrow keys move.
+whole control, so the glow follows the handle the arrow keys move. A click or a
+drag shows no ring. A `Look` reads `FocusVisible` for the same behavior.
 
 The thumb stays inside the slider. Its center travels the track less half a
 thumb at each end. A press maps to a value over the same span, so a press on the

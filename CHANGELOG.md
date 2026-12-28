@@ -8,6 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **The focus ring shows for keyboard use only (#1720).** After a mouse click or
+  a touch tap, a button, toggle, list or other non-text control shows no focus
+  glow, outline, focus border or focus fill. A key press brings the cue back. A
+  Ctrl, Alt or Super chord does not, except with the navigation keys. A text
+  field (`Input`, `NumericInput`, `InputDate`, `Combobox`) shows its cue in both
+  cases. Focus itself does not change: tab order, key dispatch and accessibility
+  work as before. A custom look that draws its own ring from
+  `InteractionState.Focused` keeps the old behavior until it reads
+  `FocusVisible`. A custom look around a text field stays on `Focused`.
+
 ### Fixed
 
 - **Derived colors stay visible on themes that mix light and dark surfaces
@@ -24,6 +36,12 @@ and this project adheres to
   color of one scrollbar.
 
 ### Added
+
+- **`InteractionState.FocusVisible` (#1720).** True while the widget has focus
+  and the focus cue shows: the last input was a key, not a press. A Ctrl, Alt or
+  Super chord does not count as a key here, except with the navigation keys. A
+  custom look, or a slider `Look`, draws its focus ring from it. It is for
+  non-text controls.
 
 - **The showcase catalog selection glides (#1728).** A pick in the catalog moves
   the selected fill to the new row in place of a jump. With reduced motion it

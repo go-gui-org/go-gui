@@ -157,6 +157,9 @@ func (w *Window) handleTouch(layout *Layout, e *Event) {
 
 	switch e.Type {
 	case EventTouchesBegan:
+		// A touch hides the focus ring (#1720). Here and not only in
+		// pressWalk: a touch that becomes a scroll never presses.
+		w.viewState.pointerInput = true
 		handleTouchBegan(gs, layout, e, w)
 	case EventTouchesMoved:
 		handleTouchMoved(gs, layout, e, w)

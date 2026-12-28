@@ -330,3 +330,18 @@ func TestClientResizeCursorNeedsKnownPointer(t *testing.T) {
 		t.Error("arrange set a corner resize cursor though the mouse never moved")
 	}
 }
+
+// A press on the resize band never reaches the press walk. It is still a
+// press, so it hides the focus ring (#1720).
+func TestClientResizePressHidesFocusCue(t *testing.T) {
+	w, _ := resizeWindow(TitlebarArea{ClientResize: true})
+	w.refresh.Store(0)
+	w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
+		MouseX: 2, MouseY: 150})
+	if !w.viewState.pointerInput {
+		t.Fatal("a resize-band press did not count as pointer input")
+	}
+	if !w.refreshPending() {
+		t.Fatal("no frame requested, so the ring stays painted")
+	}
+}

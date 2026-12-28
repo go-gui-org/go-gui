@@ -36,7 +36,8 @@ func TestInteractiveStatePerPhase(t *testing.T) {
 		{name: "armed", hover: "ok", press: "ok",
 			want: InteractionState{Hovered: true, Pressed: true, Armed: true}},
 		{name: "focused", focus: "ok",
-			want: InteractionState{Focused: true, FocusWithin: true}},
+			want: InteractionState{Focused: true, FocusVisible: true,
+				FocusWithin: true}},
 		{name: "other widget", hover: "okay", press: "cancel", focus: "cancel"},
 	}
 	for _, tc := range tests {

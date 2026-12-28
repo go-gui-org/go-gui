@@ -257,7 +257,7 @@ func buttonAmendLayout(ctx EventCtx) {
 	// appearance this pass writes is the correct one for a button the
 	// pointer is not over. A held Space is the press this pass can see
 	// (#658); the mouse button is the one the hover pass can.
-	focused := ctx.Window.IsFocus(ctx.Layout.Shape.idKey())
+	focused := ctx.Window.focusCue(ctx.Layout.Shape.idKey())
 	// A button mid-hold reads as pressed, in the fill phase and the drain.
 	holding := ctx.Window.holdsButton(ctx.Layout.Shape.idKey())
 	ctx.Layout.Shape.Color, ctx.Layout.Shape.ColorBorder =
@@ -356,14 +356,14 @@ func buttonOnHover(ctx EventCtx) {
 			selected: ctx.Layout.Shape.bc.selected,
 			pressed: ctx.Window.IsPressed(ctx.Layout.Shape.idKey()) ||
 				ctx.Window.holdsButton(ctx.Layout.Shape.idKey()),
-			focused: ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+			focused: ctx.Window.focusCue(ctx.Layout.Shape.idKey()),
 			hovered: true,
 		})
 	if ctx.Layout.Shape.bc.OnHover != nil {
 		ctx.Layout.Shape.bc.OnHover(EventCtx{ctx.Layout, ctx.Event, ctx.Window})
 		// The hook may recolor the label, after the amend pass chose
 		// the ring's color.
-		if ctx.Window.IsFocus(ctx.Layout.Shape.idKey()) {
+		if ctx.Window.focusCue(ctx.Layout.Shape.idKey()) {
 			applyButtonOutline(ctx.Layout, ctx.Window)
 		}
 	}

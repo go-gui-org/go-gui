@@ -123,6 +123,9 @@ unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
 
 ## Focus
 
+A click or a tap hides all focus cues, except on text fields (#1720). A key or
+an assistive-technology action shows them again.
+
 - `FocusRing` — focus glow drawn outside the control bounds. Nil leaves the
   border ring in charge.
 - `SizeFocusRing`, `SizeFocusRingGap` — width of the extra focus ring, and its

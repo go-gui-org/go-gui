@@ -432,6 +432,10 @@ func (w *Window) testFocusable(effectiveID string) (*Layout, error) {
 // TestFocus moves keyboard focus to the widget, as clicking it or
 // tabbing to it would.
 //
+// It does not change which device was used last, so it does not decide
+// whether the focus ring shows. A new window shows it; after [Window.TestClick]
+// a non-text widget does not until a key.
+//
 // FocusSkip is not rejected: a skipped widget is out of tab order but
 // can still be focused programmatically, which is what this does.
 func (w *Window) TestFocus(effectiveID string) error {

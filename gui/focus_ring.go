@@ -2,6 +2,11 @@ package gui
 
 // Focus appearance for container-shaped widgets.
 //
+// A focus cue (glow, outline, focus border, focus fill) shows for keyboard
+// use only (#1720, docs/specs/focus-visible.md). A paint site asks
+// focusCue or shapeFocusCue, never IsFocus. IsFocus stays the question for
+// logic: key dispatch, the caret, IME and blur.
+//
 // Button reaches its focus colors through shapeButtonColors and
 // buttonAmendLayout. Everything else that is focusable but not a button
 // — Select, Listbox, Table — has to restyle its own shape once focus
@@ -13,6 +18,40 @@ package gui
 // was written (issue #335, audit section 6). One helper makes the
 // convention reachable, so a new focusable container gets a ring by
 // asking for one rather than by remembering the mechanism.
+
+// focusCue reports whether the widget with this effective ID shows its
+// focus cue: it has focus and the last input was not a press.
+func (w *Window) focusCue(effectiveID string) bool {
+	return !w.viewState.pointerInput && w.IsFocus(effectiveID)
+}
+
+// shapeFocusCue is focusCue for a shape that may take text input. A text
+// field shows its cue after a press too, because the cue says where typing
+// goes.
+func (w *Window) shapeFocusCue(s *Shape) bool {
+	if s.events != nil && s.events.acceptsTextInput {
+		return w.IsFocus(s.idKey())
+	}
+	return w.focusCue(s.idKey())
+}
+
+// keyShowsFocus reports whether this key down is keyboard use that brings
+// the focus cue back. A modifier alone is not, and a Ctrl, Alt or Super
+// chord is a command (Cmd+C after a click shows no ring). The navigation
+// keys count with any modifier (Alt+Down opens the date calendar). Tab
+// counts plain or with Shift, not as the OS's Alt+Tab.
+func keyShowsFocus(e *Event) bool {
+	switch e.KeyCode {
+	case KeyLeftShift, KeyLeftControl, KeyLeftAlt, KeyLeftSuper,
+		KeyRightShift, KeyRightControl, KeyRightAlt, KeyRightSuper:
+		return false
+	case KeyUp, KeyDown, KeyLeft, KeyRight,
+		KeyHome, KeyEnd, KeyPageUp, KeyPageDown:
+		return true
+	}
+	// Masked: two backends OR held mouse buttons into Modifiers.
+	return e.Modifiers&(ModCtrl|ModAlt|ModSuper) == 0
+}
 
 // focusOutline is the extra focus ring of Radio and Button (#1430).
 // Radio takes it outside its circle, so the gap shows the real
@@ -111,7 +150,7 @@ const focusRingBorderWidth = 1
 // focus ring — SizeBorder + ColorBorder — on the shape that currently
 // holds key.
 //
-// Key is an effective ID, tested via IsFocus. It may be a foreign ID:
+// Key is an effective ID, tested via focusCue. It may be a foreign ID:
 // a list row has no identity of its own, so its ring tests the owning
 // list's key; the color swatch's ring lives on its color layer, so it
 // captures the control's effective ID at generation instead.
@@ -140,7 +179,7 @@ func focusRingBorderAmend(
 		if shape == nil || shape.Disabled {
 			return
 		}
-		if !ctx.Window.IsFocus(key) {
+		if !ctx.Window.focusCue(key) {
 			return
 		}
 		shape.SizeBorder = width
@@ -216,6 +255,22 @@ func focusRingAmend(colorFill, colorBorder Color) func(EventCtx) {
 func focusRingAmendRing(
 	colorFill, colorBorder Color, ring *BoxShadow,
 ) func(EventCtx) {
+	return focusAmend(colorFill, colorBorder, ring, false)
+}
+
+// textFocusRingAmend is focusRingAmend for a wrapper that may stand for a
+// text field (InputDate). With textField true its cue also shows after a
+// press. InputDate passes false for more than one date: the field is then a
+// plain Text and takes no typing.
+func textFocusRingAmend(
+	textField bool, colorFill, colorBorder Color,
+) func(EventCtx) {
+	return focusAmend(colorFill, colorBorder, guiTheme.focusRing, textField)
+}
+
+func focusAmend(
+	colorFill, colorBorder Color, ring *BoxShadow, textField bool,
+) func(EventCtx) {
 	if !colorFill.IsSet() && !colorBorder.IsSet() && ring == nil {
 		return nil
 	}
@@ -227,7 +282,11 @@ func focusRingAmendRing(
 		if shape == nil || shape.Disabled {
 			return
 		}
-		if !ctx.Window.IsFocus(shape.idKey()) {
+		if textField {
+			if !ctx.Window.IsFocus(shape.idKey()) {
+				return
+			}
+		} else if !ctx.Window.shapeFocusCue(shape) {
 			return
 		}
 		if colorFill.IsSet() {

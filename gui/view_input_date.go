@@ -409,7 +409,8 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 		// second date field's calendar does not open over this one
 		// (#1212). The backdrop covers only the field, not the window.
 		AmendLayout: dropdownBlurAmend(cfgID, isOpen,
-			focusRingAmend(Color{}, cfg.Colors.BorderFocus), inputDateClose),
+			textFocusRingAmend(len(cfg.Dates) <= 1,
+				Color{}, cfg.Colors.BorderFocus), inputDateClose),
 	})
 	return generateViewLayout(col, w)
 }
