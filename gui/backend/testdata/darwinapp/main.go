@@ -9,6 +9,4 @@ import (
 
 func main() {
 	backend.Run(gui.NewWindow(gui.WindowCfg{}))
-	// RunE must stop the amd64 link the same way (#1706).
-	_ = backend.RunE(gui.NewWindow(gui.WindowCfg{}))
 }
