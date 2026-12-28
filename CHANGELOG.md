@@ -27,7 +27,11 @@ and this project adheres to
   could get a control edge or a status text color that was the same as one of
   its surfaces. The derivation now also tries the other lightness direction.
   Preset colors do not change.
-
+- **X11: the screen change event follows the monitor that owns the window scale
+  (#1692).** A move into the area where two monitors overlap could change the
+  result of `Screens` without an `EventScreensChanged`. That event is now sent.
+  A window with its corner off every monitor also no longer reads the monitor
+  list again on each move.
 - **The scrollbar thumb is visible on light themes (#1718).** The default thumb
   took the pressed-surface color `ColorActive`, which was 1.27:1 on a light
   panel. The thumb now takes the hue of `ColorBorder` and is at least 3:1 on the
