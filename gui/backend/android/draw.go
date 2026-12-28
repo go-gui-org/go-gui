@@ -337,10 +337,10 @@ func (b *Backend) drawImageTex(
 	w := r.W * s
 	h := r.H * s
 
-	// Fill background.
+	// Fill background, rounded as the image is.
 	if r.Color.A > 0 {
 		b.SetPipeline(pipeSolid)
-		verts := gpu.BuildQuad(x, y, w, h, r.Color, 0, 0)
+		verts := gpu.BuildQuad(x, y, w, h, r.Color, r.ClipRadius*s, 0)
 		C.glesDrawQuad((*C.float)(unsafe.Pointer(&verts[0])))
 	}
 

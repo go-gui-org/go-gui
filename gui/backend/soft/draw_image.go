@@ -158,10 +158,11 @@ func (r *renderer) drawImage(cmd *gui.RenderCmd) {
 	x, y, w, h := cmd.X*s, cmd.Y*s, cmd.W*s, cmd.H*s
 	region := r.buf.region(x, y, w, h)
 
+	rad := cmd.ClipRadius * s
 	if cmd.Color.A > 0 {
 		r.buf.fillPath(region, r.buf.solid(cmd.Color),
 			func(z *vector.Rasterizer, ox, oy float32) {
-				pathRect(z, ox, oy, x, y, w, h)
+				pathRoundRect(z, ox, oy, x, y, w, h, rad, false)
 			})
 	}
 
@@ -180,7 +181,6 @@ func (r *renderer) drawImage(cmd *gui.RenderCmd) {
 	if !ok {
 		return
 	}
-	rad := cmd.ClipRadius * s
 	is := &r.imgSrc
 	*is = newImageSrc(src, x, y, w, h, cmd.Opacity)
 	is.nearest = cmd.ImageFilter == gui.ImageFilterNearest

@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -193,6 +194,55 @@ func TestImageFilterReachesRenderCmd(t *testing.T) {
 				if r.ImageFilter != tt.want {
 					t.Fatalf("ImageFilter = %d, want %d",
 						r.ImageFilter, tt.want)
+				}
+			}
+			if n != 1 {
+				t.Fatalf("got %d RenderImage commands, want 1", n)
+			}
+		})
+	}
+}
+
+// TestRenderImageClipRadius covers how the image's own radius and the
+// radius of a rounded clip container combine (#1707).
+func TestRenderImageClipRadius(t *testing.T) {
+	nan := float32(math.NaN())
+	inf := float32(math.Inf(1))
+	for _, tc := range []struct {
+		name              string
+		own, parent, want float32
+	}{
+		{"unset", 0, 0, 0},
+		{"own", 8, 0, 8},
+		{"parent", 0, 6, 6},
+		{"own larger", 9, 4, 9},
+		{"parent larger", 4, 9, 9},
+		{"limited to half the shorter side", 500, 0, 20},
+		{"NaN", nan, 0, 0},
+		{"Inf", inf, 0, 0},
+		{"NaN own keeps parent", nan, 5, 5},
+		{"NaN parent keeps own", 5, nan, 5},
+		{"negative", -3, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := &Window{}
+			w.clipRadius = tc.parent
+			shape := &Shape{
+				shapeType: shapeImage, Width: 100, Height: 40,
+				Resource: "test.png", Radius: tc.own,
+			}
+			renderImage(shape, drawClip{Width: 500, Height: 500}, w)
+			// A non-finite radius must not make validation drop the
+			// whole image.
+			n := 0
+			for _, r := range w.renderers {
+				if r.Kind != RenderImage {
+					continue
+				}
+				n++
+				if r.ClipRadius != tc.want {
+					t.Errorf("ClipRadius = %v, want %v",
+						r.ClipRadius, tc.want)
 				}
 			}
 			if n != 1 {

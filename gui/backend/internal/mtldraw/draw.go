@@ -311,11 +311,11 @@ func (b *Renderer) drawImage(r *gui.RenderCmd) {
 	w := r.W * s
 	h := r.H * s
 
-	// Fill background.
+	// Fill background, rounded as the image is.
 	if r.Color.A > 0 {
 		b.ctx.setPipeline(pipeSolid)
 		b.ctx.setMVP(&b.mvp)
-		verts := gpu.BuildQuad(x, y, w, h, r.Color, 0, 0)
+		verts := gpu.BuildQuad(x, y, w, h, r.Color, r.ClipRadius*s, 0)
 		b.drawQuad(verts)
 	}
 

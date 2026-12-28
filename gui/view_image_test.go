@@ -287,3 +287,24 @@ func TestTruncateSrc(t *testing.T) {
 		t.Fatalf("multibyte src not capped: len %d", len(gotMulti))
 	}
 }
+
+// ImageCfg.Radius reaches the image shape and the placeholder shown
+// while a remote image downloads (#1707). Unset stays square.
+func TestImageRadiusReachesShape(t *testing.T) {
+	w := &Window{}
+	src := UseImage("test-image-radius", 1, 1, []byte{255, 0, 0, 255})
+	t.Cleanup(func() { DropImage("test-image-radius") })
+
+	img := Image(ImageCfg{Src: src, Radius: RadiusPx(7)}).GenerateLayout(w)
+	if img.Shape.Radius != 7 {
+		t.Errorf("image Radius = %v, want 7", img.Shape.Radius)
+	}
+	square := Image(ImageCfg{Src: src}).GenerateLayout(w)
+	if square.Shape.Radius != 0 {
+		t.Errorf("unset Radius = %v, want 0", square.Shape.Radius)
+	}
+	ph := downloadingPlaceholder(&ImageCfg{Radius: RadiusPx(7)}, w)
+	if ph.Shape.Radius != 7 {
+		t.Errorf("placeholder Radius = %v, want 7", ph.Shape.Radius)
+	}
+}

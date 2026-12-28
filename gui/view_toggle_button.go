@@ -32,6 +32,13 @@ type ToggleButtonCfg struct {
 	// a toolbar: no fill until hovered or selected.
 	Variant ButtonVariant
 
+	// Padding, SizeBorder and Radius are those of ButtonCfg. Unset
+	// takes what Button takes for the Variant. Set them to match the
+	// buttons beside a toggle, as in a compact toolbar.
+	Padding    Padding
+	SizeBorder Border
+	Radius     Radius
+
 	// Sound overrides the theme's toggle cue. SoundNone (the zero
 	// value) takes Theme.Sounds.ToggleOn, or ToggleOff for a selected
 	// button, because the cue names what the click does.
@@ -82,17 +89,20 @@ func ToggleButton(cfg ToggleButtonCfg) View {
 	}
 
 	return Button(ButtonCfg{
-		ID:        cfg.ID,
-		Label:     cfg.Label,
-		Icon:      cfg.Icon,
-		Variant:   cfg.Variant,
-		OnClick:   cfg.OnClick,
-		Colors:    colors,
-		Disabled:  cfg.Disabled,
-		A11YCfg:   cfg.A11YCfg,
-		A11YRole:  AccessRoleToggleButton,
-		A11YState: a11yState,
-		Sound:     soundCue,
+		ID:         cfg.ID,
+		Label:      cfg.Label,
+		Icon:       cfg.Icon,
+		Variant:    cfg.Variant,
+		OnClick:    cfg.OnClick,
+		Colors:     colors,
+		Padding:    cfg.Padding,
+		SizeBorder: cfg.SizeBorder,
+		Radius:     cfg.Radius,
+		Disabled:   cfg.Disabled,
+		A11YCfg:    cfg.A11YCfg,
+		A11YRole:   AccessRoleToggleButton,
+		A11YState:  a11yState,
+		Sound:      soundCue,
 		// Button falls back to the theme's Click cue when Sound is
 		// SoundNone. A silent toggle cue must stay silent, so it is
 		// spelled as SoundDisabled.

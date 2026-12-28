@@ -311,3 +311,42 @@ func TestButtonIconHiddenFromA11Y(t *testing.T) {
 		t.Error("label text is missing from the a11y tree")
 	}
 }
+
+// Padding, SizeBorder and Radius reach the button shape, with an
+// explicit ID and with a generated one (#1707). Unset values take the
+// same defaults as a plain Button.
+func TestToggleButtonStylingFields(t *testing.T) {
+	for _, id := range []string{"b", ""} {
+		t.Run("id="+id, func(t *testing.T) {
+			w := &Window{}
+			got := generateViewLayout(ToggleButton(ToggleButtonCfg{
+				ID: id, Label: "B", OnClick: noop,
+				Padding:    PadAll(3),
+				SizeBorder: BorderPx(4),
+				Radius:     RadiusPx(5),
+			}), w)
+			if got.Shape.Padding != PadAll(3) {
+				t.Errorf("Padding = %v", got.Shape.Padding)
+			}
+			if got.Shape.SizeBorder != 4 {
+				t.Errorf("SizeBorder = %v, want 4", got.Shape.SizeBorder)
+			}
+			if got.Shape.Radius != 5 {
+				t.Errorf("Radius = %v, want 5", got.Shape.Radius)
+			}
+
+			plain := generateViewLayout(Button(ButtonCfg{
+				ID: "p", Label: "B", OnClick: noop}), w)
+			unset := generateViewLayout(ToggleButton(ToggleButtonCfg{
+				ID: id, Label: "B", OnClick: noop}), w)
+			if unset.Shape.Padding != plain.Shape.Padding ||
+				unset.Shape.SizeBorder != plain.Shape.SizeBorder ||
+				unset.Shape.Radius != plain.Shape.Radius {
+				t.Errorf("unset = %v/%v/%v, plain Button = %v/%v/%v",
+					unset.Shape.Padding, unset.Shape.SizeBorder,
+					unset.Shape.Radius, plain.Shape.Padding,
+					plain.Shape.SizeBorder, plain.Shape.Radius)
+			}
+		})
+	}
+}

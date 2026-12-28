@@ -49,6 +49,13 @@ type ImageCfg struct {
 	MaxHeight float32
 	BgColor   Color // opaque fill drawn behind image (e.g. white for mermaid PNGs)
 
+	// Radius rounds the corners of the image and of the BgColor fill.
+	// Unset is square: an image takes no theme default. The drawn
+	// radius is limited to half the shorter side. In a rounded Clip
+	// container the larger of the two radii applies. A remote SVG
+	// ignores it, and PDF print draws square corners.
+	Radius Radius
+
 	// Filter sets how the image's texels are sampled when it is drawn
 	// at a size other than its own. The zero value, ImageFilterLinear,
 	// gives a smooth result. ImageFilterNearest keeps hard pixel edges
@@ -98,8 +105,8 @@ func (iv *imageView) GenerateLayout(w *Window) Layout {
 		if strings.HasSuffix(strings.ToLower(imagePath), ".svg") {
 			// Forward the identity, interaction and assistive
 			// fields SvgCfg can carry. SvgCfg has no OnHover,
-			// Opacity, BgColor or min/max sizing, so a remote
-			// SVG still loses those; widening SvgCfg is a
+			// Opacity, BgColor, Radius or min/max sizing, so a
+			// remote SVG still loses those; widening SvgCfg is a
 			// separate API change.
 			sv := &svgView{cfg: SvgCfg{
 				OnClick:       c.OnClick,
@@ -161,6 +168,7 @@ func (iv *imageView) GenerateLayout(w *Window) Layout {
 			Resource:  imagePath,
 			Color:     c.BgColor,
 			Opacity:   c.Opacity.Get(1.0),
+			Radius:    c.Radius.Or(0),
 			Width:     width,
 			MinWidth:  c.MinWidth,
 			MaxWidth:  c.MaxWidth,
@@ -199,6 +207,7 @@ func downloadingPlaceholder(c *ImageCfg, w *Window) Layout {
 			Height:    height,
 			Color:     guiTheme.ColorBackground,
 			Opacity:   c.Opacity.Get(1.0),
+			Radius:    c.Radius.Or(0),
 		}),
 	}
 	applyFixedSizingConstraints(layout.Shape)

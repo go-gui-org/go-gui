@@ -518,12 +518,16 @@ func (b *Backend) drawImage(r *gui.RenderCmd) {
 	if !ok {
 		return
 	}
-	// Fill background.
+	// Fill background, rounded as the image is.
 	if r.Color.A > 0 {
 		b.setFillColor(r.Color)
-		b.ctx2d.Call("fillRect",
-			float64(r.X), float64(r.Y),
-			float64(r.W), float64(r.H))
+		if r.ClipRadius > 0 {
+			b.fillRoundedRect(r.X, r.Y, r.W, r.H, r.ClipRadius)
+		} else {
+			b.ctx2d.Call("fillRect",
+				float64(r.X), float64(r.Y),
+				float64(r.W), float64(r.H))
+		}
 	}
 	if r.ClipRadius > 0 {
 		b.ctx2d.Call("save")
