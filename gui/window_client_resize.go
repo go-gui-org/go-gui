@@ -144,6 +144,13 @@ func (w *Window) clientResizeHook(e *Event) bool {
 			w.wakeMain()
 		}
 	} else {
+		// This press never reaches pressWalk, and the event path returns
+		// before it asks for a frame. So hide the focus ring here (#1720).
+		if !w.viewState.pointerInput {
+			w.viewState.pointerInput = true
+			w.markLayoutRefresh(refreshInput)
+			w.wakeMain()
+		}
 		w.StartWindowResize(edge)
 	}
 	e.IsHandled = true

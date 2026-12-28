@@ -27,7 +27,11 @@ the glow, the outline, the focus border and the focus fill.
 
 Paint sites ask `focusCue` or `shapeFocusCue` (`gui/focus_ring.go`). Logic (key
 dispatch, caret, IME, blur) asks `IsFocus`. A custom look reads
-`InteractionState.FocusVisible`.
+`InteractionState.FocusVisible`, which is for non-text controls: a look around a
+text field reads `Focused` or `FocusWithin`.
+
+The inspector is a dev tool. Its keys, and a press that it takes to pick a
+widget, do not change the record.
 
 The Tree focused-row fill, `ListboxRowState.Focused` and the Table active row do
 not follow the rule. They show a position in a list, not keyboard focus.

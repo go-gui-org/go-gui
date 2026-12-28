@@ -1451,6 +1451,14 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// The closed picker button with keyboard focus.
+			name:    "theme_picker_focused",
+			focusID: "th",
+			build: func(_ *Window) View {
+				return ThemePicker(ThemePickerCfg{ID: "th", Focusable: true})
+			},
+		},
+		{
 			name:    "toggle_pointer_focused",
 			focusID: "tg",
 			build: func(w *Window) View {

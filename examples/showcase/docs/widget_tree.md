@@ -67,8 +67,9 @@ required configuration.
 
 ## Keyboard Navigation
 
-The tree border shows focus for keyboard use only. The fill of the focused row
-shows the position, so it shows after a click too.
+A click or a tap hides the focus ring of the tree border. The fill of the
+focused row shows the position, so it stays. While the pointer is over that row,
+the hover color replaces the fill.
 
 `Up` / `Down` / `Left` (collapse) / `Right` (expand) / `Home` / `End` / `Enter`
 / `Space`

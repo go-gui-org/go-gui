@@ -344,3 +344,24 @@ func TestFocusVisibleTouchScroll(t *testing.T) {
 		t.Fatal("a touch that may scroll did not count as pointer input")
 	}
 }
+
+// A press the inspector takes to pick a widget is a dev-tool press. The
+// app's focus ring stays.
+func TestFocusVisibleInspectorPick(t *testing.T) {
+	requireInspector(t)
+	w := newFocusVisibleWindow(t, focusVisibleButton)
+	x, y := hitPoint(t, w, "btn")
+	w.inspectorEnabled = true
+	e := &Event{Type: EventMouseDown, MouseButton: MouseLeft,
+		MouseX: x, MouseY: y}
+	// inspectorPanelMargin keeps the panel off this point only in a
+	// window wider than the panel.
+	w.windowWidth = 1200
+	w.EventFn(e)
+	if !e.IsHandled {
+		t.Fatal("the inspector did not take the press")
+	}
+	if w.viewState.pointerInput {
+		t.Fatal("an inspector pick changed the input record")
+	}
+}

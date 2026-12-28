@@ -18,7 +18,7 @@ and this project adheres to
   cases. Focus itself does not change: tab order, key dispatch and accessibility
   work as before. A custom look that draws its own ring from
   `InteractionState.Focused` keeps the old behavior until it reads
-  `FocusVisible`.
+  `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
 
@@ -40,7 +40,8 @@ and this project adheres to
 - **`InteractionState.FocusVisible` (#1720).** True while the widget has focus
   and the focus cue shows: the last input was a key, not a press. A Ctrl, Alt or
   Super chord does not count as a key here, except with the navigation keys. A
-  custom look, or a slider `Look`, draws its focus ring from it.
+  custom look, or a slider `Look`, draws its focus ring from it. It is for
+  non-text controls.
 
 - **The showcase catalog selection glides (#1728).** A pick in the catalog moves
   the selected fill to the new row in place of a jump. With reduced motion it

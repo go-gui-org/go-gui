@@ -42,7 +42,7 @@ no space and draws nothing.
 | MinHeight        | float32  | Minimum height                        |
 | MaxHeight        | float32  | Maximum height                        |
 
-The header shows its focus ring for keyboard use only.
+A click or a tap hides the focus ring of the header.
 
 ## Disclosure Icons
 

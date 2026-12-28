@@ -96,8 +96,8 @@ Unselected weekend days draw in the theme's weekend text color; a selected
 weekend day keeps the text-on-select color. `DayStyle` gets each day's state
 (`Today`, `Selected`, `Weekend`, `Disabled`) and returns the colors to use. Days
 of the adjacent months are not passed, nor is a day the zone skipped whole. A
-disabled day's text still dims, and the focus ring still wins over `Border`. The
-focus ring shows for keyboard use only.
+disabled day's text still dims, and the focus ring still wins over `Border`. A
+click or a tap hides the focus ring.
 
 ## Events
 

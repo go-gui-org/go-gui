@@ -307,8 +307,10 @@ the same affordance — the divergence the audit's §6 measured.
 
 The ring shows for keyboard use only (#1720). After a mouse click or a touch tap
 a non-text control shows no focus cue. A text field always shows it. The shared
-helpers apply this rule. Code that paints a cue by hand asks `focusCue`, and a
-custom look reads `InteractionState.FocusVisible`.
+helpers apply this rule. For a non-text control, code that paints a cue by hand
+asks `focusCue`, and a custom look reads `InteractionState.FocusVisible`. A
+custom look around a text field reads `Focused` or `FocusWithin`, because both
+of the others are false after a click.
 
 Two controls draw one more ring, because a focus border on an accent fill does
 not show. `ThemeCfg.SizeFocusRing` and `SizeFocusRingGap` set its size.
