@@ -212,7 +212,7 @@ func (ts *tabStrip) build(w *Window) ([]View, int, func(EventCtx)) {
 			ts.shrinkTab(w, &bc, item.Label, equalWidth)
 		}
 		label := Text(TextCfg{
-			Text: item.Label, TextStyle: style, ellipsis: ts.cutLabels,
+			Text: item.Label, TextStyle: style, Ellipsis: ts.cutLabels,
 		})
 		if ts.variant == TabBoxed {
 			bc.Content = []View{label}
@@ -371,7 +371,7 @@ func (ts *tabStrip) hasFiller() bool {
 }
 
 // shrinkTab lets a tab give up width down to minTabWidth. The label has no
-// minimum of its own (TextCfg.ellipsis), so it gets an ellipsis.
+// minimum of its own (TextCfg.Ellipsis), so it gets an ellipsis.
 func (ts *tabStrip) shrinkTab(
 	w *Window, bc *ButtonCfg, label string, equalWidth float32,
 ) {

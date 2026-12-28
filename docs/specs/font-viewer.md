@@ -545,9 +545,10 @@ this metric variance. If the clip/band looks bad, measure the box **once per
 measurements), not a flat multiplier.
 
 - **Name row**: family name in UI font (13 px, medium weight). Truncate via
-  single-line `Text` + parent `Clip` / `MaxWidth` (no `MaxLines`/ellipsis API
-  today — clip is enough for v1). On hover: "Copy" badge at right. When
-  `state.CopiedFam == name`: "Copied" badge at alpha `state.CopyOpacity`.
+  single-line `Text` + parent `Clip` / `MaxWidth` (no `MaxLines`/ellipsis API at
+  design time; `TextCfg.Ellipsis` landed in #1722 — clip stays the v1 choice).
+  On hover: "Copy" badge at right. When `state.CopiedFam == name`: "Copied"
+  badge at alpha `state.CopyOpacity`.
 - **Preview box**: white rounded rect with light border. Sample text in the
   family's own face, `TextModeWrap` at width `cardW - 2*previewPad`, clipped
   with parent `MaxHeight` / `Clip` to `previewLines` lines of the current

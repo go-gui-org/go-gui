@@ -23,7 +23,12 @@ func layoutWrapTextNode(layout *Layout, w *Window) {
 		}
 		layoutWrapRTF(shape, tc, w)
 	case shapeText:
-		if tc.ellipsis {
+		// A typewriter reveal counts the full text's bytes at generation
+		// (applyTextAnim), and the render fallback slices the displayed
+		// string at those offsets (renderText). The frame the reveal runs
+		// in therefore keeps the whole string; the frame the reveal
+		// completes in cuts normally.
+		if tc.ellipsis && (tc.anim == nil || !tc.anim.revealOn) {
 			ellipsizeText(shape, tc, w)
 		}
 		style := textStyleOrDefault(shape)

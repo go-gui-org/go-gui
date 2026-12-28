@@ -5,12 +5,20 @@ import (
 	"unicode"
 
 	"github.com/rivo/uniseg"
+
+	"github.com/go-gui-org/go-glyph"
 )
 
 const ellipsis = "…"
 
+// maxEllipsizeCut bounds the cut candidate inside the shaper's budget:
+// the candidate measured is text[:cut] plus the 3-byte ellipsis, and
+// go-glyph's TextWidth answers 0 for a candidate past MaxTextLength —
+// a refusal, not a measurement.
+const maxEllipsizeCut = glyph.MaxTextLength - len(ellipsis)
+
 // ellipsizeText cuts a single-line text that the layout made narrower than
-// its content, and ends it with an ellipsis (TextCfg.ellipsis, #1472). It
+// its content, and ends it with an ellipsis (TextCfg.Ellipsis, #1472). It
 // runs after the widths are final. The text config is rebuilt each frame, so
 // the full text is not lost.
 func ellipsizeText(shape *Shape, tc *ShapeTextConfig, w *Window) {
@@ -28,10 +36,26 @@ func ellipsizeText(shape *Shape, tc *ShapeTextConfig, w *Window) {
 }
 
 // ellipsize returns the longest start of text that fits in width together
-// with an ellipsis, or the ellipsis alone.
+// with an ellipsis, or the ellipsis alone. The search stays inside the
+// shaper's budget: a refusal (width 0, see maxEllipsizeCut) reads as
+// "fits" to the check below, so an uncapped search on a text past the
+// budget returned the whole text with an ellipsis appended (#1737
+// review). A box wider than the budget cuts at the budget.
 func ellipsize(text string, style TextStyle, width float32, w *Window) string {
 	// lo is a cluster boundary that fits, hi the longest length that may.
 	lo, hi := 0, len(text)
+	// No boundary inside the budget — a single cluster larger than it —
+	// leaves no candidate the measurer can answer for, so the box shows
+	// the ellipsis alone (the function's degenerate answer) rather than
+	// returning an oversize string the shaper would refuse anyway
+	// (#1737 review).
+	if hi > maxEllipsizeCut {
+		before, _ := clusterAround(text, maxEllipsizeCut)
+		if before <= lo {
+			return ellipsis
+		}
+		hi = before
+	}
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
 		cut, next := clusterAround(text, mid)

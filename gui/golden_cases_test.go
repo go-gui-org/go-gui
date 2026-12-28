@@ -134,6 +134,25 @@ func goldenCases() []goldenCase {
 				})
 			},
 		},
+		{
+			// A single-line Text narrowed by its box ends in an
+			// ellipsis (#1722). The nil measurer makes the cut point the
+			// fallback width estimate, so the recording pins the painted
+			// cut string, not a shaped one.
+			name: "text_ellipsis",
+			build: func(_ *Window) View {
+				return Row(ContainerCfg{
+					Sizing:     FixedFit,
+					Width:      100,
+					Padding:    NoPadding,
+					SizeBorder: NoBorder,
+					Content: []View{Text(TextCfg{
+						Text:     "A long label that outgrows its box",
+						Ellipsis: true,
+					})},
+				})
+			},
+		},
 		// A numeric content transition from "41" to "42" at the start,
 		// the middle and the end of its roll (#1021). The "4" holds
 		// still in all three; the "1" leaves upward while the "2"

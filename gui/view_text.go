@@ -21,10 +21,14 @@ type TextCfg struct {
 	// Focusable lets the text take focus, so the user can select it and
 	// copy it. It needs a non-empty ID.
 	Focusable bool
-	// ellipsis lets a single-line text get narrower than its content, which
-	// then ends in an ellipsis (ellipsizeText). It sits here to use the
-	// padding before TabSize (TestTextViewSize).
-	ellipsis bool
+	// Ellipsis lets a single-line text get narrower than its content,
+	// which then ends in an ellipsis (ellipsizeText). It sets Sizing to
+	// FillFit and drops the box's MinWidth, so a parent may narrow the
+	// box; an app MinWidth does not apply. Ignored in a wrap or multiline
+	// Mode and for IsPassword, whose mask has nothing to cut. While a
+	// typewriter reveal runs, the cut waits for it to complete. It sits
+	// here to use the padding before TabSize (TestTextViewSize).
+	Ellipsis bool
 
 	// TabSize sets the tab stop width in spaces (default 4).
 	TabSize uint32
@@ -136,6 +140,18 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	c := &tv.cfg
 	ts := &c.TextStyle
 
+	// Ellipsis is a single-line behavior: the cut collapses a wrapped or
+	// multiline text to one line, so those modes ignore the flag here, at
+	// the one place the Cfg crosses into the shape. A password ignores it
+	// too: its box is measured on the masked bullets while the cut would
+	// measure and cut the raw text, and the mask replaces the ellipsis
+	// rune with a bullet, so the cut has nothing to show (applyTextAnim
+	// skips a reveal for the same reason). Every reader of the shape flag
+	// (layoutWrapTextNode, layoutWidthsDepth) then agrees without its own
+	// mode check.
+	withEllipsis := c.Ellipsis && c.Mode == TextModeSingleLine &&
+		!c.IsPassword
+
 	// From the arena, not the view: the same View placed twice in one
 	// frame gets one config per shape.
 	tc := w.allocTextConfig(ShapeTextConfig{
@@ -149,7 +165,7 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 		textKeyboard:      c.keyboard,
 		overflowScrollX:   c.scrollOverflowX,
 		wrapSizingDefault: c.wrapSizingDefault,
-		ellipsis:          c.ellipsis,
+		ellipsis:          withEllipsis,
 	})
 
 	// The accessible name comes from the display prose, so a colon in
@@ -238,6 +254,10 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	} else {
 		layout.Shape.Height = fallbackLineHeight(*ts)
 	}
+	// The ellipsis cap below pins the measured content width, taken
+	// before the caller's MinWidth merges into Width: a cap inflated by
+	// that floor cut a text that already fit its box (#1737 review).
+	measuredW := layout.Shape.Width
 	if c.Mode == TextModeSingleLine ||
 		layout.Shape.Sizing.Width == SizingFixed {
 		layout.Shape.MinWidth = f32Max(
@@ -259,9 +279,9 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 
 	// A Fill text with the measured width as its maximum never grows, and
 	// the fill pass can take width from it.
-	if c.ellipsis {
+	if withEllipsis {
 		layout.Shape.Sizing = FillFit
-		layout.Shape.MaxWidth = layout.Shape.Width
+		layout.Shape.MaxWidth = measuredW
 		layout.Shape.MinWidth = 0
 	}
 

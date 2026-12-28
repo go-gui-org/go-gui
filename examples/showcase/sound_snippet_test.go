@@ -347,6 +347,14 @@ var snippetEntries = []snippetEntry{
 		guides:     []string{"docs/widget_slider.md"},
 	},
 	{
+		sourceFile: "demo_text.go",
+		beginMark:  "// doc:snippet-begin text-ellipsis",
+		endMark:    "// doc:snippet-end text-ellipsis",
+		anchor:     "A label too long for its column",
+		heading:    "## Truncating Text",
+		guides:     []string{"docs/widget_text.md"},
+	},
+	{
 		sourceFile: "../../gui/backend/rune_example_test.go",
 		beginMark:  "// doc:snippet-begin backend-rune",
 		endMark:    "// doc:snippet-end backend-rune",
