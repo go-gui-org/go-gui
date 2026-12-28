@@ -14,9 +14,10 @@ import (
 
 // mdSelState is the cross-block selection state for one markdown widget.
 type mdSelState struct {
-	SelBeg        uint32
-	SelEnd        uint32
-	LastClickTime int64
+	SelBeg uint32
+	SelEnd uint32
+	// lastClickSeq is Event.PressSeq of the last press on the widget.
+	lastClickSeq uint64
 }
 
 // mdBlockInfo describes one selectable RTF block within a markdown widget,
@@ -193,10 +194,8 @@ func markdownBlockOnClick(ctx EventCtx) {
 	// Default mdSelState{}: zero value means no prior selection.
 	st := imap.GetOr(mdID, mdSelState{})
 
-	now := doubleClickNowMs(ctx.Window)
-	doubleClick := st.LastClickTime > 0 &&
-		now-st.LastClickTime <= doubleClickThresholdMs
-	st.LastClickTime = now
+	doubleClick := doubleClickAfter(ctx.Event, st.lastClickSeq)
+	st.lastClickSeq = ctx.Event.PressSeq
 
 	if doubleClick {
 		bBeg, bEnd := gl.GetWordAtIndex(byteIdx)

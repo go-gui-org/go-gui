@@ -37,10 +37,10 @@ func inputBudget(maxLength int) int {
 // costs the same in a field of any size. A caret rests on grapheme-cluster
 // boundaries, which are rune boundaries.
 type inputState struct {
-	Undo          *boundedStack[inputMemento]
-	Redo          *boundedStack[inputMemento]
-	CursorPos     int // byte offset
-	LastClickTime int64
+	Undo         *boundedStack[inputMemento]
+	Redo         *boundedStack[inputMemento]
+	CursorPos    int    // byte offset
+	lastClickSeq uint64 // Event.PressSeq of the last press on the field
 	// selectBeg and selectEnd are byte offsets; equal means no
 	// selection. selectBeg is the anchor, so it may exceed selectEnd.
 	selectBeg      uint32
@@ -280,7 +280,7 @@ func inputStateFromMemento(
 ) inputState {
 	// Only the text-visible fields restore. lastEditOp resets to
 	// inputOpNone so the next edit starts a fresh undo step, and
-	// LastClickTime and cursorTrailing drop as transient.
+	// lastClickSeq and cursorTrailing drop as transient.
 	return inputState{
 		CursorPos:    m.CursorPos,
 		selectBeg:    m.selectBeg,

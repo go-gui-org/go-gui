@@ -44,7 +44,7 @@ func TestTextDoubleClickWordSelect(t *testing.T) {
 	clickY := layout.Shape.Y + 1
 
 	// First click: cursor at rune 6.
-	e1 := &Event{MouseX: clickX, MouseY: clickY}
+	e1 := &Event{MouseX: clickX, MouseY: clickY, ClickCount: 1, PressSeq: 1}
 	layout.Shape.events.OnClick(EventCtx{&layout, e1, w})
 
 	is := getInputState(w, "f42")
@@ -53,8 +53,8 @@ func TestTextDoubleClickWordSelect(t *testing.T) {
 			is.CursorPos)
 	}
 
-	// Second click (within 400ms): selects "world".
-	e2 := &Event{MouseX: clickX, MouseY: clickY}
+	// Second click of the run: selects "world".
+	e2 := &Event{MouseX: clickX, MouseY: clickY, ClickCount: 2, PressSeq: 2}
 	layout.Shape.events.OnClick(EventCtx{&layout, e2, w})
 
 	is = getInputState(w, "f42")

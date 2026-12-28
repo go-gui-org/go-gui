@@ -1923,7 +1923,7 @@ func TestInputClickOnFocusedInputCollapsesSelectionToCaret(t *testing.T) {
 }
 
 // TestInputDoubleClickSelectsWord drives two real clicks through the
-// event pipeline: the second, within doubleClickThresholdMs of the first,
+// event pipeline: the second, as part of the same run as the first,
 // selects the class run under the caret. Issue #329 made the runs
 // go-glyph's — a punctuation run is a word of its own and a script
 // change ends a word — so the dotted-identifier cases are the fix.
@@ -1973,7 +1973,7 @@ func TestInputDoubleClickSelectsWord(t *testing.T) {
 }
 
 // Double-click then press-drag extends the selection by whole words: the
-// press within doubleClickThresholdMs of the click builds the drag state
+// press that continues the run of the click builds the drag state
 // with wordSelect set, so updateSelection rounds the pointer position to
 // word bounds. Dragging from "hello" into "world" must end at [0, 11).
 func TestInputDoubleClickDragExtendsByWord(t *testing.T) {

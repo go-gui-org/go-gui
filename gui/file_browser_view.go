@@ -569,7 +569,7 @@ func fileBrowserRowKey(st *fileBrowserState) func(int) string {
 }
 
 // fileBrowserRowClick moves the cursor to row i. A second click on the
-// same row inside the double-tap gap activates it. Ctrl/Cmd-click marks
+// same row, completing a double-click, activates it. Ctrl/Cmd-click marks
 // a file when AllowMultiple is set.
 func fileBrowserRowClick(ctx EventCtx, i int) {
 	w := ctx.Window
@@ -577,17 +577,20 @@ func fileBrowserRowClick(ctx EventCtx, i int) {
 	if st == nil || i >= len(st.entries) {
 		return
 	}
-	now := w.Now().UnixNano()
 	toggle := ctx.Event != nil && isShortcut(ctx.Event.Modifiers)
 	// A Ctrl/Cmd-click marks or unmarks; two quick ones on the same file
 	// are an unmark, not a double-click that would drop the other marks.
-	if !toggle && st.lastClickAt != 0 && st.lastClickRow == i &&
-		now-st.lastClickAt < int64(gestureDoubleTapGap) {
-		st.lastClickAt = 0
+	if !toggle && st.lastClickRow == i &&
+		doubleClickAfter(ctx.Event, st.lastClickSeq) {
+		st.lastClickSeq = 0
 		fileBrowserActivate(w, i)
 		return
 	}
-	st.lastClickRow, st.lastClickAt = i, now
+	// A Ctrl/Cmd-click is no half of a double-click: it records no press.
+	st.lastClickRow, st.lastClickSeq = i, 0
+	if ctx.Event != nil && !toggle {
+		st.lastClickSeq = ctx.Event.PressSeq
+	}
 	w.SetVirtualListFocusedIndex(fileBrowserListID, i)
 	w.SetFocus(fileBrowserListID)
 	e := st.entries[i]

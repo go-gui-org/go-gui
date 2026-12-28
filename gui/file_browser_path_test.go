@@ -139,17 +139,17 @@ func TestFileBrowserQueryEnterRelativePath(t *testing.T) {
 // must not open the entry that now sits where the first one was.
 func TestFileBrowserListChangeEndsDoubleClick(t *testing.T) {
 	w, got := fbOpenBrowser(t, fbSortedFS())
-	now := goldenInstant()
-	w.setVirtualNow(&now)
+	// The clock is manual and does not move, so the two row clicks are one
+	// run of presses.
+	w.TestStep(0)
 	// Rows: "..", "z", "a.txt", "b.txt", "c.txt".
 	if err := w.TestClick(fileBrowserRowID(2)); err != nil {
 		t.Fatal(err)
 	}
-	// A second click on the active Name pill flips the order, so row 2
-	// is now c.txt.
-	if err := w.TestClick(fileBrowserSortButtonID(fileBrowserSortName)); err != nil {
-		t.Fatal(err)
-	}
+	// Flip the order as the active Name pill does, so row 2 is now c.txt.
+	// Not by a click: that press alone would end the double-click.
+	fileBrowserSortClicked(w, fileBrowserSortName)
+	w.TestRender(nil)
 	if name := w.fileBrowser.entries[2].name; name != "c.txt" {
 		t.Fatalf("row 2 after flip = %q, want c.txt", name)
 	}

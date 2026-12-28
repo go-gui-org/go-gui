@@ -16,6 +16,7 @@ package gui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-gui-org/go-glyph"
 )
@@ -413,25 +414,18 @@ func TestRtfSelectDoubleClickSelectsWord(t *testing.T) {
 
 	expectRtfSel(t, h, 6, 11)
 	expectRtfCursor(t, h, 11)
-	if is := h.selState(); is.LastClickTime == 0 {
-		t.Error("LastClickTime not recorded")
-	}
 }
 
-// TestRtfSelectDoubleClickStaleThresholdIsolated splits the double
-// click across more than doubleClickThresholdMs so the second click is
-// a fresh cursor placement. Simulated by backdating LastClickTime —
-// a real sleep would be flaky.
-func TestRtfSelectDoubleClickStaleThresholdIsolated(t *testing.T) {
+// TestRtfSelectSlowClicksDoNotSelectWord splits the two clicks by more than
+// the double-click time, so the second places a cursor again.
+func TestRtfSelectSlowClicksDoNotSelectWord(t *testing.T) {
 	h := newRtfSelectHarness(t, rtfHelloWorld())
-	StateMap[string, inputState](h.w, nsInput, capMany).Set("rtf",
-		inputState{
-			CursorPos: 2, selectBeg: 2, selectEnd: 2,
-			LastClickTime: doubleClickNowMs(nil) -
-				doubleClickThresholdMs - 1,
-		})
+	h.w.TestStep(0)
 
 	x, y := rtfRunePoint(h.shape(t), 10)
+	h.press(x, y)
+	h.release(x, y)
+	h.w.TestStep(time.Second)
 	h.press(x, y)
 	h.release(x, y)
 

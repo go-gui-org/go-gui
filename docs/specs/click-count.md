@@ -1,6 +1,6 @@
 # Click count on pointer presses
 
-Issue #1708. Status: **field and DataGrid done; other detectors planned**
+Issue #1708. Status: **done**
 
 ## Problem
 
@@ -53,10 +53,12 @@ read like `ClickCount`, except that no backend supplies it. DataGrid needs
   to widget identity, and targets without an ID would still pair.
 - **A time on each record.** A second timer, which ignores the system's setting.
 
-## Remaining
+## In-repo users
 
-The text widgets (`view_text_select.go`, `view_input_click.go`,
-`view_rtf_select.go`, `markdown_select.go`) and the file browser still time
-presses themselves.
+DataGrid, `Text`, `Input`, `RTF`, `Markdown` and the file browser all pair
+presses with `doubleClickAfter` (`gui/click_count.go`) or the same two checks.
+None times a press itself.
+
+## Limits
 
 Windows uses the fixed 500 ms, not `GetDoubleClickTime`.

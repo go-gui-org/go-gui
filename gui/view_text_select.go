@@ -6,23 +6,7 @@ import (
 	"github.com/go-gui-org/go-glyph"
 )
 
-const (
-	animIDTextDragScroll   = "text-drag-scroll"
-	doubleClickThresholdMs = 400
-)
-
-// clickEpoch anchors double-click timing to the monotonic clock.
-// UnixMilli wall time jumps on an NTP step and would forge or miss
-// a double-click; time.Since never goes backwards.
-var clickEpoch = time.Now()
-
-// doubleClickNowMs returns milliseconds since clickEpoch on the
-// window clock (clockNow): monotonic when live, the manual clock under
-// TestStep (#1262), so a soak run's click timing is simulated too. Stored in LastClickTime, compared against
-// doubleClickThresholdMs.
-func doubleClickNowMs(w *Window) int64 {
-	return int64(w.clockNow().Sub(clickEpoch) / time.Millisecond)
-}
+const animIDTextDragScroll = "text-drag-scroll"
 
 // textDragEdgeScrollFactor scales the edge-scroll step to the
 // pointer's distance outside the viewport, and
@@ -138,10 +122,8 @@ func textOnClick(ctx EventCtx) {
 	is := imap.GetOr(focusID, inputState{})
 
 	// Double-click detection.
-	now := doubleClickNowMs(ctx.Window)
-	doubleClick := is.LastClickTime > 0 &&
-		now-is.LastClickTime <= doubleClickThresholdMs
-	is.LastClickTime = now
+	doubleClick := doubleClickAfter(ctx.Event, is.lastClickSeq)
+	is.lastClickSeq = ctx.Event.PressSeq
 
 	if doubleClick {
 		var beg, end int

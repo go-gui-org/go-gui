@@ -54,6 +54,15 @@ and this project adheres to
   seconds apart could start a cell edit or auto-fit a column. It now reads
   `Event.ClickCount`, and `Event.PressSeq` to check that no other press came
   between the two.
+- **Two quick clicks on different words no longer select the second word
+  (#1708).** `Text`, `Input`, `RTF`, `Markdown` and the file browser timed
+  presses on their own, without looking at where they were. They now use
+  `Event.ClickCount` and `Event.PressSeq`, so a double-click has one rule
+  everywhere: 500 ms instead of 400 ms in text and 300 ms in the file browser,
+  or the system's own setting on macOS and web. Two assistive activations in a
+  row no longer count as a double-click. A Ctrl or Cmd click in the file browser
+  no longer pairs with a plain click that follows it, which opened that file
+  alone and dropped the other marks.
 - **A rounded image with a `BgColor` no longer shows square corners (#1707).**
   Inside a rounded `Clip` container, every screen backend filled the background
   as a square behind the rounded image.

@@ -163,10 +163,8 @@ func TestFileBrowserDoubleClickOpensFolder(t *testing.T) {
 	w := fileBrowserTestWindow(t)
 	nativeOpenDialogImpl(w, NativeOpenDialogCfg{StartDir: fbRoot}, false)
 	w.TestRender(nil)
-	// The test clock is pinned, so two clicks land inside the
-	// double-click gap.
-	now := goldenInstant()
-	w.setVirtualNow(&now)
+	// The clock is manual and does not move, so the two clicks are one run.
+	w.TestStep(0)
 	for range 2 {
 		if err := w.TestClick(fileBrowserRowID(1)); err != nil {
 			t.Fatal(err)
@@ -718,19 +716,46 @@ func TestFileBrowserCtrlClickTwiceUnmarks(t *testing.T) {
 		OnDone:        func(NativeDialogResult, *Window) { called = true },
 	}, false)
 	w.TestRender(nil)
-	// A pinned clock puts every click inside the double-click gap.
-	now := goldenInstant()
-	w.setVirtualNow(&now)
-	ctrl := EventCtx{Window: w, Event: &Event{Modifiers: ModCtrl}}
+	// press is the window's next press, counted as quick and close to the
+	// one before, so only the modifier guard can stop a double-click.
+	seq := uint64(0)
+	press := func(row int, mods Modifier) {
+		seq++
+		fileBrowserRowClick(EventCtx{Window: w, Event: &Event{
+			Modifiers: mods, ClickCount: int(seq), PressSeq: seq,
+		}}, row)
+	}
 	// Rows: "..", "sub", "a.txt", "b.md".
-	fileBrowserRowClick(ctrl, 2)
-	fileBrowserRowClick(ctrl, 3)
-	fileBrowserRowClick(ctrl, 3)
+	press(2, ModCtrl)
+	press(3, ModCtrl)
+	press(3, ModCtrl)
 	if called || w.fileBrowser == nil {
 		t.Fatal("a second Ctrl-click finished the dialog as a double-click")
 	}
 	if got := w.fileBrowser.marked; !slices.Equal(got, []string{"a.txt"}) {
 		t.Fatalf("marked = %q, want [a.txt]", got)
+	}
+}
+
+// A Ctrl-click marks a file. A quick plain click on the same row after it is
+// not a double-click, which would open that file alone and drop the marks.
+func TestFileBrowserCtrlClickThenClickDoesNotOpen(t *testing.T) {
+	w := fileBrowserTestWindow(t)
+	called := false
+	nativeOpenDialogImpl(w, NativeOpenDialogCfg{
+		StartDir:      fbRoot,
+		AllowMultiple: true,
+		OnDone:        func(NativeDialogResult, *Window) { called = true },
+	}, false)
+	w.TestRender(nil)
+	// Rows: "..", "sub", "a.txt", "b.md".
+	for i, mods := range []Modifier{ModCtrl, 0} {
+		fileBrowserRowClick(EventCtx{Window: w, Event: &Event{
+			Modifiers: mods, ClickCount: i + 1, PressSeq: uint64(i + 1),
+		}}, 2)
+	}
+	if called || w.fileBrowser == nil {
+		t.Fatal("the click after a Ctrl-click finished the dialog")
 	}
 }
 

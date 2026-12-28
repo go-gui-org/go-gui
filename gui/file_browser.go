@@ -200,10 +200,10 @@ type fileBrowserState struct {
 	// AllowMultiple is set. Empty means the cursor row is the choice.
 	marked []string
 
-	// lastClickRow and lastClickAt detect a double-click: Event has no
-	// click count.
+	// lastClickRow and lastClickSeq are the row and Event.PressSeq of the
+	// last click on a row; a seq of 0 means none.
 	lastClickRow int
-	lastClickAt  int64 // UnixNano; 0 = no click yet
+	lastClickSeq uint64
 
 	filterIdx int
 
@@ -413,7 +413,7 @@ func fileBrowserNavigate(w *Window, dir string) bool {
 	st.errText = ""
 	st.confirmPath = ""
 	st.marked = st.marked[:0]
-	st.lastClickAt = 0
+	st.lastClickSeq = 0
 	fileBrowserRefilter(st)
 	w.SetVirtualListFocusedIndex(fileBrowserListID, 0)
 	return true
@@ -426,7 +426,7 @@ func fileBrowserRefilter(st *fileBrowserState) {
 	// A rebuilt list can put another entry at the row of a first click,
 	// so a second click there must start a new double-click, not finish
 	// one (it would open the wrong entry).
-	st.lastClickAt = 0
+	st.lastClickSeq = 0
 	var exts []string
 	if st.filterIdx < len(st.filterExts) && !st.showAllFiles {
 		exts = st.filterExts[st.filterIdx]
