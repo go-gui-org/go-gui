@@ -40,14 +40,14 @@ following or hooked. `SetNativePlatform` replays a pending subscription
 (follow/hook are reachable before the backend attaches), and a stored
 `TitlebarDark` (#1201). `WindowCleanup` unregisters.
 
-| Platform | Query                                 | Change event                         |
-| -------- | ------------------------------------- | ------------------------------------ |
-| macOS    | `NSApp.effectiveAppearance`           | KVO observer, fanned out per window  |
-| Windows  | registry `AppsUseLightTheme`          | `WM_SETTINGCHANGE`, re-query on flip |
-| Linux    | `gsettings get … color-scheme`        | shared `gsettings monitor` child     |
-| web      | `prefers-color-scheme` media query    | `change` listener                    |
-| iOS      | VC `traitCollection` (C-held current) | `traitCollectionDidChange:`          |
-| Android  | last uiMode pushed from Kotlin        | Kotlin `onConfigurationChanged` push |
+| Platform | Query                                 | Change event                                                           |
+| -------- | ------------------------------------- | ---------------------------------------------------------------------- |
+| macOS    | `NSApp.effectiveAppearance`           | KVO observer, fanned out per window                                    |
+| Windows  | registry `AppsUseLightTheme`          | `WM_SETTINGCHANGE`, re-query on flip                                   |
+| Linux    | `gsettings get … color-scheme`        | shared `gsettings monitor` child                                       |
+| web      | `prefers-color-scheme` media query    | `change` listener                                                      |
+| iOS      | VC `traitCollection` (C-held current) | `registerForTraitChanges:` (17+), `traitCollectionDidChange:` (15, 16) |
+| Android  | last uiMode pushed from Kotlin        | Kotlin `onConfigurationChanged` push                                   |
 
 Android is push-based because the Kotlin host owns the configuration: the host
 pushes at startup and on change (wired in the `android_demo` host; `uiMode`

@@ -321,6 +321,14 @@ static BOOL gWantFullscreen = NO;
         // device, and nothing corrects it until a trait change.
         gIOSAppearanceDark = iosTraitDark(self.traitCollection);
 
+        // iOS 17+ reports only the style trait, after the seed above
+        // gives the compare its base value. The action form captures
+        // no block and needs no token or teardown.
+        if (@available(iOS 17.0, *)) {
+            [self registerForTraitChanges:@[ UITraitUserInterfaceStyle.class ]
+                               withAction:@selector(appearanceDidChange)];
+        }
+
         void *layerPtr = (__bridge void *)layer;
         goIOSInit(layerPtr,
                   (int)bounds.size.width,
@@ -570,7 +578,7 @@ static BOOL gWantFullscreen = NO;
 
 // ─── Appearance (issue #752) ────────────────────────────────
 // The current setting, seeded at first layout before goIOSInit and
-// refreshed on every trait change. Go reads it through iosAppearanceDark and
+// refreshed on each light/dark change. Go reads it through iosAppearanceDark and
 // learns of changes through goIOSAppearanceChanged.
 
 static int gIOSAppearanceDark = 0;
@@ -583,11 +591,28 @@ int iosAppearanceDark(void) {
     return gIOSAppearanceDark;
 }
 
+// Reports only a real light/dark change: each report re-pins the theme
+// and runs the app's OnSystemAppearance hook.
+- (void)appearanceDidChange {
+    int dark = iosTraitDark(self.traitCollection);
+    if (dark == gIOSAppearanceDark) return;
+    gIOSAppearanceDark = dark;
+    goIOSAppearanceChanged(dark);
+}
+
+// iOS 15 and 16 have no trait registration, so they keep this override,
+// which runs on every trait change. On 17+ the registration in
+// viewDidLayoutSubviews reports instead. The pragma covers the override
+// (-Wdeprecated-implementations) and the super call.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#pragma clang diagnostic ignored "-Wdeprecated-implementations"
 - (void)traitCollectionDidChange:(UITraitCollection *)previous {
     [super traitCollectionDidChange:previous];
-    gIOSAppearanceDark = iosTraitDark(self.traitCollection);
-    goIOSAppearanceChanged(gIOSAppearanceDark);
+    if (@available(iOS 17.0, *)) return;
+    [self appearanceDidChange];
 }
+#pragma clang diagnostic pop
 
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
