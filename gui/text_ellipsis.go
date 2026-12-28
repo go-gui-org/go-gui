@@ -10,7 +10,7 @@ import (
 const ellipsis = "…"
 
 // ellipsizeText cuts a single-line text that the layout made narrower than
-// its content, and ends it with an ellipsis (TextCfg.ellipsis, #1472). It
+// its content, and ends it with an ellipsis (TextCfg.Ellipsis, #1472). It
 // runs after the widths are final. The text config is rebuilt each frame, so
 // the full text is not lost.
 func ellipsizeText(shape *Shape, tc *ShapeTextConfig, w *Window) {

@@ -25,6 +25,12 @@ gui.Text(gui.TextCfg{
         Size:  t.TextStyleBody.Size,
     },
 })
+
+// Truncating text
+gui.Text(gui.TextCfg{
+    Text:     "A label too long for its column",
+    Ellipsis: true,
+})
 ```
 
 ## Theme Style Shortcuts
@@ -48,24 +54,25 @@ gui.Text(gui.TextCfg{
 
 ## Key Properties
 
-| Property   | Type              | Description                                                         |
-| ---------- | ----------------- | ------------------------------------------------------------------- |
-| Text       | string            | Content to display                                                  |
-| TextStyle  | TextStyle         | Font, size, color, decorations                                      |
-| Mode       | TextMode          | Wrapping behavior                                                   |
-| Focusable  | bool              | Turns on focus and text selection (needs a non-empty ID)            |
-| TabSize    | uint32            | Tab width in spaces                                                 |
-| MinWidth   | float32           | Least width of the text box                                         |
-| Clip       | bool              | Cut the text at the edge of its box                                 |
-| Opacity    | Opt[float32]      | Text opacity (0.0–1.0, default 1)                                   |
-| Hero       | bool              | Animate text transitions                                            |
-| Anim       | TextAnimCfg       | Canned or custom animation (see Text Animation)                     |
-| IsPassword | bool              | Draw a bullet for each character                                    |
-| Transition | ContentTransition | Animate a change of Text (needs an ID; see Content Transition)      |
-| Sizing     | Sizing            | Size mode (default FitFit; FillFit for a wrap mode)                 |
-| Disabled   | bool              | Draw in the theme's disabled text color                             |
-| Invisible  | bool              | Takes no space and draws nothing                                    |
-| FocusSkip  | bool              | Focusable text stays out of the Tab order; a click still focuses it |
+| Property   | Type              | Description                                                                                                                        |
+| ---------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Text       | string            | Content to display                                                                                                                 |
+| TextStyle  | TextStyle         | Font, size, color, decorations                                                                                                     |
+| Mode       | TextMode          | Wrapping behavior                                                                                                                  |
+| Focusable  | bool              | Turns on focus and text selection (needs a non-empty ID)                                                                           |
+| TabSize    | uint32            | Tab width in spaces                                                                                                                |
+| MinWidth   | float32           | Least width of the text box                                                                                                        |
+| Clip       | bool              | Cut the text at the edge of its box                                                                                                |
+| Ellipsis   | bool              | End a narrowed single-line text with an ellipsis (ignored in wrap modes and passwords; a running typewriter reveal defers the cut) |
+| Opacity    | Opt[float32]      | Text opacity (0.0–1.0, default 1)                                                                                                  |
+| Hero       | bool              | Animate text transitions                                                                                                           |
+| Anim       | TextAnimCfg       | Canned or custom animation (see Text Animation)                                                                                    |
+| IsPassword | bool              | Draw a bullet for each character                                                                                                   |
+| Transition | ContentTransition | Animate a change of Text (needs an ID; see Content Transition)                                                                     |
+| Sizing     | Sizing            | Size mode (default FitFit; FillFit for a wrap mode)                                                                                |
+| Disabled   | bool              | Draw in the theme's disabled text color                                                                                            |
+| Invisible  | bool              | Takes no space and draws nothing                                                                                                   |
+| FocusSkip  | bool              | Focusable text stays out of the Tab order; a click still focuses it                                                                |
 
 ## TextStyle Fields
 

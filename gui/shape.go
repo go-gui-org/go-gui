@@ -561,7 +561,8 @@ type ShapeTextConfig struct {
 	// Text factory rather than the caller, so layoutPlainText may shrink
 	// it back to its longest line under an aligning parent (#577).
 	wrapSizingDefault bool
-	// ellipsis is TextCfg.ellipsis.
+	// ellipsis is TextCfg.Ellipsis, gated to a single-line text
+	// (textView.GenerateLayout).
 	ellipsis bool
 	// whole is Text before ellipsizeText cut it, so a second sizing pass
 	// cuts the full text again.

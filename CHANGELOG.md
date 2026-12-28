@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **`TextCfg.Ellipsis` (#1722).** A single-line text can end in an ellipsis when
+  the layout narrows it below its content, the way the tab strip already cuts
+  its labels. The flag sets the box to fill and drops its minimum width so a
+  parent can shrink it; the cut is grapheme-aware and the full text is kept for
+  the next frame. Wrap and multiline modes and `IsPassword` ignore the flag, and
+  a running typewriter reveal defers the cut until it completes, so an app no
+  longer has to truncate the string itself.
 - **`Event.PressSeq` (#1708).** Every pointer press gets the window's next
   number. A handler that remembers a press knows that the next one came directly
   after it when the numbers differ by 1, which `ClickCount` alone does not say.
