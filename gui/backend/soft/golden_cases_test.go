@@ -671,6 +671,30 @@ func pixelCases() []pixelCase {
 			},
 		},
 		{
+			// The BgColor fill follows the image's rounded corners
+			// (#1707): a square fill shows as orange corners, which a
+			// command diff cannot see. The half-alpha image lets the
+			// fill show through.
+			name: "image_rounded",
+			build: func(_ *gui.Window) gui.View {
+				src := gui.UseImage("pixel-golden-rounded", 1, 1,
+					[]byte{60, 120, 220, 128})
+				return gui.Column(gui.ContainerCfg{
+					Sizing:     gui.FillFill,
+					SizeBorder: gui.NoBorder,
+					HAlign:     gui.HAlignCenter,
+					VAlign:     gui.VAlignMiddle,
+					Content: []gui.View{
+						gui.Image(gui.ImageCfg{
+							Src: src, Width: 120, Height: 80,
+							BgColor: gui.RGB(255, 200, 80),
+							Radius:  gui.RadiusPx(24),
+						}),
+					},
+				})
+			},
+		},
+		{
 			// A memory image scaled up 12x: the sampler's filter and
 			// the tiling are pixel-only. The source is a deterministic
 			// checker built in the test, never a file.

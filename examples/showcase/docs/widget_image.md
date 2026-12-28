@@ -111,9 +111,15 @@ completion. A placeholder rectangle is shown during the download.
 | MinHeight     | float32       | Minimum height                         |
 | MaxHeight     | float32       | Maximum height                         |
 | BgColor       | Color         | Opaque fill behind image               |
+| Radius        | Radius        | Corner radius; unset is square         |
 | Invisible     | bool          | Takes no space and draws nothing       |
 | Sound         | SoundCue      | Replaces the click cue                 |
 | SoundDisabled | bool          | Mute the click cue                     |
+
+`Radius` rounds the image and the `BgColor` fill. The drawn radius is at most
+half of the shorter side. In a rounded `Clip` container, the larger of the two
+radii applies. A remote SVG ignores `Radius`, and PDF print draws square
+corners.
 
 ## Events
 

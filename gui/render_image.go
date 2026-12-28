@@ -41,12 +41,30 @@ func renderImage(shape *Shape, clip drawClip, w *Window) {
 		Color:      bgColor,
 		Resource:   shape.Resource,
 		Surface:    surface,
-		ClipRadius: w.clipRadius,
+		ClipRadius: imageClipRadius(shape, w.clipRadius),
 		Opacity:    imageAlpha(shape.Opacity, shape.Disabled),
 		// known() maps a value no backend knows to linear, as
 		// DrawContext does, so a backend only tests for nearest.
 		ImageFilter: shape.imageFilter.known(),
 	}, w)
+}
+
+// imageClipRadius returns the corner radius of an image: the larger of
+// its own radius and the radius of the rounded clip container around
+// it, limited to half the shorter side. So NoRadius inside a rounded
+// clip stays rounded, because the parent clip wins.
+//
+// A non-finite radius counts as 0. validImageCmd drops the whole
+// command for one, which loses the image and not only the corners.
+func imageClipRadius(shape *Shape, parent float32) float32 {
+	var r float32
+	if f32IsFinite(shape.Radius) {
+		r = max(r, shape.Radius)
+	}
+	if f32IsFinite(parent) {
+		r = max(r, parent)
+	}
+	return max(0, min(r, shape.Width/2, shape.Height/2))
 }
 
 // imageAlpha folds widget opacity and the disabled dim into one

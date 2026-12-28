@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **`ImageCfg.Radius` (#1707).** An image can round its own corners, with no
+  clipping container around it. The `BgColor` fill follows the same corners.
+  Unset is square, so existing images do not change. The radius is limited to
+  half of the shorter side. A remote SVG ignores it, and PDF print draws square
+  corners.
+- **`ToggleButtonCfg.Padding`, `SizeBorder` and `Radius` (#1707).** A toggle
+  button can match the size and shape of the buttons beside it, as in a compact
+  toolbar. Unset values take what `Button` takes.
 - **`backend.RunE`, `backend.RunAppE` and `backend.ErrNoGPUContext` (#1706).**
   They restore the error-returning entry points that were made private in #230.
   A startup failure comes back as a wrapped error, with no exit or panic, so an
@@ -32,6 +40,9 @@ and this project adheres to
 
 ### Fixed
 
+- **A rounded image with a `BgColor` no longer shows square corners (#1707).**
+  Inside a rounded `Clip` container, every screen backend filled the background
+  as a square behind the rounded image.
 - **A later window that fails to open now closes the earlier ones in full
   (#1706).** On X11, Win32 and Metal, `OnInit` had run for those windows, but
   `WindowCleanup` did not, so `w.Ctx()` stayed live and animations kept running.

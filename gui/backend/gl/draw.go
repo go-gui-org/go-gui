@@ -328,10 +328,10 @@ func (b *Backend) drawImage(r *gui.RenderCmd) {
 	w := r.W * s
 	h := r.H * s
 
-	// Fill background.
+	// Fill background, rounded as the image is.
 	if r.Color.A > 0 {
 		b.usePipeline(&b.pipelines.solid)
-		b.drawQuad(x, y, w, h, r.Color, 0, 0)
+		b.drawQuad(x, y, w, h, r.Color, r.ClipRadius*s, 0)
 	}
 
 	gogl.ActiveTexture(gogl.TEXTURE0)

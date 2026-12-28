@@ -667,22 +667,12 @@ func demoImage(_ *gui.Window) gui.View {
 						Padding:    gui.NoPadding,
 						SizeBorder: gui.NoBorder,
 						Content: []gui.View{
-							gui.Text(gui.TextCfg{Text: "Rounded (radius: 10)", TextStyle: t.TextStyleBodySmall.Bold()}),
-							gui.Column(gui.ContainerCfg{
-								Clip:       true,
-								Radius:     gui.RadiusLarge,
-								Width:      120,
-								Height:     120,
-								Sizing:     gui.FixedFixed,
-								Padding:    gui.NoPadding,
-								SizeBorder: gui.NoBorder,
-								Content: []gui.View{
-									gui.Image(gui.ImageCfg{
-										Src:    imgPath,
-										Width:  120,
-										Height: 120,
-									}),
-								},
+							gui.Text(gui.TextCfg{Text: "Rounded", TextStyle: t.TextStyleBodySmall.Bold()}),
+							gui.Image(gui.ImageCfg{
+								Src:    imgPath,
+								Width:  120,
+								Height: 120,
+								Radius: gui.RadiusLarge,
 							}),
 						},
 					}),

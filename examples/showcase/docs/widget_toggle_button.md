@@ -38,9 +38,12 @@ no name.
 
 ## Appearance
 
-| Property | Type     | Description                                                                       |
-| -------- | -------- | --------------------------------------------------------------------------------- |
-| Colors   | ColorSet | Per-state colors. `Selected` is the fill while on; unset takes the subtle accent. |
+| Property   | Type     | Description                                                                       |
+| ---------- | -------- | --------------------------------------------------------------------------------- |
+| Colors     | ColorSet | Per-state colors. `Selected` is the fill while on; unset takes the subtle accent. |
+| Padding    | Padding  | Inner padding; unset takes what Button takes                                      |
+| SizeBorder | Border   | Border width; unset takes what Button takes                                       |
+| Radius     | Radius   | Corner radius; unset takes what Button takes                                      |
 
 ## Events
 

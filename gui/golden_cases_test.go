@@ -2139,6 +2139,19 @@ func goldenCases() []goldenCase {
 			build: buildImageFilter,
 		},
 		{
+			// ImageCfg.Radius (#1707): the radius rides the RenderImage
+			// command, and one past half the shorter side is limited.
+			name:  "image_radius",
+			build: buildImageRadius,
+		},
+		{
+			// A compact ToggleButton beside a compact Button (#1707):
+			// with the same Padding, SizeBorder and Radius the two
+			// boxes must match.
+			name:  "toggle_button_compact",
+			build: buildToggleButtonCompact,
+		},
+		{
 			// ImageCfg.Surface (issue #1168): a surface image draws as a
 			// RenderImage that carries the surface instead of a file, with
 			// the same filter and opacity handling as any image.
@@ -2842,6 +2855,42 @@ func buildImageFilter(_ *Window) View {
 			Image(ImageCfg{
 				Src: src, Width: 32, Height: 32,
 				Filter: ImageFilterNearest,
+			}),
+		},
+	})
+}
+
+// buildImageRadius draws a rounded image with a BgColor, and a wide one
+// whose radius is larger than half its height.
+func buildImageRadius(_ *Window) View {
+	src := UseImage("golden-image-radius", 1, 1, []byte{255, 0, 0, 255})
+	return Row(ContainerCfg{
+		ID:         "image_radius",
+		SizeBorder: NoBorder,
+		Content: []View{
+			Image(ImageCfg{
+				Src: src, Width: 48, Height: 48,
+				BgColor: RGB(255, 255, 255), Radius: RadiusLarge,
+			}),
+			Image(ImageCfg{
+				Src: src, Width: 64, Height: 24, Radius: RadiusPx(100),
+			}),
+		},
+	})
+}
+
+func buildToggleButtonCompact(_ *Window) View {
+	return Row(ContainerCfg{
+		ID:         "toggle_button_compact",
+		SizeBorder: NoBorder,
+		Content: []View{
+			Button(ButtonCfg{
+				ID: "plain", Label: "B", Padding: PadAll(2),
+				SizeBorder: NoBorder, Radius: RadiusSmall,
+			}),
+			ToggleButton(ToggleButtonCfg{
+				ID: "toggle", Label: "B", Padding: PadAll(2),
+				SizeBorder: NoBorder, Radius: RadiusSmall, Selected: true,
 			}),
 		},
 	})

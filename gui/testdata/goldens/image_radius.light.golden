@@ -1,0 +1,3 @@
+# go-gui-golden v1
+Image xy=29.00,29.00 wh=48.00,48.00 color=#ffffffff res="mem:golden-image-radius" cradius=12.00
+Image xy=91.00,29.00 wh=64.00,24.00 res="mem:golden-image-radius" cradius=12.00
