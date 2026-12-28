@@ -234,12 +234,9 @@ func synthMouse(
 		MouseX:      x,
 		MouseY:      y,
 		MouseButton: btn,
-		// Stamped the way EventFn stamps a backend event. Consumers
-		// time multi-click gestures by differencing this — datagrid's
-		// double-click-to-edit and double-click-to-autofit both do —
-		// and a synthetic event left at frame 0 stored 0 as the last
-		// click frame, which their "> 0" sentinel then read as "no
-		// prior click". Double-tap was inert on touch.
+		// Stamped the way EventFn stamps a backend event, so a handler
+		// that reads it sees the same value from a finger as from a
+		// mouse.
 		FrameCount: w.frameCount,
 		fromTouch:  true,
 	}
@@ -250,6 +247,7 @@ func synthMouse(
 		if w.lockDropsPress(&w.scratch.gestureEvent) {
 			return
 		}
+		w.stampClickCount(&w.scratch.gestureEvent)
 		defer w.beginPressDispatch(btn)()
 		w.recordPressTarget(&w.scratch.gestureEvent)
 		// Touch tap on non-focusable space blurs, the same rule

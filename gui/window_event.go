@@ -233,6 +233,8 @@ func (w *Window) handleMouseDownEvent(layout *Layout, e *Event) {
 	if w.lockDropsPress(e) {
 		return
 	}
+	// After the drop check: a press no widget sees is no part of a run.
+	w.stampClickCount(e)
 	defer w.beginPressDispatch(e.MouseButton)()
 	w.recordPressTarget(e)
 	w.setMouseCursor(CursorArrow)

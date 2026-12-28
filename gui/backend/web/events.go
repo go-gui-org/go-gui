@@ -470,8 +470,16 @@ func mouseButtonEvent(typ gui.EventType, e js.Value) gui.Event {
 	if b := e.Get("button"); b.Type() == js.TypeNumber {
 		button = mapMouseButton(b.Int())
 	}
+	// detail is the browser's click count. Only the press carries it on
+	// an Event. A bare synthetic event has none and reads 0, which leaves
+	// the count to the gui package.
+	clicks := 0
+	if typ == gui.EventMouseDown {
+		clicks = jsInt(e.Get("detail"))
+	}
 	return gui.Event{
 		Type:        typ,
+		ClickCount:  clicks,
 		MouseX:      float32(jsFloat(e.Get("offsetX"))),
 		MouseY:      float32(jsFloat(e.Get("offsetY"))),
 		MouseButton: button,

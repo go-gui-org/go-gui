@@ -7,7 +7,9 @@ import gg "github.com/go-gui-org/go-gui/gui"
 type dataGridResizeState struct {
 	ColID          string
 	LastClickColID string
-	LastClickFrame uint64
+	// LastClickFocus is the focused widget at that press. A filter input
+	// that has the focus now, and did not then, was pressed in between.
+	LastClickFocus string
 	StartMouseX    float32
 	StartWidth     float32
 	Active         bool
@@ -38,7 +40,6 @@ type dataGridEditState struct {
 	EditingRowID   string
 	LastClickRowID string
 	LastClickColID string // "" when the click hit no cell
-	LastClickFrame uint64
 	// FocusLeft: the focus was outside the editing row's editors in
 	// the last frame, which kept them for their blur commits (#1489).
 	FocusLeft bool

@@ -25,8 +25,11 @@ type dragPanState struct {
 	startX, startY float32
 	lastX, lastY   float32
 	modifiers      Modifier
-	active         bool
-	panned         bool
+	// clickCount is the press's Event.ClickCount. The replay is built
+	// from the release, which carries none.
+	clickCount int
+	active     bool
+	panned     bool
 	// rawStartX/Y is the press in window coordinates, for the replay
 	// from the root. startX/Y is in the frame the press reached the
 	// container in, as the locked moves are.
@@ -107,9 +110,11 @@ func dragPanIntercept(layout *Layout, e *Event, w *Window) bool {
 		rawStartX: e.MouseX,
 		rawStartY: e.MouseY,
 		modifiers: e.Modifiers,
-		active:    true,
-		ownV:      s.ScrollMode != ScrollHorizontalOnly && scrollMaxOffsetY(layout) < 0,
-		ownH:      s.ScrollMode != ScrollVerticalOnly && scrollMaxOffsetX(layout) < 0,
+		// Stamped before the press walk reached this container.
+		clickCount: e.ClickCount,
+		active:     true,
+		ownV:       s.ScrollMode != ScrollHorizontalOnly && scrollMaxOffsetY(layout) < 0,
+		ownH:       s.ScrollMode != ScrollVerticalOnly && scrollMaxOffsetX(layout) < 0,
 	}
 	// Inside a view transform the press reached here mapped, and the
 	// replay needs where it was in the window.
@@ -307,6 +312,8 @@ func dragPanOnMouseUp(ctx EventCtx) {
 	down.MouseY = st.rawStartY
 	down.MouseButton = MouseLeft
 	down.Modifiers = st.modifiers
+	// Not restamped: that would count one press twice.
+	down.ClickCount = st.clickCount
 	down.FrameCount = w.frameCount
 	down.IsHandled = false
 	down.dragPanReplay = true

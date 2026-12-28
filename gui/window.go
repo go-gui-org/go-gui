@@ -232,8 +232,8 @@ type Window struct {
 	// captured frame is reproducible. See gui/headless.go.
 	headlessRender bool
 
-	// Frame counter — incremented each FrameFn call, stamped
-	// on events for frame-based timing (double-click detection).
+	// Frame counter — incremented each FrameFn call and stamped on
+	// events. It does not measure time: an idle window draws few frames.
 	frameCount uint64
 
 	// Render-pass counter — incremented per renderers rebuild, which

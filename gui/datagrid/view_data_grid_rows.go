@@ -44,6 +44,7 @@ func dataGridDetailRowView(dctx dataGridCtx, rowData GridRow, rowIdx int) gg.Vie
 	rowID := dataGridRowID(rowData, rowIdx)
 	detailView := cfg.DetailRowView(rowData, dctx.w)
 	focusID := dctx.focusID
+	gridID := cfg.ID
 	padding := dataGridDetailPadding(cfg)
 	// The rows above and below overlap this row's edges by one border
 	// (#1450). Padding that much more keeps the content as far from the
@@ -97,6 +98,7 @@ func dataGridDetailRowView(dctx dataGridCtx, rowData GridRow, rowIdx int) gg.Vie
 			}), contentWidth),
 		},
 		OnClick: func(ctx gg.EventCtx) {
+			dataGridForgetClicks(gridID, ctx.Window)
 			if focusID != "" {
 				ctx.Window.SetFocus(focusID)
 			}
@@ -122,6 +124,7 @@ type dataGridRowClickCtx struct {
 	rangeSelect       bool
 	editEnabled       bool
 	blocked           dataGridBlocked
+	focusDisabled     bool
 }
 
 func newDataGridRowClickCtx(dctx dataGridCtx) *dataGridRowClickCtx {
@@ -138,6 +141,7 @@ func newDataGridRowClickCtx(dctx dataGridCtx) *dataGridRowClickCtx {
 		rangeSelect:       boolDefault(cfg.RangeSelect, true),
 		editEnabled:       dataGridEditingEnabled(cfg),
 		blocked:           cfg.blocked,
+		focusDisabled:     cfg.FocusDisabled,
 	}
 }
 
@@ -181,6 +185,14 @@ func dataGridRowView(dctx dataGridCtx, rowData GridRow, rowIdx int, showDeleteAc
 		Sound: cfg.sounds.click,
 		OnClick: func(ctx gg.EventCtx) {
 			canEdit := rc.editEnabled && !rc.blocked.row(rc.gridID, rowID, ctx.Window)
+			// Before the click moves the focus to the grid: a focused filter
+			// input means that it was pressed since the last row press. Not
+			// for a FocusDisabled grid, which cannot keep the focus, so where
+			// it lands says nothing about what was pressed.
+			if !rc.focusDisabled &&
+				dataGridFilterFocused(rc.gridID, rc.columns, ctx.Window) {
+				dataGridForgetCellClick(rc.gridID, ctx.Window)
+			}
 			dataGridRowClick(rc.rows, rc.selection, rc.gridID, rc.multiSelect,
 				rc.rangeSelect, rc.onSelectionChange, canEdit,
 				rc.editorFocusBase, len(rc.columns), rowIdx, rowID, rc.focusID,
@@ -386,6 +398,7 @@ func dataGridRowDeleteButton(dctx dataGridCtx, rowID string) gg.View {
 		Sound:         cfg.sounds.click,
 		SoundDisabled: cfg.sounds.click == gg.SoundNone,
 		OnClick: func(ctx gg.EventCtx) {
+			dataGridForgetClicks(gridID, ctx.Window)
 			dataGridCrudDeleteRows(gridID, selection, onSelectionChange, []string{rowID}, focusID, ctx.Event, ctx.Window)
 			ctx.Consume()
 		},
@@ -418,6 +431,7 @@ func dataGridRowClick(rows []GridRow, selection GridSelection, gridID string, mu
 	if rowIdx < 0 || rowIdx >= len(rows) {
 		return
 	}
+	dataGridForgetHandleClick(gridID, w)
 	if onSelectionChange != nil {
 		next := dataGridComputeRowSelection(rows, selection, gridID, multiSelect, rangeSelect, rowID, e, w)
 		onSelectionChange(next, gg.EventCtx{Layout: nil, Event: e, Window: w})
@@ -559,6 +573,7 @@ func dataGridDetailToggleControl(cfg *DataGridCfg, rowID string, expanded, enabl
 	}
 	onDetailExpandedChange := cfg.OnDetailExpandedChange
 	detailExpandedRowIDs := cfg.DetailExpandedRowIDs
+	gridID := cfg.ID
 	name := gg.CurrentLocale().StrExpand
 	if expanded {
 		name = gg.CurrentLocale().StrCollapse
@@ -580,6 +595,7 @@ func dataGridDetailToggleControl(cfg *DataGridCfg, rowID string, expanded, enabl
 				// Nothing to toggle: pass the click on
 				return
 			}
+			dataGridForgetClicks(gridID, ctx.Window)
 			next := dataGridNextDetailExpandedMap(detailExpandedRowIDs, rowID)
 			onDetailExpandedChange(next, gg.EventCtx{Layout: nil, Event: ctx.Event, Window: ctx.Window})
 			if focusID != "" {

@@ -214,6 +214,13 @@ gui.DrawCanvas(gui.DrawCanvasCfg{
 Mouse coordinates in these callbacks are shape-local. Call `ctx.Consume()` in a
 callback that handles the event.
 
+To act on a double-click, test `ctx.Event.ClickCount` in `OnClick` or
+`OnAnyClick`: it is 1 for a single click, 2 for a double-click and 3 for a
+triple-click. Both presses of a double-click call the callback, first with 1 and
+then with 2. The count belongs to a position on the window, not to what is drawn
+there. A canvas with several items must also check that both presses hit the
+same item.
+
 ## Caching
 
 Tessellation is cached per `ID`. Bump `Version` when data changes to trigger a

@@ -399,9 +399,9 @@ func TestScrollPaddingVisible(t *testing.T) {
 // --- dataGridTrackRowEditClick (double-click to edit) ---
 
 // trackGrid renders a grid with rows row1 and row2 and one editable
-// column 100 px wide. click sends one click on rowID at the frame and
-// x given, with the pointer relative to the row, as in its OnClick.
-func trackGrid(t *testing.T, editEnabled bool) (w *gg.Window, click func(rowID string, frame uint64, x float32)) {
+// column 100 px wide. click sends one click on rowID with the click count
+// and x given, with the pointer relative to the row, as in its OnClick.
+func trackGrid(t *testing.T, editEnabled bool) (w *gg.Window, click func(rowID string, clicks int, x float32)) {
 	t.Helper()
 	cols := []GridColumnCfg{{ID: "name", Editable: true, Width: gg.SomeF(100)}}
 	w = gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 200})
@@ -420,9 +420,9 @@ func trackGrid(t *testing.T, editEnabled bool) (w *gg.Window, click func(rowID s
 		}
 		rows[id] = row
 	}
-	click = func(rowID string, frame uint64, x float32) {
+	click = func(rowID string, clicks int, x float32) {
 		row := rows[rowID]
-		e := &gg.Event{FrameCount: frame, MouseX: x, MouseY: row.Shape.Height / 2}
+		e := &gg.Event{ClickCount: clicks, MouseX: x, MouseY: row.Shape.Height / 2}
 		dataGridTrackRowEditClick("g1", editEnabled, "g1:efocus:", 1, cols, row, rowID, "g1", e, w)
 	}
 	return w, click
@@ -431,14 +431,13 @@ func trackGrid(t *testing.T, editEnabled bool) (w *gg.Window, click func(rowID s
 func TestTrackRowEditClickDoubleClick(t *testing.T) {
 	w, click := trackGrid(t, true)
 
-	// First click at frame 5.
-	click("row1", 5, 50)
+	click("row1", 1, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("after first click: editing=%q, want empty", got)
 	}
 
-	// Second click within threshold → double-click.
-	click("row1", 10, 50)
+	// Second click of the same run: a double-click.
+	click("row1", 2, 50)
 	if got := dataGridEditingRowID("g1", w); got != "row1" {
 		t.Fatalf("after double click: editing=%q, want row1", got)
 	}
@@ -446,10 +445,10 @@ func TestTrackRowEditClickDoubleClick(t *testing.T) {
 
 func TestTrackRowEditClickTooSlow(t *testing.T) {
 	w, click := trackGrid(t, true)
-	click("row1", 5, 50)
+	click("row1", 1, 50)
 
-	// Second click beyond threshold.
-	click("row1", 5+dataGridEditDoubleClickFrames+1, 50)
+	// Too slow to continue the run.
+	click("row1", 1, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("slow double click: editing=%q, want empty", got)
 	}
@@ -457,10 +456,10 @@ func TestTrackRowEditClickTooSlow(t *testing.T) {
 
 func TestTrackRowEditClickDifferentRow(t *testing.T) {
 	w, click := trackGrid(t, true)
-	click("row1", 5, 50)
+	click("row1", 1, 50)
 
 	// Second click on different row — not a double click.
-	click("row2", 10, 50)
+	click("row2", 2, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("different row: editing=%q, want empty", got)
 	}
@@ -820,14 +819,14 @@ func TestScrollGutter(t *testing.T) {
 // cannot be edited: a divider between cells belongs to neither (#1488).
 func TestTrackRowEditClickOnNoCellEndsTheEdit(t *testing.T) {
 	w, click := trackGrid(t, true)
-	click("row1", 5, 50)
-	click("row1", 10, 50)
+	click("row1", 1, 50)
+	click("row1", 2, 50)
 	if got := dataGridEditingRowID("g1", w); got != "row1" {
 		t.Fatalf("editing=%q, want row1", got)
 	}
 	// Past the only cell, which is 100 px wide.
-	click("row1", 20, 150)
-	click("row1", 25, 150)
+	click("row1", 1, 150)
+	click("row1", 2, 150)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Errorf("editing=%q, want none", got)
 	}
@@ -835,8 +834,8 @@ func TestTrackRowEditClickOnNoCellEndsTheEdit(t *testing.T) {
 
 func TestTrackRowEditClickDisabled(t *testing.T) {
 	w, click := trackGrid(t, false)
-	click("row1", 5, 50)
-	click("row1", 10, 50)
+	click("row1", 1, 50)
+	click("row1", 2, 50)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("edit disabled: editing=%q, want empty", got)
 	}

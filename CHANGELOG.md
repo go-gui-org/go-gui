@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **`Event.ClickCount` (#1708).** A pointer press says where it is in a run of
+  quick presses: 1, 2 for a double-click, 3 for a triple-click, and so on. A run
+  is one button, at most 500 ms between presses and at most 4 px of travel (30
+  px for a touch). macOS and web report the system's own count. It is 0 on other
+  events and on keyboard or assistive activation. It belongs to a position, not
+  to a widget, so a handler with several targets also compares the target.
+
 - **`ImageCfg.Radius` (#1707).** An image can round its own corners, with no
   clipping container around it. The `BgColor` fill follows the same corners.
   Unset is square, so existing images do not change. The radius is limited to
@@ -39,6 +46,12 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **DataGrid no longer reads two slow clicks as a double-click (#1708).** It
+  timed clicks in frames, and an idle window draws few frames, so two clicks
+  seconds apart could start a cell edit or auto-fit a column. It now reads
+  `Event.ClickCount`. A Ctrl, Shift, Alt or Super click also no longer counts as
+  the first half of a double-click on a cell.
 
 - **A rounded image with a `BgColor` no longer shows square corners (#1707).**
   Inside a rounded `Clip` container, every screen backend filled the background

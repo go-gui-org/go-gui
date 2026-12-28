@@ -392,11 +392,29 @@ type TouchPoint struct {
 // the second. 0 means an ordinary key press, which deletes the selection
 // or one character. A handler that ignores the count deletes one.
 type Event struct {
-	IMEText        string
-	FilePath       string
-	Touches        [8]TouchPoint
-	FrameCount     uint64
-	NumTouches     int
+	IMEText    string
+	FilePath   string
+	Touches    [8]TouchPoint
+	FrameCount uint64
+	NumTouches int
+	// ClickCount numbers a pointer press within a run of quick presses:
+	// 1 for a single click, 2 for a double-click, 3 for a triple-click,
+	// and so on without limit. It is 0 on every other event, and on a
+	// keyboard or assistive activation.
+	//
+	// A run continues while the button is the same, the gap is at most
+	// 500 ms and the pointer has moved at most 4 px (30 px for a touch).
+	// A backend that reports the system's own count (macOS, web) wins
+	// over that rule, so the user's settings apply there.
+	//
+	// The count belongs to the window and a position, not to a widget. A
+	// handler that covers several targets, such as rows or cells, must
+	// also check that both presses hit the same one.
+	//
+	// A nonzero value on a press is taken as the backend's count. A
+	// caller of EventFn that sends one Event twice must reset it, so use
+	// a new Event for each press.
+	ClickCount     int
 	WindowWidth    int
 	WindowHeight   int
 	GestureTouches int // touch count for this gesture
