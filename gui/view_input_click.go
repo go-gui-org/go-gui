@@ -109,15 +109,12 @@ func inputOnClick(
 		imap := StateMap[string, inputState](
 			ctx.Window, nsInput, capMany,
 		)
-		// Default InputState{}: zero LastClickTime safely gates
-		// double-click (the > 0 check below prevents false match).
+		// Default InputState{}: a zero lastClickSeq matches no press.
 		is := imap.GetOr(focusID, inputState{})
 
 		// Double-click selects word.
-		now := doubleClickNowMs(ctx.Window)
-		doubleClick := is.LastClickTime > 0 &&
-			now-is.LastClickTime <= doubleClickThresholdMs
-		is.LastClickTime = now
+		doubleClick := doubleClickAfter(ctx.Event, is.lastClickSeq)
+		is.lastClickSeq = ctx.Event.PressSeq
 
 		if doubleClick {
 			// Words of the text as drawn: a password's bullets are one

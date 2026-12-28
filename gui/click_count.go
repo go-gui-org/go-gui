@@ -51,3 +51,11 @@ func (w *Window) stampClickCount(e *Event) {
 		count: e.ClickCount, button: e.MouseButton,
 	}
 }
+
+// doubleClickAfter reports whether e is the second half of a double-click
+// whose first half was the press numbered last: ClickCount says the two were
+// quick and close, and PressSeq says no other press came between. The caller
+// keeps last per target, 0 when there is none, and compares the target itself.
+func doubleClickAfter(e *Event, last uint64) bool {
+	return e != nil && last != 0 && e.ClickCount >= 2 && e.PressSeq == last+1
+}

@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-gui-org/go-glyph"
 )
@@ -820,35 +821,26 @@ func TestMarkdownDoubleClickSelectsWord(t *testing.T) {
 		t.Errorf("word selection = [%d,%d), want [%d,%d)",
 			st.SelBeg, st.SelEnd, wantBeg, wantEnd)
 	}
-	if st.LastClickTime == 0 {
-		t.Error("LastClickTime not recorded")
-	}
 }
 
-// TestMarkdownClickIsolatedByDoubleClickThreshold splits the double
-// click across more than doubleClickThresholdMs so the second click
-// must be treated as a fresh cursor placement. Simulated by stubbing
-// LastClickTime in the past — a real sleep would be both slow and
-// flaky.
-func TestMarkdownClickIsolatedByDoubleClickThreshold(t *testing.T) {
+// TestMarkdownSlowClicksDoNotSelectWord splits the two clicks by more than
+// the double-click time, so the second places a cursor again.
+func TestMarkdownSlowClicksDoNotSelectWord(t *testing.T) {
 	h := newMdSelectHarness(t)
 	p := h.blockByText(t, "First paragraph text")
-
-	imap := StateMap[string, mdSelState](h.w, nsMdSel, capMany)
-	imap.Set("md", mdSelState{
-		SelBeg: p.StartRune + 2, SelEnd: p.StartRune + 2,
-		LastClickTime: doubleClickNowMs(nil) -
-			doubleClickThresholdMs - 1,
-	})
+	h.w.TestStep(0)
 
 	x, y := runePoint(p, 10)
+	h.press(x, y)
+	h.release(x, y)
+	h.w.TestStep(time.Second)
 	h.press(x, y)
 	h.release(x, y)
 
 	st := h.selState()
 	if st.SelBeg != st.SelEnd || st.SelBeg != p.StartRune+10 {
-		t.Errorf("stale double-click window selected [%d,%d), "+
-			"want cursor at %d", st.SelBeg, st.SelEnd, p.StartRune+10)
+		t.Errorf("slow clicks selected [%d,%d), want cursor at %d",
+			st.SelBeg, st.SelEnd, p.StartRune+10)
 	}
 }
 
