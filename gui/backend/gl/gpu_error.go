@@ -3,9 +3,10 @@
 package gl
 
 import (
-	"errors"
 	"fmt"
 	"runtime"
+
+	"github.com/go-gui-org/go-gui/gui/backend/internal/gpuerr"
 )
 
 // ErrNoGPUContext marks a backend init failure caused by a missing
@@ -29,7 +30,7 @@ import (
 // CPU renderer's cause together, so errors.Unwrap returns nil, and errors.Is
 // and errors.As still find ErrNoGPUContext and both causes.
 // exportaudit:keep — matched by errors.Is from app mains, not by import
-var ErrNoGPUContext = errors.New("gl: no GPU context")
+var ErrNoGPUContext = gpuerr.ErrNoGPUContext
 
 // gpuContextError wraps an EGL/WGL/GL cause with what to try next. It
 // matches ErrNoGPUContext via Is so errors.Is finds it through any

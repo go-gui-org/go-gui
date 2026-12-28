@@ -466,8 +466,8 @@ func TestFallbackRunsOnInitOnce(t *testing.T) {
 		name string
 		run  func(*gui.Window) error
 	}{
-		{"Run", runE},
-		{"RunApp", func(w *gui.Window) error { return runAppE(gui.NewApp(), w) }},
+		{"Run", RunE},
+		{"RunApp", func(w *gui.Window) error { return RunAppE(gui.NewApp(), w) }},
 	}
 	for _, loop := range loops {
 		t.Run(loop.name, func(t *testing.T) {

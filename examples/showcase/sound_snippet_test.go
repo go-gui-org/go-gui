@@ -347,6 +347,16 @@ var snippetEntries = []snippetEntry{
 		guides:     []string{"docs/widget_slider.md"},
 	},
 	{
+		sourceFile: "../../gui/backend/rune_example_test.go",
+		beginMark:  "// doc:snippet-begin backend-rune",
+		endMark:    "// doc:snippet-end backend-rune",
+		anchor:     "backend.RunE(w)",
+		heading:    "### Handle a startup failure",
+		guides: []string{
+			"../../docs/deployment.md",
+		},
+	},
+	{
 		sourceFile: "../get_started/main.go",
 		anchor:     "func mainView(",
 		heading:    "## It's just Go",

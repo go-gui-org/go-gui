@@ -4,6 +4,7 @@
 package backend
 
 import (
+	"errors"
 	"fmt"
 	"runtime"
 
@@ -18,4 +19,17 @@ func Run(w *gui.Window) {
 // RunApp is not available on this platform.
 func RunApp(app *gui.App, windows ...*gui.Window) {
 	panic(fmt.Sprintf("backend.RunApp: unsupported platform %s/%s — no native backend available", runtime.GOOS, runtime.GOARCH))
+}
+
+// RunE returns an error that wraps errors.ErrUnsupported.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunE(*gui.Window) error { return errUnsupported() }
+
+// RunAppE returns an error that wraps errors.ErrUnsupported.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunAppE(*gui.App, ...*gui.Window) error { return errUnsupported() }
+
+func errUnsupported() error {
+	return fmt.Errorf("backend: platform %s/%s has no native backend: %w",
+		runtime.GOOS, runtime.GOARCH, errors.ErrUnsupported)
 }

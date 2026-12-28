@@ -40,8 +40,10 @@ func (b *Backend) Run(w *gui.Window) {
 	}
 	w.SetWakeMainFn(b.plat.wake)
 
-	events := make(chan xgb.Event, 64)
-	go pumpXEvents(b.plat.conn, events)
+	events, release := startXPump(b.plat.conn)
+	// The caller destroys the connection after this returns, and the pump may
+	// still hold more events than the channel takes.
+	defer release()
 
 	// drain processes every currently-queued event without blocking.
 	// Returns false when the connection has closed.
@@ -87,16 +89,18 @@ func (b *Backend) Run(w *gui.Window) {
 
 // Run initializes the backend, runs the event loop, and cleans up on
 // exit. A GPU-context failure prints advice and exits non-zero; any
-// other error panics. Call runE for the error-returning variant.
+// other error panics. Call RunE for the error-returning variant.
 func Run(w *gui.Window) {
-	if err := runE(w); err != nil {
+	if err := RunE(w); err != nil {
 		exitNoGPUOrPanic(err)
 	}
 }
 
 // RunE initializes the backend, runs the event loop, and cleans up on
-// exit. Returns an error instead of panicking.
-func runE(w *gui.Window) error {
+// exit. A startup failure is returned as a wrapped error, which is not
+// printed, and nothing exits or panics. A normal close returns nil.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunE(w *gui.Window) error {
 	b, err := New(w)
 	if err != nil {
 		return fmt.Errorf("gl: %w", err)
@@ -108,9 +112,9 @@ func runE(w *gui.Window) error {
 
 // RunApp starts a multi-window event loop. A GPU-context failure
 // prints advice and exits non-zero; any other error panics. Call
-// runAppE for the error-returning variant.
+// RunAppE for the error-returning variant.
 func RunApp(app *gui.App, initialWindows ...*gui.Window) {
-	if err := runAppE(app, initialWindows...); err != nil {
+	if err := RunAppE(app, initialWindows...); err != nil {
 		exitNoGPUOrPanic(err)
 	}
 }
@@ -149,6 +153,44 @@ type taggedEvent struct {
 	closed bool
 }
 
+// startXPump starts the event pump for Run's one window. release drops the
+// events still to come, so that the pump can reach the closed connection and
+// end after its reader has gone (#1706). The channel release returns closes
+// when the pump has closed its channel and the drop loop has ended.
+func startXPump(src xEventSource) (events <-chan xgb.Event, release func() <-chan struct{}) {
+	ch := make(chan xgb.Event, 64)
+	go pumpXEvents(src, ch)
+	return ch, func() <-chan struct{} {
+		drained := make(chan struct{})
+		go func() {
+			defer close(drained)
+			for range ch {
+			}
+		}()
+		return drained
+	}
+}
+
+// forwardXEvents tags one connection's events with its backend and sends them
+// to the loop. It ends when the connection closes. After done closes it drops
+// the events instead, so a full channel cannot hold it, and it still drains
+// the pump so that goroutine ends too.
+func forwardXEvents(bk *Backend, src xEventSource, events chan<- taggedEvent,
+	done <-chan struct{}) {
+	ch := make(chan xgb.Event, 64)
+	go pumpXEvents(src, ch)
+	for ev := range ch {
+		select {
+		case events <- taggedEvent{b: bk, ev: ev}:
+		case <-done:
+		}
+	}
+	select {
+	case events <- taggedEvent{b: bk, closed: true}:
+	case <-done:
+	}
+}
+
 // liveBackend reports whether te should be handed to its backend. Events
 // queued before closeWindow ran still sit in the channel, and a destroyed
 // backend has a nil conn that handlers such as setCursor or a selection
@@ -163,8 +205,14 @@ func liveBackend(backends map[uint32]*Backend, te taggedEvent) bool {
 // registered with app, keyed by its X window id. Blocks until the last
 // window closes.
 //
+// A startup failure is returned as a wrapped error, which is not printed, and
+// nothing exits or panics. When a later initial window fails, the windows
+// already open are closed; their OnInit has run, so this is not a retry API.
+// A lost Wayland connection is returned as well. A normal close returns nil.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+//
 //nolint:gocyclo // backend event loop
-func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
+func RunAppE(app *gui.App, initialWindows ...*gui.Window) error {
 	runtime.LockOSThread()
 	// Balanced for the same reason as New's lock (#827): a caller whose
 	// goroutine returns after RunApp must not exit with its thread locked.
@@ -178,6 +226,9 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 
 	backends := make(map[uint32]*Backend) // window XID → backend
 	events := make(chan taggedEvent, 128)
+	// done releases the forwarders on return: nothing reads events after that.
+	done := make(chan struct{})
+	defer close(done)
 
 	open := func(w *gui.Window) error {
 		b, err := newX11(w)
@@ -196,24 +247,8 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 		// to the forwarder. Reading bk.plat.conn inside the goroutine
 		// would race closeWindow's destroy(), which nils the field, and
 		// could start the pump on a nil conn (issue #701).
-		go func(bk *Backend, conn *xgb.Conn) {
-			ch := make(chan xgb.Event, 64)
-			go pumpXEvents(conn, ch)
-			for ev := range ch {
-				events <- taggedEvent{b: bk, ev: ev}
-			}
-			events <- taggedEvent{b: bk, closed: true}
-		}(b, b.plat.conn)
+		go forwardXEvents(b, b.plat.conn, events, done)
 		return nil
-	}
-
-	for _, w := range initialWindows {
-		if err := open(w); err != nil {
-			for _, b := range backends {
-				b.Destroy()
-			}
-			return fmt.Errorf("gl: create window: %w", err)
-		}
 	}
 
 	closeWindow := func(b *Backend) bool {
@@ -224,6 +259,23 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 		b.Destroy()
 		delete(backends, id)
 		return app.Unregister(id)
+	}
+
+	// closeRest closes every window still open. A return to the caller, on a
+	// failed start or after the main window closes, must leave none behind.
+	closeRest := func() {
+		for _, b := range backends {
+			closeWindow(b)
+		}
+	}
+
+	for _, w := range initialWindows {
+		if err := open(w); err != nil {
+			// The caller gets the error and can keep running, so the open
+			// windows need the full close, not only Destroy (#1706).
+			closeRest()
+			return fmt.Errorf("gl: create window: %w", err)
+		}
 	}
 
 	dispatch := func(te taggedEvent) {
@@ -259,7 +311,8 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 				continue
 			}
 			if closeWindow(b) {
-				return nil // last window closed
+				closeRest()
+				return nil // the app is done (ExitMode)
 			}
 		}
 		if len(backends) == 0 {

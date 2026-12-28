@@ -17,3 +17,18 @@ func RunApp(app *gui.App, windows ...*gui.Window) {
 		web.Run(windows[0])
 	}
 }
+
+// RunE is Run with the startup failure returned as a wrapped error instead of a
+// panic. It blocks while the app runs.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunE(w *gui.Window) error { return web.RunE(w) }
+
+// RunAppE is RunE for the first window; additional windows are ignored, as in
+// RunApp.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunAppE(app *gui.App, windows ...*gui.Window) error {
+	if len(windows) > 0 {
+		return web.RunE(windows[0])
+	}
+	return nil
+}

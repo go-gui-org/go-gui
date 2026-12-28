@@ -21,7 +21,7 @@ func TestGPUContextErrorMatchesSentinel(t *testing.T) {
 	}
 	if !errors.Is(fmt.Errorf("gl: create window: %w",
 		fmt.Errorf("gl: %w", err)), ErrNoGPUContext) {
-		t.Fatal("sentinel lost through runAppE's double wrap")
+		t.Fatal("sentinel lost through RunAppE's double wrap")
 	}
 	if got := errors.Unwrap(err); got != cause {
 		t.Fatalf("Unwrap() = %v, want the EGL/WGL cause", got)

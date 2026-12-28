@@ -696,6 +696,13 @@ func save(w *gui.Window) {
   app overwrites a hand edit. A file the user edits stays a file the app owns.
 - **Not secrets.** The data is plain JSON. Use the secret store below.
 
+## Startup errors
+
+`backend.Run` panics when startup fails, or exits on a GPU-context failure.
+`backend.RunE` and `backend.RunAppE` return the error instead. Match a missing
+GPU context (Linux, Windows) with `errors.Is(err, backend.ErrNoGPUContext)`. On
+iOS, a renderer failure still panics, and `RunE` returns no error.
+
 ## Secrets
 
 `gui.SaveSecret(w, key, value)`, `gui.LoadSecret(w, key)` and

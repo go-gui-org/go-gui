@@ -45,6 +45,7 @@ var allowed = map[string]int{
 	"gui/backend/metal/icon_test.go":         5,
 	"gui/backend/metal/frame_pump_test.go":   1,
 	"gui/backend/metal/presentation_test.go": 1,
+	"gui/backend/metal/rune_test.go":         2,
 	// Shows the headless path, where soft.RenderToPNG runs OnInit.
 	"examples/headless_png/main_test.go": 1,
 	// Needs the real settings store, and runs OnInit once by hand.

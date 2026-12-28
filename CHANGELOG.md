@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **`backend.RunE`, `backend.RunAppE` and `backend.ErrNoGPUContext` (#1706).**
+  They restore the error-returning entry points that were made private in #230.
+  A startup failure comes back as a wrapped error, with no exit or panic, so an
+  app can log it, test it with `errors.Is` and exit in its own way. `Run` and
+  `RunApp` do not change. On web, `web.RunE` no longer opens an alert before it
+  returns the error; `Run` still alerts. On iOS, `UIApplicationMain` never
+  returns, and a renderer failure still panics.
+
 ### Changed
 
 - **The focus ring shows for keyboard use only (#1720).** After a mouse click or
@@ -21,6 +31,14 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **A later window that fails to open now closes the earlier ones in full
+  (#1706).** On X11, Win32 and Metal, `OnInit` had run for those windows, but
+  `WindowCleanup` did not, so `w.Ctx()` stayed live and animations kept running.
+  Metal did not destroy them either.
+- **A close of the main window now closes the other windows in full (#1706).**
+  On X11 and Win32, `RunApp` returned with the other windows still open and
+  registered.
 
 - **iOS: no `traitCollectionDidChange:` deprecation warning (#1696).** An app
   built for iOS 17 or later now learns of light/dark changes through

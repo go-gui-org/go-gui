@@ -6,6 +6,7 @@ package web
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -162,10 +163,13 @@ type stateBracket struct {
 }
 
 // Run initializes the web backend and runs the event/render
-// loop. Blocks forever. Panics on error; call RunE for
-// error-returning variant.
+// loop. Blocks forever. A startup failure opens an alert and
+// panics; call RunE for the error-returning variant.
 func Run(w *gui.Window) {
 	if err := RunE(w); err != nil {
+		// The alert is Run's alone: a page user sees why nothing drew.
+		// RunE's caller reports the error its own way (#1706).
+		js.Global().Call("alert", errors.Unwrap(err).Error())
 		panic(fmt.Sprintf("web: %v", err))
 	}
 }
@@ -186,9 +190,7 @@ func newBackend(w *gui.Window) (*Backend, error) {
 	doc := js.Global().Get("document")
 	canvas := doc.Call("getElementById", "go-gui-canvas")
 	if canvas.IsNull() || canvas.IsUndefined() {
-		const msg = "go-gui: canvas #go-gui-canvas not found"
-		js.Global().Call("alert", msg)
-		return nil, fmt.Errorf("%s", msg)
+		return nil, errors.New("go-gui: canvas #go-gui-canvas not found")
 	}
 
 	canvas.Set("tabIndex", 0)
@@ -221,6 +223,11 @@ func newBackend(w *gui.Window) (*Backend, error) {
 	sizeCanvas(canvas, cssW, cssH, dpiScale)
 
 	ctx2d := canvas.Call("getContext", "2d")
+	// A canvas that already holds a context of another type answers null. The
+	// calls below would panic, and RunE promises an error (#1706).
+	if ctx2d.IsNull() || ctx2d.IsUndefined() {
+		return nil, errors.New("go-gui: canvas #go-gui-canvas has no 2d context")
+	}
 
 	// Detect Canvas2D roundRect support. Safari added it in 15.4
 	// (March 2022); older versions need an arcTo fallback.
@@ -237,9 +244,7 @@ func newBackend(w *gui.Window) (*Backend, error) {
 	glyphBack := glyphweb.New(canvas, 1.0)
 	textSys, err := glyph.NewTextSystem(glyphBack)
 	if err != nil {
-		msg := "go-gui: text system init failed: " + err.Error()
-		js.Global().Call("alert", msg)
-		return nil, fmt.Errorf("%s", msg)
+		return nil, fmt.Errorf("go-gui: text system init failed: %w", err)
 	}
 
 	b := &Backend{
