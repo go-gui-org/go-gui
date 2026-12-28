@@ -155,15 +155,19 @@ type taggedEvent struct {
 
 // startXPump starts the event pump for Run's one window. release drops the
 // events still to come, so that the pump can reach the closed connection and
-// end after its reader has gone (#1706).
-func startXPump(src xEventSource) (events <-chan xgb.Event, release func()) {
+// end after its reader has gone (#1706). The channel release returns closes
+// when the pump has closed its channel and the drop loop has ended.
+func startXPump(src xEventSource) (events <-chan xgb.Event, release func() <-chan struct{}) {
 	ch := make(chan xgb.Event, 64)
 	go pumpXEvents(src, ch)
-	return ch, func() {
+	return ch, func() <-chan struct{} {
+		drained := make(chan struct{})
 		go func() {
+			defer close(drained)
 			for range ch {
 			}
 		}()
+		return drained
 	}
 }
 

@@ -11,17 +11,10 @@ import (
 )
 
 // floodSource yields n events and then reports a closed connection.
-// closed, when not nil, closes as the source reports the closed connection.
-type floodSource struct {
-	n      int
-	closed chan struct{}
-}
+type floodSource struct{ n int }
 
 func (s *floodSource) WaitForEvent() (xgb.Event, xgb.Error) {
 	if s.n == 0 {
-		if s.closed != nil {
-			close(s.closed)
-		}
 		return nil, nil
 	}
 	s.n--
@@ -50,12 +43,10 @@ func TestForwardXEventsEndsWithNoReader(t *testing.T) {
 // Run has the same leak on its own channel: nothing reads it after Run
 // returns, and the process goes on.
 func TestStartXPumpReleaseLetsThePumpEnd(t *testing.T) {
-	src := &floodSource{n: 500, closed: make(chan struct{})}
-	_, release := startXPump(src)
-	release()
+	_, release := startXPump(&floodSource{n: 500})
 	select {
-	case <-src.closed:
+	case <-release():
 	case <-time.After(5 * time.Second):
-		t.Fatal("pump is still blocked")
+		t.Fatal("pump is still blocked, or did not close its channel")
 	}
 }
