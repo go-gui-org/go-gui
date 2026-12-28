@@ -254,6 +254,10 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	} else {
 		layout.Shape.Height = fallbackLineHeight(*ts)
 	}
+	// The ellipsis cap below pins the measured content width, taken
+	// before the caller's MinWidth merges into Width: a cap inflated by
+	// that floor cut a text that already fit its box (#1737 review).
+	measuredW := layout.Shape.Width
 	if c.Mode == TextModeSingleLine ||
 		layout.Shape.Sizing.Width == SizingFixed {
 		layout.Shape.MinWidth = f32Max(
@@ -277,7 +281,7 @@ func (tv *textView) GenerateLayout(w *Window) Layout {
 	// the fill pass can take width from it.
 	if withEllipsis {
 		layout.Shape.Sizing = FillFit
-		layout.Shape.MaxWidth = layout.Shape.Width
+		layout.Shape.MaxWidth = measuredW
 		layout.Shape.MinWidth = 0
 	}
 

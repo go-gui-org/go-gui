@@ -121,6 +121,7 @@ func demoText(_ *gui.Window) gui.View {
 				}),
 			},
 		}),
+		textDemoCard("", "mode: .ellipsis", 180, []gui.View{ellipsizedLabel()}),
 		textDemoCard("", "", 0, []gui.View{
 			gui.Text(gui.TextCfg{
 				Text:      "Focus/select/copy: click inside block, drag selection, then Cmd/Ctrl+C.",
@@ -306,6 +307,22 @@ func textDemoCard(
 	}
 	return gui.Column(cfg)
 }
+
+// doc:snippet-begin text-ellipsis
+// Ellipsis lets the layout narrow a single-line label below its content,
+// which then ends in an ellipsis. Ignored in wrap modes and for
+// IsPassword; a running typewriter reveal defers the cut.
+
+func ellipsizedLabel() gui.View {
+	t := gui.CurrentTheme()
+	return gui.Text(gui.TextCfg{
+		Text:      "A label too long for its column",
+		Ellipsis:  true,
+		TextStyle: t.TextStyleBody,
+	})
+}
+
+// doc:snippet-end text-ellipsis
 
 func demoRtf(_ *gui.Window) gui.View {
 	t := gui.CurrentTheme()

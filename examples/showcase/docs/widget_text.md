@@ -25,12 +25,6 @@ gui.Text(gui.TextCfg{
         Size:  t.TextStyleBody.Size,
     },
 })
-
-// Truncating text
-gui.Text(gui.TextCfg{
-    Text:     "A label too long for its column",
-    Ellipsis: true,
-})
 ```
 
 ## Theme Style Shortcuts
@@ -51,6 +45,24 @@ gui.Text(gui.TextCfg{
 | TextModeMultiline      | Honors `\\n` line breaks                                       |
 | TextModeWrap           | Word-wraps to container width                                  |
 | TextModeWrapKeepSpaces | Wraps preserving whitespace                                    |
+
+## Truncating Text
+
+`Ellipsis` ends a single-line text with an ellipsis when the layout narrows it
+below its content. It sets the box to fill and drops its minimum width, so a
+parent can shrink it. Ignored in wrap modes and for `IsPassword`; a running
+typewriter reveal defers the cut until it completes.
+
+```go
+func ellipsizedLabel() gui.View {
+	t := gui.CurrentTheme()
+	return gui.Text(gui.TextCfg{
+		Text:      "A label too long for its column",
+		Ellipsis:  true,
+		TextStyle: t.TextStyleBody,
+	})
+}
+```
 
 ## Key Properties
 

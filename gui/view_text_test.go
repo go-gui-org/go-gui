@@ -3,6 +3,8 @@ package gui
 import (
 	"strings"
 	"testing"
+
+	"github.com/go-gui-org/go-glyph"
 )
 
 func TestTextGeneratesLayout(t *testing.T) {
@@ -302,5 +304,95 @@ func TestTextEllipsisRecutsEachFrame(t *testing.T) {
 	if label = tabText(row); label.TC.whole != full {
 		t.Errorf("whole = %q, want %q after two narrow frames",
 			label.TC.whole, full)
+	}
+}
+
+// The ellipsis cap is the measured content width, not the caller's
+// MinWidth merged into it: a cap inflated by that floor cut a text that
+// already fit its box (#1737 review). An app MinWidth is a request to
+// the layout, not content.
+func TestTextEllipsisMinWidthNotTheCap(t *testing.T) {
+	w := &Window{}
+	style := TextStyle{Size: 10}
+	layout := generateViewLayout(Text(TextCfg{
+		Text: "abc", MinWidth: 200, Ellipsis: true, TextStyle: style,
+	}), w)
+	if got := layout.Shape.MaxWidth; got != w.TextWidth("abc", style) {
+		t.Errorf("MaxWidth = %v, want the measured %v",
+			got, w.TextWidth("abc", style))
+	}
+}
+
+// A text that fits its box keeps no ellipsis even when an app MinWidth
+// sits above the box: the cut answers the box, not the floor.
+func TestTextEllipsisMinWidthDoesNotCut(t *testing.T) {
+	w := newTestWindow()
+	w.windowWidth, w.windowHeight = 300, 100
+	w.TestRender(func(*Window) View {
+		return Row(ContainerCfg{
+			ID:         "row",
+			Sizing:     FixedFit,
+			Width:      80,
+			Padding:    NoPadding,
+			SizeBorder: NoBorder,
+			Content: []View{Text(TextCfg{
+				Text:      "abc",
+				MinWidth:  200,
+				Ellipsis:  true,
+				TextStyle: TextStyle{Size: 10},
+			})},
+		})
+	})
+	row, _ := w.layout.FindByID("row")
+	if got := tabText(row).TC.Text; got != "abc" {
+		t.Errorf("label %q, want the uncut %q", got, "abc")
+	}
+}
+
+// ellipsisBudgetMeasurer mirrors the real measurers' budget: go-glyph's
+// TextWidth refuses a candidate past glyph.MaxTextLength and answers 0
+// (TextSystem.TextWidth), which the fit check in the search reads as
+// "fits" unless the search stays inside the budget.
+type ellipsisBudgetMeasurer struct{ stubTextMeasurer }
+
+func (m *ellipsisBudgetMeasurer) TextWidth(text string, s TextStyle) float32 {
+	if len(text) > glyph.MaxTextLength {
+		return 0
+	}
+	return m.stubTextMeasurer.TextWidth(text, s)
+}
+
+// A text past the shaper's budget does not come back whole with an
+// ellipsis appended: the search domain stays inside what the measurer
+// can measure (#1737 review).
+func TestEllipsizeMeasurerBudget(t *testing.T) {
+	w := &Window{windowBackend: windowBackend{
+		textMeasurer: &ellipsisBudgetMeasurer{
+			stubTextMeasurer: stubTextMeasurer{charWidth: 6, fontHeight: 12},
+		},
+	}}
+	style := TextStyle{Size: 10}
+	text := strings.Repeat("a", 21000)
+
+	// A box wide enough for any candidate: the cut must stop at the
+	// budget, not accept every oversize probe as fitting.
+	got := ellipsize(text, style, 1e9, w)
+	if !strings.HasSuffix(got, ellipsis) {
+		t.Fatalf("no ellipsis: len %d", len(got))
+	}
+	if len(got) > glyph.MaxTextLength {
+		t.Errorf("cut len %d, want at most the budget %d",
+			len(got), glyph.MaxTextLength)
+	}
+	head, _ := strings.CutSuffix(got, ellipsis)
+	if head != text[:len(head)] {
+		t.Errorf("cut is not a prefix of the text: len %d", len(head))
+	}
+
+	// A narrow box on the same text cuts inside the budget normally. The
+	// stub measures bytes, so the 3-byte ellipsis costs 18: 7 a's plus it
+	// is the longest pair under 60.
+	if got := ellipsize(text, style, 60, w); got != "aaaaaaa…" {
+		t.Errorf("narrow cut %q", got)
 	}
 }
