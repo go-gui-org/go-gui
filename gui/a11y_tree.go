@@ -362,6 +362,13 @@ func a11yActionCallback(w *Window, action, index int) {
 	if l.Shape.Disabled {
 		return
 	}
+	// An assistive technology's action is keyboard use, not a press: the
+	// focus ring shows again (#1720). Set before dispatch, so a handler
+	// that moves focus reads it.
+	if (action == A11yActionPress && ev.OnClick != nil) ||
+		(action != A11yActionPress && ev.OnKeyDown != nil) {
+		w.viewState.pointerInput = false
+	}
 	ran := false
 	switch action {
 	case A11yActionPress:

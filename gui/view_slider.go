@@ -505,7 +505,7 @@ func sliderAmendLayoutSlide(
 		return
 	}
 	if w != nil {
-		focused := w.IsFocus(layout.Shape.idKey())
+		focused := w.focusCue(layout.Shape.idKey())
 		// Before the pressed branch, so a held drag keeps the ring as
 		// the wrapper ring it replaced did. applyFocusRingShadow is
 		// inert under a theme with no ring and never displaces a

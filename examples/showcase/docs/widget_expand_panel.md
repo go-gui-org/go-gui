@@ -42,6 +42,8 @@ no space and draws nothing.
 | MinHeight        | float32  | Minimum height                        |
 | MaxHeight        | float32  | Maximum height                        |
 
+The header shows its focus ring for keyboard use only.
+
 ## Disclosure Icons
 
 `DisclosureOpen` and `DisclosureClosed` (`IconCfg`) replace the triangle at the

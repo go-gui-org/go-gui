@@ -192,7 +192,7 @@ func Switch(cfg SwitchCfg) View {
 				pill.Color, pill.ColorBorder = pillColors.pick(stateFlags{
 					disabled: ctx.Layout.Shape.Disabled,
 					pressed:  ctx.Window.IsPressed(ctx.Layout.Shape.idKey()),
-					focused:  ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+					focused:  ctx.Window.focusCue(ctx.Layout.Shape.idKey()),
 					hovered:  true,
 				})
 			}
@@ -216,7 +216,7 @@ func Switch(cfg SwitchCfg) View {
 					disabled: ctx.Layout.Shape.Disabled,
 					pressed: ctx.Window.isKeyPressed(
 						ctx.Layout.Shape.idKey()),
-					focused: ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+					focused: ctx.Window.focusCue(ctx.Layout.Shape.idKey()),
 				})
 			},
 			// Ring shadow on the focusable row; the pill keeps its own

@@ -49,6 +49,10 @@ There is no "did anything change" return. Every caller assigns unconditionally,
 which is the point: a reported change would put back the per-site `if` that
 produced the bug history.
 
+"Focused" in this rule means that the control shows its focus cue: it has focus,
+and the last input was a key or it is a text field (#1720,
+[focus-visible.md](focus-visible.md)).
+
 ## What `ColorSet.Focus` means now
 
 Under a hover-first fill, the focus fill shows only where a control is focused

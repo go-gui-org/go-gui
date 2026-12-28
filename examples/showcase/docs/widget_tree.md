@@ -67,6 +67,9 @@ required configuration.
 
 ## Keyboard Navigation
 
+The tree border shows focus for keyboard use only. The fill of the focused row
+shows the position, so it shows after a click too.
+
 `Up` / `Down` / `Left` (collapse) / `Right` (expand) / `Home` / `End` / `Enter`
 / `Space`
 

@@ -1438,6 +1438,37 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// Focused after a press: no ring (#1720).
+			name:    "button_pointer_focused",
+			focusID: "btn",
+			build: func(w *Window) View {
+				w.viewState.pointerInput = true
+				return Button(ButtonCfg{
+					ID:      "btn",
+					Content: []View{Text(TextCfg{Text: "Save"})},
+					OnClick: func(EventCtx) {},
+				})
+			},
+		},
+		{
+			name:    "toggle_pointer_focused",
+			focusID: "tg",
+			build: func(w *Window) View {
+				w.viewState.pointerInput = true
+				return Toggle(CheckboxCfg{ID: "tg", Label: "Wrap",
+					OnClick: func(EventCtx) {}})
+			},
+		},
+		{
+			// A text field keeps its ring after a press.
+			name:    "input_pointer_focused",
+			focusID: "in",
+			build: func(w *Window) View {
+				w.viewState.pointerInput = true
+				return Input(InputCfg{ID: "in", Text: "typed value"})
+			},
+		},
+		{
 			// Focused and held by Space: the click color replaces the
 			// focus color, as a held mouse button does (#658).
 			name:       "button_space_pressed",

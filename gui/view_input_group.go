@@ -220,8 +220,18 @@ func inputGroupFocusAmend(colorBorder Color) func(EventCtx) {
 		// The segments' IDs are scoped under the group's, so focus is
 		// within the group exactly when the focus ID has the group's
 		// effective ID as a path prefix.
-		if !targetWithin(ctx.Window.FocusID(), shape.idKey()) {
+		focusID := ctx.Window.FocusID()
+		if !targetWithin(focusID, shape.idKey()) {
 			return
+		}
+		// A text segment keeps the cue after a press; a button or select
+		// segment follows the keyboard rule (#1720). The walk runs only
+		// after a press, on the one group that holds focus.
+		if ctx.Window.viewState.pointerInput {
+			caret, edit := findEditTargetsIn(ctx.Layout, focusID, 0)
+			if !caret && edit == nil {
+				return
+			}
 		}
 		if colorBorder.IsSet() {
 			shape.ColorBorder = colorBorder

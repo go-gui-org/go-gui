@@ -25,6 +25,11 @@ Tree, Combobox, DatePicker, Listbox, …); everything else is opt-in. Full list 
 `docs/architecture.md`, current inventory from `ergonomics-audit -mode focus`.
 See `docs/specs/focusable-default-input.md`.
 
+**Paint a focus cue with `w.focusCue(effID)` or `w.shapeFocusCue(shape)`; use
+`IsFocus` for logic.** The cue shows for keyboard use only, except on a text
+field (#1720, `docs/specs/focus-visible.md`). Add a new focusable widget to
+`focusVisibleCases` in `gui/focus_visible_test.go`.
+
 ### Identity
 
 **`Shape.ID` is a leaf; identity is the effective ID.** Layout _generation_

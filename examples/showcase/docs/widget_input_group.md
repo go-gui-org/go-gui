@@ -48,7 +48,8 @@ the effective ID `price:amount`. Use that ID with `SetFocus`.
 
 The group is not a tab stop. Each input, select and button keeps its own place
 in the tab order. When a segment has focus, the group shows the focus border and
-the focus ring around the whole control.
+the focus ring around the whole control. After a mouse click, the group shows
+them only when the segment is a text field.
 
 ## Fill Width
 

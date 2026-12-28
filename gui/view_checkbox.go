@@ -235,7 +235,7 @@ func Checkbox(cfg CheckboxCfg) View {
 			box.Color, box.ColorBorder = boxColors.pick(stateFlags{
 				disabled: ctx.Layout.Shape.Disabled,
 				pressed:  ctx.Window.IsPressed(ctx.Layout.Shape.idKey()),
-				focused:  ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+				focused:  ctx.Window.focusCue(ctx.Layout.Shape.idKey()),
 				hovered:  true,
 			})
 		},
@@ -256,7 +256,7 @@ func Checkbox(cfg CheckboxCfg) View {
 					disabled: ctx.Layout.Shape.Disabled,
 					pressed: ctx.Window.isKeyPressed(
 						ctx.Layout.Shape.idKey()),
-					focused: ctx.Window.IsFocus(ctx.Layout.Shape.idKey()),
+					focused: ctx.Window.focusCue(ctx.Layout.Shape.idKey()),
 				})
 			},
 			// Ring shadow on the focusable row; the box keeps its own

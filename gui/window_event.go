@@ -171,6 +171,10 @@ func (w *Window) handleUnfocusedEvent() {
 }
 
 func (w *Window) handleKeyDownEvent(layout *Layout, e *Event) {
+	// Before dispatch, so a handler reads the state this key made.
+	if keyShowsFocus(e) {
+		w.viewState.pointerInput = false
+	}
 	// Escape cancels a held Space press or a hold-to-action fill without
 	// a click, and still goes on to whatever else handles it (closing a
 	// dialog, say).
@@ -276,6 +280,9 @@ func (w *Window) handleMouseDownEvent(layout *Layout, e *Event) {
 // and the drag-scroll tap replay all press through it, so all three
 // follow one rule.
 func (w *Window) pressWalk(layout *Layout, e *Event) {
+	// A press hides the focus ring (#1720). Set before dispatch, so a
+	// dialog that a click opens shows no ring either.
+	w.viewState.pointerInput = true
 	inputDatePressOutside(w, e.MouseX, e.MouseY)
 	datePickerPressOutside(w, e.MouseX, e.MouseY)
 	claimed := w.viewState.focusSetCount

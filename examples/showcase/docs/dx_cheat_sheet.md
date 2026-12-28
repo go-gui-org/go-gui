@@ -212,6 +212,9 @@ gui.Interactive("ok", func(s gui.InteractionState) gui.View {
 })
 ```
 
+For a focus ring, read `s.FocusVisible`, not `s.Focused`. `Focused` stays true
+after a click. `FocusVisible` is true only after a key (#1720).
+
 A view that already has its own `GenerateLayout` can call `IsHovered` and
 `IsPressed` directly, with `w.EffID(cfg.ID)`.
 

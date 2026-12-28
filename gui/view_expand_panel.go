@@ -153,7 +153,7 @@ func expandPanel(cfg ExpandPanelCfg, headID string) View {
 			// focusRingAmend, which this replaced, returned early on
 			// a disabled shape for the same reason.
 			key := shape.idKey()
-			focused := !shape.Disabled && ctx.Window.IsFocus(key)
+			focused := !shape.Disabled && ctx.Window.focusCue(key)
 			shape.Color, shape.ColorBorder = headerColors.pick(stateFlags{
 				disabled: shape.Disabled,
 				pressed:  ctx.Window.isKeyPressed(key),
@@ -248,7 +248,7 @@ func expandPanel(cfg ExpandPanelCfg, headID string) View {
 						headerColors.pick(stateFlags{
 							disabled: ctx.Layout.Shape.Disabled,
 							pressed:  ctx.Window.IsPressed(ctx.Layout.Shape.idKey()),
-							focused: ctx.Window.IsFocus(
+							focused: ctx.Window.focusCue(
 								ctx.Layout.Shape.idKey()),
 							hovered: true,
 						})

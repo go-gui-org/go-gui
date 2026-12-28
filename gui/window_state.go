@@ -315,10 +315,15 @@ type viewState struct {
 	// button: a second button pressed during a drag must not replace
 	// the first, and its release must not end the first (#1098).
 	// The zero value is "no button", so no seed is needed.
-	mouseButtonsHeld         uint16
-	mouseCursor              MouseCursor
-	inputCursorOn            atomic.Bool
-	menuKeyNav               bool
+	mouseButtonsHeld uint16
+	mouseCursor      MouseCursor
+	inputCursorOn    atomic.Bool
+	menuKeyNav       bool
+	// pointerInput is true when the last input that counts was a mouse or
+	// touch press, false when it was a key (#1720). It hides the focus cue
+	// of non-text controls (focus_ring.go). The zero value means keyboard,
+	// so focus set at startup shows its ring.
+	pointerInput             bool
 	externalAPIWarningLogged bool
 	// imeEditContext is the last IME activation pushed to the
 	// platform: true while the focused widget is an editable text

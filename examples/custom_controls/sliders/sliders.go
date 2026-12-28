@@ -232,7 +232,7 @@ func appleSlider(app *App, t track, icon string) gui.View {
 			knobColor = applePress
 		}
 		shadow := knobShadow
-		if s.Focused {
+		if s.FocusVisible {
 			shadow = focusRing
 		}
 		return gui.SliderParts{
@@ -331,7 +331,7 @@ func materialSlider(app *App, t track) gui.View {
 	return slider(app, t, materialW, materialH, func(s gui.SliderLookState) gui.SliderParts {
 		const trackH, bladeH = 16, 28
 		blade, bladeW := materialBlade, float32(materialBladeW)
-		if s.Pressed || s.Focused {
+		if s.Pressed || s.FocusVisible {
 			// A wider blade shows focus and the drag, as Material does.
 			bladeW = 6
 		}
@@ -385,7 +385,7 @@ func xpSlider(app *App, t track) gui.View {
 	return slider(app, t, xpW, xpH, func(s gui.SliderLookState) gui.SliderParts {
 		const troughH, capH = 6, 3
 		caps := xpGreen
-		if s.Hovered || s.Pressed || s.Focused {
+		if s.Hovered || s.Pressed || s.FocusVisible {
 			caps = xpHot
 		}
 		return gui.SliderParts{

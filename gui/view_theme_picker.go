@@ -148,7 +148,7 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 			ctx.Consume()
 		},
 		AmendLayout: func(ctx EventCtx) {
-			if ctx.Window.IsFocus(focusID) {
+			if ctx.Window.focusCue(focusID) {
 				ctx.Layout.Shape.Color = colorFocus
 				ctx.Layout.Shape.ColorBorder = colorBorderFocus
 			}

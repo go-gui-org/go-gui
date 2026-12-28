@@ -241,7 +241,7 @@ func datePickerMonth(
 				borderColor = ds.Border
 			}
 			// Last: the focus ring is the keyboard user's only cue.
-			if isFocused && w.IsFocus(cfg.ID) {
+			if isFocused && w.focusCue(cfg.ID) {
 				borderColor = cfg.Colors.BorderFocus
 			}
 
