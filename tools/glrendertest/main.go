@@ -115,6 +115,10 @@ var x11Tests = []string{
 	"TestTransparentNoARGBUsesSoft",
 	"TestTransparentSoftInitFailureFallsBackToGL",
 	"TestTransparentNoCompositorKeepsGL",
+	// RunAppE closes the open windows when it returns (#1706). The first
+	// window needs a real GL context.
+	"TestX11RunAppELaterWindowFailureClosesOpenWindows",
+	"TestX11RunAppEMainCloseClosesOtherWindows",
 }
 
 // win32Tests run on Windows only, where their file is built. They need a
@@ -144,6 +148,9 @@ var win32Tests = []string{
 	"TestGLWin32FadeOnOwnDCClass",
 	// The size a frameless GL window starts with (#1424).
 	"TestGLWin32FramelessStartSize",
+	// RunAppE closes the open windows when it returns (#1706).
+	"TestWin32RunAppELaterWindowFailureClosesOpenWindows",
+	"TestWin32RunAppEMainCloseClosesOtherWindows",
 }
 
 // win32SoftTests are the GOGUI_RENDERER=soft present tests (#1310). They

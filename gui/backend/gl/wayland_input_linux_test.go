@@ -338,7 +338,7 @@ func TestWaylandKeyboard(t *testing.T) {
 		},
 	})
 	done := make(chan error, 1)
-	go func() { done <- runE(w) }()
+	go func() { done <- RunE(w) }()
 	select {
 	case err := <-done:
 		if err != nil {

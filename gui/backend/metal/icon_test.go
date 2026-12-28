@@ -40,6 +40,9 @@ func TestNewIncludesActivation(t *testing.T) {
 // gui.NewTestWindow. Each window it makes defers WindowCleanup instead,
 // so no window stays live while the package tests run (#1529).
 func runMainThreadTests() {
+	// 0. A failed later window closes the earlier ones (#1706).
+	runAppEFailureTest()
+
 	// 1. activateApp must not crash — validates the ObjC function
 	//    exists, compiles, links, and can be called.
 	activateApp()

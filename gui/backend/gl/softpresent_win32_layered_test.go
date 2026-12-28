@@ -551,7 +551,7 @@ func TestWin32ResizeBeforeRun(t *testing.T) {
 		}
 		t.Cleanup(func() { newSoftPresentWin32Func = old })
 		var s seen
-		err := runAppE(gui.NewApp(), open(layeredCfg(false), &s))
+		err := RunAppE(gui.NewApp(), open(layeredCfg(false), &s))
 		if err != nil {
 			softWin32Skip(t, "no soft window: %v", err)
 		}

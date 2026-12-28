@@ -329,7 +329,7 @@ func TestWaylandRunCloses(t *testing.T) {
 		return gui.Column(gui.ContainerCfg{})
 	})
 	done := make(chan error, 1)
-	go func() { done <- runE(w) }()
+	go func() { done <- RunE(w) }()
 	select {
 	case err := <-done:
 		if err != nil {
@@ -363,7 +363,7 @@ func TestWaylandRunAppTwoWindows(t *testing.T) {
 			OnInit: func(w *gui.Window) { second <- w }})
 	}})
 	done := make(chan error, 1)
-	go func() { done <- runAppE(app, first) }()
+	go func() { done <- RunAppE(app, first) }()
 
 	select {
 	case <-second:
@@ -409,7 +409,7 @@ func TestWaylandRunAppFallbackStaysX11(t *testing.T) {
 	}
 	defer func() { newWaylandBackendFunc = old }()
 
-	_ = runAppE(gui.NewApp(), waylandTestWindow(t, gui.WindowCfg{}))
+	_ = RunAppE(gui.NewApp(), waylandTestWindow(t, gui.WindowCfg{}))
 	if tries != 0 {
 		t.Errorf("the X11 RunApp loop tried Wayland %d times after declining it", tries)
 	}
@@ -433,12 +433,12 @@ func TestWaylandRunAppFirstWindowFallsBack(t *testing.T) {
 	}
 	defer func() { newWaylandBackendFunc = old }()
 
-	err := runAppE(gui.NewApp(), waylandTestWindow(t, gui.WindowCfg{}))
+	err := RunAppE(gui.NewApp(), waylandTestWindow(t, gui.WindowCfg{}))
 	if tries != 1 {
 		t.Fatalf("Wayland window tries = %d, want 1", tries)
 	}
 	if err == nil || strings.Contains(err.Error(), "test: no Wayland window") {
-		t.Fatalf("runAppE = %v; want the X11 open's error after a fall back", err)
+		t.Fatalf("RunAppE = %v; want the X11 open's error after a fall back", err)
 	}
 	if wlShared != nil {
 		t.Error("the fall back left the Wayland display open")

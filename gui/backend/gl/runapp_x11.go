@@ -87,16 +87,18 @@ func (b *Backend) Run(w *gui.Window) {
 
 // Run initializes the backend, runs the event loop, and cleans up on
 // exit. A GPU-context failure prints advice and exits non-zero; any
-// other error panics. Call runE for the error-returning variant.
+// other error panics. Call RunE for the error-returning variant.
 func Run(w *gui.Window) {
-	if err := runE(w); err != nil {
+	if err := RunE(w); err != nil {
 		exitNoGPUOrPanic(err)
 	}
 }
 
 // RunE initializes the backend, runs the event loop, and cleans up on
-// exit. Returns an error instead of panicking.
-func runE(w *gui.Window) error {
+// exit. A startup failure is returned as a wrapped error, with no print, exit
+// or panic. A normal close returns nil.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunE(w *gui.Window) error {
 	b, err := New(w)
 	if err != nil {
 		return fmt.Errorf("gl: %w", err)
@@ -108,9 +110,9 @@ func runE(w *gui.Window) error {
 
 // RunApp starts a multi-window event loop. A GPU-context failure
 // prints advice and exits non-zero; any other error panics. Call
-// runAppE for the error-returning variant.
+// RunAppE for the error-returning variant.
 func RunApp(app *gui.App, initialWindows ...*gui.Window) {
-	if err := runAppE(app, initialWindows...); err != nil {
+	if err := RunAppE(app, initialWindows...); err != nil {
 		exitNoGPUOrPanic(err)
 	}
 }
@@ -163,8 +165,14 @@ func liveBackend(backends map[uint32]*Backend, te taggedEvent) bool {
 // registered with app, keyed by its X window id. Blocks until the last
 // window closes.
 //
+// A startup failure is returned as a wrapped error, with no print, exit or
+// panic. When a later initial window fails, the windows already open are
+// closed; their OnInit has run, so this is not a retry API. A lost Wayland
+// connection is returned as well. A normal close returns nil.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+//
 //nolint:gocyclo // backend event loop
-func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
+func RunAppE(app *gui.App, initialWindows ...*gui.Window) error {
 	runtime.LockOSThread()
 	// Balanced for the same reason as New's lock (#827): a caller whose
 	// goroutine returns after RunApp must not exit with its thread locked.
@@ -207,15 +215,6 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 		return nil
 	}
 
-	for _, w := range initialWindows {
-		if err := open(w); err != nil {
-			for _, b := range backends {
-				b.Destroy()
-			}
-			return fmt.Errorf("gl: create window: %w", err)
-		}
-	}
-
 	closeWindow := func(b *Backend) bool {
 		id := uint32(b.plat.window)
 		if w := app.Window(id); w != nil {
@@ -224,6 +223,23 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 		b.Destroy()
 		delete(backends, id)
 		return app.Unregister(id)
+	}
+
+	// closeRest closes every window still open. A return to the caller, on a
+	// failed start or after the main window closes, must leave none behind.
+	closeRest := func() {
+		for _, b := range backends {
+			closeWindow(b)
+		}
+	}
+
+	for _, w := range initialWindows {
+		if err := open(w); err != nil {
+			// The caller gets the error and can keep running, so the open
+			// windows need the full close, not only Destroy (#1706).
+			closeRest()
+			return fmt.Errorf("gl: create window: %w", err)
+		}
 	}
 
 	dispatch := func(te taggedEvent) {
@@ -259,7 +275,8 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 				continue
 			}
 			if closeWindow(b) {
-				return nil // last window closed
+				closeRest()
+				return nil // the app is done (ExitMode)
 			}
 		}
 		if len(backends) == 0 {

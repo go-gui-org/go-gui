@@ -301,7 +301,7 @@ func (d *wlDisplay) useNamedSoft() error {
 // autoPickSoft is openWaylandDisplay's unset-GOGUI_RENDERER case, once dpy is
 // open: probe this display, not X11's, since on a Cinnamon Wayland session
 // they differ (#1265). The probe's context is current on this thread only
-// while it runs; New and runAppE have locked the thread.
+// while it runs; New and RunAppE have locked the thread.
 func (d *wlDisplay) autoPickSoft(dpy uintptr) {
 	soft, why := waylandAutoSoft(probeContext(dpy, d.eglConfig), d.shm.Valid())
 	if why != "" {

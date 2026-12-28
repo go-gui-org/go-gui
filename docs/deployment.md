@@ -140,6 +140,32 @@ writer, does not wait for the choice. It tries GL with the same fallback on its
 own, so it could end on another renderer than the first window on a machine
 where the two attempts differ.
 
+### Handle a startup failure
+
+`backend.Run` and `backend.RunApp` panic when startup fails. A GPU-context
+failure prints one line and exits with status 1. To log the failure, or to exit
+in your own way, call `backend.RunE` or `backend.RunAppE`. They return the error
+and do not print, exit or panic.
+
+```go
+func start(w *gui.Window) {
+	err := backend.RunE(w)
+	if errors.Is(err, backend.ErrNoGPUContext) {
+		log.Printf("no GPU context: %v", err)
+		os.Exit(2)
+	}
+	if err != nil {
+		log.Fatalf("start: %v", err)
+	}
+}
+```
+
+`ErrNoGPUContext` is reported on Linux and Windows only. When a later window of
+`RunAppE` fails, the windows already open are closed. Their `OnInit` has run, so
+do not treat this as a retry API. On iOS, `UIApplicationMain` never returns, and
+a renderer failure still panics. On Android, `RunE` returns an error that wraps
+`errors.ErrUnsupported`.
+
 On X11 libxkbcommon is optional. Keys, shortcuts and switching between keyboard
 layouts work without it; with it, the X11 backend also types letters of scripts
 with legacy keysyms (Cyrillic, Greek, Hebrew) and capitalizes them under Caps

@@ -32,3 +32,17 @@ func RunApp(*gui.App, ...*gui.Window) { macOSRequiresArm64() }
 
 //go:linkname macOSRequiresArm64 github.com/go-gui-org/go-gui/gui/backend.macOS_requires_arm64__Intel_Macs_are_not_supported
 func macOSRequiresArm64()
+
+// RunE is not available on darwin/amd64. The build fails at link.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunE(*gui.Window) error {
+	macOSRequiresArm64()
+	return nil
+}
+
+// RunAppE is not available on darwin/amd64. The build fails at link.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunAppE(*gui.App, ...*gui.Window) error {
+	macOSRequiresArm64()
+	return nil
+}

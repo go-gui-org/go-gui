@@ -197,7 +197,7 @@ func TestWaylandClipboard(t *testing.T) {
 		OnInit: func(w *gui.Window) { go steps(w, wlShared) },
 	})
 	done := make(chan error, 1)
-	go func() { done <- runE(w) }()
+	go func() { done <- RunE(w) }()
 	select {
 	case err := <-done:
 		if err != nil {

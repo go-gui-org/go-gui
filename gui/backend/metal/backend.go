@@ -41,6 +41,10 @@ type Backend struct {
 	*windowState
 }
 
+// createWindowStateFunc is a test seam: it lets a test fail one window of a
+// multi-window start.
+var createWindowStateFunc = createWindowState
+
 // New creates a Metal backend and initializes the window.
 // exportaudit:keep — lowercase new shadows the Go builtin
 func New(w *gui.Window) (*Backend, error) {
@@ -50,7 +54,7 @@ func New(w *gui.Window) (*Backend, error) {
 	// window is visible on macOS for CLI-launched binaries.
 	metalAppInit()
 
-	ws, err := createWindowState(w)
+	ws, err := createWindowStateFunc(w)
 	if err != nil {
 		return nil, fmt.Errorf("metal: %w", err)
 	}
@@ -133,15 +137,16 @@ func (b *Backend) Run(w *gui.Window) {
 // cleans up on exit. Panics on error; call RunE for error-returning
 // variant.
 func Run(w *gui.Window) {
-	if err := runE(w); err != nil {
+	if err := RunE(w); err != nil {
 		panic(fmt.Sprintf("metal: %v", err))
 	}
 }
 
 // RunE initializes the Metal backend, runs the event loop, and
-// cleans up on exit. Returns an error instead of panicking so
-// embedders and tests can handle backend init failures.
-func runE(w *gui.Window) error {
+// cleans up on exit. A startup failure is returned as a wrapped error, with no
+// print or panic. A normal close returns nil.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunE(w *gui.Window) error {
 	b, err := New(w)
 	if err != nil {
 		return fmt.Errorf("metal: %w", err)
@@ -154,18 +159,23 @@ func runE(w *gui.Window) error {
 // RunApp starts a multi-window event loop. Panics on error;
 // call RunAppE for error-returning variant.
 func RunApp(app *gui.App, initialWindows ...*gui.Window) {
-	if err := runAppE(app, initialWindows...); err != nil {
+	if err := RunAppE(app, initialWindows...); err != nil {
 		panic(fmt.Sprintf("metal: %v", err))
 	}
 }
 
 // RunAppE starts a multi-window event loop. Each window in
 // initialWindows is created and registered with app. Blocks
-// until the app signals exit. Returns an error instead of
-// panicking so embedders and tests can handle init failures.
+// until the app signals exit.
+//
+// A startup failure is returned as a wrapped error, with no print or panic.
+// When a later initial window fails, the windows already open are closed;
+// their OnInit has run, so this is not a retry API. A normal close returns
+// nil.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
 //
 //nolint:gocyclo // backend event loop
-func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
+func RunAppE(app *gui.App, initialWindows ...*gui.Window) error {
 	runtime.LockOSThread()
 
 	// Before metalAppInit: a launch with documents delivers them in
@@ -180,9 +190,23 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 
 	states := make(map[uint32]*windowState)
 
+	// Registered before the first window, so a later window that fails closes
+	// the earlier ones too. Their OnInit has run, and the caller gets the
+	// error and can keep running (#1706). The same path serves a quit.
+	defer func() {
+		metalStopFramePump()
+		for wid, ws := range states {
+			if w := app.Window(wid); w != nil {
+				w.WindowCleanup()
+			}
+			ws.destroy()
+			app.Unregister(wid)
+		}
+	}()
+
 	// Create initial windows.
 	for _, w := range initialWindows {
-		ws, err := createWindowState(w)
+		ws, err := createWindowStateFunc(w)
 		if err != nil {
 			return fmt.Errorf("metal: create window: %w", err)
 		}
@@ -195,13 +219,6 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 			w.Config.OnInit(w)
 		}
 	}
-
-	defer func() {
-		metalStopFramePump()
-		for _, ws := range states {
-			ws.destroy()
-		}
-	}()
 
 	setWakeFn := func(w *gui.Window) {
 		w.SetWakeMainFn(wakeUp)
@@ -229,7 +246,7 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 			select {
 			case cfg := <-app.PendingOpen():
 				w := gui.NewWindow(cfg)
-				ws, err := createWindowState(w)
+				ws, err := createWindowStateFunc(w)
 				if err != nil {
 					log.Printf("metal: open window: %v", err)
 					continue
@@ -330,15 +347,6 @@ func runAppE(app *gui.App, initialWindows ...*gui.Window) error {
 		}
 	}
 
-	// Cleanup remaining windows. Delete each entry so the deferred
-	// cleanup above does not destroy it a second time.
-	for wid, ws := range states {
-		if w := app.Window(wid); w != nil {
-			w.WindowCleanup()
-		}
-		ws.destroy()
-		delete(states, wid)
-	}
 	return nil
 }
 

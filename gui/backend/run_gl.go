@@ -15,3 +15,18 @@ func Run(w *gui.Window) { glbackend.Run(w) }
 func RunApp(app *gui.App, windows ...*gui.Window) {
 	glbackend.RunApp(app, windows...)
 }
+
+// RunE is Run with the startup failure returned as a wrapped error, with no
+// print, exit or panic. It returns nil after a normal close.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunE(w *gui.Window) error { return glbackend.RunE(w) }
+
+// RunAppE is RunApp with the startup failure returned as a wrapped error. When
+// a later initial window fails, the windows already open are closed; their
+// OnInit has run, so this is not a retry API. It returns nil after a normal
+// close. On Linux it can also
+// return a Wayland connection loss after startup, which RunE only logs.
+// exportaudit:keep — error-returning entry point for app mains (#1706)
+func RunAppE(app *gui.App, windows ...*gui.Window) error {
+	return glbackend.RunAppE(app, windows...)
+}
