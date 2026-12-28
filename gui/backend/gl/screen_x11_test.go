@@ -342,29 +342,47 @@ func TestX11ScalePerMonitor(t *testing.T) {
 	}
 }
 
-// A move off the monitor that Screens gave the window's scale to has to queue
-// a check, also when the scale is the same.
+// A move that changes the monitor Screens gives the window's scale to has to
+// queue a check, also when the scale is the same.
 func TestNoteScaleReadReportsANewOwner(t *testing.T) {
 	t.Parallel()
-	a := image.Rect(0, 0, 1920, 1080)
-	p := platformState{curCrtc: 1, ownerRect: a}
-	if p.noteScaleRead(image.Pt(10, 10), 1, false) {
-		t.Error("same monitor and source reported as changed")
+	apart := []image.Rectangle{
+		image.Rect(0, 0, 1920, 1080),
+		image.Rect(1920, 0, 3840, 1080),
 	}
-	if !p.noteScaleRead(image.Pt(2000, 10), 2, false) {
-		t.Error("new monitor not reported")
+	// The second monitor starts inside the first. The first one owns the
+	// shared area, because it has the lower index.
+	overlap := []image.Rectangle{
+		image.Rect(0, 0, 1920, 1080),
+		image.Rect(1280, 0, 3200, 1080),
 	}
-	if p.scaleAt != image.Pt(2000, 10) || p.curCrtc != 2 {
-		t.Errorf("recorded %v crtc %d", p.scaleAt, p.curCrtc)
-	}
-	// The monitors moved under the window: the last read named b while the
-	// CRTC stayed 1. A move back onto a is then a change of owner.
-	p = platformState{curCrtc: 1, ownerRect: image.Rect(1920, 0, 3840, 1080)}
-	if !p.noteScaleRead(image.Pt(10, 10), 1, false) {
-		t.Error("owner change with the same CRTC not reported")
+	for _, c := range []struct {
+		name  string
+		rects []image.Rectangle
+		owner int
+		at    image.Point
+		want  bool
+	}{
+		{"same monitor", apart, 0, image.Pt(10, 10), false},
+		{"new monitor", apart, 0, image.Pt(2000, 10), true},
+		{"into the overlap, new owner", overlap, 1, image.Pt(1500, 10), true},
+		{"into the overlap, same owner", overlap, 0, image.Pt(1500, 10), false},
+		{"off screen to off screen", apart, -1, image.Pt(-500, -500), false},
+		{"off screen to a monitor", apart, -1, image.Pt(10, 10), true},
+		{"off every monitor", apart, 0, image.Pt(-10, -10), true},
+		// No Screens read yet: owner 0 of an empty list.
+		{"no read", nil, 0, image.Pt(10, 10), true},
+	} {
+		p := platformState{curCrtc: 1, ownerRects: c.rects, owner: c.owner}
+		if got := p.noteScaleRead(c.at, 2, false); got != c.want {
+			t.Errorf("%s: noteScaleRead = %v, want %v", c.name, got, c.want)
+		}
+		if p.scaleAt != c.at || p.curCrtc != 2 {
+			t.Errorf("%s: recorded %v crtc %d", c.name, p.scaleAt, p.curCrtc)
+		}
 	}
 	// With one Xft scale for all, a move changes no entry.
-	p = platformState{scaleFromXft: true, ownerRect: a}
+	p := platformState{scaleFromXft: true, ownerRects: apart}
 	if p.noteScaleRead(image.Pt(2000, 10), 0, true) {
 		t.Error("move under Xft.dpi reported")
 	}

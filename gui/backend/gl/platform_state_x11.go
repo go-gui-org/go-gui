@@ -141,8 +141,12 @@ type platformState struct {
 	// the origin maybeRescaleDPI used. lastRootX/Y can differ, because other
 	// callers refresh them without a rescale.
 	scaleAt image.Point
-	// ownerRect is the monitor the last Screens read gave scale to, or empty.
-	ownerRect image.Rectangle
+	// ownerRects are the monitors of the last Screens read, and owner is the
+	// index in them of the one that got scale, or -1. Before the first read,
+	// the zero values (index 0 of an empty list) match no lookup, so a move
+	// reports a change.
+	ownerRects []image.Rectangle
+	owner      int
 	// scaleFromXft is set when scale came from Xft.dpi, not from RandR.
 	scaleFromXft bool
 

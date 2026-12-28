@@ -111,12 +111,14 @@ func (p *platformState) scaleMonitor(monitors []image.Rectangle) int {
 
 // noteScaleRead records where the window's scale was just read, and reports
 // whether Screens may now give that scale to another entry, or compute the
-// others another way, although the scale itself is the same. The test is the
-// monitor the last Screens read gave it to (ownerRect), not the CRTC: after a
-// live layout change, that read can name a monitor the window's CRTC never was.
+// others another way, although the scale itself is the same. The test repeats
+// the lookup of scaleMonitor on the monitors of the last Screens read, so both
+// agree where monitors overlap or the point is on none. It does not use the CRTC:
+// after a live layout change, that read can name a monitor the window's CRTC
+// never was.
 func (p *platformState) noteScaleRead(at image.Point, crtc randr.Crtc,
 	fromXft bool) bool {
-	changed := fromXft != p.scaleFromXft || !fromXft && !at.In(p.ownerRect)
+	changed := fromXft != p.scaleFromXft || !fromXft && originMonitor(at, p.ownerRects) != p.owner
 	p.scaleAt, p.curCrtc, p.scaleFromXft = at, crtc, fromXft
 	return changed
 }
@@ -512,10 +514,7 @@ func (n *nativePlatform) WindowScreens() []gui.Screen {
 	}
 	monitors, primary, infos := p.monitorRects(image.Rectangle{Max: root})
 	own := p.scaleMonitor(monitors)
-	p.ownerRect = image.Rectangle{}
-	if own >= 0 {
-		p.ownerRect = monitors[own]
-	}
+	p.ownerRects, p.owner = monitors, own
 	src := p.workAreaSource(len(monitors))
 	list := make([]gui.Screen, len(monitors))
 	for i, m := range monitors {
