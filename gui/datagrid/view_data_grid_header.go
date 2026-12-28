@@ -134,7 +134,6 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 	multiSort := boolDefault(cfg.MultiSort, true)
 	colSortable := col.Sortable
 	colID := col.ID
-	gridID := cfg.ID
 	var headerHover gg.HoverStyle
 	if colSortable {
 		headerHover = gg.HoverStyle{
@@ -174,7 +173,6 @@ func dataGridHeaderCell(cfg *DataGridCfg, col GridColumnCfg, colIdx, colCount in
 		Sound: headerSound,
 		OnClick: func(ctx gg.EventCtx) {
 			ctx.Consume()
-			dataGridForgetClicks(gridID, ctx.Window)
 			if colSortable && onQueryChange != nil {
 				shiftSort := multiSort && ctx.Event.Modifiers.Has(gg.ModShift)
 				next := dataGridToggleSort(query, colID, multiSort, shiftSort)
@@ -355,15 +353,13 @@ func newDataGridFilterFit(cfg *DataGridCfg, w *gg.Window) dataGridFilterFit {
 // move left the handle and the pin and reorder buttons up after the
 // drag, and a click on a column's edge does not select the column
 // (#1474).
-func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, columns []GridColumnCfg, startMouseX float32, e *gg.Event, w *gg.Window) {
+func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyleHeader, textStyle gg.TextStyle, paddingCell gg.Padding, col GridColumnCfg, startMouseX float32, e *gg.Event, w *gg.Window) {
 	dgRS := gg.StateMap[string, dataGridResizeState](w, nsDgResize, capModerate)
 	// Default zero state: absent entry means no resize in progress.
 	runtime := dgRS.GetOr(gridID, dataGridResizeState{})
-	// A handle press comes between two presses on a cell below it.
-	dataGridForgetCellClick(gridID, w)
 
-	if e.ClickCount >= 2 && runtime.LastClickColID == col.ID &&
-		!dataGridFilterPressed(gridID, columns, runtime.LastClickFocus, w) {
+	if e.ClickCount >= 2 && e.PressSeq == runtime.LastClickSeq+1 &&
+		runtime.LastClickColID == col.ID {
 		fitWidth := dataGridAutoFitWidth(rows, textStyleHeader, textStyle, paddingCell, col, w)
 		dataGridSetColumnWidth(gridID, col, fitWidth, w)
 		runtime.Active = false
@@ -378,8 +374,8 @@ func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyle
 	runtime.StartMouseX = startMouseX
 	// The width on screen: a flex column shows more than its base (#1457).
 	runtime.StartWidth = width
+	runtime.LastClickSeq = e.PressSeq
 	runtime.LastClickColID = col.ID
-	runtime.LastClickFocus = w.FocusID()
 	dgRS.Set(gridID, runtime)
 
 	w.MouseLock(gg.MouseLockCfg{

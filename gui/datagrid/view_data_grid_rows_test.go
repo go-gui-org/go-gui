@@ -420,9 +420,11 @@ func trackGrid(t *testing.T, editEnabled bool) (w *gg.Window, click func(rowID s
 		}
 		rows[id] = row
 	}
+	seq := uint64(0)
 	click = func(rowID string, clicks int, x float32) {
+		seq++ // each click is the window's next press
 		row := rows[rowID]
-		e := &gg.Event{ClickCount: clicks, MouseX: x, MouseY: row.Shape.Height / 2}
+		e := &gg.Event{ClickCount: clicks, PressSeq: seq, MouseX: x, MouseY: row.Shape.Height / 2}
 		dataGridTrackRowEditClick("g1", editEnabled, "g1:efocus:", 1, cols, row, rowID, "g1", e, w)
 	}
 	return w, click

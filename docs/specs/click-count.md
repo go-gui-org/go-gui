@@ -28,17 +28,15 @@ dispatch: a backend press in `handleMouseDownEvent`, a touch press in
 `synthMouse`. A press the mouse lock drops is not part of a run. The
 `DragScroll` tap replay copies the press's count and does not stamp again.
 
-A handler that pairs presses through its own record must drop the record when a
-press lands on something else: the count does not say that nothing came between,
-and a record has no age. DataGrid does this in `view_data_grid_click.go` for its
-header cells and controls, rows, detail rows, detail toggle and delete button.
-The grid root drops it for a press that no child takes, such as on a band row or
-the background. A filter input takes its own press, so the grid looks for the
-focus there. It reads nothing else into a focus move: `OnSelectionChange` may
-move the focus, and a `FocusDisabled` grid cannot keep it. Gaps that remain,
-each needing two presses within 4 px of the old target: the pager buttons, a
-filter input on a `FocusDisabled` grid (cells), and a filter input that already
-had the focus at the first press, such as one that `OnSelectionChange` focused.
+## Press numbers
+
+`ClickCount` says two presses were quick and close, not that nothing came
+between them. A handler with several targets records its target, and without
+more it cannot know that the press it sees next is the next press of the window.
+
+`Event.PressSeq uint64` numbers every press that reaches dispatch. It is set and
+read like `ClickCount`, except that no backend supplies it. DataGrid needs
+`PressSeq == recorded+1` beside its row, cell or column check.
 
 ## Rejected
 
@@ -47,6 +45,13 @@ had the focus at the first press, such as one that `OnSelectionChange` focused.
 - **An exported click-tracker helper.** Each caller keeps its own state and
   picks its own rule, which is the duplication to remove.
 - **Timing in frames.** A frame is not a unit of time.
+- **Dropping the record at each other press site.** Tried first. A widget takes
+  its own press, so the grid never sees one on a filter input or on a button in
+  a detail row, and every new control reopens the gap. Reading the focus to
+  guess at such a press failed too.
+- **Restarting `ClickCount` when the press target changes.** It ties the count
+  to widget identity, and targets without an ID would still pair.
+- **A time on each record.** A second timer, which ignores the system's setting.
 
 ## Remaining
 

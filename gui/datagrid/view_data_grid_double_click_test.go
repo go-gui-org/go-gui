@@ -162,22 +162,9 @@ func TestCellDetailTogglePressForgetsTheCell(t *testing.T) {
 	}
 }
 
-// A row that cannot be edited is a different target too.
-func TestTrackRowEditClickBlockedRowForgetsTheCell(t *testing.T) {
-	w, click := trackGrid(t, true)
-	click("row1", 1, 50)
-	// What dataGridRowClick passes for a blocked neighbour row.
-	dataGridTrackRowEditClick("g1", false, "g1:efocus:", 1, nil, nil,
-		"row2", "g1", &gg.Event{ClickCount: 1}, w)
-	click("row1", 2, 50)
-	if got := dataGridEditingRowID("g1", w); got != "" {
-		t.Fatalf("editing=%q, want none", got)
-	}
-}
-
-// secondPress sends a press that the window counts as the second of a run, as
-// after a press in the filter input a few pixels away. A count set by the
-// caller stands for the backend's.
+// secondPress sends a press that the window counts as the second of a run. A
+// count set by the caller stands for the backend's, so that only the press
+// number can tell that something came between.
 func secondPress(w *gg.Window, x, y float32) {
 	w.EventFn(&gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft,
 		MouseX: x, MouseY: y, ClickCount: 2})
@@ -207,21 +194,32 @@ func filterGrid(t *testing.T) *gg.Window {
 	return w
 }
 
-// A press in a filter input moves the focus there, which is how the grid
-// learns of it: the input takes the press itself.
-func TestCellFilterFocusForgetsTheCell(t *testing.T) {
+// pressFilter clicks the middle of the filter input, which takes the press.
+func pressFilter(t *testing.T, w *gg.Window) {
+	t.Helper()
+	in, ok := w.TestRender(nil).FindByID(gg.ScopeID("g1", "filter", "name"))
+	if !ok {
+		t.Fatal("no filter input")
+	}
+	pressAt(w, in.Shape.X+in.Shape.Width/2, in.Shape.Y+in.Shape.Height/2, 0)
+}
+
+// The filter input has the focus before the first press on the cell, so no
+// focus move tells of the press on it.
+func TestCellFilterPressForgetsTheCell(t *testing.T) {
 	w := filterGrid(t)
 	x, y := cellPoint(t, w)
+	w.SetFocus(gg.ScopeID("g1", "filter", "name"))
 	pressAt(w, x, y, 0)
 	w.TestStep(2 * time.Second)
-	w.SetFocus(gg.ScopeID("g1", "filter", "name"))
+	pressFilter(t, w)
 	secondPress(w, x, y)
 	if got := dataGridEditingRowID("g1", w); got != "" {
 		t.Fatalf("editing=%q, want none", got)
 	}
 }
 
-func TestResizeHandleFilterFocusForgetsTheHandle(t *testing.T) {
+func TestResizeHandleFilterPressForgetsTheHandle(t *testing.T) {
 	w := filterGrid(t)
 	w.SetFocus("g1:header:name")
 	handle, ok := w.TestRender(nil).FindByID("g1:resize:name")
@@ -232,7 +230,8 @@ func TestResizeHandleFilterFocusForgetsTheHandle(t *testing.T) {
 	y := handle.Shape.Y + handle.Shape.Height/2
 	pressAt(w, x, y, 0)
 	w.TestStep(2 * time.Second)
-	w.SetFocus(gg.ScopeID("g1", "filter", "name"))
+	pressFilter(t, w)
+	w.SetFocus("g1:header:name")
 	// The handle shows while its column has the focus or the pointer.
 	w.EventFn(&gg.Event{Type: gg.EventMouseMove, MouseX: x, MouseY: y})
 	w.TestRender(nil)
@@ -360,8 +359,7 @@ func TestCellDoubleClickWhenSelectionFocusesFilter(t *testing.T) {
 	}
 }
 
-// The handler that drops the click records consumes nothing, so it must sit
-// where no ancestor in the grid also takes the click: the grid root.
+// The grid adds no click handler that reports as unconsumed.
 func TestGridClickHandlersReportNoUnconsumedEvent(t *testing.T) {
 	w := filterGrid(t)
 	// The scrollbar parts, which have no ID, report on their own.
@@ -369,5 +367,47 @@ func TestGridClickHandlersReportNoUnconsumedEvent(t *testing.T) {
 		if strings.Contains(f, `"g1`) {
 			t.Errorf("finding: %s", f)
 		}
+	}
+}
+
+// A button in a detail row takes its own press. The grid does not see it, and
+// must still not pair the presses around it.
+func TestCellDetailChildPressForgetsTheCell(t *testing.T) {
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 300})
+	w.TestRender(func(w *gg.Window) gg.View {
+		return New(w, DataGridCfg{
+			ID: "g1",
+			Columns: []GridColumnCfg{{
+				ID: "name", Editable: true, Width: gg.SomeF(120),
+			}},
+			Rows:       []GridRow{{ID: "row1", Cells: map[string]string{"name": "Alex"}}},
+			OnCellEdit: func(GridCellEdit, gg.EventCtx) {},
+			DetailRowView: func(GridRow, *gg.Window) gg.View {
+				return gg.Button(gg.ButtonCfg{ID: "act", OnClick: func(ctx gg.EventCtx) {
+					ctx.Consume()
+				}})
+			},
+			DetailExpandedRowIDs:   map[string]bool{"row1": true},
+			OnDetailExpandedChange: func(map[string]bool, gg.EventCtx) {},
+		})
+	})
+	w.TestStep(time.Millisecond)
+	x, y := cellPoint(t, w)
+	pressAt(w, x, y, 0)
+	w.TestStep(2 * time.Second)
+	ids := w.EffectiveIDs()
+	var act *gg.Layout
+	for _, id := range ids {
+		if id == "act" || strings.HasSuffix(id, ":act") {
+			act, _ = w.TestRender(nil).FindByID(id)
+		}
+	}
+	if act == nil {
+		t.Fatalf("no detail button among %v", ids)
+	}
+	pressAt(w, act.Shape.X+2, act.Shape.Y+2, 0)
+	secondPress(w, x, y)
+	if got := dataGridEditingRowID("g1", w); got != "" {
+		t.Fatalf("editing=%q, want none", got)
 	}
 }

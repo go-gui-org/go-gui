@@ -83,6 +83,36 @@ func TestClickCountBackendWins(t *testing.T) {
 	}
 }
 
+// Every press that reaches dispatch gets the next number, so two numbers in a
+// row mean that nothing came between.
+func TestPressSeq(t *testing.T) {
+	w := clickCountWindow(t)
+	press := func(e *Event) uint64 {
+		w.EventFn(e)
+		seq := e.PressSeq
+		up := &Event{Type: EventMouseUp, MouseButton: e.MouseButton}
+		w.EventFn(up)
+		if up.PressSeq != 0 {
+			t.Fatalf("release: PressSeq %d, want 0", up.PressSeq)
+		}
+		return seq
+	}
+	first := &Event{Type: EventMouseDown, MouseButton: MouseLeft}
+	if got := press(first); got != 1 {
+		t.Fatalf("first press: %d, want 1", got)
+	}
+	// Another button, far away, much later: still the next number.
+	w.TestStep(time.Minute)
+	if got := press(&Event{Type: EventMouseDown, MouseButton: MouseRight,
+		MouseX: 90, MouseY: 90}); got != 2 {
+		t.Fatalf("second press: %d, want 2", got)
+	}
+	// A reused Event is numbered again.
+	if got := press(first); got != 3 {
+		t.Fatalf("reused event: %d, want 3", got)
+	}
+}
+
 // A press the mouse lock drops reaches no widget, so it leaves the run alone.
 func TestClickCountDroppedPress(t *testing.T) {
 	w := clickCountWindow(t)
@@ -150,6 +180,7 @@ func TestClickCountDragPanReplay(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{Width: 200, Height: 100})
 	w.TestStep(0)
 	counts := []int{}
+	seqs := []uint64{}
 	w.TestRender(func(*Window) View {
 		return Column(ContainerCfg{
 			ID: "pan", Scrollable: true, DragScroll: true,
@@ -158,6 +189,7 @@ func TestClickCountDragPanReplay(t *testing.T) {
 				ID: "child", Width: 100, Height: 400, Sizing: FixedFixed,
 				OnClick: func(ctx EventCtx) {
 					counts = append(counts, ctx.Event.ClickCount)
+					seqs = append(seqs, ctx.Event.PressSeq)
 					ctx.Consume()
 				},
 			})},
@@ -167,6 +199,9 @@ func TestClickCountDragPanReplay(t *testing.T) {
 	sendPress(w, MouseLeft, 10, 10)
 	if len(counts) != 2 || counts[0] != 1 || counts[1] != 2 {
 		t.Fatalf("replayed counts %v, want [1 2]", counts)
+	}
+	if seqs[0] != 1 || seqs[1] != 2 {
+		t.Fatalf("replayed numbers %v, want [1 2]", seqs)
 	}
 }
 

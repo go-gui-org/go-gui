@@ -14,7 +14,6 @@ func dataGridReorderControls(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	baseOrder, _ := dataGridColumnOrderAndMap(cfg.Columns, cfg.ColumnOrder)
 	hidden := cfg.HiddenColumnIDs
 	colID := col.ID
-	gridID := cfg.ID
 	leftArrow := "\u25C0"  // ◀
 	rightArrow := "\u25B6" // ▶
 	if cfg.rtl() {
@@ -23,7 +22,6 @@ func dataGridReorderControls(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 
 	reorderCB := func(delta int) func(*gg.Event, *gg.Window) {
 		return func(e *gg.Event, w *gg.Window) {
-			dataGridForgetClicks(gridID, w)
 			if onColumnOrderChange == nil {
 				e.IsHandled = true
 				return
@@ -155,11 +153,9 @@ func dataGridPinControl(cfg *DataGridCfg, col GridColumnCfg) gg.View {
 	onColumnPinChange := cfg.OnColumnPinChange
 	colID := col.ID
 	colPin := col.Pin
-	gridID := cfg.ID
 
 	return dataGridIndicatorButton(gg.ScopeID(cfg.ID, dataGridPinScope, col.ID), label, name, cfg.TextStyleHeader, cfg.ColorsHeader.Hover,
 		false, dataGridHeaderControlWidth, cfg.sounds.selection, func(ctx gg.EventCtx) {
-			dataGridForgetClicks(gridID, ctx.Window)
 			if onColumnPinChange == nil {
 				return
 			}

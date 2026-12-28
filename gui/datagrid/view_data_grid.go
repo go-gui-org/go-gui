@@ -439,7 +439,6 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		pageIndex, pageCount, pageStart, pageEnd, presentation,
 		sourceState)
 
-	gridID := resolvedCfg.ID
 	return gg.Column(gg.ContainerCfg{
 		ID:        resolvedCfg.ID,
 		Focusable: !resolvedCfg.FocusDisabled,
@@ -447,11 +446,7 @@ func dataGridBuild(w *gg.Window, cfg DataGridCfg) gg.View {
 		A11YCfg:   resolvedCfg.A11YCfg,
 		OnKeyDown: dataGridMakeOnKeydown(&resolvedCfg, columns, geom,
 			staticTop, gridHeight, scrollID, pageIndices, frozenTopIDs, presentation.DataToDisplay),
-		OnChar: dataGridMakeOnChar(&resolvedCfg, columns),
-		// A press that no child takes hit the background or a band row,
-		// which are no double-click targets. Not consumed, so it goes on as
-		// it did.
-		OnClick:     func(ctx gg.EventCtx) { dataGridForgetClicks(gridID, ctx.Window) },
+		OnChar:      dataGridMakeOnChar(&resolvedCfg, columns),
 		Color:       resolvedCfg.ColorBackground,
 		ColorBorder: resolvedCfg.ColorsRow.Border,
 		SizeBorder:  resolvedCfg.SizeBorder,

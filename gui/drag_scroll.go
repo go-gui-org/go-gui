@@ -25,9 +25,10 @@ type dragPanState struct {
 	startX, startY float32
 	lastX, lastY   float32
 	modifiers      Modifier
-	// clickCount is the press's Event.ClickCount. The replay is built
-	// from the release, which carries none.
+	// clickCount and pressSeq are the press's Event fields. The replay is
+	// built from the release, which carries neither.
 	clickCount int
+	pressSeq   uint64
 	active     bool
 	panned     bool
 	// rawStartX/Y is the press in window coordinates, for the replay
@@ -112,6 +113,7 @@ func dragPanIntercept(layout *Layout, e *Event, w *Window) bool {
 		modifiers: e.Modifiers,
 		// Stamped before the press walk reached this container.
 		clickCount: e.ClickCount,
+		pressSeq:   e.PressSeq,
 		active:     true,
 		ownV:       s.ScrollMode != ScrollHorizontalOnly && scrollMaxOffsetY(layout) < 0,
 		ownH:       s.ScrollMode != ScrollVerticalOnly && scrollMaxOffsetX(layout) < 0,
@@ -314,6 +316,7 @@ func dragPanOnMouseUp(ctx EventCtx) {
 	down.Modifiers = st.modifiers
 	// Not restamped: that would count one press twice.
 	down.ClickCount = st.clickCount
+	down.PressSeq = st.pressSeq
 	down.FrameCount = w.frameCount
 	down.IsHandled = false
 	down.dragPanReplay = true

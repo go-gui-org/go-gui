@@ -112,7 +112,6 @@ func dataGridHeaderGap(width float32) gg.View {
 // on col's handle, which is when that zone paints ColorsResize.Base.
 func dataGridResizeHandle(cfg *DataGridCfg, col GridColumnCfg, width, zone float32, id string, lead, shown bool, resizingColID string) gg.View {
 	gridID := cfg.ID
-	columns := cfg.Columns
 	rows := cfg.Rows
 	textStyleHeader := cfg.TextStyleHeader
 	textStyle := cfg.TextStyle
@@ -152,7 +151,7 @@ func dataGridResizeHandle(cfg *DataGridCfg, col GridColumnCfg, width, zone float
 				return
 			}
 			startX := ctx.Layout.Shape.X + ctx.Event.MouseX
-			dataGridStartResize(gridID, width, rows, textStyleHeader, textStyle, paddingCell, col, columns, startX, ctx.Event, ctx.Window)
+			dataGridStartResize(gridID, width, rows, textStyleHeader, textStyle, paddingCell, col, startX, ctx.Event, ctx.Window)
 			// Starting a resize is the click; the header cell it sits
 			// on must not also sort.
 			ctx.Consume()

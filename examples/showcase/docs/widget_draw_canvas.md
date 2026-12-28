@@ -219,7 +219,8 @@ To act on a double-click, test `ctx.Event.ClickCount` in `OnClick` or
 triple-click. Both presses of a double-click call the callback, first with 1 and
 then with 2. The count belongs to a position on the window, not to what is drawn
 there. A canvas with several items must also check that both presses hit the
-same item.
+same item, and that no other press came between them: keep the item and
+`ctx.Event.PressSeq` of each press, and require the next number to be one more.
 
 ## Caching
 

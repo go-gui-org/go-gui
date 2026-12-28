@@ -14,12 +14,14 @@ const (
 // compared with. A zero count means no press yet.
 type clickRun struct {
 	at     time.Time
+	seq    uint64 // Event.PressSeq of this press
 	x, y   float32
 	count  int
 	button MouseButton
 }
 
-// stampClickCount sets e.ClickCount for a pointer press and records the press.
+// stampClickCount sets e.ClickCount and e.PressSeq for a pointer press and
+// records the press.
 // Call it once per press that reaches dispatch, with window coordinates, before
 // any handler or view transform sees e. A nonzero count from the backend is
 // kept, and the run continues from it. It does not allocate.
@@ -41,8 +43,11 @@ func (w *Window) stampClickCount(e *Event) {
 			e.ClickCount = run.count + 1
 		}
 	}
+	// Always the window's own number, so a caller's reused Event gets a new one.
+	e.PressSeq = run.seq + 1
 	*run = clickRun{
-		at: now, x: e.MouseX, y: e.MouseY,
+		seq: e.PressSeq,
+		at:  now, x: e.MouseX, y: e.MouseY,
 		count: e.ClickCount, button: e.MouseButton,
 	}
 }
