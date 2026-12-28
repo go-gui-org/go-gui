@@ -221,6 +221,13 @@ func newBackend(w *gui.Window) (*Backend, error) {
 	sizeCanvas(canvas, cssW, cssH, dpiScale)
 
 	ctx2d := canvas.Call("getContext", "2d")
+	// A canvas that already holds a context of another type answers null. The
+	// calls below would panic, and RunE promises an error (#1706).
+	if ctx2d.IsNull() || ctx2d.IsUndefined() {
+		const msg = "go-gui: canvas #go-gui-canvas has no 2d context"
+		js.Global().Call("alert", msg)
+		return nil, fmt.Errorf("%s", msg)
+	}
 
 	// Detect Canvas2D roundRect support. Safari added it in 15.4
 	// (March 2022); older versions need an arcTo fallback.

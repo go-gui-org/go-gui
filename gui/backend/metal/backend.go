@@ -143,8 +143,8 @@ func Run(w *gui.Window) {
 }
 
 // RunE initializes the Metal backend, runs the event loop, and
-// cleans up on exit. A startup failure is returned as a wrapped error, with no
-// print or panic. A normal close returns nil.
+// cleans up on exit. A startup failure is returned as a wrapped error, and is
+// not printed. Nothing panics. A normal close returns nil.
 // exportaudit:keep — error-returning entry point for app mains (#1706)
 func RunE(w *gui.Window) error {
 	b, err := New(w)
@@ -168,10 +168,10 @@ func RunApp(app *gui.App, initialWindows ...*gui.Window) {
 // initialWindows is created and registered with app. Blocks
 // until the app signals exit.
 //
-// A startup failure is returned as a wrapped error, with no print or panic.
-// When a later initial window fails, the windows already open are closed;
-// their OnInit has run, so this is not a retry API. A normal close returns
-// nil.
+// A startup failure is returned as a wrapped error, and is not printed.
+// Nothing panics. When a later initial window fails, the windows already open
+// are closed; their OnInit has run, so this is not a retry API. A normal
+// close returns nil.
 // exportaudit:keep — error-returning entry point for app mains (#1706)
 //
 //nolint:gocyclo // backend event loop

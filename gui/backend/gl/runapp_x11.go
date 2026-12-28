@@ -40,8 +40,10 @@ func (b *Backend) Run(w *gui.Window) {
 	}
 	w.SetWakeMainFn(b.plat.wake)
 
-	events := make(chan xgb.Event, 64)
-	go pumpXEvents(b.plat.conn, events)
+	events, release := startXPump(b.plat.conn)
+	// The caller destroys the connection after this returns, and the pump may
+	// still hold more events than the channel takes.
+	defer release()
 
 	// drain processes every currently-queued event without blocking.
 	// Returns false when the connection has closed.
@@ -95,8 +97,8 @@ func Run(w *gui.Window) {
 }
 
 // RunE initializes the backend, runs the event loop, and cleans up on
-// exit. A startup failure is returned as a wrapped error, with no print, exit
-// or panic. A normal close returns nil.
+// exit. A startup failure is returned as a wrapped error, which is not
+// printed, and nothing exits or panics. A normal close returns nil.
 // exportaudit:keep — error-returning entry point for app mains (#1706)
 func RunE(w *gui.Window) error {
 	b, err := New(w)
@@ -151,6 +153,40 @@ type taggedEvent struct {
 	closed bool
 }
 
+// startXPump starts the event pump for Run's one window. release drops the
+// events still to come, so that the pump can reach the closed connection and
+// end after its reader has gone (#1706).
+func startXPump(src xEventSource) (events <-chan xgb.Event, release func()) {
+	ch := make(chan xgb.Event, 64)
+	go pumpXEvents(src, ch)
+	return ch, func() {
+		go func() {
+			for range ch {
+			}
+		}()
+	}
+}
+
+// forwardXEvents tags one connection's events with its backend and sends them
+// to the loop. It ends when the connection closes. After done closes it drops
+// the events instead, so a full channel cannot hold it, and it still drains
+// the pump so that goroutine ends too.
+func forwardXEvents(bk *Backend, src xEventSource, events chan<- taggedEvent,
+	done <-chan struct{}) {
+	ch := make(chan xgb.Event, 64)
+	go pumpXEvents(src, ch)
+	for ev := range ch {
+		select {
+		case events <- taggedEvent{b: bk, ev: ev}:
+		case <-done:
+		}
+	}
+	select {
+	case events <- taggedEvent{b: bk, closed: true}:
+	case <-done:
+	}
+}
+
 // liveBackend reports whether te should be handed to its backend. Events
 // queued before closeWindow ran still sit in the channel, and a destroyed
 // backend has a nil conn that handlers such as setCursor or a selection
@@ -165,10 +201,10 @@ func liveBackend(backends map[uint32]*Backend, te taggedEvent) bool {
 // registered with app, keyed by its X window id. Blocks until the last
 // window closes.
 //
-// A startup failure is returned as a wrapped error, with no print, exit or
-// panic. When a later initial window fails, the windows already open are
-// closed; their OnInit has run, so this is not a retry API. A lost Wayland
-// connection is returned as well. A normal close returns nil.
+// A startup failure is returned as a wrapped error, which is not printed, and
+// nothing exits or panics. When a later initial window fails, the windows
+// already open are closed; their OnInit has run, so this is not a retry API.
+// A lost Wayland connection is returned as well. A normal close returns nil.
 // exportaudit:keep — error-returning entry point for app mains (#1706)
 //
 //nolint:gocyclo // backend event loop
@@ -186,6 +222,9 @@ func RunAppE(app *gui.App, initialWindows ...*gui.Window) error {
 
 	backends := make(map[uint32]*Backend) // window XID → backend
 	events := make(chan taggedEvent, 128)
+	// done releases the forwarders on return: nothing reads events after that.
+	done := make(chan struct{})
+	defer close(done)
 
 	open := func(w *gui.Window) error {
 		b, err := newX11(w)
@@ -204,14 +243,7 @@ func RunAppE(app *gui.App, initialWindows ...*gui.Window) error {
 		// to the forwarder. Reading bk.plat.conn inside the goroutine
 		// would race closeWindow's destroy(), which nils the field, and
 		// could start the pump on a nil conn (issue #701).
-		go func(bk *Backend, conn *xgb.Conn) {
-			ch := make(chan xgb.Event, 64)
-			go pumpXEvents(conn, ch)
-			for ev := range ch {
-				events <- taggedEvent{b: bk, ev: ev}
-			}
-			events <- taggedEvent{b: bk, closed: true}
-		}(b, b.plat.conn)
+		go forwardXEvents(b, b.plat.conn, events, done)
 		return nil
 	}
 

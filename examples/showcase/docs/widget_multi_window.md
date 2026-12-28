@@ -20,7 +20,7 @@ backend.RunApp(app, main)
 
 To get a startup failure as an error, call `backend.RunAppE(app, main)`. When a
 later initial window fails, it closes the windows already open. Their `OnInit`
-has run.
+has run. On iOS, a renderer failure still panics, and no error is returned.
 
 ## Opening a Window at Runtime
 

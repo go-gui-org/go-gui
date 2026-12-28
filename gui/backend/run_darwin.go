@@ -16,8 +16,8 @@ func RunApp(app *gui.App, windows ...*gui.Window) {
 	metal.RunApp(app, windows...)
 }
 
-// RunE is Run with the startup failure returned as a wrapped error, with no
-// print, exit or panic. It returns nil after a normal close.
+// RunE is Run with the startup failure returned as a wrapped error. It is
+// not printed, and nothing exits or panics. It returns nil after a normal close.
 // exportaudit:keep — error-returning entry point for app mains (#1706)
 func RunE(w *gui.Window) error { return metal.RunE(w) }
 

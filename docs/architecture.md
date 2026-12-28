@@ -56,7 +56,7 @@ frame rebuilds the entire UI from the view function.
 │  darwin && arm64 && !ios → Metal + AppKit (purego, no CGo)          │
 │  darwin && !arm64 && !ios → link error, Intel unsupported           │
 │  ios → Metal (purego, shared) + UIKit (CGo)                         │
-│  android → Run panics, RunE errors; use android.SetWindow/Start     │
+│  android → Run panics, RunE errors; SetWindow/Start/Render          │
 │  js && wasm → Canvas2D + WebGL2 (custom shaders)                    │
 │  linux && !js && !android && !gl → native GL (X11 + EGL)            │
 │  windows && !js && !android && !gl → native GL (Win32 + WGL)        │

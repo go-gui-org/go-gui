@@ -12,9 +12,9 @@ and this project adheres to
 
 - **`backend.RunE`, `backend.RunAppE` and `backend.ErrNoGPUContext` (#1706).**
   They restore the error-returning entry points that were made private in #230.
-  A startup failure comes back as a wrapped error, with no print, exit or panic,
-  so an app can log it, test it with `errors.Is` and exit in its own way. `Run`
-  and `RunApp` do not change. On iOS, `UIApplicationMain` never returns, and a
+  A startup failure comes back as a wrapped error, with no exit or panic, so an
+  app can log it, test it with `errors.Is` and exit in its own way. `Run` and
+  `RunApp` do not change. On iOS, `UIApplicationMain` never returns, and a
   renderer failure still panics.
 
 ### Changed
