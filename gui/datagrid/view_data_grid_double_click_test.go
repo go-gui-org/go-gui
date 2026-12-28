@@ -1,6 +1,7 @@
 package datagrid
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -308,5 +309,65 @@ func TestCellDoubleClickWhenFocusMoves(t *testing.T) {
 				t.Fatalf("editing=%q, want row1", got)
 			}
 		})
+	}
+}
+
+// The blank area beside the columns is not the cell.
+func TestCellBackgroundPressForgetsTheCell(t *testing.T) {
+	w := dblClickGrid(t)
+	row, ok := w.TestRender(nil).FindByID(gg.ScopeID("g1", "row", "row1"))
+	if !ok {
+		t.Fatal("no row1")
+	}
+	// The one column is 120 px wide, so these are 4 px apart: on the cell
+	// and past it.
+	x, y := row.Shape.X+118, row.Shape.Y+row.Shape.Height/2
+	pressAt(w, x, y, 0)
+	w.TestStep(2 * time.Second)
+	pressAt(w, x+4, y, 0)
+	w.TestStep(100 * time.Millisecond)
+	pressAt(w, x, y, 0)
+	if got := dataGridEditingRowID("g1", w); got != "" {
+		t.Fatalf("editing=%q, want none", got)
+	}
+}
+
+// OnSelectionChange may focus a filter input. That is not a press on it.
+func TestCellDoubleClickWhenSelectionFocusesFilter(t *testing.T) {
+	w := gg.NewTestWindow(t, gg.WindowCfg{State: new(int), Width: 400, Height: 300})
+	w.TestRender(func(w *gg.Window) gg.View {
+		return New(w, DataGridCfg{
+			ID: "g1",
+			Columns: []GridColumnCfg{{
+				ID: "name", Editable: true, Filterable: true, Width: gg.SomeF(120),
+			}},
+			ShowFilterRow: true,
+			OnQueryChange: func(GridQueryState, gg.EventCtx) {},
+			OnCellEdit:    func(GridCellEdit, gg.EventCtx) {},
+			OnSelectionChange: func(_ GridSelection, ctx gg.EventCtx) {
+				ctx.Window.SetFocus(gg.ScopeID("g1", "filter", "name"))
+			},
+			Rows: []GridRow{{ID: "row1", Cells: map[string]string{"name": "Alex"}}},
+		})
+	})
+	w.TestStep(time.Millisecond)
+	x, y := cellPoint(t, w)
+	pressAt(w, x, y, 0)
+	w.TestStep(100 * time.Millisecond)
+	pressAt(w, x, y, 0)
+	if got := dataGridEditingRowID("g1", w); got != "row1" {
+		t.Fatalf("editing=%q, want row1", got)
+	}
+}
+
+// The handler that drops the click records consumes nothing, so it must sit
+// where no ancestor in the grid also takes the click: the grid root.
+func TestGridClickHandlersReportNoUnconsumedEvent(t *testing.T) {
+	w := filterGrid(t)
+	// The scrollbar parts, which have no ID, report on their own.
+	for _, f := range w.TestUnconsumedEvents() {
+		if strings.Contains(f, `"g1`) {
+			t.Errorf("finding: %s", f)
+		}
 	}
 }

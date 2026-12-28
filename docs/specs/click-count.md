@@ -21,6 +21,7 @@ on keyboard or assistive activation.
   above.
 - The count is per window and position, not per widget. A handler with several
   targets compares its own target.
+- The 500 ms and pixel limits apply only where the backend reports no count.
 
 `stampClickCount` (`gui/click_count.go`) runs once per press that reaches
 dispatch: a backend press in `handleMouseDownEvent`, a touch press in
@@ -31,12 +32,13 @@ A handler that pairs presses through its own record must drop the record when a
 press lands on something else: the count does not say that nothing came between,
 and a record has no age. DataGrid does this in `view_data_grid_click.go` for its
 header cells and controls, rows, detail rows, detail toggle and delete button.
-Band rows (group headers) drop it too. A filter input takes its own press, so
-the grid looks for the focus there. It reads nothing else into a focus move:
-`OnSelectionChange` may move the focus, and a `FocusDisabled` grid cannot keep
-it. Gaps that remain, each needing two presses within 4 px of the old target:
-the pager buttons, a filter input on a `FocusDisabled` grid (cells), and a
-filter input that already had the focus at the first handle press.
+The grid root drops it for a press that no child takes, such as on a band row or
+the background. A filter input takes its own press, so the grid looks for the
+focus there. It reads nothing else into a focus move: `OnSelectionChange` may
+move the focus, and a `FocusDisabled` grid cannot keep it. Gaps that remain,
+each needing two presses within 4 px of the old target: the pager buttons, a
+filter input on a `FocusDisabled` grid (cells), and a filter input that already
+had the focus at the first press, such as one that `OnSelectionChange` focused.
 
 ## Rejected
 

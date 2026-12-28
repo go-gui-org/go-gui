@@ -426,7 +426,6 @@ func dataGridBandRow(cfg *DataGridCfg, rowHeight float32, afterRow bool, inner g
 	if afterRow {
 		inset = dataGridRowOverlap(cfg, rowHeight)
 	}
-	gridID := cfg.ID
 	return gg.Row(gg.ContainerCfg{
 		Height:      rowHeight,
 		MinWidth:    cfg.pins.rowMin,
@@ -435,12 +434,7 @@ func dataGridBandRow(cfg *DataGridCfg, rowHeight float32, afterRow bool, inner g
 		ColorBorder: gg.ColorTransparent,
 		SizeBorder:  gg.NoBorder,
 		Padding:     gg.NewPadding(inset, 0, 0, 0),
-		// A band is no double-click target. Not consumed, so the press
-		// goes on as it did.
-		OnClick: func(ctx gg.EventCtx) {
-			dataGridForgetClicks(gridID, ctx.Window)
-		},
-		Content: []gg.View{gg.Row(inner)},
+		Content:     []gg.View{gg.Row(inner)},
 	})
 }
 

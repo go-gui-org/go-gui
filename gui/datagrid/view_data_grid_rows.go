@@ -185,13 +185,15 @@ func dataGridRowView(dctx dataGridCtx, rowData GridRow, rowIdx int, showDeleteAc
 		Sound: cfg.sounds.click,
 		OnClick: func(ctx gg.EventCtx) {
 			canEdit := rc.editEnabled && !rc.blocked.row(rc.gridID, rowID, ctx.Window)
-			// Before the click moves the focus to the grid: a focused filter
-			// input means that it was pressed since the last row press. Not
-			// for a FocusDisabled grid, which cannot keep the focus, so where
-			// it lands says nothing about what was pressed.
-			if !rc.focusDisabled &&
-				dataGridFilterFocused(rc.gridID, rc.columns, ctx.Window) {
-				dataGridForgetCellClick(rc.gridID, ctx.Window)
+			// Before the click moves the focus to the grid. Not for a
+			// FocusDisabled grid, which cannot keep the focus, so where it
+			// lands says nothing about what was pressed.
+			if !rc.focusDisabled {
+				dgES := gg.StateMap[string, dataGridEditState](ctx.Window, nsDgEdit, capModerate)
+				last := dgES.GetOr(rc.gridID, dataGridEditState{})
+				if dataGridFilterPressed(rc.gridID, rc.columns, last.LastClickFocus, ctx.Window) {
+					dataGridForgetCellClick(rc.gridID, ctx.Window)
+				}
 			}
 			dataGridRowClick(rc.rows, rc.selection, rc.gridID, rc.multiSelect,
 				rc.rangeSelect, rc.onSelectionChange, canEdit,

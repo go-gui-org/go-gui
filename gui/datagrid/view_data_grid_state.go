@@ -40,6 +40,10 @@ type dataGridEditState struct {
 	EditingRowID   string
 	LastClickRowID string
 	LastClickColID string // "" when the click hit no cell
+	// LastClickFocus is the focused widget after that press, which
+	// OnSelectionChange may have moved. A filter input that has the focus at
+	// the next press, and did not then, was pressed in between.
+	LastClickFocus string
 	// FocusLeft: the focus was outside the editing row's editors in
 	// the last frame, which kept them for their blur commits (#1489).
 	FocusLeft bool

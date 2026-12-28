@@ -14,13 +14,14 @@ import (
 // one thing in the grid must drop the records of the others, or a later press
 // within a few pixels counts as the first half of a double-click.
 
-// dataGridFilterFocused reports whether a filter input of the grid has the
-// focus. Such an input takes its own press, so the focus is how the grid
-// learns of it. Only the filter inputs count: the focus can move for reasons
-// that have nothing to do with a press, such as OnSelectionChange.
-func dataGridFilterFocused(gridID string, columns []GridColumnCfg, w *gg.Window) bool {
+// dataGridFilterPressed reports whether a filter input of the grid was pressed
+// since a click that left the focus on recorded. Such an input takes its own
+// press, so the focus is how the grid learns of it. Only a move to a filter
+// input counts: the focus can move for reasons that have nothing to do with a
+// press, such as OnSelectionChange.
+func dataGridFilterPressed(gridID string, columns []GridColumnCfg, recorded string, w *gg.Window) bool {
 	focus := w.FocusID()
-	if focus == "" {
+	if focus == "" || focus == recorded {
 		return false
 	}
 	return slices.ContainsFunc(columns, func(c GridColumnCfg) bool {
@@ -119,6 +120,7 @@ func dataGridTrackRowEditClick(gridID string, editEnabled bool, editorFocusBase 
 	}
 	state.LastClickRowID = rowID
 	state.LastClickColID = colID
+	state.LastClickFocus = w.FocusID()
 	dgES.Set(gridID, state)
 }
 

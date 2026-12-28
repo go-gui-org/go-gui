@@ -362,11 +362,8 @@ func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyle
 	// A handle press comes between two presses on a cell below it.
 	dataGridForgetCellClick(gridID, w)
 
-	// A filter input that took the focus since the first press was pressed.
-	focus := w.FocusID()
-	filterPressed := focus != runtime.LastClickFocus &&
-		dataGridFilterFocused(gridID, columns, w)
-	if e.ClickCount >= 2 && runtime.LastClickColID == col.ID && !filterPressed {
+	if e.ClickCount >= 2 && runtime.LastClickColID == col.ID &&
+		!dataGridFilterPressed(gridID, columns, runtime.LastClickFocus, w) {
 		fitWidth := dataGridAutoFitWidth(rows, textStyleHeader, textStyle, paddingCell, col, w)
 		dataGridSetColumnWidth(gridID, col, fitWidth, w)
 		runtime.Active = false
@@ -382,7 +379,7 @@ func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyle
 	// The width on screen: a flex column shows more than its base (#1457).
 	runtime.StartWidth = width
 	runtime.LastClickColID = col.ID
-	runtime.LastClickFocus = focus
+	runtime.LastClickFocus = w.FocusID()
 	dgRS.Set(gridID, runtime)
 
 	w.MouseLock(gg.MouseLockCfg{

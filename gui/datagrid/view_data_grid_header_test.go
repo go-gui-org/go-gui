@@ -477,6 +477,9 @@ func TestResizeHandleHoverPressedColor(t *testing.T) {
 		return &gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft,
 			MouseX: x, MouseY: y}
 	}
+	// Freeze the clock, so a slow run cannot turn the second press into
+	// another first one, which paints the same color.
+	w.TestStep(0)
 	w.EventFn(press())
 	root = w.TestRender(nil)
 	if c := handleColor(); c != active {
@@ -492,6 +495,10 @@ func TestResizeHandleHoverPressedColor(t *testing.T) {
 	root = w.TestRender(nil)
 	if c := handleColor(); c != active {
 		t.Fatalf("held: color = %+v, want %+v", c, active)
+	}
+	dgRS := gg.StateMap[string, dataGridResizeState](w, nsDgResize, capModerate)
+	if st, _ := dgRS.Get("g1"); st.Active {
+		t.Fatal("second press started a drag, want auto-fit")
 	}
 
 	// Release: the button is no longer held; hover falls back to the
