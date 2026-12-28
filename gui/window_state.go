@@ -214,8 +214,10 @@ type viewState struct {
 	pressRawX, pressRawY float32
 	// lockCallback is set while a locked callback runs. A MouseLock from
 	// there replaces the lock mid drag, so it keeps the drag's frame.
-	lockCallback  bool
-	dragPan       dragPanState
+	lockCallback bool
+	dragPan      dragPanState
+	// clickRun is the last pointer press, for Event.ClickCount.
+	clickRun      clickRun
 	registry      stateRegistry
 	markdownCache *BoundedMap[markdownCacheKey, markdownCacheEntry]
 	diagramCache  *boundedDiagramCache

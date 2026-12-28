@@ -358,12 +358,11 @@ func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyle
 	// Default zero state: absent entry means no resize in progress.
 	runtime := dgRS.GetOr(gridID, dataGridResizeState{})
 
-	if runtime.LastClickColID == col.ID && runtime.LastClickFrame > 0 &&
-		e.FrameCount-runtime.LastClickFrame <= dataGridResizeDoubleClickFrames {
+	if e.ClickCount >= 2 && e.PressSeq == runtime.LastClickSeq+1 &&
+		runtime.LastClickColID == col.ID {
 		fitWidth := dataGridAutoFitWidth(rows, textStyleHeader, textStyle, paddingCell, col, w)
 		dataGridSetColumnWidth(gridID, col, fitWidth, w)
 		runtime.Active = false
-		runtime.LastClickFrame = 0
 		runtime.LastClickColID = ""
 		dgRS.Set(gridID, runtime)
 		e.IsHandled = true
@@ -375,7 +374,7 @@ func dataGridStartResize(gridID string, width float32, rows []GridRow, textStyle
 	runtime.StartMouseX = startMouseX
 	// The width on screen: a flex column shows more than its base (#1457).
 	runtime.StartWidth = width
-	runtime.LastClickFrame = e.FrameCount
+	runtime.LastClickSeq = e.PressSeq
 	runtime.LastClickColID = col.ID
 	dgRS.Set(gridID, runtime)
 

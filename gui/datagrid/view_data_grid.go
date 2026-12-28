@@ -9,23 +9,21 @@ import (
 
 // Data grid constants.
 const (
-	dataGridVirtualBufferRows       = 2
-	dataGridResizeDoubleClickFrames = uint64(24) // ~400ms at 60fps
-	dataGridEditDoubleClickFrames   = uint64(36) // ~600ms at 60fps
-	dataGridResizeZone              = float32(4) // each side of a column border
-	dataGridAutofitPadding          = float32(18)
-	dataGridAutofitMaxRows          = 1000
-	dataGridHeaderControlWidth      = float32(12)
-	dataGridHeaderReorderSpacing    = float32(1)
-	dataGridHeaderLabelMinWidth     = float32(24)
-	dataGridGroupIndentStep         = float32(14)
-	dataGridDetailIndentGap         = float32(4)
-	dataGridRecordSep               = "\x1e"
-	dataGridUnitSep                 = "\x1f"
-	dataGridGroupSep                = "\x1d"
-	dataGridDefaultRowHeight        = float32(30)
-	dataGridDefaultHeaderHeight     = float32(34)
-	dataGridMaxAutoColumns          = 1_000 // safety cap for auto-gen columns
+	dataGridVirtualBufferRows    = 2
+	dataGridResizeZone           = float32(4) // each side of a column border
+	dataGridAutofitPadding       = float32(18)
+	dataGridAutofitMaxRows       = 1000
+	dataGridHeaderControlWidth   = float32(12)
+	dataGridHeaderReorderSpacing = float32(1)
+	dataGridHeaderLabelMinWidth  = float32(24)
+	dataGridGroupIndentStep      = float32(14)
+	dataGridDetailIndentGap      = float32(4)
+	dataGridRecordSep            = "\x1e"
+	dataGridUnitSep              = "\x1f"
+	dataGridGroupSep             = "\x1d"
+	dataGridDefaultRowHeight     = float32(30)
+	dataGridDefaultHeaderHeight  = float32(34)
+	dataGridMaxAutoColumns       = 1_000 // safety cap for auto-gen columns
 
 	// maxDataConvLen caps convenience-field slice conversions
 	// (RowsData→Rows, Items→Options, RawData→Data, ItemPaths→Nodes)

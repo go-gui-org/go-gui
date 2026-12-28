@@ -468,17 +468,19 @@ func TestResizeHandleHoverPressedColor(t *testing.T) {
 		t.Fatalf("hover: color = %+v, want %+v", c, handle)
 	}
 
-	// Advance the frame counter so the first press records a
-	// non-zero LastClickFrame (the double-click guard requires it).
-	w.FrameFn()
-
 	// Click 1: starts a resize drag — the mouse locks and hover is
 	// silent, so OnHover cannot paint; the handle renders its
 	// generation-time color instead, which is the active color while
 	// the resize state is set (issue #284).
-	press := &gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft,
-		MouseX: x, MouseY: y}
-	w.EventFn(press)
+	// A new Event per press: the window writes ClickCount into it.
+	press := func() *gg.Event {
+		return &gg.Event{Type: gg.EventMouseDown, MouseButton: gg.MouseLeft,
+			MouseX: x, MouseY: y}
+	}
+	// Freeze the clock, so a slow run cannot turn the second press into
+	// another first one, which paints the same color.
+	w.TestStep(0)
+	w.EventFn(press())
 	root = w.TestRender(nil)
 	if c := handleColor(); c != active {
 		t.Fatalf("drag held: color = %+v, want %+v (resize state drives the mid-drag color)", c, active)
@@ -489,10 +491,14 @@ func TestResizeHandleHoverPressedColor(t *testing.T) {
 
 	// Click 2 within the double-click window: auto-fit, no lock —
 	// hover is live again and the held button paints the active color.
-	w.EventFn(press)
+	w.EventFn(press())
 	root = w.TestRender(nil)
 	if c := handleColor(); c != active {
 		t.Fatalf("held: color = %+v, want %+v", c, active)
+	}
+	dgRS := gg.StateMap[string, dataGridResizeState](w, nsDgResize, capModerate)
+	if st, _ := dgRS.Get("g1"); st.Active {
+		t.Fatal("second press started a drag, want auto-fit")
 	}
 
 	// Release: the button is no longer held; hover falls back to the

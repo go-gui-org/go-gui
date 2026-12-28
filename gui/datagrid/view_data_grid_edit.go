@@ -328,12 +328,13 @@ func dataGridTrackRowEditClick(gridID string, editEnabled bool, editorFocusBase 
 	state := dgES.GetOr(gridID, dataGridEditState{})
 
 	colID, hit := dataGridClickedColID(row, gridID, rowID, e)
-	isDoubleClick := state.LastClickRowID == rowID && state.LastClickColID == colID &&
-		state.LastClickFrame > 0 && e.FrameCount-state.LastClickFrame <= dataGridEditDoubleClickFrames
+	// The count says the presses were quick and close. The press number
+	// says no other press came between them.
+	isDoubleClick := e.ClickCount >= 2 && e.PressSeq == state.LastClickSeq+1 &&
+		state.LastClickRowID == rowID && state.LastClickColID == colID
 	if isDoubleClick {
 		state.LastClickRowID = ""
 		state.LastClickColID = ""
-		state.LastClickFrame = 0
 		col := -1
 		if hit {
 			col = slices.IndexFunc(columns, func(c GridColumnCfg) bool { return c.ID == colID })
@@ -362,7 +363,7 @@ func dataGridTrackRowEditClick(gridID string, editEnabled bool, editorFocusBase 
 	}
 	state.LastClickRowID = rowID
 	state.LastClickColID = colID
-	state.LastClickFrame = e.FrameCount
+	state.LastClickSeq = e.PressSeq
 	dgES.Set(gridID, state)
 }
 

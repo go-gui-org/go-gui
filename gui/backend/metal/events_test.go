@@ -644,3 +644,19 @@ func TestFlagsChangedEvent_FnDropped(t *testing.T) {
 		t.Fatal("Fn emitted an event")
 	}
 }
+
+// AppKit's click count reaches the press, and only the press.
+func TestMapMetalEventClickCount(t *testing.T) {
+	saved := pollState.ev
+	defer func() { pollState.ev = saved }()
+	for typ, want := range map[int]int{
+		metalEventMouseDown: 2,
+		metalEventMouseUp:   0,
+	} {
+		pollState.ev = metalEvent{typ: typ, clickCount: 2}
+		e, _ := mapMetalEvent()
+		if e.ClickCount != want {
+			t.Errorf("type %v: ClickCount %d, want %d", typ, e.ClickCount, want)
+		}
+	}
+}

@@ -184,3 +184,19 @@ func TestTouchListSkipsHoles(t *testing.T) {
 			evt.NumTouches, evt.Touches[0])
 	}
 }
+
+// detail is the browser's click count. A release carries none, and a bare
+// Event has no detail at all.
+func TestMouseButtonEventClickCount(t *testing.T) {
+	e := bareEvent()
+	if got := mouseButtonEvent(gui.EventMouseDown, e).ClickCount; got != 0 {
+		t.Fatalf("bare Event: ClickCount %d, want 0", got)
+	}
+	e.Set("detail", 2)
+	if got := mouseButtonEvent(gui.EventMouseDown, e).ClickCount; got != 2 {
+		t.Fatalf("mousedown detail 2: ClickCount %d, want 2", got)
+	}
+	if got := mouseButtonEvent(gui.EventMouseUp, e).ClickCount; got != 0 {
+		t.Fatalf("mouseup: ClickCount %d, want 0", got)
+	}
+}

@@ -35,6 +35,7 @@ func mapMetalEvent() (gui.Event, bool) {
 	case metalEventMouseDown:
 		return gui.Event{
 			Type:        gui.EventMouseDown,
+			ClickCount:  ev.clickCount, // AppKit's, with the user's settings
 			MouseX:      ev.mouseX,
 			MouseY:      ev.mouseY,
 			MouseButton: mapMetalMouseButton(ev.mouseButton),
