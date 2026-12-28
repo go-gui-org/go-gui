@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -86,6 +87,90 @@ func TestCatalogGlideMovesBetweenRows(t *testing.T) {
 	onRow(t, pill, row)
 }
 
+// movePointer puts the mouse over the middle of s, or off the catalog when
+// s is nil.
+func movePointer(w *gui.Window, s *gui.Shape) {
+	e := gui.Event{Type: gui.EventMouseMove, MouseX: 900, MouseY: 690}
+	if s != nil {
+		e.MouseX, e.MouseY = s.X+s.Width/2, s.Y+s.Height/2
+	}
+	w.EventFn(&e)
+	w.TestRender(nil)
+}
+
+// The clicked row keeps its hover fill while the pill glides to it. The fill
+// is a shape under the pill, because the row draws above the pill.
+func TestCatalogGlideKeepsHoverFill(t *testing.T) {
+	app, w := glideWindow(t)
+	id := catalogRowIDs(w)[4]
+	movePointer(w, findShape(w.TestRender(nil), id))
+	pick(t, w, 4)
+	w.TestRender(nil)
+	w.TestStep(catalogGlideDuration / 4)
+
+	check := func(want gui.Color) {
+		t.Helper()
+		layout := w.TestRender(nil)
+		hover := findShape(layout, catalogHoverID)
+		row := findShape(layout, catalogRowID(app.SelectedComponent))
+		if hover == nil || row == nil {
+			t.Fatalf("hover = %v, row = %v, want both", hover, row)
+		}
+		if hover.Color != want {
+			t.Errorf("hover color = %v, want %v", hover.Color, want)
+		}
+		if row.Color != gui.ColorTransparent {
+			t.Errorf("row color = %v, want transparent", row.Color)
+		}
+		if want != gui.ColorTransparent {
+			onRow(t, hover, row)
+		}
+	}
+	check(w.Theme().ColorHover)
+	// The hover shape is under the pill.
+	var order []string
+	var walk func(l *gui.Layout)
+	walk = func(l *gui.Layout) {
+		if sid := l.Shape.ID; sid == catalogHoverID || sid == catalogPillID {
+			order = append(order, sid)
+		}
+		for i := range l.Children {
+			walk(&l.Children[i])
+		}
+	}
+	walk(w.TestRender(nil))
+	if !slices.Equal(order, []string{catalogHoverID, catalogPillID}) {
+		t.Errorf("stack order = %v, want hover then pill", order)
+	}
+
+	// The fill stays when the pointer leaves during the glide.
+	movePointer(w, nil)
+	check(w.Theme().ColorHover)
+
+	w.TestStep(catalogGlideDuration)
+	check(gui.ColorTransparent)
+}
+
+// A selection made without the pointer on the row shows no hover fill.
+func TestCatalogGlideNoHoverFillWithoutPointer(t *testing.T) {
+	app, w := glideWindow(t)
+	movePointer(w, nil)
+	pick(t, w, 4)
+	w.TestRender(nil)
+	w.TestStep(catalogGlideDuration)
+	app.SelectedComponent = catalogItems(filteredEntries(app))[1].entry.ID
+	w.InvalidateLayout()
+	w.TestRender(nil)
+	w.TestStep(catalogGlideDuration / 4)
+	if !w.HasAnimation(catalogGlideAnimID) {
+		t.Fatal("no glide to test")
+	}
+	hover := findShape(w.TestRender(nil), catalogHoverID)
+	if hover == nil || hover.Color != gui.ColorTransparent {
+		t.Errorf("hover = %+v, want a transparent shape", hover)
+	}
+}
+
 // A pick during a glide continues from the pill's current place.
 func TestCatalogGlideInterrupted(t *testing.T) {
 	app, w := glideWindow(t)
@@ -133,11 +218,16 @@ func TestCatalogGlideReducedMotion(t *testing.T) {
 	app, w := glideWindow(t)
 	w.SetNativePlatform(reducedMotion{})
 	w.TestRender(nil)
+	movePointer(w, findShape(w.TestRender(nil), catalogRowIDs(w)[4]))
 	pick(t, w, 4)
 	pill, row := glideShapes(w, app)
 	onRow(t, pill, row)
 	if w.HasAnimation(catalogGlideAnimID) {
 		t.Error("reduced motion started a glide")
+	}
+	hover := findShape(w.TestRender(nil), catalogHoverID)
+	if hover == nil || hover.Color != gui.ColorTransparent {
+		t.Errorf("hover = %+v, want a transparent shape", hover)
 	}
 }
 
@@ -208,6 +298,7 @@ func TestCatalogGlideAmendAllocs(t *testing.T) {
 	app, w := glideWindow(t)
 	shape := func(id string) *gui.Shape { return &gui.Shape{ID: id} }
 	root := gui.Layout{Shape: shape(""), Children: []gui.Layout{
+		{Shape: shape(catalogHoverID)},
 		{Shape: shape(catalogPillID)},
 		{Shape: shape(""), Children: []gui.Layout{
 			{Shape: shape(""), Children: []gui.Layout{
@@ -216,8 +307,14 @@ func TestCatalogGlideAmendAllocs(t *testing.T) {
 		}},
 	}}
 	ctx := gui.EventCtx{Layout: &root, Window: w}
+	// Mid-glide with the pointer on the row, so that the hover fill branch
+	// runs too.
+	app.CatalogGlide.t, app.CatalogGlide.hovered = 0.5, true
 	if n := testing.AllocsPerRun(100, func() { catalogGlideAmend(ctx) }); n != 0 {
 		t.Errorf("catalogGlideAmend allocates %v times a run, want 0", n)
+	}
+	if c := root.Children[0].Shape.Color; c != w.Theme().ColorHover {
+		t.Errorf("hover color = %v, want ColorHover", c)
 	}
 }
 

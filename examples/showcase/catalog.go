@@ -274,7 +274,8 @@ func catalogRow(entry DemoEntry, app *ShowcaseApp) gui.View {
 	color := gui.ColorTransparent
 	hover, click := t.ColorHover, t.ColorActive
 	// The pill behind the list is the selected fill, so the selected row
-	// paints nothing over it in any state.
+	// paints nothing over it in any state. The hover fill during a glide is
+	// also drawn behind the list.
 	if app.SelectedComponent == entry.ID {
 		hover, click = color, color
 	}
