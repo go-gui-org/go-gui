@@ -104,6 +104,14 @@ func TestTitlebarHeightFromConfig(t *testing.T) {
 		}
 	}
 
+	// A backend with no native height (Windows, X11, Wayland) reports the
+	// set one, not the default.
+	noHeight := hiddenWindow(TitlebarArea{ClientResize: true})
+	noHeight.Config.TitlebarHeight = 44
+	if got := noHeight.TitlebarArea(); got.Height != 44 || !got.ClientResize {
+		t.Errorf("no native height: got %+v, want Height 44", got)
+	}
+
 	// It makes no strip where there is none.
 	w := hiddenWindow(backend)
 	w.Config.TitlebarHeight = 44

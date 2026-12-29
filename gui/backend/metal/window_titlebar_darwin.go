@@ -91,7 +91,6 @@ func metalWindowSetTitlebarHeight(w *macWindow, height float32) {
 	// The title bar joins the view tree only when the window lays out.
 	w.ns.Send(darwinffi.Sel("layoutIfNeeded"))
 	w.placeWindowButtons()
-	w.titlebarMeasured = false
 }
 
 // placeWindowButtons puts the traffic lights where titlebarWant says.
@@ -137,6 +136,7 @@ func (w *macWindow) placeWindowButtons() {
 	for i, at := range windowButtonOrigins(size.W, size.H, height, frames) {
 		buttons[i].Send(darwinffi.Sel("setFrameOrigin:"), at)
 	}
+	w.titlebarMeasured = false // the leading inset follows the buttons
 
 	// The window's frame view keeps the area where the pointer shows the
 	// symbols in the buttons, and it does not follow them. Only this
