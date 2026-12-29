@@ -265,6 +265,9 @@ type ContainerCfg struct {
 	// parent of Fit width wider (#1457). Ignored on a Fixed width.
 	// exportaudit:keep — caller-facing config (issue #1457)
 	FitWidth float32
+	// fitOverMin lets FitWidth count under the box's own minimum, for a
+	// box whose content sets that minimum (a flex table row, #1744).
+	fitOverMin bool
 	A11YCfg
 
 	// Content holds the child views displayed inside this container.

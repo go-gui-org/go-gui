@@ -194,7 +194,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 		// box hugs its label, so the reserved descent that goes unused
 		// is the last line's either way, and the offset is the same
 		// one.
-		opticalAmend = opticalCenterLabelText
+		opticalAmend = OpticalCenterLabelText
 		label := Text(TextCfg{
 			Text:      itemCfg.Text,
 			TextStyle: textStyle,
@@ -440,11 +440,11 @@ func menuRowAmend(ctx EventCtx) {
 		}
 	}
 	if txt == nil {
-		opticalCenterLabelText(ctx)
+		OpticalCenterLabelText(ctx)
 		return
 	}
 	before := txt.Y
-	opticalCenterLabelText(ctx)
+	OpticalCenterLabelText(ctx)
 	if shift := txt.Y - before; shift > 0 {
 		l.Shape.Height += shift
 	}

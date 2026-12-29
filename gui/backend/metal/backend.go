@@ -460,6 +460,11 @@ func createWindowState(w *gui.Window) (*windowState, error) {
 		return nil, errors.New("metalWindowCreate failed")
 	}
 
+	// Before the first frame, so the buttons do not jump.
+	if cfg.Decorations == gui.DecorationHiddenTitlebar {
+		metalWindowSetTitlebarHeight(win, cfg.TitlebarHeight)
+	}
+
 	// Before the first frame, so no opaque frame is composited first.
 	if cfg.Transparent {
 		metalWindowSetTransparent(win, true)

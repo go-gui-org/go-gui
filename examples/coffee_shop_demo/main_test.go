@@ -81,9 +81,14 @@ func isShown(w *gui.Window, leaf string) bool { return len(w.ResolveID(leaf)) > 
 func confirm(t *testing.T, w *gui.Window) {
 	t.Helper()
 	w.TestRender(nil)
-	wantFocus(t, w, "no")
+	// The stock dialog puts the focus on the button that changes nothing
+	// and derives the ID of the other one from it.
+	no := w.FocusID()
 	noFindings(t, w, "question")
-	click(t, w, "yes")
+	if err := w.TestClick(gui.ScopeIDN(no, "", 1)); err != nil {
+		t.Fatal(err)
+	}
+	w.TestRender(nil)
 	if w.DialogIsVisible() {
 		t.Fatal("the dialog is still open")
 	}
@@ -532,5 +537,57 @@ func TestSampleDataAgrees(t *testing.T) {
 	}
 	if last := sampleOrders()[len(sampleOrders())-1].ID; last != strconv.Itoa(lastSampleID) {
 		t.Errorf("the last ID is %s, want %d", last, lastSampleID)
+	}
+}
+
+// Menus wrap at both ends (NAV-WRAP), also from no item at all.
+func TestMenuKeysWrap(t *testing.T) {
+	w, app := openPage(t, pageOrders)
+	press(t, w, "orders", gui.KeyHome, gui.KeyMenu)
+	press(t, w, menuListID, gui.KeyUp)
+	last := app.menuCursor
+	if last < 1 {
+		t.Fatalf("Up in a new menu leads to item %d, want the last one", last)
+	}
+	press(t, w, menuListID, gui.KeyDown)
+	if app.menuCursor != 0 {
+		t.Errorf("Down at the end leads to item %d, want 0", app.menuCursor)
+	}
+	press(t, w, menuListID, gui.KeyUp)
+	if app.menuCursor != last {
+		t.Errorf("Up at the start leads to item %d, want %d", app.menuCursor, last)
+	}
+}
+
+// A table that scrolls pages by the rows in view and stops at its ends.
+func TestTablePageKeys(t *testing.T) {
+	w, app := openPage(t, pageOrders)
+	st := app.Lists[pageOrders]
+	at := func() int {
+		return slices.IndexFunc(app.Orders, func(o Order) bool { return o.ID == st.cursor })
+	}
+	press(t, w, "orders", gui.KeyHome, gui.KeyPageDown)
+	page := at()
+	if page < 2 || page >= len(app.Orders)-1 {
+		t.Fatalf("PageDown leads to row %d, want one page down", page)
+	}
+	press(t, w, "orders", gui.KeyPageUp)
+	if at() != 0 {
+		t.Errorf("PageUp leads to row %d, want 0", at())
+	}
+	press(t, w, "orders", gui.KeyPageUp)
+	if at() != 0 {
+		t.Errorf("PageUp at the start leads to row %d, want 0", at())
+	}
+	press(t, w, "orders", gui.KeyEnd, gui.KeyPageDown)
+	if at() != len(app.Orders)-1 {
+		t.Errorf("PageDown at the end leads to row %d", at())
+	}
+}
+
+// The window buttons of macOS are centered in the header the app draws.
+func TestTitlebarHeight(t *testing.T) {
+	if got := windowCfg(newApp(false)).TitlebarHeight; got != titleHeight {
+		t.Errorf("TitlebarHeight is %v, want %v", got, titleHeight)
 	}
 }

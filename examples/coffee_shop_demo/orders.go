@@ -36,7 +36,7 @@ func (u *ui) orders(room float32) gui.View {
 func (a *App) openOrder(w *gui.Window, id string) {
 	a.goTo(pageOrders)
 	a.Lists[pageOrders].Opened = id
-	if newUI(w).room() < detailBeside {
+	if newUIWith(w, w.Theme()).room() < detailBeside {
 		a.focusDetail(w)
 	} else {
 		a.focusTable(w)

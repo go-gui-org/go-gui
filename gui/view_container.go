@@ -162,6 +162,7 @@ func makeContainerEvents(c *ContainerCfg) (eventHandlers, bool) {
 		scrollExtentX:   c.ScrollExtentX,
 		scrollExtentMin: c.ScrollExtentMin,
 		fitWidth:        c.FitWidth,
+		fitOverMin:      c.fitOverMin,
 	}, true
 }
 

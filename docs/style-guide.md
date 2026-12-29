@@ -212,8 +212,13 @@ nothing can descend: a color channel, a date mask, a numeric field. Text the
 user types into an unconstrained control is not eligible. Correcting it drops
 descender-bearing content low, and that is measured, not predicted (issue #346).
 
+A **row of texts** that must keep one baseline takes `OpticalCenterLabelText`.
+`OpticalCenterText` measures each run, so a text with a descender can land on a
+different line from its neighbor (#1749). Texts of different sizes still have
+different baselines.
+
 A control that **re-labels itself** — a `Select` that shows a placeholder until
-an option is chosen — takes `opticalCenterLabelText`. It uses the label band
+an option is chosen — takes `OpticalCenterLabelText`. It uses the label band
 (halfway between the cap band and the x-height band), whatever the label says.
 Measuring the run there both misses the defect (a descending label's ink band
 already reads low while its cap band rides high) and steps the label when the

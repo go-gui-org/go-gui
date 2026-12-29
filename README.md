@@ -220,7 +220,7 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
   ([`examples/key_inspector/`](examples/key_inspector/))
 - **A complete app to start from** — a small order manager with a title bar of
   its own, a sidebar, cards, charts, tables and a dialog, in a light and a dark
-  theme ([`examples/polished_app/`](examples/polished_app/))
+  theme ([`examples/coffee_shop_demo/`](examples/coffee_shop_demo/))
 
 ![gallery](assets/gallery.png)
 

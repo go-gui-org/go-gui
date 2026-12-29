@@ -1,6 +1,7 @@
-// Polished app is a small complete app with a finished look: a title bar
-// of its own, a sidebar, cards, charts, tables and a dialog, in a light
-// and a dark theme. It is built from stock widgets and theme roles.
+// Coffee shop demo is the order manager of a made-up coffee roastery. It
+// is a small complete app with a finished look: a title bar of its own, a
+// sidebar, cards, charts, tables and a dialog, in a light and a dark
+// theme. It is built from stock widgets and theme roles.
 package main
 
 import (
@@ -48,6 +49,8 @@ func windowCfg(app *App) gui.WindowCfg {
 		MinWidth:    560,
 		MinHeight:   480,
 		Decorations: gui.DecorationHiddenTitlebar,
+		// The macOS window buttons sit in the middle of the header.
+		TitlebarHeight: titleHeight,
 		OnInit: func(w *gui.Window) {
 			applyTheme(w)
 			w.SetView(mainView)

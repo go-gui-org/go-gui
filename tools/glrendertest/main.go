@@ -149,6 +149,9 @@ var win32Tests = []string{
 	"TestGLWin32FadeOnOwnDCClass",
 	// The size a frameless GL window starts with (#1424).
 	"TestGLWin32FramelessStartSize",
+	"TestGLWin32OldIntelDropsThickFrame",
+	"TestGLWin32OldIntelLogAfterInit",
+	"TestGLWin32AttachAfterClearedContext",
 	// RunAppE closes the open windows when it returns (#1706).
 	"TestWin32RunAppELaterWindowFailureClosesOpenWindows",
 	"TestWin32RunAppEMainCloseClosesOtherWindows",
@@ -166,6 +169,8 @@ var win32SoftTests = []string{
 	"TestSoftWin32TransparentFramedIsOpaque",
 	"TestSoftWin32LayeredShowsDesktop",
 	"TestSoftWin32FramelessStartSize",
+	"TestSoftWin32FramelessActivateKeepsPixels",
+	"TestNcActivate",
 }
 
 // win32SystemGLTests run on the system's own OpenGL (#1310): the GDI Generic

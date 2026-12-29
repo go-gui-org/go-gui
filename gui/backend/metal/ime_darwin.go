@@ -71,6 +71,14 @@ func contentViewMethods() []objc.MethodDef {
 			self.SendSuper(cmd)
 			self.Send(sels.window).Send(darwinffi.Sel("invalidateCursorRectsForView:"), self)
 		}},
+		// A light or dark switch, by a pin on the window or by the
+		// system, has AppKit lay out the title bar again.
+		{Cmd: darwinffi.Sel("viewDidChangeEffectiveAppearance"), Fn: func(self objc.ID, cmd objc.SEL) {
+			self.SendSuper(cmd)
+			if w := windowOf(self); w != nil {
+				w.placeWindowButtons()
+			}
+		}},
 		// All key events go through the input method system, so
 		// insertText: fires for printable characters. Other keys
 		// (arrows and similar) go to Go as EventKeyDown.

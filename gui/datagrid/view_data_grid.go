@@ -77,10 +77,6 @@ const (
 	dataGridDisplayRowDetail
 )
 
-// dataGridMaxFlex is the largest GridColumnCfg.Flex. A larger weight
-// changes no share a user can see.
-const dataGridMaxFlex = float32(1e6)
-
 // dataGridSounds holds the grid's cues after resolution. Two
 // interaction roles — a control either activates (click) or picks one
 // of several (selection) — plus the error role a failed CRUD save

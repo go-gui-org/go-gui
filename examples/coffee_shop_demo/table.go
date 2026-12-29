@@ -76,8 +76,9 @@ func by[T any, K cmp.Ordered](key func(T) K) func(a, b T) int {
 	return func(a, b T) int { return cmp.Compare(key(a), key(b)) }
 }
 
-// table is a list with sortable columns. It is built on gui.VirtualList,
-// because the columns of a gui.Table do not stretch to its width.
+// table is a list with sortable columns. It is built on gui.VirtualList
+// and not on gui.Table, because its columns drop out by rank and its rows
+// have their own keyboard cursor and selection.
 type table[T any] struct {
 	id    string
 	label string // for assistive technology, as is name
@@ -164,7 +165,7 @@ func (t *table[T]) view(u *ui, rows []T, width float32) gui.View {
 	c.Focusable = true
 	c.A11YRole = gui.AccessRoleList
 	c.A11YLabel = t.label
-	c.OnKeyDown = func(ctx gui.EventCtx) { t.onKey(ctx, rows) }
+	c.OnKeyDown = func(ctx gui.EventCtx) { t.onKey(ctx, rows, height) }
 	return gui.Column(c)
 }
 
@@ -321,14 +322,18 @@ func (t *table[T]) row(u *ui, r T, cols []tableCol[T], height float32) gui.View 
 
 // onKey moves a cursor over the rows, so that Tab stops once at the table
 // and not at each row.
-func (t *table[T]) onKey(ctx gui.EventCtx, rows []T) {
+func (t *table[T]) onKey(ctx gui.EventCtx, rows []T, height float32) {
 	if len(rows) == 0 {
 		return
 	}
 	st := t.st
 	i := slices.IndexFunc(rows, func(r T) bool { return t.key(r) == st.cursor })
 	key := ctx.Event.KeyCode
-	if next, ok := moveCursor(key, i, len(rows)); ok {
+	next, ok := moveCursor(key, i, len(rows))
+	if key == gui.KeyPageUp || key == gui.KeyPageDown {
+		next, ok = t.pageCursor(ctx, i, len(rows), height), true
+	}
+	if ok {
 		i = next
 		st.cursor, st.showCursor = t.key(rows[i]), true
 		ctx.Window.ScrollIndexIntoView(gui.ScopeID(ctx.Window.FocusID(), "rows"), i)
@@ -363,6 +368,19 @@ func (t *table[T]) onKey(ctx gui.EventCtx, rows []T) {
 		return
 	}
 	ctx.Consume()
+}
+
+// pageCursor moves by the rows in view and stops at the ends.
+func (t *table[T]) pageCursor(ctx gui.EventCtx, i, n int, height float32) int {
+	page := 1
+	id := gui.ScopeID(ctx.Window.FocusID(), "rows")
+	if list, ok := ctx.Layout.FindByID(id); ok {
+		page = max(1, int(list.Shape.Height/height))
+	}
+	if ctx.Event.KeyCode == gui.KeyPageUp {
+		page = -page
+	}
+	return max(0, min(i+page, n-1))
 }
 
 // moveCursor returns where a key moves the cursor in a list of n entries,

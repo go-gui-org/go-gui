@@ -22,13 +22,6 @@ func (u *ui) primary(id, path, text string, do func(*gui.Window)) gui.ButtonCfg 
 	return u.face(c, path, text, u.ColorTextOnAccent)
 }
 
-// danger is the button that goes on with something that cannot be undone.
-func (u *ui) danger(id, text string, do func(*gui.Window)) gui.ButtonCfg {
-	c := u.button(id, "", text, do)
-	c.Variant = gui.ButtonDanger
-	return u.face(c, "", text, u.ColorTextOnAccent)
-}
-
 // fieldPadding makes a field in a form as high as a button.
 func (u *ui) fieldPadding() gui.Padding {
 	text := u.TextStyleBody.Size

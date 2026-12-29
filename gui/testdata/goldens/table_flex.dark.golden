@@ -1,0 +1,19 @@
+# go-gui-golden v1
+Clip xy=16.00,16.00 wh=277.00,74.80
+StrokeRect xy=16.00,16.00 wh=218.00,25.60 color=#ffffff2c thickness=1.00
+Text xy=108.20,19.00 wh=0.00,0.00 color=#e6e8ebff text="Name" size=14.00
+StrokeRect xy=233.00,16.00 wh=60.00,25.60 color=#ffffff2c thickness=1.00
+Text xy=246.20,19.00 wh=0.00,0.00 color=#e6e8ebff text="Size" size=14.00
+StrokeRect xy=16.00,40.60 wh=218.00,25.60 color=#ffffff2c thickness=1.00
+Text xy=22.00,43.60 wh=0.00,0.00 color=#e6e8ebff text="alpha" size=14.00
+StrokeRect xy=233.00,40.60 wh=60.00,25.60 color=#ffffff2c thickness=1.00
+Text xy=239.00,43.60 wh=0.00,0.00 color=#e6e8ebff text="12" size=14.00
+StrokeRect xy=16.00,65.20 wh=218.00,25.60 color=#ffffff2c thickness=1.00
+Text xy=22.00,68.20 wh=0.00,0.00 color=#e6e8ebff text="beta" size=14.00
+StrokeRect xy=233.00,65.20 wh=60.00,25.60 color=#ffffff2c thickness=1.00
+Text xy=239.00,68.20 wh=0.00,0.00 color=#e6e8ebff text="7" size=14.00
+Clip xy=16.00,92.80 wh=277.00,7.00
+Clip xy=16.00,16.00 wh=277.00,74.80
+Clip xy=295.00,16.00 wh=7.00,74.80
+Clip xy=16.00,16.00 wh=277.00,74.80
+Clip xy=0.00,0.00 wh=320.00,240.00

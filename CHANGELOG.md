@@ -10,9 +10,34 @@ and this project adheres to
 
 ### Added
 
-- **`examples/polished_app` (#1726).** A small complete app with a finished
+- **`examples/coffee_shop_demo` (#1726).** A small complete app with a finished
   look: a title bar of its own, a sidebar, cards, charts, tables and a dialog,
   in a light and a dark theme. It uses stock widgets and theme roles.
+
+- **`TableCfg.ColumnFlex` (#1744).** `Table` columns can take the width the
+  columns leave free, one weight per column in display order, as
+  `GridColumnCfg.Flex` does in `DataGrid`. The measured width is the narrowest a
+  flex column gets. The table reads its width from the last frame, so a resize
+  settles one frame later.
+
+- **`WindowCfg.TitlebarHeight` (#1580).** A `DecorationHiddenTitlebar` window
+  can say how tall its header is, and `TitlebarArea` reports that height. On
+  macOS the window buttons move to the middle of the header, where they stayed
+  at the top of a header taller than the system's title bar before. They keep
+  that place after a resize, a new title, fullscreen and a light or dark switch,
+  and `LeadingInset` follows them. Zero keeps the platform's own height, so
+  existing windows do not change. In a right-to-left app the buttons are on the
+  right, and `TrailingInset` reserves their width in place of `LeadingInset`.
+- **`gui.OpticalCenterLabelText` (#1749).** An `AmendLayout` hook that centers a
+  container's texts on one band per font and size, so neighbors with and without
+  a descender keep one baseline. `OpticalCenterText` measures each text, so they
+  can differ. `Select`, tabs and menu items already use this rule.
+- **Dialog button labels and confirm style (#1747).** `DialogCfg.OkYesLabel` and
+  `DialogCfg.CancelNoLabel` name the buttons of the built-in dialog types, so a
+  confirm dialog can say "Delete" and "Keep". An empty label keeps the locale
+  string. `DialogCfg.OkYesVariant` styles the confirm button, for example
+  `ButtonDanger`. Button order and initial focus do not change.
+
 - **`TextCfg.Ellipsis` (#1722).** A single-line text can end in an ellipsis when
   the layout narrows it below its content, the way the tab strip already cuts
   its labels. The flag sets the box to fill and drops its minimum width so a
@@ -62,6 +87,29 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **A frameless window is no longer drawn shifted on old Intel drivers on
+  Windows.** With Intel's 9.x and 10.x drivers (seen on HD Graphics 4000), the
+  content of a resizable `DecorationNone` window sat below and right of its
+  place, with a black band at the top and left, until it was maximized. Such a
+  window now opens without the sizing-border style on those drivers. It has no
+  Aero snap or drop shadow there. Other drivers do not change. Drivers outside
+  these two lines that do the same can use `GOGUI_RENDERER=soft`.
+
+- **A frameless window no longer flashes a border on focus change on Windows
+  (#1742).** A `DecorationNone` window showed a frame inside its edges for a
+  moment when it lost or got focus. Windows painted the sizing frame, which the
+  window keeps for resize, snap and shadow, over the content. The window now
+  asks Windows not to repaint it.
+
+- **Large `GridColumnCfg.Flex` weights keep their ratio (#1744).** `DataGrid`
+  capped a weight at 1e6, so weights of 1e6 and 2e6 shared the free width
+  equally. They now share it 1 to 2.
+
+- **macOS: the header no longer draws under the window buttons on leaving
+  fullscreen (#1580).** `Window.TitlebarArea` stayed zero until the exit
+  animation ended, about half a second after the buttons came back.
+  `Window.IsFullscreen` now turns false when the window returns to its size.
 
 - **Showcase loading page.** The page no longer shows a percentage or a size
   while it downloads. The count went past 100% because the server sends the file

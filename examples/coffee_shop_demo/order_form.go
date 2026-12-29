@@ -112,8 +112,8 @@ func (u *ui) orderForm() gui.View {
 			},
 		})),
 		u.dialogButtons(
-			u.button("cancel", "", "Cancel", (*gui.Window).DialogDismiss),
-			u.primary("save", "", "Add order", a.saveOrder)))
+			u.primary("save", "", "Add order", a.saveOrder),
+			u.button("cancel", "", "Cancel", (*gui.Window).DialogDismiss)))
 }
 
 // formField is an input that writes to value. Once the user tried to

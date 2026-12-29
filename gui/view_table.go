@@ -82,6 +82,18 @@ type TableCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ColumnAlignments []HorizontalAlign
+	// ColumnFlex lets columns grow into the width the columns leave free
+	// in the table, one weight per column in display order. Columns with
+	// a weight above 0 share that width in proportion: a weight of 2
+	// takes twice the share of 1. The measured width is the narrowest the
+	// column gets, and the table scrolls sideways only when those do not
+	// fit. A missing, negative or non-finite weight is 0. The table takes
+	// its width from the last frame, so a resize settles one frame later.
+	// A table of Fit width grows to its columns, so it shares only the
+	// room MinWidth gives it. A table with no ID (only through
+	// Window.Table) ignores it.
+	// exportaudit:keep — caller-facing config (issue #1744)
+	ColumnFlex []float32
 	// RawData is a convenience field for CSV-style data. First row
 	// is treated as the header. When set, RawData takes precedence
 	// over Data.
@@ -342,6 +354,10 @@ func tableEmptyView(cfg *TableCfg) View {
 	})
 }
 
+// tableGutter is the room a table keeps on the right for its vertical
+// scrollbar and at the bottom for its horizontal one.
+func tableGutter() float32 { return defaultScrollbarStyle.Size + PadXSmall }
+
 func tableView(cfg TableCfg, w *Window) View {
 	if len(cfg.RawData) > 0 {
 		n := min(len(cfg.RawData), maxDataConvLen)
@@ -395,6 +411,36 @@ func tableView(cfg TableCfg, w *Window) View {
 	scrollID := tableScrollID(&cfg, freeze)
 	fz := tableFreezeOf(&cfg, w, columnWidths, cellBorder, rh, scrollID)
 
+	// Share the free width between the flex columns (#1744). The frozen
+	// layout is derived again from the shared widths.
+	var flexAmend func(EventCtx)
+	var flexBase float32
+	if w != nil && cfg.ID != "" && tableHasFlex(&cfg, len(columnWidths)) {
+		flexBase = tableRowWidth(columnWidths, cellBorder, rh)
+		// The separators are as narrow as the measured rows; they fill
+		// the rest, as they do without flex.
+		sepWidth := tableSeparatorWidth(columnWidths, cellBorder, rh, &fz)
+		// Room beside the rows that the outer container's own padding
+		// does not show: the frozen-header body holds the gutter, and a
+		// frozen table may draw an edge line.
+		var taken float32
+		if freeze {
+			taken = tableGutter()
+		}
+		if fz.on {
+			taken += fz.rowWidth - flexBase
+			flexBase = fz.rowWidth
+		}
+		var shared []float32
+		shared, flexAmend = tableFlex(&cfg, w, columnWidths,
+			cellBorder, rh, taken)
+		if fz.on {
+			fz = tableFreezeOf(&cfg, w, shared, cellBorder, rh, scrollID)
+		}
+		columnWidths = shared
+		fz.flexBase, fz.flexSep = flexBase, sepWidth
+	}
+
 	// Hoist loop-invariant values.
 	onSelect := cfg.OnSelect
 	selected := cfg.Selected
@@ -441,10 +487,14 @@ func tableView(cfg TableCfg, w *Window) View {
 	fw := tableFocusWiring(&cfg, selected, multiSelect, onSelect,
 		scrollID, rowHeight, listHeight, freezeBodyOffset(freeze))
 
+	// The room on the right for the vertical scrollbar and at the bottom
+	// for the horizontal one, as in the frozen-header layout (#1293).
+	gutter := tableGutter()
 	if freeze {
 		return tableFreezeLayout(&cfg, columnWidths, cellBorder,
 			rowSpacing, selected, multiSelect,
-			onSelect, rows, scrollID, activeRowIdx, navKey, rh, &fz, fw)
+			onSelect, rows, scrollID, activeRowIdx, navKey, rh, &fz, fw,
+			flexAmend)
 	}
 
 	outerCfg := ContainerCfg{
@@ -468,6 +518,7 @@ func tableView(cfg TableCfg, w *Window) View {
 	// Focus wiring is a no-op for a non-focusable table: the zero
 	// state carries false/nil/nil, which is what outerCfg already is.
 	tableWireFocus(&outerCfg, fw)
+	outerCfg.AmendLayout = tableJoinAmend(outerCfg.AmendLayout, flexAmend)
 
 	// The table always scrolls now that #504 removed the Scrollable
 	// opt-in -- but scroll state is keyed by ID, so an ID-less table has
@@ -480,9 +531,6 @@ func tableView(cfg TableCfg, w *Window) View {
 		outerCfg.ScrollExtentX = fz.rowWidth
 		outerCfg.ScrollExtentMin = fz.rowMin
 	}
-	// Room on the right for the vertical scrollbar and at the bottom for
-	// the horizontal one, as in the frozen-header layout (#1293).
-	gutter := defaultScrollbarStyle.Size + PadXSmall
 	outerCfg.Padding = NewPadding(0, gutter, gutter, 0)
 	if cfg.Scrollbar != ScrollbarAuto {
 		outerCfg.ScrollbarCfgX = &ScrollbarCfg{

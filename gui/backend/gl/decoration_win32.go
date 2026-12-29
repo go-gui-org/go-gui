@@ -34,6 +34,7 @@ const (
 
 	wmNcCalcSize    = 0x0083
 	wmNcHitTest     = 0x0084
+	wmNcActivate    = 0x0086
 	wmGetMinMaxInfo = 0x0024
 	wmSysCommand    = 0x0112
 
@@ -515,6 +516,21 @@ func (b *Backend) ncCalcSize(wparam, lparam uintptr) (uintptr, bool) {
 		return b.calcSizeHiddenTitlebar(wparam, lparam)
 	}
 	return 0, false
+}
+
+// ncActivate answers WM_NCACTIVATE for a frameless window (#1742).
+// WS_THICKFRAME is still in the style, so DefWindowProc paints a sizing frame
+// on each activation change. WM_NCCALCSIZE made that area client area, so the
+// frame covers content until the next present. With lParam -1, DefWindowProc
+// does its activation work and does not repaint the non-client area. Any other
+// window falls through to DefWindowProc: a hidden-title-bar one has a real
+// side and bottom frame that must follow activation.
+func (b *Backend) ncActivate(wparam uintptr) (uintptr, bool) {
+	if b.plat.hwnd == 0 || !b.plat.frameless {
+		return 0, false
+	}
+	res, _, _ := pDefWindowProcW.Call(b.plat.hwnd, wmNcActivate, wparam, ^uintptr(0))
+	return res, true
 }
 
 // hitTestHiddenTitlebar answers WM_NCHITTEST for a hidden-title-bar window.

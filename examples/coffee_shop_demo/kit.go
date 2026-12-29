@@ -24,9 +24,13 @@ type ui struct {
 	width, height float32
 }
 
-func newUI(w *gui.Window) *ui {
+// newUI is for view generation, where gui.CurrentTheme follows a
+// gui.Themed subtree.
+func newUI(w *gui.Window) *ui { return newUIWith(w, gui.CurrentTheme()) }
+
+// newUIWith is for event handlers, which pass w.Theme().
+func newUIWith(w *gui.Window, theme gui.Theme) *ui {
 	width, height := w.WindowSize()
-	theme := gui.CurrentTheme()
 	extra, _ := gui.Ext[palette](theme)
 	return &ui{
 		Theme:   theme,
@@ -65,29 +69,8 @@ func bare(c gui.ContainerCfg) gui.ContainerCfg {
 // line is the config of a row whose views are centered on each other.
 func line(c gui.ContainerCfg) gui.ContainerCfg {
 	c.VAlign = gui.VAlignMiddle
-	c.AmendLayout = centerCapitals
+	c.AmendLayout = gui.OpticalCenterLabelText
 	return bare(c)
-}
-
-// centerCapitals centers the texts of a row by their capitals.
-// gui.OpticalCenterText measures the letters of each text, so texts next
-// to each other, with and without a descender, would not share a
-// baseline. Here it measures the same letter for all of them. This is a
-// workaround, see the gaps in the README.
-func centerCapitals(ctx gui.EventCtx) {
-	children := ctx.Layout.Children
-	texts := make([]string, len(children))
-	for i, child := range children {
-		if child.Shape != nil && child.Shape.TC != nil && child.Shape.TC.Text != "" {
-			texts[i], child.Shape.TC.Text = child.Shape.TC.Text, "H"
-		}
-	}
-	gui.OpticalCenterText(ctx)
-	for i, text := range texts {
-		if text != "" {
-			children[i].Shape.TC.Text = text
-		}
-	}
 }
 
 // row takes the whole width.

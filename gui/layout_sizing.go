@@ -264,10 +264,15 @@ func layoutWidths(layout *Layout) {
 // ContainerCfg.FitWidth when set, within its MinWidth and MaxWidth, else
 // its width. s keeps its own width, so the fill pass starts from the same
 // width as without a FitWidth and divides a row as before (#1457). A
-// Fixed width counts as itself.
+// Fixed width counts as itself. With ContainerCfg.fitOverMin the hint
+// also goes under MinWidth: that minimum comes from s's own content.
 func fitMeasureW(s *Shape) float32 {
 	if hint, ok := s.fitWidthHint(); ok && s.Sizing.Width != SizingFixed {
-		return clampSize(hint, s.MinWidth, s.MaxWidth)
+		lo := s.MinWidth
+		if s.events.fitOverMin {
+			lo = 0
+		}
+		return clampSize(hint, lo, s.MaxWidth)
 	}
 	return s.Width
 }

@@ -106,6 +106,12 @@ before you change a widget, identity, theme, event or layout-hook code.
   first-impression choice, harmless there because the focusable button already
   marks the press handled. Do not add it back or flag it.
 
+## UX specification
+
+`docs/ux/` states how a widget behaves: keys, focus, popups, cursors and states.
+Read it before you add or change widget behaviour. `gui/ux_conformance_test.go`
+enforces it. Never add a new widget to `uxKnownGaps`.
+
 ## Design before code
 
 **For any change that adds or reshapes API surface, present candidate designs

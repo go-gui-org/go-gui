@@ -573,6 +573,24 @@ func goldenCases() []goldenCase {
 			// header row, the current-row marker on row 1, and the
 			// selection wash under it. Cell borders show that the
 			// header cell lines up with the data cells.
+			// The first column takes the width the columns leave
+			// free (#1744).
+			name: "table_flex",
+			build: func(w *Window) View {
+				return Table(TableCfg{
+					ID:          "tbl",
+					ColumnFlex:  []float32{1},
+					BorderStyle: TableBorderAll,
+					SizeBorder:  1,
+					RawData: [][]string{
+						{"Name", "Size"},
+						{"alpha", "12"},
+						{"beta", "7"},
+					},
+				})
+			},
+		},
+		{
 			name: "table_row_header",
 			build: func(w *Window) View {
 				StateMap[string, int](w, nsTableFocus, capModerate).

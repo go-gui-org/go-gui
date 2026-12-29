@@ -100,7 +100,7 @@ func (u *ui) menuList(menuID string, items []menuItem) gui.View {
 			A11YRole:  gui.AccessRoleMenu,
 			OnKeyDown: func(ctx gui.EventCtx) {
 				key, i := ctx.Event.KeyCode, a.menuCursor
-				if next, ok := moveCursor(key, i, len(choices)); ok {
+				if next, ok := wrapCursor(key, i, len(choices)); ok {
 					a.menuCursor = next
 				} else if (key == gui.KeyEnter || key == gui.KeySpace) && i >= 0 {
 					choices[i].run(menuID, ctx.Window)
@@ -114,6 +114,18 @@ func (u *ui) menuList(menuID string, items []menuItem) gui.View {
 			Content: views,
 		}))
 	})
+}
+
+// wrapCursor is moveCursor for a menu, which goes from one end to the
+// other. An i below 0 is no item yet, from which Up leads to the last one.
+func wrapCursor(key gui.KeyCode, i, n int) (int, bool) {
+	switch {
+	case key == gui.KeyDown && n > 0:
+		return (i + 1) % n, true
+	case key == gui.KeyUp && i <= 0:
+		return n - 1, true
+	}
+	return moveCursor(key, i, n)
 }
 
 func (item menuItem) run(menuID string, w *gui.Window) {

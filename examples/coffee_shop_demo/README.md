@@ -1,4 +1,4 @@
-# Polished App
+# Coffee Shop Demo
 
 > **Framework:** layout, theme, app **Description:** A small complete app with a
 > finished look: sidebar, cards, charts, tables and a dialog, in a light and a
@@ -13,8 +13,8 @@
 ## Run
 
 ```sh
-go run ./examples/polished_app/
-go run ./examples/polished_app/ -dark -page orders
+go run ./examples/coffee_shop_demo/
+go run ./examples/coffee_shop_demo/ -dark -page orders
 ```
 
 ## What it demonstrates
@@ -30,9 +30,10 @@ The app manages the orders of a made-up coffee roastery.
   details of an order open next to the list, or in its place.
 - **Dialog:** a form that shows what is wrong next to the field.
 - **Keyboard:** the pages in the sidebar, the rows of a table and the items of a
-  menu are one Tab stop each. The arrow keys, Home and End move in them. Enter
-  opens an order, the orders of a customer or the menu of a coffee. Space
-  selects an order, and the menu key or Shift+F10 opens the menu of a row.
+  menu are one Tab stop each. The arrow keys, Home and End move in them, and
+  PageUp and PageDown in a table. A menu wraps at its ends. Enter opens an
+  order, the orders of a customer or the menu of a coffee. Space selects an
+  order, and the menu key or Shift+F10 opens the menu of a row.
 
 ## How it works
 
@@ -54,18 +55,17 @@ The app manages the orders of a made-up coffee roastery.
 
 Places where a stock widget did not fit, and what the example does instead:
 
-- **Table:** the columns of `gui.Table` do not stretch to its width. The table
-  here is built on `gui.VirtualList`.
+- **Table:** `gui.Table` can give its columns the free width
+  (`TableCfg.ColumnFlex`). The table here stays custom, because its columns drop
+  out by rank when the window gets narrow and its rows have their own keyboard
+  cursor and selection.
 - **Menu:** `gui.MenuButton` closes when the user ticks an item, and an item
   with an icon needs a `CustomView`, which loses the stock padding. The menus
-  here are a `gui.Popover` with a list.
-- **Question before an action:** the buttons of a `gui.DialogConfirm` are always
-  Yes and No. The dialogs here name the action, so they are custom ones.
+  here are a `gui.Popover` with a list
+  ([#1745](https://github.com/go-gui-org/go-gui/issues/1745)).
 - **Badge:** `gui.Badge` can have a tinted fill, but no border. The badges here
-  are rows.
-- **Search field:** `gui.Input` has no shadow, so a box behind it draws one.
-- **Text in a row:** `gui.OpticalCenterText` centers each text by its own
-  letters, so neighbors can miss a common baseline. `centerCapitals` in `kit.go`
-  works around it.
+  are rows ([#1746](https://github.com/go-gui-org/go-gui/issues/1746)).
+- **Search field:** `gui.Input` has no shadow, so a box behind it draws one
+  ([#1748](https://github.com/go-gui-org/go-gui/issues/1748)).
 - **Charts and the fade below the cards:** they are plain boxes on a
-  `gui.Canvas`.
+  `gui.Canvas` ([#1750](https://github.com/go-gui-org/go-gui/issues/1750)).

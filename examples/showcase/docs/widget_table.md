@@ -82,6 +82,26 @@ Renders only visible rows. The table always scrolls, so `Height` or
 cfg.MaxHeight = 260
 ```
 
+## Flex Columns
+
+`ColumnFlex` lets columns grow into the width the columns leave free in the
+table. It holds one weight per column, in display order. Columns with a weight
+above 0 share the free width in proportion to it: a weight of 2 takes twice the
+share of 1.
+
+```go
+cfg.ColumnFlex = []float32{1} // the first column takes all the free width
+```
+
+- The measured width is the narrowest a flex column gets. The table scrolls
+  sideways only when the measured widths do not fit.
+- A missing, negative or non-finite weight is 0.
+- The table reads its width from the last frame, so a resize settles one frame
+  later.
+- A table of `Fit` width grows to its columns, so it shares only the room
+  `MinWidth` gives it.
+- A table with no `ID` (only through `Window.Table`) ignores `ColumnFlex`.
+
 ## Wide Tables
 
 A table takes the width its `Sizing` gives it; the default is `FillFit`, the
@@ -146,6 +166,7 @@ When `RawData` is set, `Data` is ignored.
 | RawData            | [][]string        | CSV-style data (alt. to Data)           |
 | Data               | []TableRowCfg     | Row data with cells                     |
 | ColumnAlignments   | []HorizontalAlign | Per-column alignment                    |
+| ColumnFlex         | []float32         | Per-column share of the free width      |
 | ColumnWidthDefault | float32           | Default column width                    |
 | ColumnWidthMin     | float32           | Minimum column width                    |
 | AlignHead          | HorizontalAlign   | Header row alignment                    |
