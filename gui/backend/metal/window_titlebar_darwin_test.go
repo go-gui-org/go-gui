@@ -101,6 +101,11 @@ func runTitlebarHeightTests() {
 		check("after a resize")
 		testRunLoopFor(0.1)
 		check("after the run loop")
+		// A live resize calls it for each step.
+		if n := testing.AllocsPerRun(100, w.placeWindowButtons); n != 0 {
+			panic(fmt.Sprintf("placing the buttons allocates %v times", n))
+		}
+		check("after placing them again")
 		metalWindowDestroy(w)
 	}
 }

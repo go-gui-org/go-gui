@@ -7,6 +7,7 @@ package metal
 
 import (
 	"math"
+	"sync"
 
 	"github.com/ebitengine/purego/objc"
 
@@ -75,6 +76,25 @@ func measureTitlebarArea(ns objc.ID) (height, leading float32) {
 	return height, leading
 }
 
+// titlebarSels are the selectors of placeWindowButtons, which runs for
+// each step of a live resize and must not allocate.
+var titlebarSels struct {
+	button, superview, setFrame, setFrameOrigin objc.SEL
+	respondsToSelector, updateMouseTracking     objc.SEL
+	styleMask                                   objc.SEL
+}
+
+var loadTitlebarSels = sync.OnceFunc(func() {
+	s := &titlebarSels
+	s.button = darwinffi.Sel("standardWindowButton:")
+	s.superview = darwinffi.Sel("superview")
+	s.setFrame = darwinffi.Sel("setFrame:")
+	s.setFrameOrigin = darwinffi.Sel("setFrameOrigin:")
+	s.respondsToSelector = darwinffi.Sel("respondsToSelector:")
+	s.styleMask = darwinffi.Sel("styleMask")
+	s.updateMouseTracking = darwinffi.Sel("_updateMouseTracking")
+})
+
 // metalWindowSetTitlebarHeight makes the title bar of a hidden-titlebar
 // window height points high, with the traffic lights in its middle.
 // AppKit has no public call for that: a toolbar gives only its own two
@@ -87,6 +107,7 @@ func metalWindowSetTitlebarHeight(w *macWindow, height float32) {
 	}
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
+	loadTitlebarSels()
 	w.titlebarWant = float64(height)
 	// The title bar joins the view tree only when the window lays out.
 	w.ns.Send(darwinffi.Sel("layoutIfNeeded"))
@@ -102,39 +123,40 @@ func metalWindowSetTitlebarHeight(w *macWindow, height float32) {
 // height, it would cut off the clicks on the part of a button below it.
 // Main-thread only.
 func (w *macWindow) placeWindowButtons() {
-	if w.titlebarWant == 0 || w.isFullscreen() {
+	s := &titlebarSels
+	if w.titlebarWant == 0 ||
+		msg(w.ns, s.styleMask)&nsWindowStyleMaskFullScreen != 0 {
 		return
 	}
-	pool := darwinffi.PoolPush()
-	defer darwinffi.PoolPop(pool)
-	superview := darwinffi.Sel("superview")
+	pool := msgCall(darwinffi.PoolPushAddr())
+	defer msgCall(darwinffi.PoolPopAddr(), pool)
 	var buttons [3]objc.ID
 	var frames [3]nsRect
-	for i, kind := range [3]int{
+	for i, kind := range [3]uintptr{
 		nsWindowCloseButton, nsWindowMiniaturizeButton, nsWindowZoomButton,
 	} {
-		buttons[i] = w.ns.Send(darwinffi.Sel("standardWindowButton:"), kind)
+		buttons[i] = objc.ID(msg(w.ns, s.button, kind))
 		if buttons[i] == 0 {
 			return
 		}
-		frames[i] = objc.Send[nsRect](buttons[i], sels.frame)
+		frames[i] = msgRect(buttons[i], sels.frame)
 	}
-	bar := buttons[0].Send(superview)
-	container := bar.Send(superview)
-	frameView := container.Send(superview)
+	bar := objc.ID(msg(buttons[0], s.superview))
+	container := objc.ID(msg(bar, s.superview))
+	frameView := objc.ID(msg(container, s.superview))
 	if frameView == 0 {
 		return
 	}
 
 	height := max(w.titlebarWant, frames[0].H)
-	strip := objc.Send[nsRect](container, sels.frame)
-	strip.Y = objc.Send[nsRect](frameView, sels.bounds).H - height
+	strip := msgRect(container, sels.frame)
+	strip.Y = msgRect(frameView, sels.bounds).H - height
 	strip.H = height
-	container.Send(darwinffi.Sel("setFrame:"), strip)
+	msgSetRect(container, s.setFrame, strip)
 
-	size := objc.Send[nsRect](bar, sels.bounds)
+	size := msgRect(bar, sels.bounds)
 	for i, at := range windowButtonOrigins(size.W, size.H, height, frames) {
-		buttons[i].Send(darwinffi.Sel("setFrameOrigin:"), at)
+		msgSetPoint(buttons[i], s.setFrameOrigin, at)
 	}
 	w.titlebarMeasured = false // the leading inset follows the buttons
 
@@ -142,9 +164,9 @@ func (w *macWindow) placeWindowButtons() {
 	// symbols in the buttons, and it does not follow them. Only this
 	// private method looks again. updateTrackingAreas, the public one,
 	// adds an area with each call and removes none.
-	look := darwinffi.Sel("_updateMouseTracking")
-	if objc.Send[bool](frameView, darwinffi.Sel("respondsToSelector:"), look) {
-		frameView.Send(look)
+	look := s.updateMouseTracking
+	if msg(frameView, s.respondsToSelector, uintptr(look))&0xff != 0 {
+		msg(frameView, look)
 	}
 }
 
