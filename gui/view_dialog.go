@@ -1,5 +1,7 @@
 package gui
 
+import "cmp"
+
 // DialogType identifies the kind of dialog.
 type DialogType uint8
 
@@ -55,6 +57,17 @@ type DialogCfg struct {
 	OnReply func(string, *Window)
 
 	Title string
+
+	// OkYesLabel names the confirm button: OK of a DialogMessage,
+	// DialogAlert or DialogPrompt, and Yes of a DialogConfirm. Empty
+	// takes the current locale's string. DialogCustom and DialogDrawer
+	// ignore it.
+	OkYesLabel string
+	// CancelNoLabel names the other button: No of a DialogConfirm and
+	// Cancel of a DialogPrompt. Empty takes the current locale's string.
+	// The other types have no such button and ignore it.
+	CancelNoLabel string
+
 	// Body is the message. It is drawn for every type but DialogCustom.
 	// Ctrl+C (Cmd+C on macOS) copies it, for every type including
 	// DialogCustom.
@@ -122,6 +135,11 @@ type DialogCfg struct {
 	// AlignButtons places the button row. The zero value, HAlignStart,
 	// takes the theme default.
 	AlignButtons HorizontalAlign // ergonomics-audit:opt-plain — zero (HAlignStart) is the natural default; no distinct unset behavior
+
+	// OkYesVariant styles the confirm button, the one OkYesLabel names.
+	// ButtonDanger marks a destructive action. The zero value is the
+	// plain button. The other button stays plain.
+	OkYesVariant ButtonVariant
 
 	// DefaultButton selects which confirm-dialog button gets initial
 	// keyboard focus (so Enter/Space activate it). Defaults to
@@ -297,7 +315,7 @@ func dialogSizing(cfg *DialogCfg, dn *dialogStyle) (minWidth, maxWidth float32, 
 // messageView returns an OK button row.
 func messageView(cfg DialogCfg) View {
 	onOkYes := cfg.OnOkYes
-	okLabel := CurrentLocale().StrOK
+	okLabel := cmp.Or(cfg.OkYesLabel, CurrentLocale().StrOK)
 	return Row(ContainerCfg{
 		Sizing:     FillFit,
 		HAlign:     cfg.AlignButtons,
@@ -308,6 +326,7 @@ func messageView(cfg DialogCfg) View {
 				Sound:         cfg.Sound,
 				SoundDisabled: cfg.SoundDisabled,
 				ID:            cfg.FocusID,
+				Variant:       cfg.OkYesVariant,
 				Content:       []View{Text(TextCfg{Text: okLabel})},
 				OnClick: func(ctx EventCtx) {
 					ctx.Window.DialogDismiss()
@@ -325,6 +344,8 @@ func confirmView(cfg DialogCfg) View {
 	onOkYes := cfg.OnOkYes
 	onCancelNo := cfg.OnCancelNo
 	loc := CurrentLocale()
+	yesLabel := cmp.Or(cfg.OkYesLabel, loc.StrYes)
+	noLabel := cmp.Or(cfg.CancelNoLabel, loc.StrNo)
 	return Row(ContainerCfg{
 		Sizing:     FillFit,
 		HAlign:     cfg.AlignButtons,
@@ -336,7 +357,8 @@ func confirmView(cfg DialogCfg) View {
 				Sound:         cfg.Sound,
 				SoundDisabled: cfg.SoundDisabled,
 				ID:            ScopeIDN(cfg.FocusID, "", 1),
-				Content:       []View{Text(TextCfg{Text: loc.StrYes})},
+				Variant:       cfg.OkYesVariant,
+				Content:       []View{Text(TextCfg{Text: yesLabel})},
 				OnClick: func(ctx EventCtx) {
 					ctx.Window.DialogDismiss()
 					if onOkYes != nil {
@@ -348,7 +370,7 @@ func confirmView(cfg DialogCfg) View {
 				Sound:         cfg.Sound,
 				SoundDisabled: cfg.SoundDisabled,
 				ID:            cfg.FocusID,
-				Content:       []View{Text(TextCfg{Text: loc.StrNo})},
+				Content:       []View{Text(TextCfg{Text: noLabel})},
 				OnClick: func(ctx EventCtx) {
 					ctx.Window.DialogDismiss()
 					if onCancelNo != nil {
@@ -365,6 +387,8 @@ func promptView(cfg DialogCfg) []View {
 	onReply := cfg.OnReply
 	onCancelNo := cfg.OnCancelNo
 	loc := CurrentLocale()
+	okLabel := cmp.Or(cfg.OkYesLabel, loc.StrOK)
+	cancelLabel := cmp.Or(cfg.CancelNoLabel, loc.StrCancel)
 
 	var views []View
 
@@ -389,7 +413,8 @@ func promptView(cfg DialogCfg) []View {
 				SoundDisabled: cfg.SoundDisabled,
 				ID:            ScopeIDN(cfg.FocusID, "", 1),
 				Disabled:      len(cfg.Reply) == 0,
-				Content:       []View{Text(TextCfg{Text: loc.StrOK})},
+				Variant:       cfg.OkYesVariant,
+				Content:       []View{Text(TextCfg{Text: okLabel})},
 				OnClick: func(ctx EventCtx) {
 					reply := ctx.Window.dialogCfg.Reply
 					ctx.Window.DialogDismiss()
@@ -402,7 +427,7 @@ func promptView(cfg DialogCfg) []View {
 				Sound:         cfg.Sound,
 				SoundDisabled: cfg.SoundDisabled,
 				ID:            ScopeIDN(cfg.FocusID, "", 2),
-				Content:       []View{Text(TextCfg{Text: loc.StrCancel})},
+				Content:       []View{Text(TextCfg{Text: cancelLabel})},
 				OnClick: func(ctx EventCtx) {
 					ctx.Window.DialogDismiss()
 					if onCancelNo != nil {

@@ -17,6 +17,12 @@ and this project adheres to
   that place after a resize, a new title, fullscreen and a light or dark switch,
   and `LeadingInset` follows them. Zero keeps the platform's own height, so
   existing windows do not change.
+- **Dialog button labels and confirm style (#1747).** `DialogCfg.OkYesLabel` and
+  `DialogCfg.CancelNoLabel` name the buttons of the built-in dialog types, so a
+  confirm dialog can say "Delete" and "Keep". An empty label keeps the locale
+  string. `DialogCfg.OkYesVariant` styles the confirm button, for example
+  `ButtonDanger`. Button order and initial focus do not change.
+
 - **`TextCfg.Ellipsis` (#1722).** A single-line text can end in an ellipsis when
   the layout narrows it below its content, the way the tab strip already cuts
   its labels. The flag sets the box to fill and drops its minimum width so a
