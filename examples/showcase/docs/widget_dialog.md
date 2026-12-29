@@ -18,6 +18,26 @@ w.Dialog(gui.DialogCfg{
 })
 ```
 
+## Button Labels
+
+`OkYesLabel` names the confirm button and `CancelNoLabel` names the other one.
+An empty label keeps the locale string. `OkYesVariant` styles the confirm
+button. The button order does not change: the confirm button is first.
+
+```go
+w.Dialog(gui.DialogCfg{
+    Title:         "Delete order",
+    Body:          "You cannot undo this.",
+    DialogType:    gui.DialogConfirm,
+    OkYesLabel:    "Delete",
+    CancelNoLabel: "Keep",
+    OkYesVariant:  gui.ButtonDanger,
+    OnOkYes: func(w *gui.Window) {
+        // delete
+    },
+})
+```
+
 ## Prompt Dialog
 
 ```go
@@ -305,6 +325,9 @@ extension. The in-window browser shows every file.
 | ID             | string             | Unique identifier                                               |
 | DialogType     | DialogType         | Button configuration                                            |
 | CustomView     | func(*Window) View | Custom body, rebuilt each frame (DialogCustom)                  |
+| OkYesLabel     | string             | Confirm button label (locale OK or Yes)                         |
+| CancelNoLabel  | string             | Other button label (locale No or Cancel)                        |
+| OkYesVariant   | ButtonVariant      | Style of the confirm button (default plain)                     |
 | FocusID        | string             | Initial focus target; the control that closes a built-in dialog |
 | DefaultButton  | DialogButton       | Confirm: which button starts focused (default No)               |
 | Sound          | SoundCue           | Replaces the click cue of every button                          |
