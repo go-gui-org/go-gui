@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Added
 
+- **`TableCfg.ColumnFlex` (#1744).** `Table` columns can take the width the
+  columns leave free, one weight per column in display order, as
+  `GridColumnCfg.Flex` does in `DataGrid`. The measured width is the narrowest a
+  flex column gets. The table reads its width from the last frame, so a resize
+  settles one frame later.
+
 - **`WindowCfg.TitlebarHeight` (#1580).** A `DecorationHiddenTitlebar` window
   can say how tall its header is, and `TitlebarArea` reports that height. On
   macOS the window buttons move to the middle of the header, where they stayed
@@ -77,6 +83,10 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **Large `GridColumnCfg.Flex` weights keep their ratio (#1744).** `DataGrid`
+  capped a weight at 1e6, so weights of 1e6 and 2e6 shared the free width
+  equally. They now share it 1 to 2.
 
 - **macOS: the header no longer draws under the window buttons on leaving
   fullscreen (#1580).** `Window.TitlebarArea` stayed zero until the exit

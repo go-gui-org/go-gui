@@ -39,6 +39,8 @@ type eventHandlers struct {
 	// fitWidth is ContainerCfg.FitWidth (fitWidthHint). Here, not on
 	// Shape, to keep Shape small.
 	fitWidth float32
+	// fitOverMin is ContainerCfg.fitOverMin.
+	fitOverMin bool
 	// scrollWindow is ContainerCfg.scrollWindow.
 	scrollWindow bool
 	// inkScrollX is ContainerCfg.inkScrollX: the container scrolls

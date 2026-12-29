@@ -634,3 +634,20 @@ func TestFlexBaseFollowsConfig(t *testing.T) {
 		t.Errorf("width after MaxWidth was removed = %v, want 220", s.Width)
 	}
 }
+
+// Large weights keep their ratio.
+func TestFlexLargeWeightsKeepRatio(t *testing.T) {
+	widths := func(k float32) (float32, float32) {
+		_, layout := flexGrid(t, 800, flexColumns(
+			GridColumnCfg{Width: gg.SomeF(100), Flex: k},
+			GridColumnCfg{Width: gg.SomeF(100), Flex: 2 * k}), nil)
+		return flexHeader(t, layout, "b").Width, flexHeader(t, layout, "c").Width
+	}
+	b, c := widths(1)
+	for _, k := range []float32{1e6, 1e38} {
+		if gb, gc := widths(k); gb != b || gc != c {
+			t.Errorf("weights %v and %v: %v and %v, want %v and %v",
+				k, 2*k, gb, gc, b, c)
+		}
+	}
+}

@@ -351,8 +351,10 @@ type ShowcaseApp struct {
 	// and the first column.
 	TableFreezeRowHeader bool
 	TableFreezeColumn    bool
-	TableMoreColumns     bool
-	ThemeGenPickText     bool
+	// TableFlexColumn gives the free width to the first column.
+	TableFlexColumn  bool
+	TableMoreColumns bool
+	ThemeGenPickText bool
 }
 
 // GestureMarker records a tap or long-press position.

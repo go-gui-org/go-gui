@@ -29,6 +29,10 @@ type tableFreeze struct {
 	rowWidth float32
 	// rowMin is the narrowest a row can be.
 	rowMin float32
+	// flexBase is the width of a row before flex columns take their share,
+	// and flexSep the least width of a separator then. Both are 0 in a
+	// table with no flex column.
+	flexBase, flexSep float32
 	// windowWidth and windowMin are the window's widest and narrowest.
 	windowWidth, windowMin float32
 	// border is the cell border, which neighbouring cells share.

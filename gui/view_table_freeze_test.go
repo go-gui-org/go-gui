@@ -277,29 +277,34 @@ func TestTableFreezeRowEndsAtLastColumn(t *testing.T) {
 func TestTableFreezeNarrowReachesEveryColumn(t *testing.T) {
 	for _, rtl := range []bool{false, true} {
 		for _, header := range []bool{false, true} {
-			t.Run(fmt.Sprintf("rtl=%v/header=%v", rtl, header), func(t *testing.T) {
-				if rtl {
-					freezeRTL(t)
-				}
-				cfg := TableCfg{RowHeader: true, FreezeColumns: 3, FreezeHeader: header}
-				w := freezeWindow(t, 160, cfg)
-				for i, ok := range freezeReachable(t, w) {
-					if !ok {
-						t.Errorf("column %d never shows whole", i)
+			// With flex columns too (#1744): no room to share here, so
+			// the table must behave as without them.
+			for _, flex := range [][]float32{nil, {1, 0, 0, 1}} {
+				t.Run(fmt.Sprintf("rtl=%v/header=%v/flex=%v", rtl, header, flex != nil), func(t *testing.T) {
+					if rtl {
+						freezeRTL(t)
 					}
-				}
-				// The header stays in line while the lead moves the rows.
-				for _, ask := range []float32{-20, -60, -100000} {
-					l := freezeScroll(t, w, ask)
-					_, head, row := freezeParts(t, w, l)
-					hc, bc := freezeXs(freezeCells(head)), freezeXs(freezeCells(row))
-					for i := range bc {
-						if f32Abs(hc[i]-bc[i]) > 0.5 {
-							t.Fatalf("offset %.0f: header cell %d x = %.1f, body %.1f", ask, i, hc[i], bc[i])
+					cfg := TableCfg{RowHeader: true, FreezeColumns: 3, FreezeHeader: header,
+						ColumnFlex: flex}
+					w := freezeWindow(t, 160, cfg)
+					for i, ok := range freezeReachable(t, w) {
+						if !ok {
+							t.Errorf("column %d never shows whole", i)
 						}
 					}
-				}
-			})
+					// The header stays in line while the lead moves the rows.
+					for _, ask := range []float32{-20, -60, -100000} {
+						l := freezeScroll(t, w, ask)
+						_, head, row := freezeParts(t, w, l)
+						hc, bc := freezeXs(freezeCells(head)), freezeXs(freezeCells(row))
+						for i := range bc {
+							if f32Abs(hc[i]-bc[i]) > 0.5 {
+								t.Fatalf("offset %.0f: header cell %d x = %.1f, body %.1f", ask, i, hc[i], bc[i])
+							}
+						}
+					}
+				})
+			}
 		}
 	}
 }

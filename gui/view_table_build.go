@@ -124,8 +124,15 @@ func tableBuildRow(
 	}
 
 	return Row(ContainerCfg{
-		Sizing:     rowSizing,
-		MaxWidth:   fz.rowWidth,
+		Sizing:   rowSizing,
+		MaxWidth: fz.rowWidth,
+		// A flex row's shares do not count toward the width of what holds
+		// it, so the table starts from its measured columns each frame and
+		// gives the shares back when it shrinks (#1457, #1744).
+		FitWidth: fz.flexBase,
+		// Shared cells give the row a minimum as wide as the shares,
+		// which would stand in for the hint.
+		fitOverMin: fz.flexBase > 0,
 		Color:      bg,
 		Spacing:    SpacingPx(-cellBorder),
 		Padding:    NoPadding,
@@ -254,6 +261,9 @@ func tableSeparatorWidth(
 	columnWidths []float32, cellBorder float32, rh tableRowHeader,
 	fz *tableFreeze,
 ) float32 {
+	if fz.flexBase > 0 {
+		return fz.flexSep
+	}
 	if fz.on {
 		return fz.rowMin
 	}
@@ -288,6 +298,7 @@ func tableFreezeLayout(
 	rh tableRowHeader,
 	fz *tableFreeze,
 	fw tableFocusState,
+	flexAmend func(EventCtx),
 ) View {
 	// Header zone: row 0 + optional separator.
 	headerViews := []View{
@@ -312,7 +323,7 @@ func tableFreezeLayout(
 
 	// The body keeps room on the right for the vertical scrollbar and
 	// at the bottom for the horizontal one, so neither covers a cell.
-	gutter := defaultScrollbarStyle.Size + PadXSmall
+	gutter := tableGutter()
 
 	// The header zone clips, so its row of columns no longer sets the
 	// table's minimum width: the table fits its parent and the body
@@ -375,6 +386,7 @@ func tableFreezeLayout(
 		},
 	}
 	tableWireFocus(&outerCfg, fw)
+	outerCfg.AmendLayout = tableJoinAmend(outerCfg.AmendLayout, flexAmend)
 	return Column(outerCfg)
 }
 

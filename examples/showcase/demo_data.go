@@ -46,9 +46,14 @@ func demoTable(w *gui.Window) gui.View {
 	if app.TableFreezeColumn {
 		cfg.FreezeColumns = 1
 	}
+	// The first column takes the width the columns leave free (#1744).
+	if app.TableFlexColumn {
+		cfg.ColumnFlex = []float32{1}
+	}
 	cfg.Selected = app.TableSelected
 	cfg.OnSelect = func(sel map[int]bool, _ int, ctx gui.EventCtx) {
 		appState(ctx.Window).TableSelected = sel
+		ctx.Consume()
 	}
 
 	if cfg.BorderStyle == gui.TableBorderNone {
@@ -126,6 +131,7 @@ func demoTable(w *gui.Window) gui.View {
 						},
 						OnSelect: func(value string, ctx gui.EventCtx) {
 							appState(ctx.Window).TableBorderStyle = value
+							ctx.Consume()
 						},
 					}),
 					gui.Column(gui.ContainerCfg{
@@ -141,6 +147,7 @@ func demoTable(w *gui.Window) gui.View {
 									a := appState(ctx.Window)
 									a.TableMultiSelect = !a.TableMultiSelect
 									a.TableSelected = nil
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -148,7 +155,9 @@ func demoTable(w *gui.Window) gui.View {
 								Label:    "Freeze header",
 								Selected: app.TableFreezeHeader,
 								OnClick: func(ctx gui.EventCtx) {
-									appState(ctx.Window).TableFreezeHeader = !app.TableFreezeHeader
+									a := appState(ctx.Window)
+									a.TableFreezeHeader = !a.TableFreezeHeader
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -156,7 +165,9 @@ func demoTable(w *gui.Window) gui.View {
 								Label:    "Row header",
 								Selected: app.TableRowHeader,
 								OnClick: func(ctx gui.EventCtx) {
-									appState(ctx.Window).TableRowHeader = !app.TableRowHeader
+									a := appState(ctx.Window)
+									a.TableRowHeader = !a.TableRowHeader
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -164,7 +175,9 @@ func demoTable(w *gui.Window) gui.View {
 								Label:    "Freeze row header",
 								Selected: app.TableFreezeRowHeader,
 								OnClick: func(ctx gui.EventCtx) {
-									appState(ctx.Window).TableFreezeRowHeader = !app.TableFreezeRowHeader
+									a := appState(ctx.Window)
+									a.TableFreezeRowHeader = !a.TableFreezeRowHeader
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -172,7 +185,19 @@ func demoTable(w *gui.Window) gui.View {
 								Label:    "Freeze first column",
 								Selected: app.TableFreezeColumn,
 								OnClick: func(ctx gui.EventCtx) {
-									appState(ctx.Window).TableFreezeColumn = !app.TableFreezeColumn
+									a := appState(ctx.Window)
+									a.TableFreezeColumn = !a.TableFreezeColumn
+									ctx.Consume()
+								},
+							}),
+							gui.Checkbox(gui.CheckboxCfg{
+								ID:       "showcase_table_flex_column",
+								Label:    "Flex first column",
+								Selected: app.TableFlexColumn,
+								OnClick: func(ctx gui.EventCtx) {
+									a := appState(ctx.Window)
+									a.TableFlexColumn = !a.TableFlexColumn
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
