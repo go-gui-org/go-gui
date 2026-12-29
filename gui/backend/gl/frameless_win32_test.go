@@ -253,12 +253,15 @@ func (o *lineHookWriter) Write(p []byte) (int, error) {
 // TestGLWin32OldIntelLogAfterInit: the old-driver line is logged once the
 // window's GL resources exist. A log writer is app code, and one that opens a
 // window leaves that window's context current: logged any earlier, the first
-// window would build its pipelines in the second window's context.
+// window would build its pipelines in the second window's context. The
+// writer's window is one that drops the style too: a second line from it would
+// block on the log mutex the writer is called under.
 func TestGLWin32OldIntelLogAfterInit(t *testing.T) {
 	t.Setenv("GOGUI_RENDERER", "gl")
 	prevShifts := driverShiftsFramelessFunc
 	driverShiftsFramelessFunc = func() bool { return true }
 	prevLog := log.Writer()
+	oldDriverLogged.Store(false)
 	gui.DebugCategories(gui.DebugWindowDegraded)
 	t.Cleanup(func() {
 		driverShiftsFramelessFunc = prevShifts
@@ -280,7 +283,7 @@ func TestGLWin32OldIntelLogAfterInit(t *testing.T) {
 		var secondWin *gui.Window
 		log.SetOutput(&lineHookWriter{open: func() {
 			r.opened = true
-			secondWin = newBackendTestWindow(t, fallbackCfg())
+			secondWin = newBackendTestWindow(t, framelessCfg(framelessCases[0]))
 			second, r.secondErr = New(secondWin)
 		}})
 		w := newBackendTestWindow(t, framelessCfg(framelessCases[0]))
@@ -333,12 +336,12 @@ func glIsProgram(t *testing.T, id uint32) bool {
 	return byte(r) != 0
 }
 
-// TestGLWin32AttachAfterForeignContext: app code that runs while the GL
-// resources are built (a log writer on a font warning) may leave another
-// context current. The attach makes the window's own current again, so its
-// textures are not made somewhere else. The seam leaves no context current,
-// where a GL call does nothing.
-func TestGLWin32AttachAfterForeignContext(t *testing.T) {
+// TestGLWin32AttachAfterClearedContext: app code that runs while the GL
+// resources are built (a log writer on a font warning) may change the current
+// context. The attach makes the window's own current again, so its textures
+// are not made somewhere else. The seam leaves no context current, where a GL
+// call does nothing.
+func TestGLWin32AttachAfterClearedContext(t *testing.T) {
 	t.Setenv("GOGUI_RENDERER", "gl")
 	prev := newTextSystemFunc
 	newTextSystemFunc = func(d glyph.DrawBackend) (*glyph.TextSystem, error) {

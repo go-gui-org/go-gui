@@ -166,7 +166,11 @@ func newGLWin32(w *gui.Window, rep *windowReports, commit func()) (b *Backend, f
 	b.attachGLWindow(w)
 
 	finishWin32Window(w, b)
-	if droppedFrame && gui.DebugEnabled() {
+	// Once per process, and the flag is set before the write: log holds its
+	// mutex while it calls the writer, so a writer that opens another such
+	// window would deadlock on a second line.
+	if droppedFrame && gui.DebugEnabled() &&
+		oldDriverLogged.CompareAndSwap(false, true) {
 		log.Printf("gl: old Intel driver: frameless window has no " +
 			"WS_THICKFRAME, so no Aero snap or drop shadow")
 	}

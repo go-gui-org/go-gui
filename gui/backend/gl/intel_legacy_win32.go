@@ -2,6 +2,11 @@
 
 package gl
 
+import "sync/atomic"
+
+// oldDriverLogged limits New's old-driver line to one per process.
+var oldDriverLogged atomic.Bool
+
 // driverShiftsFramelessFunc reads the current context's driver. It is the
 // seam a test overrides, since CI has no old Intel driver.
 var driverShiftsFramelessFunc = func() bool {
