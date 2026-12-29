@@ -226,8 +226,9 @@ func (b *Backend) prepareGLResources() error {
 // comes before it.
 //
 // prepareGLResources runs app code too: a font that fails to load is logged,
-// and a log writer may open a window. So the context is made current again
-// first.
+// and a log writer may change the current context. So the window's context is
+// made current again first. This does not make it safe to open a window from
+// that writer: a second line logged there blocks on the log mutex.
 func (b *Backend) attachGLWindow(w *gui.Window) {
 	b.plat.makeCurrent()
 	b.transparentTex = createTexture(1, 1, []byte{0, 0, 0, 0})
