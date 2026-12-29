@@ -408,11 +408,18 @@ func OpticalCenterText(ctx EventCtx) {
 	opticalCenterChildren(ctx, opticalBandRun)
 }
 
-// opticalCenterLabelText centres a widget-owned label on the face's label
-// band (between cap height and x-height, see opticalLabelOffset),
-// ignoring what the label currently says. It is for a control that
-// *swaps* its label as its state changes — a Select showing a
-// placeholder until an option is chosen, then showing the option.
+// OpticalCenterLabelText is an AmendLayout hook that centres a
+// container's direct text children on the face's label band (between cap
+// height and x-height, see opticalLabelOffset), ignoring what they
+// currently say. Set it on a row of texts that must keep one baseline:
+// OpticalCenterText measures each run, so a neighbor with a descender can
+// land on a different line (#1749). The hook adds one offset to each
+// text's arranged position, so it keeps a shared baseline and does not
+// make one: the texts must start on the same line and share a face and
+// size. It is also for a control that *swaps* its label as its state
+// changes — a Select showing a placeholder until an option is chosen,
+// then showing the option. Never set it on text the user types into. An
+// icon glyph keeps its own ink.
 //
 // Two reasons it is not OpticalCenterText, and both were measured on the
 // real render rather than argued (issue #346):
@@ -430,7 +437,9 @@ func OpticalCenterText(ctx EventCtx) {
 //
 // The consequence is deliberate: a descender hangs below centre instead
 // of pulling the whole label up, which is how a control label is set.
-func opticalCenterLabelText(ctx EventCtx) {
+//
+// exportaudit:keep — public hook for app rows (#1749)
+func OpticalCenterLabelText(ctx EventCtx) {
 	opticalCenterChildren(ctx, opticalBandLabel)
 }
 

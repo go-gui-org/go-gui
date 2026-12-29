@@ -499,7 +499,7 @@ func (ts *tabStrip) lineTab(bc *ButtonCfg, label View, selected bool) {
 		Padding:     pad,
 		SizeBorder:  NoBorder,
 		HAlign:      HAlignCenter,
-		AmendLayout: opticalCenterLabelText,
+		AmendLayout: OpticalCenterLabelText,
 		Content:     []View{label},
 	}))
 	if showLine {

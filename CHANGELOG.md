@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **`gui.OpticalCenterLabelText` (#1749).** An `AmendLayout` hook that centers a
+  container's texts on one band per font and size, so neighbors with and without
+  a descender keep one baseline. `OpticalCenterText` measures each text, so they
+  can differ. `Select`, tabs and menu items already use this rule.
+
 - **Dialog button labels and confirm style (#1747).** `DialogCfg.OkYesLabel` and
   `DialogCfg.CancelNoLabel` name the buttons of the built-in dialog types, so a
   confirm dialog can say "Delete" and "Keep". An empty label keeps the locale
