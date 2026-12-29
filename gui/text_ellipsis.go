@@ -35,6 +35,46 @@ func ellipsizeText(shape *Shape, tc *ShapeTextConfig, w *Window) {
 	tc.shown = ""
 }
 
+// ellipsisKeyCopy is inputKeyCopy for a cut text. The selection was made on
+// the text as shown, but the clipboard gets the bytes of the full text that
+// it stands for. The rules of inputKeyCopy are kept: a password is not
+// copied, and the key is consumed even when there is nothing to copy.
+func ellipsisKeyCopy(tc *ShapeTextConfig, id string, e *Event, w *Window) bool {
+	if !isShortcut(e.Modifiers) {
+		return false
+	}
+	is := inputStateOrDefault(id, w).in(tc.Text)
+	// A selection made in a wider box can reach past the shown text. It has
+	// no highlight then (renderInputSelection), and a copy must not take
+	// text that the user does not see as selected.
+	if int(max(is.selectBeg, is.selectEnd)) > len(tc.Text) {
+		return true
+	}
+	is = ellipsisSelection(is, tc.Text, len(tc.whole))
+	if copied, ok := editSelectedText(tc.whole, is, tc.textIsPassword); ok {
+		w.SetClipboard(copied)
+	}
+	return true
+}
+
+// ellipsisSelection maps a selection in the cut text shown to the full text,
+// which is wholeLen bytes. An offset in the kept head is the same in both,
+// because the cut and singleLineDisplayText keep the bytes before it. The
+// ellipsis stands for the hidden tail: an end past the head moves to the end
+// of the full text, and a start past the head moves to the end of the head.
+func ellipsisSelection(is inputState, shown string, wholeLen int) inputState {
+	head := uint32(max(0, len(shown)-len(ellipsis)))
+	beg, end := u32Sort(is.selectBeg, is.selectEnd)
+	if beg == end {
+		return is
+	}
+	if end > head {
+		end = uint32(wholeLen)
+	}
+	is.selectBeg, is.selectEnd = min(beg, head), end
+	return is
+}
+
 // ellipsize returns the longest start of text that fits in width together
 // with an ellipsis, or the ellipsis alone. The search stays inside the
 // shaper's budget: a refusal (width 0, see maxEllipsizeCut) reads as

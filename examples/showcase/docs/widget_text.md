@@ -51,7 +51,10 @@ gui.Text(gui.TextCfg{
 `Ellipsis` ends a single-line text with an ellipsis when the layout narrows it
 below its content. It sets the box to fill and drops its minimum width, so a
 parent can shrink it. Ignored in wrap modes and for `IsPassword`; a running
-typewriter reveal defers the cut until it completes.
+typewriter reveal defers the cut until it completes. A copy from a cut text
+reads the full text: a selection that includes the ellipsis takes the hidden
+tail. A `Transition` on the text is clipped to the box, except when the style
+rotates or transforms the text.
 
 ```go
 func ellipsizedLabel() gui.View {

@@ -37,6 +37,19 @@ func (f *contentTransitionFrame) oldContentW() float32 {
 	return f.run.fromShapeW - f.shape.paddingWidth()
 }
 
+// clipToBoxes clips to the span of the old content box and the current one,
+// within clip. The union keeps a wider old text whole while it leaves. The
+// caller restores clip.
+func (f *contentTransitionFrame) clipToBoxes(clip drawClip) {
+	oldX := f.baseX + f.run.fromDX
+	left := f32Min(f.baseX, oldX)
+	right := f32Max(f.baseX+f.boxW, oldX+f.oldContentW())
+	box := drawClip{X: left, Y: f.baseY, Width: right - left, Height: f.boxH}
+	// No overlap gives an empty clip, as in roll.
+	inner, _ := rectIntersection(box, clip)
+	emitClipCmd(inner, f.w)
+}
+
 // fade draws the old text at 1-p of its alpha and the new text at p,
 // each the way renderText draws a plain text: through a glyph layout
 // where renderText uses one, so that each line wraps and aligns as it

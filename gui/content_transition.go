@@ -538,6 +538,17 @@ func renderContentTransition(
 	// already quiet, so its gradient is not dimmed again.
 	f.gradDim = shape.Disabled && !tc.TextStyle.disabledRole
 
+	// A transition draws the full texts, and a box that Ellipsis narrowed
+	// does not hold them. roll clips by itself. The test is the flag and
+	// not tc.whole, because the old text can be the cut one while the new
+	// one fits. A style with a transform gets no clip: it draws outside the
+	// laid out box, which would hide the text until the run ends.
+	bounded := tc.ellipsis && run.kind != ContentTransitionNumeric &&
+		!style.hasTextTransform()
+	if bounded {
+		f.clipToBoxes(clip)
+	}
+
 	switch run.kind {
 	case ContentTransitionNumeric:
 		f.roll(clip)
@@ -547,6 +558,9 @@ func renderContentTransition(
 		}
 	default:
 		f.fade(clip)
+	}
+	if bounded {
+		emitClipCmd(clip, w)
 	}
 	return true
 }
