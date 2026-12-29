@@ -59,7 +59,7 @@ different guarantees:
 | `opticalCapOffset(style)`   | the face's caps    | editable text whose alphabet includes caps (hex)           |
 | `opticalDigitOffset(style)` | the face's figures | editable text that is digits and separators                |
 | `opticalCenterFieldText`    | the face's figures | the same, as an `AmendLayout` hook                         |
-| `opticalCenterLabelText`    | caps and x-height  | a widget-owned label the control swaps as it changes state |
+| `OpticalCenterLabelText`    | caps and x-height  | a widget-owned label the control swaps as it changes state |
 | `OpticalCenterText`         | the run            | text the widget owns and the user cannot type into         |
 
 `opticalCenterChildren` takes an `opticalBand` — run, label or digit — rather
@@ -120,7 +120,7 @@ wrong there, for two reasons, both measured on the real render at size 16:
   the label vertically in a control that has not moved. Content-free is what a
   re-labelling control needs, for the same reason an editable field needs it.
 
-So `Select` takes `opticalCenterLabelText`: the cap band, whatever the label
+So `Select` takes `OpticalCenterLabelText`: the cap band, whatever the label
 says. Measured after, the cap band of "Pick a language" and of "PICK" both land
 0.5 device pixels low — level with each other, which is the property the hook
 exists for. The descender then hangs below centre instead of pulling the whole
@@ -299,7 +299,7 @@ calendar must ring the scrubbed day.
 
 ## Where it is applied
 
-`Select` (cap band, via `opticalCenterLabelText` on its outer row, composed with
+`Select` (cap band, via `OpticalCenterLabelText` on its outer row, composed with
 the focus ring through `amendAll`. The disclosure arrow sits in its own wrapper
 and carries its own nudge, so the hook reaches the label only). A wrapping
 multi-select is excluded — its label is a block whose later lines are placed by

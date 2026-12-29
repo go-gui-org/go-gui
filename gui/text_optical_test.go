@@ -380,3 +380,32 @@ func TestOpticalLabelBandFallback(t *testing.T) {
 			got, w.opticalCapOffset(style))
 	}
 }
+
+// Texts in one row keep one baseline under the exported label hook, with
+// or without a descender: the band depends on the face and size only
+// (#1749). OpticalCenterText gives the same row two baselines.
+func TestOpticalCenterLabelTextSharesBaseline(t *testing.T) {
+	newRow := func() Layout {
+		row := bandTestFrame("Save", TextStyle{Size: 16})
+		other := bandTestFrame("Typography", TextStyle{Size: 16})
+		row.Children = append(row.Children, other.Children...)
+		return row
+	}
+	w := bandTestWindow()
+
+	row := newRow()
+	OpticalCenterLabelText(EventCtx{&row, nil, w})
+	for i := range row.Children {
+		if got := row.Children[i].Shape.Y; got != 1 {
+			t.Errorf("text %d moved by %v, want the label offset 1", i, got)
+		}
+	}
+
+	// The control case: the measured hook splits the same row, so the
+	// check above cannot pass for a hook that reads each run.
+	measured := newRow()
+	OpticalCenterText(EventCtx{&measured, nil, w})
+	if a, b := measured.Children[0].Shape.Y, measured.Children[1].Shape.Y; a == b {
+		t.Errorf("measured hook moved both texts by %v, want them to differ", a)
+	}
+}

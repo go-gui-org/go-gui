@@ -501,11 +501,11 @@ func selectLabelAmend(ctx EventCtx) {
 	// allocation to track the shift.
 	txt := layout.Children[0].Shape
 	if txt == nil {
-		opticalCenterLabelText(ctx)
+		OpticalCenterLabelText(ctx)
 		return
 	}
 	before := txt.Y
-	opticalCenterLabelText(ctx)
+	OpticalCenterLabelText(ctx)
 	if shift := txt.Y - before; shift > 0 {
 		layout.Shape.Height += shift
 	}
