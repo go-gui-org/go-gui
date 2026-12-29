@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -612,14 +613,19 @@ func TestMenuOpensOnArrowKeys(t *testing.T) {
 func TestTabLeavesMenu(t *testing.T) {
 	w, _ := openPage(t, pageOrders)
 	for _, mods := range []gui.Modifier{0, gui.ModShift} {
-		openMenu(t, w, "display")
 		trigger := gui.ScopeID(find(t, w, "display"), "open")
+		// Where the same key leads from the trigger of a closed menu.
+		if err := w.TestKey(trigger, gui.KeyTab, mods); err != nil {
+			t.Fatal(err)
+		}
+		want := w.FocusID()
+		openMenu(t, w, "display")
 		if err := w.TestKey(find(t, w, menuListID), gui.KeyTab, mods); err != nil {
 			t.Fatal(err)
 		}
 		w.TestRender(nil)
-		if isShown(w, menuListID) || w.FocusID() == trigger || w.FocusID() == "" {
-			t.Errorf("modifiers %v: the focus stays at %q", mods, w.FocusID())
+		if isShown(w, menuListID) || want == trigger || w.FocusID() != want {
+			t.Errorf("modifiers %v: the focus is at %q, want %q", mods, w.FocusID(), want)
 		}
 	}
 }
@@ -666,5 +672,17 @@ func TestFilterChipsWrap(t *testing.T) {
 	}
 	if right := chip.Shape.X + chip.Shape.Width; right > float32(cfg.Width) {
 		t.Errorf("the link ends at %v, outside the window", right)
+	}
+}
+
+// Two names must not share a row, whatever they hold.
+func TestCustomerKeysDoNotCollide(t *testing.T) {
+	seen := map[string]string{}
+	for _, name := range []string{"A:B", "A B", "A%3AB", "A%B"} {
+		key := Customer{Name: name}.key()
+		if strings.Contains(key, gui.IDSep) || seen[key] != "" {
+			t.Errorf("%q has the key %q, as %q has", name, key, seen[key])
+		}
+		seen[key] = name
 	}
 }

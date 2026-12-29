@@ -79,8 +79,10 @@ type Customer struct {
 }
 
 // key names the row of a customer. It must outlive each of their orders,
-// and a ":" would make it a path of IDs.
-func (c Customer) key() string { return strings.ReplaceAll(c.Name, gui.IDSep, " ") }
+// and a ":" would make it a path of IDs. The escape keeps two names apart.
+func (c Customer) key() string { return idEscaper.Replace(c.Name) }
+
+var idEscaper = strings.NewReplacer("%", "%25", gui.IDSep, "%3A")
 
 func customersOf(orders []Order) []Customer {
 	var list []Customer

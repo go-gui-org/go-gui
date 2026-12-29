@@ -80,7 +80,7 @@ func openMenuOnArrow(e *gui.Event, w *gui.Window) {
 		return
 	}
 	// Only the trigger of a menu has the leaf "open".
-	if id, ok := strings.CutSuffix(w.FocusID(), gui.IDSep+"open"); ok {
+	if id, ok := strings.CutSuffix(w.FocusID(), gui.IDSep+"open"); ok && !gui.PopoverIsOpen(id, w) {
 		showMenu(id, w)
 		e.IsHandled = true
 	}
