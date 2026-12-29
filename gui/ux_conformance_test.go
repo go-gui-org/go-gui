@@ -472,43 +472,35 @@ func uxCursor(build func(*Window) View, id string,
 	}
 }
 
-// uxFieldState sets the named flag of InputCfg and checks that the field
-// announces the state and draws differently. The flag is set by name because
-// the field does not exist yet (G10). The PR that adds it must also check the
-// error message here.
+// uxFieldState sets the named flag of InputCfg and checks what the field does.
+// The flag is set by name because the field does not exist yet (G10).
+//
+// An invalid field needs an announced state, an error border and a message.
+// The message has no API yet, so the invalid case cannot pass: the PR that
+// closes G10 must replace the last return with a check for the message.
 func uxFieldState(flag string, state AccessState) func(*testing.T) string {
 	return func(t *testing.T) string {
-		frame := func(on bool) (string, AccessState, bool) {
-			cfg := InputCfg{ID: "in", Text: "value"}
-			f := reflect.ValueOf(&cfg).Elem().FieldByName(flag)
-			if !f.IsValid() || f.Kind() != reflect.Bool {
-				return "", 0, false
-			}
-			f.SetBool(on)
-			w := uxWindow(t, TextDirAuto, func(*Window) View { return Input(cfg) })
-			now := goldenInstant()
-			w.setVirtualNow(&now)
-			w.TestRender(nil)
-			ly, ok := w.layout.FindByID("in")
-			if !ok {
-				t.Fatal("input left the tree")
-			}
-			return serializeCmds(w.renderers), ly.Shape.A11YState, true
-		}
-		off, _, ok := frame(false)
-		if !ok {
+		cfg := InputCfg{ID: "in", Text: "value"}
+		f := reflect.ValueOf(&cfg).Elem().FieldByName(flag)
+		if !f.IsValid() || f.Kind() != reflect.Bool {
 			return "InputCfg has no " + flag + " field"
 		}
-		on, got, _ := frame(true)
-		if !got.Has(state) {
+		f.SetBool(true)
+		w := uxWindow(t, TextDirAuto, func(*Window) View { return Input(cfg) })
+		ly, ok := w.layout.FindByID("in")
+		if !ok {
+			t.Fatal("input left the tree")
+		}
+		if !ly.Shape.A11YState.Has(state) {
 			return flag + " is not announced"
 		}
-		// Only an error has a required look. A required field may draw as
-		// any other.
-		if state == AccessStateInvalid && on == off {
-			return "an invalid field draws as a valid one"
+		if state != AccessStateInvalid {
+			return ""
 		}
-		return ""
+		if ly.Shape.ColorBorder != w.Theme().ColorError {
+			return "an invalid field has no error border"
+		}
+		return "the error message has no check yet"
 	}
 }
 
@@ -540,6 +532,9 @@ func uxPressedFill(variant ButtonVariant) func(*testing.T) string {
 				OnClick: func(EventCtx) {}})
 		})
 		x, y := hitPoint(t, w, "btn")
+		// The hover pass paints the pressed fill from the last pointer
+		// position, so move there before the press.
+		w.EventFn(&Event{Type: EventMouseMove, MouseX: x, MouseY: y})
 		w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
 			MouseX: x, MouseY: y})
 		w.TestRender(nil)
