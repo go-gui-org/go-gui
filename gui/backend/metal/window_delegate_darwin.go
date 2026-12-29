@@ -41,12 +41,22 @@ func guiWindowMethods() []objc.MethodDef {
 		})},
 		{Cmd: darwinffi.Sel("windowDidResize:"), Fn: note(func(w *macWindow) {
 			w.placeWindowButtons()
+			// Leaving fullscreen, the window shrinks and the title bar returns
+			// about half a second before windowDidExitFullScreen:. Report the
+			// windowed state before the frame below is laid out, or
+			// Window.TitlebarArea stays zero and the app's header draws under
+			// the traffic lights until the animation ends.
+			report := resizeReportsState(w.fsTransitioning, w.fsExiting,
+				w.isFullscreen())
+			if report && w.fsExiting {
+				w.reportWindowState()
+			}
 			// Content-bounds size, not frame size. The frame includes
 			// the title bar and borders (~28pt more height), which would
 			// make the Go layout give space to widgets that cannot draw.
 			b := msgRect(w.view, sels.bounds)
 			goMetalWindowResized(w.id, int(b.W), int(b.H))
-			if !w.fsTransitioning {
+			if report && !w.fsExiting {
 				w.reportWindowState()
 			}
 			w.recordNormalFrameWhenSettled()
@@ -93,19 +103,28 @@ func guiWindowMethods() []objc.MethodDef {
 		})},
 		{Cmd: darwinffi.Sel("windowWillExitFullScreen:"), Fn: note(func(w *macWindow) {
 			w.fsTransitioning = true
+			w.fsExiting = true
 			w.fsWanted = false
 		})},
 		{Cmd: darwinffi.Sel("windowDidExitFullScreen:"), Fn: note(func(w *macWindow) {
 			w.fsTransitioning = false
+			w.fsExiting = false
 			// Measured again after the title bar returns.
 			w.titlebarMeasured = false
 			w.restoreFullscreenLimits()
 			w.placeWindowButtons()
 			w.reportWindowState()
+			// The report above changes nothing when windowDidResize: made
+			// it already, so ask for the frame that measures the title bar
+			// again.
+			w.requestLayout()
+			w.applyHeld()
 			w.moveToWantedFullscreen()
 		})},
 		{Cmd: darwinffi.Sel("windowDidFailToExitFullScreen:"), Fn: note(func(w *macWindow) {
 			w.fsTransitioning = false
+			w.fsExiting = false
+			w.fsHeld = nil // still fullscreen: nothing to place
 			w.fsWanted = true
 			w.reportWindowState()
 		})},
@@ -258,11 +277,59 @@ func (w *macWindow) recordNormalFrameWhenSettled() {
 
 func (w *macWindow) reportWindowState() {
 	full := w.isFullscreen()
-	zoomed := w.isZoomed()
-	if full {
-		zoomed = w.fsZoomedBefore
-	}
+	zoomed := reportedZoom(w.fsExiting, full, w.isZoomed(), w.fsZoomedBefore)
 	goMetalWindowState(w.id, zoomed, full)
+}
+
+// requestLayout asks gui to lay the window out again.
+func (w *macWindow) requestLayout() {
+	ws := lookupWindow(w.id)
+	if ws == nil || ws.attachedWindow == nil {
+		return
+	}
+	ws.attachedWindow.InvalidateLayout()
+	wakeUp()
+}
+
+// resizeReportsState tells windowDidResize: to report the window state. A
+// transition reports at its end, except that an exit reports as soon as the
+// style mask drops the fullscreen bit. exiting is the direction of the running
+// animation, which a new SetFullscreen does not change.
+func resizeReportsState(transitioning, exiting, fsMask bool) bool {
+	return !transitioning || (exiting && !fsMask)
+}
+
+// reportedZoom is the maximized state to report. In fullscreen and on the way
+// out, the size limits are lifted and isZoomed can answer wrong, so the state
+// saved on the way in counts.
+func reportedZoom(exiting, fsMask, zoomed, before bool) bool {
+	if exiting || fsMask {
+		return before
+	}
+	return zoomed
+}
+
+// placeLater is windowLater for a resize or a move. One that arrives while the
+// window leaves fullscreen waits for the end: gui already reads the window as
+// windowed, but the size limits are still lifted and AppKit's final frame
+// would replace the change.
+func placeLater(w *macWindow, change func(w *macWindow)) {
+	windowLater(w, func(w *macWindow) {
+		if w.fsExiting {
+			w.fsHeld = append(w.fsHeld, change)
+			return
+		}
+		change(w)
+	})
+}
+
+// applyHeld runs the requests placeLater held, in the order they came.
+func (w *macWindow) applyHeld() {
+	held := w.fsHeld
+	w.fsHeld = nil
+	for _, change := range held {
+		change(w)
+	}
 }
 
 // liftFullscreenLimits raises the content ceiling and sets Resizable for

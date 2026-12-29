@@ -78,6 +78,11 @@ and this project adheres to
 
 ### Fixed
 
+- **macOS: the header no longer draws under the window buttons on leaving
+  fullscreen (#1580).** `Window.TitlebarArea` stayed zero until the exit
+  animation ended, about half a second after the buttons came back.
+  `Window.IsFullscreen` now turns false when the window returns to its size.
+
 - **Showcase loading page.** The page no longer shows a percentage or a size
   while it downloads. The count went past 100% because the server sends the file
   compressed. The spinner and the label stay.

@@ -122,6 +122,10 @@ type macWindow struct {
 	fsWanted, fsTransitioning, fsZoomedBefore, fsLifted bool
 	fsSavedMaxSize                                      nsSize
 	fsSavedStyle                                        uint
+	// fsExiting is true while the exit animation runs.
+	fsExiting bool
+	// fsHeld is the resize and move requests made during that animation.
+	fsHeld []func(w *macWindow)
 	// fsNormalFrame is the frame Restore returns a zoomed window to.
 	fsNormalFrame nsRect
 	// fsHidden is the app's Hide, which isVisible cannot tell from
@@ -457,7 +461,7 @@ func windowLater(w *macWindow, change func(w *macWindow)) {
 // windowStateLater is windowLater for a change that can show the
 // window. A change queued just before Hide runs after it, and must not
 // bring the window back. Resize and move show nothing, so they use
-// windowLater.
+// placeLater.
 func windowStateLater(w *macWindow, change func(w *macWindow)) {
 	windowLater(w, func(w *macWindow) {
 		if !w.fsHidden {
@@ -509,7 +513,7 @@ func metalWindowSetFullscreen(w *macWindow, on bool) {
 }
 
 func metalWindowResize(w *macWindow, width, height int) {
-	windowLater(w, func(w *macWindow) {
+	placeLater(w, func(w *macWindow) {
 		if w.isMiniaturized() || w.isFullscreen() || w.isZoomed() {
 			return
 		}
@@ -534,7 +538,7 @@ func desktopHeight() float64 {
 }
 
 func metalWindowMove(w *macWindow, x, y int) {
-	windowLater(w, func(w *macWindow) {
+	placeLater(w, func(w *macWindow) {
 		if w.isMiniaturized() || w.isFullscreen() || w.isZoomed() {
 			return
 		}
