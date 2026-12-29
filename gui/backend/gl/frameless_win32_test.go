@@ -128,3 +128,56 @@ func TestGLWin32FramelessStartSize(t *testing.T) {
 		})
 	}
 }
+
+// TestSoftWin32FramelessActivateKeepsPixels: a focus change must leave the
+// presented frame on screen (#1742). WS_THICKFRAME is in the style, so
+// DefWindowProc's plain WM_NCACTIVATE paints a sizing frame over what is now
+// client area, and it stays there until the next present.
+func TestSoftWin32FramelessActivateKeepsPixels(t *testing.T) {
+	cfg := softWin32Cfg()
+	cfg.Decorations = gui.DecorationNone
+	b, w := newSoftWin32Test(t, cfg)
+	frame(b, w)
+	want := renderReference(t, b, cfg)
+	assertWindowShows(t, b, want, "after present")
+	// No present between the messages and the read-back: one would cover
+	// the frame and hide the fault.
+	for _, c := range []struct {
+		when   string
+		active uintptr
+	}{{"deactivated", 0}, {"activated", 1}} {
+		pSendMessageW.Call(b.plat.hwnd, wmNcActivate, c.active, 0)
+		assertWindowShows(t, b, want, c.when)
+	}
+}
+
+// TestNcActivate: only a frameless window with an HWND answers WM_NCACTIVATE,
+// before a run loop takes the window as well as after it.
+func TestNcActivate(t *testing.T) {
+	b, w := newSoftWin32Test(t, framelessCfg(framelessCases[0]))
+	for _, run := range []*gui.Window{nil, w} {
+		b.plat.w = run
+		for _, active := range []uintptr{0, 1} {
+			res, handled := b.routeMessage(wmNcActivate, active, 0)
+			if !handled || res != 1 {
+				t.Errorf("run loop %v, wparam %d: (%d, %v), want (1, true)",
+					run != nil, active, res, handled)
+			}
+		}
+	}
+
+	decorated := &Backend{}
+	decorated.plat.hwnd = b.plat.hwnd
+	hidden := &Backend{}
+	hidden.plat.hwnd = b.plat.hwnd
+	hidden.plat.hiddenTitlebar = true
+	noWindow := &Backend{}
+	noWindow.plat.frameless = true
+	for name, other := range map[string]*Backend{
+		"decorated": decorated, "hidden title bar": hidden, "zero hwnd": noWindow,
+	} {
+		if _, handled := other.ncActivate(1); handled {
+			t.Errorf("%s: handled, want fall-through to DefWindowProc", name)
+		}
+	}
+}

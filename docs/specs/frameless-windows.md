@@ -162,7 +162,10 @@ only receives the flattened coordinates.
 `WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX`. `WS_THICKFRAME`
 stays because it is what gives the window OS resize, Aero snap and the drop
 shadow; the caption strip it would reserve is removed by returning 0 from
-`WM_NCCALCSIZE`.
+`WM_NCCALCSIZE`. Because the style stays, a frameless window also answers
+`WM_NCACTIVATE` by calling `DefWindowProc` with `lParam` -1. Without that,
+`DefWindowProc` paints the sizing frame over the content on each focus change
+(#1742).
 
 Zeroing the non-client area also removes the inset Windows applies when
 maximizing, so `WM_GETMINMAXINFO` clamps the maximized rect to the monitor work
