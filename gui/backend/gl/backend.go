@@ -224,7 +224,12 @@ func (b *Backend) prepareGLResources() error {
 // application code (an OnSystemAppearance hook, for one), which may open a
 // window and leave that window's context current, so every GL call here
 // comes before it.
+//
+// prepareGLResources runs app code too: a font that fails to load is logged,
+// and a log writer may open a window. So the context is made current again
+// first.
 func (b *Backend) attachGLWindow(w *gui.Window) {
+	b.plat.makeCurrent()
 	b.transparentTex = createTexture(1, 1, []byte{0, 0, 0, 0})
 	b.retired = frameRetirer{fence: glFence, check: glCheck, wait: glWait, finish: gogl.Finish, deleteSync: gogl.DeleteSync}
 	// dmabufImporter reads the context's extensions, so it is a GL call.

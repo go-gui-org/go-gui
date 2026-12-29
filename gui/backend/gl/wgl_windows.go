@@ -5,6 +5,7 @@ package gl
 import (
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sync"
@@ -144,7 +145,7 @@ func newGLWin32(w *gui.Window, rep *windowReports, commit func()) (b *Backend, f
 		"wglSwapIntervalEXT")
 
 	// Needs the current context, for the driver strings.
-	b.dropThickFrameForDriver()
+	droppedFrame := b.dropThickFrameForDriver()
 
 	b.dpiScale = windowScale(hwnd)
 	b.physW, b.physH = clientSize(hwnd)
@@ -165,6 +166,10 @@ func newGLWin32(w *gui.Window, rep *windowReports, commit func()) (b *Backend, f
 	b.attachGLWindow(w)
 
 	finishWin32Window(w, b)
+	if droppedFrame && gui.DebugEnabled() {
+		log.Printf("gl: old Intel driver: frameless window has no " +
+			"WS_THICKFRAME, so no Aero snap or drop shadow")
+	}
 	return b, false, nil
 }
 

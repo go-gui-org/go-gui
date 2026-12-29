@@ -84,6 +84,11 @@ and this project adheres to
 
 ### Fixed
 
+- **A log writer that opens a window on a font warning no longer breaks the
+  first window on OpenGL.** The warning is logged while the first window is
+  still being set up, and the new window left its own GL context current. The
+  first window then made part of its resources there.
+
 - **A frameless window is no longer drawn shifted on old Intel drivers on
   Windows.** With Intel's 9.x and 10.x drivers (seen on HD Graphics 4000), the
   content of a resizable `DecorationNone` window sat below and right of its
