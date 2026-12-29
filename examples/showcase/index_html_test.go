@@ -25,7 +25,12 @@ func readLoaderPage(t *testing.T) string {
 // size, but the stream yields decoded bytes, so a percentage made from the two
 // goes far past 100%.
 func TestLoaderDoesNotUseContentLength(t *testing.T) {
-	if strings.Contains(readLoaderPage(t), "Content-Length'") {
+	// Whole-line comments are removed, so that the page can name the header to
+	// say why it does not read it. Header names ignore case, and the script can
+	// quote them in three ways, so the match is on the bare name.
+	code := regexp.MustCompile(`(?m)^\s*//.*$`).
+		ReplaceAllString(readLoaderPage(t), "")
+	if strings.Contains(strings.ToLower(code), "content-length") {
 		t.Error("index.html reads Content-Length, which is the compressed size")
 	}
 }
