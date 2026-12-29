@@ -400,6 +400,8 @@ go run ./examples/showcase/                  # visual check
 - [ ] a11y role, state, label set on the root shape
 - [ ] Keyboard/click semantics via `ClickOnSpace` / `ClickOnEnter` /
       `OnAnyClick` where appropriate
+- [ ] Behaviour obeys [the UX specification](ux/README.md), with a row in
+      `docs/ux/components.md` and cases in `gui/ux_conformance_test.go`
 - [ ] Theme defaults in `styles_widget.go` (or skip if not needed)
 - [ ] `apply<Name>Defaults` function for theme fallback
 - [ ] `gui/view_<name>_test.go` — layout structure, config passthrough, a11y,
