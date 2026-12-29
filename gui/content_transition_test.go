@@ -987,7 +987,9 @@ func clipAround(cmds []RenderCmd, i int) (RenderCmd, bool) {
 // or for a style with a transform, which draws outside the laid out box.
 func TestContentTransitionEllipsisClipsToBoxes(t *testing.T) {
 	const from, to = "the first long value", "the second long value"
-	const boxW = 80
+	// The column narrows with the change, so the old box is wider than the
+	// current one and the clip must span it.
+	const oldW, boxW = 120, 80
 	for _, kind := range []ContentTransitionKind{
 		ContentTransitionFade, ContentTransitionReplace,
 	} {
@@ -1007,10 +1009,10 @@ func TestContentTransitionEllipsisClipsToBoxes(t *testing.T) {
 				State: new(int), Width: 200, Height: 60,
 			}))
 			w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
-			text := from
+			text, width := from, float32(oldW)
 			w.viewGenerator = func(*Window) View {
 				return Column(ContainerCfg{
-					Sizing: FixedFit, Width: boxW,
+					Sizing: FixedFit, Width: width,
 					Padding: NoPadding, SizeBorder: NoBorder,
 					Content: []View{Text(TextCfg{
 						ID: "n", Text: text, TextStyle: style,
@@ -1021,7 +1023,7 @@ func TestContentTransitionEllipsisClipsToBoxes(t *testing.T) {
 			}
 			w.markLayoutRefresh(refreshTest)
 			w.FrameFn()
-			text = to
+			text, width = to, boxW
 			w.markLayoutRefresh(refreshTest)
 			w.FrameFn()
 			cmds := renderContentTransitionAt(t, w, 0.5)
@@ -1051,16 +1053,17 @@ func TestContentTransitionEllipsisClipsToBoxes(t *testing.T) {
 			}
 			isBox := func(c RenderCmd) bool {
 				s := ly.Shape
-				return c.X == s.X && c.Y == s.Y && c.W == boxW && c.H == s.Height
+				return c.X == s.X && c.Y == s.Y && c.W == oldW && c.H == s.Height
 			}
 			if !tc.ellipsis || tc.rotate {
-				if okB && isBox(before) {
-					t.Errorf("kind %d %s: clipped to the box", kind, tc.name)
+				// The window is the only clip that may be in force.
+				if okB && (before.W != 200 || before.H != 60) {
+					t.Errorf("kind %d %s: clip %+v added", kind, tc.name, before)
 				}
 				continue
 			}
 			if !okB || !isBox(before) {
-				t.Errorf("kind %d: clip %+v, want the text box", kind, before)
+				t.Errorf("kind %d: clip %+v, want the old box span", kind, before)
 			}
 			// The window is the parent clip here: the column does not clip.
 			if !okA || after.W != 200 || after.H != 60 {

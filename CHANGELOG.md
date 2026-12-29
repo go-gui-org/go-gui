@@ -18,8 +18,9 @@ and this project adheres to
   a running typewriter reveal defers the cut until it completes, so an app no
   longer has to truncate the string itself. A copy from a cut, focusable text
   reads the full text: a selection that includes the ellipsis takes the hidden
-  tail. A content transition on the text is clipped to the box, except when the
-  style rotates or transforms the text.
+  tail. A `Fade` or `Replace` content transition on the text is clipped to the
+  old and current boxes, except when the style rotates or transforms the text. A
+  `Numeric` roll is always clipped to its box.
 - **`Event.PressSeq` (#1708).** Every pointer press gets the window's next
   number. A handler that remembers a press knows that the next one came directly
   after it when the numbers differ by 1, which `ClickCount` alone does not say.

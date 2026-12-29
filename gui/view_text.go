@@ -28,9 +28,10 @@ type TextCfg struct {
 	// Mode and for IsPassword, whose mask has nothing to cut. While a
 	// typewriter reveal runs, the cut waits for it to complete. A copy
 	// from a cut text reads the full text: a selection that includes the
-	// ellipsis takes the hidden tail. A Transition is clipped to the box,
-	// except when the style rotates or transforms the text. It sits here to use
-	// the padding before TabSize (TestTextViewSize).
+	// ellipsis takes the hidden tail. A Fade or Replace Transition is clipped
+	// to the old and current boxes, except when the style rotates or
+	// transforms the text. A Numeric roll is always clipped to its box. The
+	// field sits here to use the padding before TabSize (TestTextViewSize).
 	Ellipsis bool
 
 	// TabSize sets the tab stop width in spaces (default 4).
