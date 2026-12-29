@@ -31,9 +31,10 @@ The app manages the orders of a made-up coffee roastery.
 - **Dialog:** a form that shows what is wrong next to the field.
 - **Keyboard:** the pages in the sidebar, the rows of a table and the items of a
   menu are one Tab stop each. The arrow keys, Home and End move in them, and
-  PageUp and PageDown in a table. A menu wraps at its ends. Enter opens an
-  order, the orders of a customer or the menu of a coffee. Space selects an
-  order, and the menu key or Shift+F10 opens the menu of a row.
+  PageUp and PageDown in a table. A menu opens on Up and Down too and wraps at
+  its ends. Enter opens an order, the orders of a customer or the menu of a
+  coffee. Space selects an order, and the menu key or Shift+F10 opens the menu
+  of a row.
 
 ## How it works
 

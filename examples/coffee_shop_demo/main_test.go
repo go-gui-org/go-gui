@@ -441,7 +441,7 @@ func TestOrderFormWithKeyboard(t *testing.T) {
 	// "Little Owl" is another customer.
 	app.goTo(pageCustomers)
 	w.TestRender(nil)
-	click(t, w, "row_"+app.Orders[0].ID)
+	click(t, w, "row_Owl")
 	if !isShown(w, "row_"+app.Orders[0].ID) || isShown(w, "row_2053") {
 		t.Error("the list does not show the orders of one customer")
 	}
@@ -589,5 +589,82 @@ func TestTablePageKeys(t *testing.T) {
 func TestTitlebarHeight(t *testing.T) {
 	if got := windowCfg(newApp(false)).TitlebarHeight; got != titleHeight {
 		t.Errorf("TitlebarHeight is %v, want %v", got, titleHeight)
+	}
+}
+
+// A closed menu opens on the arrow keys (POPUP-OPEN).
+func TestMenuOpensOnArrowKeys(t *testing.T) {
+	w, _ := openPage(t, pageOrders)
+	for _, key := range []gui.KeyCode{gui.KeyDown, gui.KeyUp} {
+		trigger := gui.ScopeID(find(t, w, "display"), "open")
+		if err := w.TestKey(trigger, key, 0); err != nil {
+			t.Fatal(err)
+		}
+		w.TestRender(nil)
+		if !isShown(w, menuListID) {
+			t.Fatalf("key %v does not open the menu", key)
+		}
+		press(t, w, menuListID, gui.KeyTab)
+	}
+}
+
+// Tab closes a menu and moves the focus on (POPUP-TAB).
+func TestTabLeavesMenu(t *testing.T) {
+	w, _ := openPage(t, pageOrders)
+	for _, mods := range []gui.Modifier{0, gui.ModShift} {
+		openMenu(t, w, "display")
+		trigger := gui.ScopeID(find(t, w, "display"), "open")
+		if err := w.TestKey(find(t, w, menuListID), gui.KeyTab, mods); err != nil {
+			t.Fatal(err)
+		}
+		w.TestRender(nil)
+		if isShown(w, menuListID) || w.FocusID() == trigger || w.FocusID() == "" {
+			t.Errorf("modifiers %v: the focus stays at %q", mods, w.FocusID())
+		}
+	}
+}
+
+// The cursor stays on a customer when one of their orders goes.
+func TestCustomerKeyOutlivesAnOrder(t *testing.T) {
+	w, app := openPage(t, pageCustomers)
+	name := app.Orders[0].Customer
+	app.newOrder(w)
+	app.draft.customer, app.draft.kilos = name, "7"
+	app.saveOrder(w)
+	app.goTo(pageCustomers)
+	w.TestRender(nil)
+	press(t, w, "customers", gui.KeyHome)
+	app.Orders = slices.DeleteFunc(app.Orders,
+		func(o Order) bool { return o.ID == "2041" })
+	w.TestRender(nil)
+	press(t, w, "customers", gui.KeyEnter)
+	if app.Page != pageOrders || app.Lists[pageOrders].Search != name {
+		t.Errorf("Enter leads to %s, search %q", app.Page, app.Lists[pageOrders].Search)
+	}
+}
+
+// Many filters in a narrow window wrap, so that all of them stay in reach.
+func TestFilterChipsWrap(t *testing.T) {
+	app := newApp(false)
+	app.goTo(pageOrders)
+	filter := app.Lists[pageOrders].Filter
+	for _, name := range statusNames {
+		filter[name] = true
+	}
+	for _, name := range orderTags {
+		filter[name] = true
+	}
+	cfg := windowCfg(app)
+	cfg.Width = 560
+	w := gui.NewTestWindow(t, cfg)
+	w.SetSvgParser(svg.New())
+	w.TestRender(nil)
+	root := w.TestRender(nil)
+	chip, ok := root.FindByID(find(t, w, "clear_filters"))
+	if !ok {
+		t.Fatal("no link to clear the filters")
+	}
+	if right := chip.Shape.X + chip.Shape.Width; right > float32(cfg.Width) {
+		t.Errorf("the link ends at %v, outside the window", right)
 	}
 }

@@ -44,7 +44,7 @@ func (a *App) newOrder(w *gui.Window) {
 		CurtainColor: curtain,
 		MinWidth:     gui.Some[float32](width),
 		MaxWidth:     gui.Some[float32](width),
-		CustomView:   func(w *gui.Window) gui.View { return newUI(w).orderForm() },
+		CustomView:   func(win *gui.Window) gui.View { return newUI(win).orderForm() },
 	})
 }
 

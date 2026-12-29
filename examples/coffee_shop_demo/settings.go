@@ -28,9 +28,9 @@ func (a *App) askReset(w *gui.Window) {
 		text:  "Your changes to orders, stock and activity are lost.",
 		no:    "Keep changes",
 		yes:   "Reset",
-		do: func(w *gui.Window) {
+		do: func(win *gui.Window) {
 			a.resetData()
-			w.Toast(gui.ToastCfg{
+			win.Toast(gui.ToastCfg{
 				Title: "Sample data is back", Severity: gui.ToastSuccess,
 			})
 		},

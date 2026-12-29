@@ -1,6 +1,10 @@
 package main
 
-import "github.com/go-gui-org/go-gui/gui"
+import (
+	"strings"
+
+	"github.com/go-gui-org/go-gui/gui"
+)
 
 // menuItem is an entry of a menu.
 type menuItem struct {
@@ -39,11 +43,11 @@ func (u *ui) menu(cfg menuCfg) gui.View {
 			Trigger: func(func(gui.EventCtx)) gui.View {
 				b := cfg.trigger
 				b.ID = "open"
-				b.OnClick = act(func(w *gui.Window) {
-					if gui.PopoverIsOpen(id, w) {
-						gui.PopoverDismiss(id, w)
+				b.OnClick = act(func(win *gui.Window) {
+					if gui.PopoverIsOpen(id, win) {
+						gui.PopoverDismiss(id, win)
 					} else {
-						showMenu(id, w)
+						showMenu(id, win)
 					}
 				})
 				if open {
@@ -67,6 +71,20 @@ func (u *ui) menu(cfg menuCfg) gui.View {
 }
 
 const menuListID = "items"
+
+// openMenuOnArrow opens a menu with Up or Down while its trigger has the
+// focus. gui.ButtonCfg has no key handler, so this is the handler for the
+// keys that no widget took.
+func openMenuOnArrow(e *gui.Event, w *gui.Window) {
+	if e.Type != gui.EventKeyDown || e.KeyCode != gui.KeyUp && e.KeyCode != gui.KeyDown {
+		return
+	}
+	// Only the trigger of a menu has the leaf "open".
+	if id, ok := strings.CutSuffix(w.FocusID(), gui.IDSep+"open"); ok {
+		showMenu(id, w)
+		e.IsHandled = true
+	}
+}
 
 // showMenu opens the menu with an effective ID. The popover focuses its
 // panel, and the list in the panel is what takes the keys.
@@ -105,7 +123,10 @@ func (u *ui) menuList(menuID string, items []menuItem) gui.View {
 				} else if (key == gui.KeyEnter || key == gui.KeySpace) && i >= 0 {
 					choices[i].run(menuID, ctx.Window)
 				} else if key == gui.KeyTab {
+					// Not consumed: the dismiss gives the trigger the focus,
+					// and Tab moves on from there.
 					gui.PopoverDismiss(menuID, ctx.Window)
+					return
 				} else {
 					return
 				}

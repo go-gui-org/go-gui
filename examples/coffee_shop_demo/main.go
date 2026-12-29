@@ -51,6 +51,7 @@ func windowCfg(app *App) gui.WindowCfg {
 		Decorations: gui.DecorationHiddenTitlebar,
 		// The macOS window buttons sit in the middle of the header.
 		TitlebarHeight: titleHeight,
+		OnEvent:        openMenuOnArrow,
 		OnInit: func(w *gui.Window) {
 			applyTheme(w)
 			w.SetView(mainView)

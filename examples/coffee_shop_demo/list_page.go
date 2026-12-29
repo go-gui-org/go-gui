@@ -231,7 +231,9 @@ func (u *ui) filterChips(st *listState, groups []filterGroup) gui.View {
 			clear(st.Filter)
 			u.app.focusTable(w)
 		})))
-	return row(gui.SpacingSmall, views...)
+	return gui.Wrap(bare(gui.ContainerCfg{
+		Sizing: gui.FillFit, Spacing: gui.SpacingSmall, Content: views,
+	}))
 }
 
 // nothingFound stands in for a table without rows. If a search or a filter

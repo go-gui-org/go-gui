@@ -23,7 +23,7 @@ func (u *ui) customers(room float32) gui.View {
 		table: table[Customer]{
 			id:   "customers",
 			st:   st,
-			key:  func(c Customer) string { return c.ID },
+			key:  Customer.key,
 			name: func(c Customer) string { return c.Name },
 			open: func(c Customer, w *gui.Window) { showOrders(w, c.Name) },
 			menu: func(c Customer) []menuItem {

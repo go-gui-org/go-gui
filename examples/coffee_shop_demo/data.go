@@ -3,6 +3,7 @@ package main
 import (
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -70,13 +71,16 @@ func (o Order) late() bool { return o.Due < 0 && o.Status != Shipped }
 
 // Customer is a buyer with the totals of their orders.
 type Customer struct {
-	ID    string // of one of their orders
 	Name  string
 	City  string
 	Tags  []string
 	Open  int // orders that are not shipped
 	Kilos int
 }
+
+// key names the row of a customer. It must outlive each of their orders,
+// and a ":" would make it a path of IDs.
+func (c Customer) key() string { return strings.ReplaceAll(c.Name, gui.IDSep, " ") }
 
 func customersOf(orders []Order) []Customer {
 	var list []Customer
@@ -86,7 +90,6 @@ func customersOf(orders []Order) []Customer {
 			i = len(list)
 			list = append(list, Customer{Name: o.Customer, City: o.City, Tags: o.Tags})
 		}
-		list[i].ID = o.ID // new orders go to the front, so the last ID stays
 		list[i].Kilos += o.kilos()
 		if o.Status != Shipped {
 			list[i].Open++

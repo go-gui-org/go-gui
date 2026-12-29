@@ -131,7 +131,7 @@ func (a *App) cancel(w *gui.Window, id string) {
 		text:  order.Customer + " ordered " + kg(order.kilos()) + ". This cannot be undone.",
 		no:    "Keep order",
 		yes:   "Cancel order",
-		do: func(w *gui.Window) {
+		do: func(win *gui.Window) {
 			a.Orders = slices.DeleteFunc(a.Orders, func(o Order) bool { return o.ID == id })
 			st := a.Lists[pageOrders]
 			delete(st.Picked, id)
@@ -139,7 +139,7 @@ func (a *App) cancel(w *gui.Window, id string) {
 				st.Opened = ""
 			}
 			a.log(actionCancel, order.title())
-			a.focusTable(w)
+			a.focusTable(win)
 		},
 	})
 }
