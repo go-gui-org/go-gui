@@ -84,6 +84,12 @@ and this project adheres to
 
 ### Fixed
 
+- **A frameless window no longer flashes a border on focus change on Windows
+  (#1742).** A `DecorationNone` window showed a frame inside its edges for a
+  moment when it lost or got focus. Windows painted the sizing frame, which the
+  window keeps for resize, snap and shadow, over the content. The window now
+  asks Windows not to repaint it.
+
 - **Large `GridColumnCfg.Flex` weights keep their ratio (#1744).** `DataGrid`
   capped a weight at 1e6, so weights of 1e6 and 2e6 shared the free width
   equally. They now share it 1 to 2.

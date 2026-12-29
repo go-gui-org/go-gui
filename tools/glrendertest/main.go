@@ -166,6 +166,8 @@ var win32SoftTests = []string{
 	"TestSoftWin32TransparentFramedIsOpaque",
 	"TestSoftWin32LayeredShowsDesktop",
 	"TestSoftWin32FramelessStartSize",
+	"TestSoftWin32FramelessActivateKeepsPixels",
+	"TestNcActivate",
 }
 
 // win32SystemGLTests run on the system's own OpenGL (#1310): the GDI Generic
