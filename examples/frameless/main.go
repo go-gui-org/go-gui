@@ -53,6 +53,9 @@ func main() {
 		Width:       520,
 		Height:      280,
 		Decorations: decoration,
+		// Only the hidden title bar reads it: macOS then centers its
+		// window buttons in the header.
+		TitlebarHeight: headerHeight,
 		OnInit: func(w *gui.Window) {
 			w.SetView(mainView)
 		},
@@ -99,6 +102,10 @@ func header(owner string, w *gui.Window) gui.View {
 	right := theme.SpacingMedium
 	if gui.State[App](w).Decoration == gui.DecorationHiddenTitlebar {
 		right = 0
+	}
+	// A right-to-left macOS app has its traffic lights on the right.
+	if area.TrailingInset > 0 {
+		right = theme.SpacingMedium + area.TrailingInset
 	}
 	return gui.Row(gui.ContainerCfg{
 		ID:         gui.ScopeID(owner, "header"),

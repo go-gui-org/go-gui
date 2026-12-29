@@ -19,6 +19,7 @@ const (
 	// and the whole frame on X11 and Wayland — so the app's header must
 	// call StartWindowDrag. Window.TitlebarArea tells the app how tall
 	// the strip is and where the controls are.
+	// WindowCfg.TitlebarHeight sets that height.
 	// Web, iOS and Android have no title bar and ignore it.
 	DecorationHiddenTitlebar
 	// DecorationNone removes the frame entirely: no title bar, no
@@ -78,12 +79,14 @@ const defaultTitlebarHeight float32 = 32
 // TitlebarArea describes the strip a DecorationHiddenTitlebar window
 // leaves for the app's own header. All sizes are logical pixels.
 type TitlebarArea struct {
-	// Height is the height of the strip the app draws its header in.
+	// Height is the height of the strip the app draws its header in:
+	// WindowCfg.TitlebarHeight, or the platform's own height.
 	Height float32
 	// LeadingInset is the width reserved at the left edge. On macOS
 	// the traffic lights sit there, and the value already counts a
 	// small gap past them, so content can start at the inset with no
-	// spacing of its own added.
+	// spacing of its own added. In a right-to-left macOS app the
+	// buttons are at the right, and TrailingInset holds this width.
 	LeadingInset float32
 	// TrailingInset is the width reserved at the right edge.
 	TrailingInset float32
@@ -113,6 +116,9 @@ func (w *Window) TitlebarArea() TitlebarArea {
 		return TitlebarArea{}
 	}
 	area := h.TitlebarArea()
+	if want := w.Config.TitlebarHeight; want > 0 && f32IsFinite(want) {
+		area.Height = want
+	}
 	// The test is !(> 0), so a NaN height takes the default too, not a
 	// place in app layout math.
 	if !(area.Height > 0) {

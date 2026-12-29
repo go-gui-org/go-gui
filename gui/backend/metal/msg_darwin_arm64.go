@@ -50,6 +50,18 @@ func msgRect(obj objc.ID, sel objc.SEL) nsRect {
 	return nsRect{mfc.RD[0], mfc.RD[1], mfc.RD[2], mfc.RD[3]}
 }
 
+// msgSetPoint sends sel to obj with an NSPoint argument.
+func msgSetPoint(obj objc.ID, sel objc.SEL, p nsPoint) {
+	mfc.D[0], mfc.D[1] = p.X, p.Y
+	mfc.Send(uintptr(obj), uintptr(sel))
+}
+
+// msgSetRect sends sel to obj with an NSRect argument.
+func msgSetRect(obj objc.ID, sel objc.SEL, r nsRect) {
+	mfc.D[0], mfc.D[1], mfc.D[2], mfc.D[3] = r.X, r.Y, r.W, r.H
+	mfc.Send(uintptr(obj), uintptr(sel))
+}
+
 // msgDateSinceNow returns +[NSDate dateWithTimeIntervalSinceNow:sec],
 // autoreleased.
 func msgDateSinceNow(sec float64) objc.ID {

@@ -99,11 +99,16 @@ type macWindow struct {
 	// decorations is the gui.WindowDecoration the window was made with.
 	decorations int
 
-	// titlebarH, titlebarLead and titlebarMeasured cache the last
-	// title-bar measurement, taken on the main thread only. Entering
-	// fullscreen drops the cache; the first windowed ask re-measures.
-	titlebarH, titlebarLead float32
-	titlebarMeasured        bool
+	// titlebarH, titlebarLead, titlebarTrail and titlebarMeasured cache
+	// the last title-bar measurement, taken on the main thread only. Fullscreen
+	// and placeWindowButtons drop the cache; the next windowed ask
+	// measures again.
+	titlebarH, titlebarLead, titlebarTrail float32
+	titlebarMeasured                       bool
+
+	// titlebarWant is WindowCfg.TitlebarHeight. 0 leaves the window
+	// buttons where AppKit puts them.
+	titlebarWant float64
 
 	// closed is set by metalWindowDestroy. A state change still queued
 	// by windowLater then finds the window gone.
@@ -117,6 +122,10 @@ type macWindow struct {
 	fsWanted, fsTransitioning, fsZoomedBefore, fsLifted bool
 	fsSavedMaxSize                                      nsSize
 	fsSavedStyle                                        uint
+	// fsExiting is true while the exit animation runs.
+	fsExiting bool
+	// fsHeld is the resize and move requests made during that animation.
+	fsHeld []func(w *macWindow)
 	// fsNormalFrame is the frame Restore returns a zoomed window to.
 	fsNormalFrame nsRect
 	// fsHidden is the app's Hide, which isVisible cannot tell from
@@ -452,7 +461,7 @@ func windowLater(w *macWindow, change func(w *macWindow)) {
 // windowStateLater is windowLater for a change that can show the
 // window. A change queued just before Hide runs after it, and must not
 // bring the window back. Resize and move show nothing, so they use
-// windowLater.
+// placeLater.
 func windowStateLater(w *macWindow, change func(w *macWindow)) {
 	windowLater(w, func(w *macWindow) {
 		if !w.fsHidden {
@@ -504,7 +513,7 @@ func metalWindowSetFullscreen(w *macWindow, on bool) {
 }
 
 func metalWindowResize(w *macWindow, width, height int) {
-	windowLater(w, func(w *macWindow) {
+	placeLater(w, func(w *macWindow) {
 		if w.isMiniaturized() || w.isFullscreen() || w.isZoomed() {
 			return
 		}
@@ -529,7 +538,7 @@ func desktopHeight() float64 {
 }
 
 func metalWindowMove(w *macWindow, x, y int) {
-	windowLater(w, func(w *macWindow) {
+	placeLater(w, func(w *macWindow) {
 		if w.isMiniaturized() || w.isFullscreen() || w.isZoomed() {
 			return
 		}
@@ -564,6 +573,7 @@ func metalWindowSetTitle(w *macWindow, title string) {
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
 	w.ns.Send(darwinffi.Sel("setTitle:"), nsStr(title))
+	w.placeWindowButtons() // a new title puts them back
 }
 
 // metalWindowSetSizeLimits limits interactive resizing to the given

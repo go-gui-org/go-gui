@@ -86,6 +86,47 @@ func TestTitlebarAreaNaNHeightTakesDefault(t *testing.T) {
 	}
 }
 
+func TestTitlebarHeightFromConfig(t *testing.T) {
+	backend := TitlebarArea{Height: 28, LeadingInset: 70, NativeControls: true}
+	for _, c := range []struct{ set, want float32 }{
+		{44, 44},
+		{0, 28},
+		{-1, 28},
+		{float32(math.NaN()), 28},
+		{float32(math.Inf(1)), 28},
+	} {
+		w := hiddenWindow(backend)
+		w.Config.TitlebarHeight = c.set
+		want := backend
+		want.Height = c.want
+		if got := w.TitlebarArea(); got != want {
+			t.Errorf("TitlebarHeight %v: got %+v, want %+v", c.set, got, want)
+		}
+	}
+
+	// A backend with no native height (Windows, X11, Wayland) reports the
+	// set one, not the default.
+	noHeight := hiddenWindow(TitlebarArea{ClientResize: true})
+	noHeight.Config.TitlebarHeight = 44
+	if got := noHeight.TitlebarArea(); got.Height != 44 || !got.ClientResize {
+		t.Errorf("no native height: got %+v, want Height 44", got)
+	}
+
+	// It makes no strip where there is none.
+	w := hiddenWindow(backend)
+	w.Config.TitlebarHeight = 44
+	w.fullscreen.Store(true)
+	if got := w.TitlebarArea(); got != (TitlebarArea{}) {
+		t.Errorf("fullscreen: got %+v, want zero", got)
+	}
+	w = hiddenWindow(backend)
+	w.Config.TitlebarHeight = 44
+	w.Config.Decorations = DecorationNone
+	if got := w.TitlebarArea(); got != (TitlebarArea{}) {
+		t.Errorf("DecorationNone: got %+v, want zero", got)
+	}
+}
+
 func TestWindowControlsNativeRendersNothing(t *testing.T) {
 	w := hiddenWindow(TitlebarArea{Height: 28, NativeControls: true})
 	layout := generateViewLayout(WindowControls(w), w)

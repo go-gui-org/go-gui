@@ -10,11 +10,18 @@ and this project adheres to
 
 ### Added
 
+- **`WindowCfg.TitlebarHeight` (#1580).** A `DecorationHiddenTitlebar` window
+  can say how tall its header is, and `TitlebarArea` reports that height. On
+  macOS the window buttons move to the middle of the header, where they stayed
+  at the top of a header taller than the system's title bar before. They keep
+  that place after a resize, a new title, fullscreen and a light or dark switch,
+  and `LeadingInset` follows them. Zero keeps the platform's own height, so
+  existing windows do not change. In a right-to-left app the buttons are on the
+  right, and `TrailingInset` reserves their width in place of `LeadingInset`.
 - **`gui.OpticalCenterLabelText` (#1749).** An `AmendLayout` hook that centers a
   container's texts on one band per font and size, so neighbors with and without
   a descender keep one baseline. `OpticalCenterText` measures each text, so they
   can differ. `Select`, tabs and menu items already use this rule.
-
 - **Dialog button labels and confirm style (#1747).** `DialogCfg.OkYesLabel` and
   `DialogCfg.CancelNoLabel` name the buttons of the built-in dialog types, so a
   confirm dialog can say "Delete" and "Keep". An empty label keeps the locale
@@ -70,6 +77,11 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **macOS: the header no longer draws under the window buttons on leaving
+  fullscreen (#1580).** `Window.TitlebarArea` stayed zero until the exit
+  animation ended, about half a second after the buttons came back.
+  `Window.IsFullscreen` now turns false when the window returns to its size.
 
 - **Showcase loading page.** The page no longer shows a percentage or a size
   while it downloads. The count went past 100% because the server sends the file

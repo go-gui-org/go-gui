@@ -176,15 +176,18 @@ func runMainThreadTests() {
 	if tw == nil {
 		panic("metalWindowCreate hidden titlebar failed")
 	}
-	height, leading, ok := metalWindowTitlebarArea(tw)
-	if !ok || height <= 0 || leading <= 0 {
-		panic(fmt.Sprintf("hidden titlebar area = %v, %v, %v; want a strip "+
-			"with the traffic lights in it", height, leading, ok))
+	height, leading, trailing, ok := metalWindowTitlebarArea(tw)
+	if !ok || height <= 0 || leading+trailing <= 0 {
+		panic(fmt.Sprintf("hidden titlebar area = %v, %v, %v, %v; want a "+
+			"strip with the traffic lights in it", height, leading, trailing, ok))
 	}
-	if _, _, ok := metalWindowTitlebarArea(b.window); ok {
+	if _, _, _, ok := metalWindowTitlebarArea(b.window); ok {
 		panic("default window reports a titlebar area")
 	}
 	metalWindowDestroy(tw)
+
+	runTitlebarHeightTests()
+	runFullscreenExitTests()
 
 	// 5d. Screen and frame insets against real windows (issue #1417).
 	runScreenTests()
