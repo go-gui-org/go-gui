@@ -167,6 +167,15 @@ shadow; the caption strip it would reserve is removed by returning 0 from
 `DefWindowProc` paints the sizing frame over the content on each focus change
 (#1742).
 
+Intel's old OpenGL drivers (build lines 9.x and 10.x) place the picture of a
+restored window inset by that border whenever the style has `WS_THICKFRAME`,
+although the client area is the whole window. A resizable frameless GL window on
+such a driver therefore drops the style once the context exists
+(`dropThickFrameForDriver`), and has no Aero snap or drop shadow there.
+Rejected: dropping it on every machine; offsetting the viewport by the border; a
+1 px resize after show, or adding the style after the context, which both left
+the shift on the affected machine. `GOGUI_RENDERER=soft` draws correctly there.
+
 Zeroing the non-client area also removes the inset Windows applies when
 maximizing, so `WM_GETMINMAXINFO` clamps the maximized rect to the monitor work
 area. Without the clamp a maximized frameless window overhangs every screen edge

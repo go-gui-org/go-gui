@@ -149,6 +149,9 @@ var win32Tests = []string{
 	"TestGLWin32FadeOnOwnDCClass",
 	// The size a frameless GL window starts with (#1424).
 	"TestGLWin32FramelessStartSize",
+	"TestGLWin32OldIntelDropsThickFrame",
+	"TestGLWin32OldIntelLogAfterInit",
+	"TestGLWin32AttachAfterClearedContext",
 	// RunAppE closes the open windows when it returns (#1706).
 	"TestWin32RunAppELaterWindowFailureClosesOpenWindows",
 	"TestWin32RunAppEMainCloseClosesOtherWindows",
