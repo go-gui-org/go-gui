@@ -53,6 +53,7 @@ func demoTable(w *gui.Window) gui.View {
 	cfg.Selected = app.TableSelected
 	cfg.OnSelect = func(sel map[int]bool, _ int, ctx gui.EventCtx) {
 		appState(ctx.Window).TableSelected = sel
+		ctx.Consume()
 	}
 
 	if cfg.BorderStyle == gui.TableBorderNone {
@@ -130,6 +131,7 @@ func demoTable(w *gui.Window) gui.View {
 						},
 						OnSelect: func(value string, ctx gui.EventCtx) {
 							appState(ctx.Window).TableBorderStyle = value
+							ctx.Consume()
 						},
 					}),
 					gui.Column(gui.ContainerCfg{
