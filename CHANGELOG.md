@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Added
 
+- **`examples/coffee_shop_demo` (#1726).** A small complete app with a finished
+  look: a title bar of its own, a sidebar, cards, charts, tables and a dialog,
+  in a light and a dark theme. It uses stock widgets and theme roles.
+
 - **`TableCfg.ColumnFlex` (#1744).** `Table` columns can take the width the
   columns leave free, one weight per column in display order, as
   `GridColumnCfg.Flex` does in `DataGrid`. The measured width is the narrowest a
