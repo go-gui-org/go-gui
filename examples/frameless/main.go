@@ -53,6 +53,9 @@ func main() {
 		Width:       520,
 		Height:      280,
 		Decorations: decoration,
+		// Only the hidden title bar reads it: macOS then centers its
+		// window buttons in the header.
+		TitlebarHeight: headerHeight,
 		OnInit: func(w *gui.Window) {
 			w.SetView(mainView)
 		},

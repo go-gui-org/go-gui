@@ -62,6 +62,20 @@ bar to report. A backend with no native height gets 32 logical pixels. The
 backend adds the optional `nativeTitlebar` interface to report it, found by type
 assertion like the other optional capabilities.
 
+### Titlebar height
+
+```go
+gui.WindowCfg{
+    Decorations:    gui.DecorationHiddenTitlebar,
+    TitlebarHeight: 44,
+}
+```
+
+`WindowCfg.TitlebarHeight` sets the height of the strip, and `TitlebarArea`
+reports it on every desktop backend. Zero keeps the platform's own height. Only
+macOS has something to move: it centers the traffic lights in the strip. The
+buttons of `WindowControls` fill the app's header, so they need nothing.
+
 ### Window controls
 
 ```go
@@ -107,6 +121,20 @@ AppKit still resizes the window from its edges — which is why
 `titlebarAppearsTransparent` and hides the title. `TitlebarArea` measures the
 strip from the frame and `contentLayoutRect`, and the leading inset from the
 zoom button. `NativeControls` is true.
+
+AppKit has no public call for the height of a title bar. An empty `NSToolbar`
+gives two fixed heights, and an `NSTitlebarAccessoryViewController` does not
+move the buttons. So `placeWindowButtons` makes the title bar's container view
+as high as `TitlebarHeight` and centers the three buttons in it. The close
+button gets the same space beside it as above it, as AppKit does at its own
+heights. AppKit undoes this each time it lays out the title bar, so the backend
+repeats it after a resize, a new title and fullscreen.
+
+The window's frame view keeps the area where the pointer shows the symbols in
+the buttons. It does not follow them, and the public `updateTrackingAreas` only
+adds more areas. The private `_updateMouseTracking` moves it. It is called only
+if the view has it: without it the buttons still work, and only that area is off
+by the distance they moved.
 
 **Windows (hidden title bar).** The window keeps `WS_OVERLAPPEDWINDOW`, so snap,
 the Alt+Space menu and the animations stay. `WM_NCCALCSIZE` lets `DefWindowProc`
@@ -169,7 +197,9 @@ coordinates, which the Go-side event no longer carries.
   the `Window` methods.
 - `gui/window_controls.go` — `WindowControls`.
 - `gui/window_client_resize.go` — the edge band and cursor for `ClientResize`.
-- `gui/window_cfg.go` — the `Decorations` field.
+- `gui/window_cfg.go` — the `Decorations` and `TitlebarHeight` fields.
+- `gui/backend/metal/window_titlebar_darwin.go` — the macOS strip and its
+  buttons.
 - `gui/native_platform.go` — `StartWindowDrag`, `StartWindowResize`.
 - `gui/backend/metal/metal_window_darwin.m`, `metal_window.h`, `backend.go`.
 - `gui/backend/gl/decoration_win32.go`, `decoration_x11.go`, and the create and

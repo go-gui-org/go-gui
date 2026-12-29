@@ -187,6 +187,22 @@ type WindowCfg struct {
 	// needs Window.StartWindowDrag to stay movable. Honored by the
 	// macOS, Windows, X11 and Wayland backends; ignored elsewhere.
 	Decorations WindowDecoration
+	// TitlebarHeight is the height, in logical pixels, of the strip a
+	// DecorationHiddenTitlebar window leaves for the app's header.
+	// Window.TitlebarArea reports it as Height. Zero keeps the
+	// platform's own height.
+	//
+	// macOS centers the window buttons in the strip and keeps them as
+	// far from the side of the window as from its top, as it does in a
+	// window with a toolbar. TitlebarArea.LeadingInset follows them. In
+	// a strip lower than the buttons they stay whole and reach out of it.
+	// On Windows, X11 and Wayland the app draws the buttons with
+	// WindowControls, which fill the header they are in.
+	//
+	// It is read when the window is made, like Decorations, and other
+	// decorations ignore it.
+	// exportaudit:keep — caller-facing config
+	TitlebarHeight float32
 	// VSyncOff presents frames without waiting for the display's
 	// vertical refresh. The zero value keeps vsync on, which is right
 	// for almost every app: frames never outrun the display and the

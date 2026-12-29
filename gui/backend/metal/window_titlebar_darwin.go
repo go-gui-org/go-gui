@@ -6,13 +6,19 @@ package metal
 // only. See window_darwin.go.
 
 import (
+	"math"
+
 	"github.com/ebitengine/purego/objc"
 
 	"github.com/go-gui-org/go-gui/gui/internal/darwinffi"
 )
 
-// nsWindowZoomButton is NSWindowZoomButton, the third traffic light.
-const nsWindowZoomButton = 2
+// NSWindowButton values of the traffic lights.
+const (
+	nsWindowCloseButton       = 0
+	nsWindowMiniaturizeButton = 1
+	nsWindowZoomButton        = 2
+)
 
 // trafficLightGap is the space, in points, kept between the zoom button
 // and the app's own content.
@@ -67,4 +73,97 @@ func measureTitlebarArea(ns objc.ID) (height, leading float32) {
 		leading = float32(r.X+r.W) + trafficLightGap
 	}
 	return height, leading
+}
+
+// metalWindowSetTitlebarHeight makes the title bar of a hidden-titlebar
+// window height points high, with the traffic lights in its middle.
+// AppKit has no public call for that: a toolbar gives only its own two
+// heights, and an accessory view does not change the height at all.
+// Main-thread only.
+func metalWindowSetTitlebarHeight(w *macWindow, height float32) {
+	if w == nil || w.ns == 0 || w.closed || !(height > 0) ||
+		math.IsInf(float64(height), 1) {
+		return
+	}
+	pool := darwinffi.PoolPush()
+	defer darwinffi.PoolPop(pool)
+	w.titlebarWant = float64(height)
+	// The title bar joins the view tree only when the window lays out.
+	w.ns.Send(darwinffi.Sel("layoutIfNeeded"))
+	w.placeWindowButtons()
+	w.titlebarMeasured = false
+}
+
+// placeWindowButtons puts the traffic lights where titlebarWant says.
+// AppKit moves them back whenever it lays out the title bar, which is
+// after a resize, a new title and fullscreen, so each of those calls it
+// again. They run before the frame is composited, so nothing flickers.
+//
+// The view around the buttons grows with the strip. Left at its own
+// height, it would cut off the clicks on the part of a button below it.
+// Main-thread only.
+func (w *macWindow) placeWindowButtons() {
+	if w.titlebarWant == 0 || w.isFullscreen() {
+		return
+	}
+	pool := darwinffi.PoolPush()
+	defer darwinffi.PoolPop(pool)
+	superview := darwinffi.Sel("superview")
+	var buttons [3]objc.ID
+	var frames [3]nsRect
+	for i, kind := range [3]int{
+		nsWindowCloseButton, nsWindowMiniaturizeButton, nsWindowZoomButton,
+	} {
+		buttons[i] = w.ns.Send(darwinffi.Sel("standardWindowButton:"), kind)
+		if buttons[i] == 0 {
+			return
+		}
+		frames[i] = objc.Send[nsRect](buttons[i], sels.frame)
+	}
+	bar := buttons[0].Send(superview)
+	container := bar.Send(superview)
+	frameView := container.Send(superview)
+	if frameView == 0 {
+		return
+	}
+
+	height := max(w.titlebarWant, frames[0].H)
+	strip := objc.Send[nsRect](container, sels.frame)
+	strip.Y = objc.Send[nsRect](frameView, sels.bounds).H - height
+	strip.H = height
+	container.Send(darwinffi.Sel("setFrame:"), strip)
+
+	size := objc.Send[nsRect](bar, sels.bounds)
+	for i, at := range windowButtonOrigins(size.W, size.H, height, frames) {
+		buttons[i].Send(darwinffi.Sel("setFrameOrigin:"), at)
+	}
+
+	// The window's frame view keeps the area where the pointer shows the
+	// symbols in the buttons, and it does not follow them. Only this
+	// private method looks again. updateTrackingAreas, the public one,
+	// adds an area with each call and removes none.
+	look := darwinffi.Sel("_updateMouseTracking")
+	if objc.Send[bool](frameView, darwinffi.Sel("respondsToSelector:"), look) {
+		frameView.Send(look)
+	}
+}
+
+// windowButtonOrigins centers the close, minimize and zoom buttons in a
+// strip at the top of a title bar view of barW by barH points. The close
+// button gets the same space beside it as above it. That is what AppKit
+// does at each of its own title bar heights. In a right-to-left app the
+// buttons are at the right edge, with the close button outermost.
+func windowButtonOrigins(
+	barW, barH, strip float64, frames [3]nsRect,
+) (at [3]nsPoint) {
+	closeAt, zoom := frames[0], frames[2]
+	margin := (strip - closeAt.H) / 2
+	shift := margin - closeAt.X
+	if closeAt.X > zoom.X {
+		shift = barW - margin - closeAt.W - closeAt.X
+	}
+	for i, f := range frames {
+		at[i] = nsPoint{X: f.X + shift, Y: barH - (strip+f.H)/2}
+	}
+	return at
 }

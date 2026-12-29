@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **`WindowCfg.TitlebarHeight` (#1580).** A `DecorationHiddenTitlebar` window
+  can say how tall its header is, and `TitlebarArea` reports that height. On
+  macOS the window buttons move to the middle of the header, where they stayed
+  at the top of a header taller than the system's title bar before. They keep
+  that place after a resize, a new title and fullscreen, and `LeadingInset`
+  follows them. Zero keeps the platform's own height, so existing windows do not
+  change.
 - **`TextCfg.Ellipsis` (#1722).** A single-line text can end in an ellipsis when
   the layout narrows it below its content, the way the tab strip already cuts
   its labels. The flag sets the box to fill and drops its minimum width so a

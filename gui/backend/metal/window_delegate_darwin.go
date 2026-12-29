@@ -40,6 +40,7 @@ func guiWindowMethods() []objc.MethodDef {
 			w.setPresentsWithTransaction(false)
 		})},
 		{Cmd: darwinffi.Sel("windowDidResize:"), Fn: note(func(w *macWindow) {
+			w.placeWindowButtons()
 			// Content-bounds size, not frame size. The frame includes
 			// the title bar and borders (~28pt more height), which would
 			// make the Go layout give space to widgets that cannot draw.
@@ -87,6 +88,7 @@ func guiWindowMethods() []objc.MethodDef {
 			w.fsTransitioning = false
 			w.fsWanted = false
 			w.restoreFullscreenLimits()
+			w.placeWindowButtons()
 			w.reportWindowState()
 		})},
 		{Cmd: darwinffi.Sel("windowWillExitFullScreen:"), Fn: note(func(w *macWindow) {
@@ -98,6 +100,7 @@ func guiWindowMethods() []objc.MethodDef {
 			// Measured again after the title bar returns.
 			w.titlebarMeasured = false
 			w.restoreFullscreenLimits()
+			w.placeWindowButtons()
 			w.reportWindowState()
 			w.moveToWantedFullscreen()
 		})},
@@ -114,6 +117,7 @@ func guiWindowMethods() []objc.MethodDef {
 		// change also comes here; the scale is then the same and the Go
 		// side does nothing.
 		{Cmd: darwinffi.Sel("windowDidChangeBackingProperties:"), Fn: note(func(w *macWindow) {
+			w.placeWindowButtons()
 			b := msgRect(w.view, sels.bounds)
 			goMetalWindowResized(w.id, int(b.W), int(b.H))
 		})},

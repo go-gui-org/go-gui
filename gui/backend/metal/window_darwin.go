@@ -105,6 +105,10 @@ type macWindow struct {
 	titlebarH, titlebarLead float32
 	titlebarMeasured        bool
 
+	// titlebarWant is WindowCfg.TitlebarHeight. 0 leaves the window
+	// buttons where AppKit puts them.
+	titlebarWant float64
+
 	// closed is set by metalWindowDestroy. A state change still queued
 	// by windowLater then finds the window gone.
 	closed bool
@@ -564,6 +568,7 @@ func metalWindowSetTitle(w *macWindow, title string) {
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
 	w.ns.Send(darwinffi.Sel("setTitle:"), nsStr(title))
+	w.placeWindowButtons() // a new title puts them back
 }
 
 // metalWindowSetSizeLimits limits interactive resizing to the given
