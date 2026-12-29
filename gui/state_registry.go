@@ -287,6 +287,10 @@ const (
 	capModerate = 50
 	capMany     = 100
 	capScroll   = 200
+	// capTableFlex bounds the flex state of tables. Past it the tables of
+	// a pass evict each other and do not flex, so it is far above what a
+	// screen holds. An entry is small.
+	capTableFlex = 4096
 	// capTextBlocks bounds the chunked text layouts kept across frames:
 	// one per identified text shape, so a screen of labels stays all
 	// hits while a longer list recomputes what does not fit, as it did

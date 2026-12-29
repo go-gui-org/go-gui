@@ -274,20 +274,50 @@ func TestTableColumnFlexNoIDSettles(t *testing.T) {
 	}
 }
 
-// More flex tables than the state map holds must not rebuild forever.
-func TestTableColumnFlexCrowdedSettles(t *testing.T) {
+// flexMany renders n flex tables in a column of a fixed width and returns
+// the window and the first table's row width.
+func flexMany(t *testing.T, n int) (*Window, float32) {
+	t.Helper()
 	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 400})
-	w.TestRender(func(*Window) View {
-		views := make([]View, 0, capScroll+1)
-		for i := range capScroll + 1 {
+	l := w.TestRender(func(*Window) View {
+		views := make([]View, 0, n)
+		for i := range n {
 			cfg := flexCfg(1)
 			cfg.ID = ScopeIDN("t", "n", i)
 			views = append(views, Table(cfg))
 		}
-		return Column(ContainerCfg{Content: views})
+		return Column(ContainerCfg{Sizing: FixedFit, Width: 600,
+			Padding: NoPadding, SizeBorder: NoBorder, Content: views})
 	})
-	if w.layoutPending() {
-		t.Error("tables did not settle")
+	tbl, ok := l.FindByID(w.ResolveID(ScopeIDN("t", "n", 0))[0])
+	if !ok || len(tbl.Children) == 0 {
+		t.Fatal("table not found")
+	}
+	return w, tbl.Children[0].Shape.Width
+}
+
+// Many flex tables still share, and past the number the state map holds
+// they must not rebuild forever.
+func TestTableColumnFlexCrowdedSettles(t *testing.T) {
+	w, row := flexMany(t, capScroll+1)
+	if w.layoutPending() || !flexNear(row, 600-flexGutter()) {
+		t.Errorf("%d tables: pending %v, row width %v",
+			capScroll+1, w.layoutPending(), row)
+	}
+	if w, _ = flexMany(t, capTableFlex+1); w.layoutPending() {
+		t.Errorf("%d tables did not settle", capTableFlex+1)
+	}
+}
+
+// Large weights keep their ratio.
+func TestTableShareFlexLargeWeights(t *testing.T) {
+	base := []float32{40, 40}
+	want := tableShareFlex(base, []float32{1, 2}, 300)
+	for _, k := range []float32{1e6, 1e38} {
+		got := tableShareFlex(base, []float32{k, 2 * k}, 300)
+		if got[0] != want[0] || got[1] != want[1] {
+			t.Errorf("weights %v and %v: %v, want %v", k, 2*k, got, want)
+		}
 	}
 }
 

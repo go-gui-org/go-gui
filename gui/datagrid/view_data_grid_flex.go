@@ -96,14 +96,14 @@ func dataGridFitWidth(cfg *DataGridCfg, pad gg.Padding) float32 {
 }
 
 // dataGridFlexWeight is the Flex the grid uses for col: 0 when Flex is
-// not a finite number above 0, and at most dataGridMaxFlex. An Inf
+// not a finite number above 0. An Inf
 // weight made the shares NaN. Read here, not written into col: the
 // grid's Columns share their array with the app's (#1480).
 func dataGridFlexWeight(col *GridColumnCfg) float32 {
 	if !(col.Flex > 0) || math.IsInf(float64(col.Flex), 1) {
 		return 0
 	}
-	return min(col.Flex, dataGridMaxFlex)
+	return col.Flex
 }
 
 func dataGridHasFlex(columns []GridColumnCfg) bool {
@@ -167,10 +167,12 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 	// full, and the passes end when none fills.
 	left := free
 	for {
-		var total float32
+		// float64: large weights keep their ratio, and no sum of
+		// float32 weights overflows.
+		var total float64
 		for i := range flex {
 			if !flex[i].full {
-				total += flex[i].weight
+				total += float64(flex[i].weight)
 			}
 		}
 		if total == 0 {
@@ -181,7 +183,7 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 			f := &flex[i]
 			// weight/total first: a tiny weight times left would lose
 			// its precision before the division.
-			if !f.full && left*(f.weight/total) >= f.room {
+			if !f.full && float32(float64(left)*(float64(f.weight)/total)) >= f.room {
 				f.share, f.full, filled = f.room, true, true
 				left -= f.room
 			}
@@ -199,7 +201,7 @@ func dataGridShareFlex(columns []GridColumnCfg, base map[string]float32,
 			if f.full {
 				continue
 			}
-			sum += left * (f.weight / total)
+			sum += float32(float64(left) * (float64(f.weight) / total))
 			share := min(min(float32(math.Floor(float64(sum))), target)-given, f.room)
 			f.share = max(share, 0)
 			given += f.share

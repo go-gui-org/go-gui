@@ -84,6 +84,10 @@ and this project adheres to
 
 ### Fixed
 
+- **Large `GridColumnCfg.Flex` weights keep their ratio (#1744).** `DataGrid`
+  capped a weight at 1e6, so weights of 1e6 and 2e6 shared the free width
+  equally. They now share it 1 to 2.
+
 - **macOS: the header no longer draws under the window buttons on leaving
   fullscreen (#1580).** `Window.TitlebarArea` stayed zero until the exit
   animation ended, about half a second after the buttons came back.

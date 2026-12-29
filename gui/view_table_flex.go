@@ -10,9 +10,6 @@ import "math"
 // frame. A change asks for one more frame. A table with no flex weight
 // records nothing and builds as before.
 
-// tableMaxFlex bounds one weight, so a sum of weights stays finite.
-const tableMaxFlex = float32(1e6)
-
 // tableFlexDeadband is the growth that is not worth a new share.
 // tableFlexNoise is the float noise under which a shrink is none. A real
 // shrink always counts: shared rows would stay wider than the table and
@@ -61,13 +58,12 @@ func tableFlexCountOf(w *Window) *tableFlexCount {
 	return count
 }
 
-// tableFlexWeight is weight when it is a finite number above 0, else 0,
-// and at most tableMaxFlex.
+// tableFlexWeight is weight when it is a finite number above 0, else 0.
 func tableFlexWeight(weight float32) float32 {
 	if !(weight > 0) || math.IsInf(float64(weight), 1) {
 		return 0
 	}
-	return min(weight, tableMaxFlex)
+	return weight
 }
 
 func tableHasFlex(cfg *TableCfg, numCols int) bool {
@@ -92,7 +88,7 @@ func tableFlex(
 	cfg *TableCfg, w *Window, base []float32, cellBorder float32,
 	rh tableRowHeader, taken float32,
 ) ([]float32, func(EventCtx)) {
-	states := StateMap[string, *tableFlexState](w, nsTableFlex, capScroll)
+	states := StateMap[string, *tableFlexState](w, nsTableFlex, capTableFlex)
 	st, ok := states.Get(cfg.ID)
 	if !ok {
 		st = &tableFlexState{}
@@ -116,7 +112,7 @@ func tableFlex(
 		st.width, st.inset = width, inset
 		// With more tables in a pass than the map holds, each frame would
 		// evict another table's state and the requests would not end.
-		if changed && count.tables <= capScroll {
+		if changed && count.tables <= capTableFlex {
 			ctx.Window.InvalidateLayout()
 		}
 	}
@@ -155,9 +151,11 @@ func tableShareFlex(base, flex []float32, free float32) []float32 {
 	widths := make([]float32, len(base))
 	copy(widths, base)
 	n := min(len(flex), len(base))
-	var total float32
+	// The sums are float64: large weights keep their ratio, and no sum
+	// of float32 weights overflows.
+	var total float64
 	for i := range n {
-		total += tableFlexWeight(flex[i])
+		total += float64(tableFlexWeight(flex[i]))
 	}
 	if total == 0 {
 		return widths
@@ -171,9 +169,7 @@ func tableShareFlex(base, flex []float32, free float32) []float32 {
 		if tableFlexWeight(flex[i]) > 0 {
 			last = i
 		}
-		// weight/total first: a tiny weight times free would lose its
-		// precision before the division.
-		sum += free * (tableFlexWeight(flex[i]) / total)
+		sum += float32(float64(free) * (float64(tableFlexWeight(flex[i])) / total))
 		share := max(min(float32(math.Floor(float64(sum))), target)-given, 0)
 		widths[i] += share
 		given += share
