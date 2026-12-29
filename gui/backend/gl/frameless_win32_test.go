@@ -181,3 +181,47 @@ func TestNcActivate(t *testing.T) {
 		}
 	}
 }
+
+// TestGLWin32OldIntelDropsThickFrame: on a driver that shifts the picture of a
+// frameless window, the resizable one loses WS_THICKFRAME and still covers its
+// whole window. Other drivers and decorated windows keep the style. The driver
+// is faked, since CI has none that shifts.
+func TestGLWin32OldIntelDropsThickFrame(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		shifts    bool
+		decorated bool
+		wantThick bool
+	}{
+		{"old driver", true, false, false},
+		{"other driver", false, false, true},
+		{"old driver, decorated", true, true, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("GOGUI_RENDERER", "gl")
+			prev := driverShiftsFramelessFunc
+			driverShiftsFramelessFunc = func() bool { return c.shifts }
+			t.Cleanup(func() { driverShiftsFramelessFunc = prev })
+			size := framelessCases[0]
+			cfg := framelessCfg(size)
+			if c.decorated {
+				cfg.Decorations = gui.DecorationDefault
+			}
+			w := newBackendTestWindow(t, cfg)
+			b, err := New(w)
+			if err != nil {
+				softWin32Skip(t, "no GL window: %v", err)
+			}
+			t.Cleanup(b.Destroy)
+			style, _, _ := pGetWindowLongPtrW.Call(b.plat.hwnd, gwlStyle)
+			if got := style&wsThickFrame != 0; got != c.wantThick {
+				t.Fatalf("WS_THICKFRAME %v, want %v", got, c.wantThick)
+			}
+			if !c.decorated {
+				b.plat.w = w
+				w.Config.OnInit(w)
+				assertFramelessStart(t, b, size)
+			}
+		})
+	}
+}

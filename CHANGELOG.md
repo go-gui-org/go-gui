@@ -84,6 +84,14 @@ and this project adheres to
 
 ### Fixed
 
+- **A frameless window is no longer drawn shifted on old Intel drivers on
+  Windows.** With Intel's 9.x and 10.x drivers (seen on HD Graphics 4000), the
+  content of a resizable `DecorationNone` window sat below and right of its
+  place, with a black band at the top and left, until it was maximized. Such a
+  window now opens without the sizing-border style on those drivers. It has no
+  Aero snap or drop shadow there. Other drivers do not change. Drivers outside
+  these two lines that do the same can use `GOGUI_RENDERER=soft`.
+
 - **A frameless window no longer flashes a border on focus change on Windows
   (#1742).** A `DecorationNone` window showed a frame inside its edges for a
   moment when it lost or got focus. Windows painted the sizing frame, which the

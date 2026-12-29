@@ -143,6 +143,9 @@ func newGLWin32(w *gui.Window, rep *windowReports, commit func()) (b *Backend, f
 	applyVSync(cfg.VSyncOff, swapIntervalFunc, rep.addVSync,
 		"wglSwapIntervalEXT")
 
+	// Needs the current context, for the driver strings.
+	b.dropThickFrameForDriver()
+
 	b.dpiScale = windowScale(hwnd)
 	b.physW, b.physH = clientSize(hwnd)
 	b.initCaches(cfg)
@@ -353,21 +356,29 @@ func wglProc(name string) uintptr {
 // glVersion is GL_VERSION from gl.h.
 const glVersion = 0x1F02
 
-// glIdentity reads GL_VERSION and GL_RENDERER from the current context,
-// for the message of a GL bring-up failure. glGetString is GL 1.1, so it
-// resolves from the opengl32.dll exports even where glbind bound nothing.
-// Only failure paths call it: a context that comes up makes no extra call.
-func glIdentity() string {
+// glStrings reads GL_VERSION and GL_RENDERER from the current context.
+// glGetString is GL 1.1, so it resolves from the opengl32.dll exports even
+// where glbind bound nothing. ok is false when it does not resolve.
+func glStrings() (version, renderer string, ok bool) {
 	getString := glProc("glGetString")
 	if getString == 0 {
-		return "glGetString unavailable"
+		return "", "", false
 	}
 	read := func(name uintptr) string {
 		r, _, _ := syscall.SyscallN(getString, name)
 		return cGoString(r)
 	}
-	return fmt.Sprintf("GL_VERSION %q, GL_RENDERER %q",
-		read(glVersion), read(glRenderer))
+	return read(glVersion), read(glRenderer), true
+}
+
+// glIdentity formats glStrings for the message of a GL bring-up failure.
+// Only failure paths call it.
+func glIdentity() string {
+	version, renderer, ok := glStrings()
+	if !ok {
+		return "glGetString unavailable"
+	}
+	return fmt.Sprintf("GL_VERSION %q, GL_RENDERER %q", version, renderer)
 }
 
 // glBringUpError reports a GL that came up but cannot run the backend as
