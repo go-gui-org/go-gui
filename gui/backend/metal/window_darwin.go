@@ -100,8 +100,9 @@ type macWindow struct {
 	decorations int
 
 	// titlebarH, titlebarLead and titlebarMeasured cache the last
-	// title-bar measurement, taken on the main thread only. Entering
-	// fullscreen drops the cache; the first windowed ask re-measures.
+	// title-bar measurement, taken on the main thread only. Fullscreen
+	// and placeWindowButtons drop the cache; the next windowed ask
+	// measures again.
 	titlebarH, titlebarLead float32
 	titlebarMeasured        bool
 

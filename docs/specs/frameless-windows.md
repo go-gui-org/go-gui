@@ -128,7 +128,7 @@ move the buttons. So `placeWindowButtons` makes the title bar's container view
 as high as `TitlebarHeight` and centers the three buttons in it. The close
 button gets the same space beside it as above it, as AppKit does at its own
 heights. AppKit undoes this each time it lays out the title bar, so the backend
-repeats it after a resize, a new title and fullscreen.
+repeats it after a resize, a new title, fullscreen and a light or dark switch.
 
 The window's frame view keeps the area where the pointer shows the symbols in
 the buttons. It does not follow them, and the public `updateTrackingAreas` only

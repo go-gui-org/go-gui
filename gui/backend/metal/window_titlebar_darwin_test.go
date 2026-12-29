@@ -101,6 +101,21 @@ func runTitlebarHeightTests() {
 		check("after a resize")
 		testRunLoopFor(0.1)
 		check("after the run loop")
+		// AppKit lays out the title bar again for a new appearance. The
+		// window follows the app until it is pinned.
+		for _, dark := range []bool{true, false, true} {
+			testSetAppAppearanceDark(dark)
+			check(fmt.Sprintf("after the app turned dark %v", dark))
+			testRunLoopFor(0.05)
+			check(fmt.Sprintf("a moment after the app turned dark %v", dark))
+		}
+		for _, dark := range []bool{false, true, false} {
+			metalWindowSetAppearanceDark(w, dark)
+			check(fmt.Sprintf("after a pin to dark %v", dark))
+			testRunLoopFor(0.05)
+			check(fmt.Sprintf("a moment after a pin to dark %v", dark))
+		}
+		testSharedApp().Send(darwinffi.Sel("setAppearance:"), objc.ID(0))
 		// A live resize calls it for each step.
 		if n := testing.AllocsPerRun(100, w.placeWindowButtons); n != 0 {
 			panic(fmt.Sprintf("placing the buttons allocates %v times", n))
@@ -108,4 +123,20 @@ func runTitlebarHeightTests() {
 		check("after placing them again")
 		metalWindowDestroy(w)
 	}
+}
+
+func testSharedApp() objc.ID {
+	return darwinffi.Class("NSApplication").Send(darwinffi.Sel("sharedApplication"))
+}
+
+// testSetAppAppearanceDark changes what every window without a pin
+// follows, as a light or dark switch of the system does.
+func testSetAppAppearanceDark(dark bool) {
+	name := "NSAppearanceNameAqua"
+	if dark {
+		name = "NSAppearanceNameDarkAqua"
+	}
+	testSharedApp().Send(darwinffi.Sel("setAppearance:"),
+		darwinffi.Class("NSAppearance").Send(darwinffi.Sel("appearanceNamed:"),
+			darwinffi.NSString(name)))
 }

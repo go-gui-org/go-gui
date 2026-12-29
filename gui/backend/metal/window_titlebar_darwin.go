@@ -32,10 +32,10 @@ const trafficLightGap = 8
 // gap. ok is false for any other window, and in fullscreen, where the
 // title bar is gone.
 //
-// The strip changes only with fullscreen, but the asks do not:
-// clientResizeHook reads it on every pointer event and WindowControls on
-// every rebuild. The measurement is therefore cached on the window, and
-// entering fullscreen drops it. Main-thread only.
+// The strip changes only with fullscreen and in placeWindowButtons, but
+// the asks do not: clientResizeHook reads it on every pointer event and
+// WindowControls on every rebuild. The measurement is therefore cached on
+// the window, and both of those drop it. Main-thread only.
 func metalWindowTitlebarArea(w *macWindow) (height, leading float32, ok bool) {
 	if w == nil || w.ns == 0 || w.closed ||
 		w.decorations != decorationHiddenTitlebar {
@@ -116,8 +116,9 @@ func metalWindowSetTitlebarHeight(w *macWindow, height float32) {
 
 // placeWindowButtons puts the traffic lights where titlebarWant says.
 // AppKit moves them back whenever it lays out the title bar, which is
-// after a resize, a new title and fullscreen, so each of those calls it
-// again. They run before the frame is composited, so nothing flickers.
+// after a resize, a new title, fullscreen and a light or dark switch, so
+// each of those calls it again. They run before the frame is composited,
+// so nothing flickers.
 //
 // The view around the buttons grows with the strip. Left at its own
 // height, it would cut off the clicks on the part of a button below it.
