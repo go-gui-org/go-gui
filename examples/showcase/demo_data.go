@@ -46,6 +46,10 @@ func demoTable(w *gui.Window) gui.View {
 	if app.TableFreezeColumn {
 		cfg.FreezeColumns = 1
 	}
+	// The first column takes the width the columns leave free (#1744).
+	if app.TableFlexColumn {
+		cfg.ColumnFlex = []float32{1}
+	}
 	cfg.Selected = app.TableSelected
 	cfg.OnSelect = func(sel map[int]bool, _ int, ctx gui.EventCtx) {
 		appState(ctx.Window).TableSelected = sel
@@ -141,6 +145,7 @@ func demoTable(w *gui.Window) gui.View {
 									a := appState(ctx.Window)
 									a.TableMultiSelect = !a.TableMultiSelect
 									a.TableSelected = nil
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -149,6 +154,7 @@ func demoTable(w *gui.Window) gui.View {
 								Selected: app.TableFreezeHeader,
 								OnClick: func(ctx gui.EventCtx) {
 									appState(ctx.Window).TableFreezeHeader = !app.TableFreezeHeader
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -157,6 +163,7 @@ func demoTable(w *gui.Window) gui.View {
 								Selected: app.TableRowHeader,
 								OnClick: func(ctx gui.EventCtx) {
 									appState(ctx.Window).TableRowHeader = !app.TableRowHeader
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -165,6 +172,7 @@ func demoTable(w *gui.Window) gui.View {
 								Selected: app.TableFreezeRowHeader,
 								OnClick: func(ctx gui.EventCtx) {
 									appState(ctx.Window).TableFreezeRowHeader = !app.TableFreezeRowHeader
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{
@@ -173,6 +181,16 @@ func demoTable(w *gui.Window) gui.View {
 								Selected: app.TableFreezeColumn,
 								OnClick: func(ctx gui.EventCtx) {
 									appState(ctx.Window).TableFreezeColumn = !app.TableFreezeColumn
+									ctx.Consume()
+								},
+							}),
+							gui.Checkbox(gui.CheckboxCfg{
+								ID:       "showcase_table_flex_column",
+								Label:    "Flex first column",
+								Selected: app.TableFlexColumn,
+								OnClick: func(ctx gui.EventCtx) {
+									appState(ctx.Window).TableFlexColumn = !app.TableFlexColumn
+									ctx.Consume()
 								},
 							}),
 							gui.Checkbox(gui.CheckboxCfg{

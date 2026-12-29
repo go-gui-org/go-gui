@@ -256,6 +256,8 @@ const (
 	nsDragReorderIDsMeta  = "gui.drag_reorder.ids_meta"
 	nsTableColWidths      = "gui.table.col_widths"
 	nsTableFocus          = "gui.table.focus"
+	nsTableFlex           = "gui.table.flex"
+	nsTableFlexCount      = "gui.table.flex.count"
 	nsTableAnchor         = "gui.table.anchor"
 	nsDockDrag            = "gui.dock_drag"
 	nsContextMenu         = "gui.context_menu"
