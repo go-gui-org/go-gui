@@ -25,34 +25,36 @@ type uxCase struct {
 // Remove the entry in the PR that fixes the widget. Never add one for new
 // behaviour: a new widget must obey the rules.
 var uxKnownGaps = map[string]string{
-	"FOCUS-GROUP/radio_group":  "G1",
-	"POPUP-OPEN/select_down":   "G2",
-	"POPUP-OPEN/select_up":     "G2",
-	"POPUP-TAB/select":         "G3",
-	"POPUP-TAB/combobox":       "G3",
-	"NAV-END/menubar":          "G4",
-	"NAV-PAGE/select":          "G5",
-	"NAV-PAGE/combobox":        "G5",
-	"NAV-PAGE/tree":            "G5",
-	"NAV-PAGE/slider":          "G5",
-	"NAV-PAGE/table":           "G5",
-	"NAV-PAGE/command_palette": "G5",
-	"TYPE-AHEAD/listbox":       "G6",
-	"TYPE-AHEAD/tree":          "G6",
-	"TYPE-AHEAD/menubar":       "G6",
-	"RTL/tree":                 "G7",
-	"RTL/slider":               "G7",
-	"RTL/menubar":              "G7",
-	"STATE-PRESSED/button":     "G8",
-	"STATE-READONLY/input":     "G9",
-	"STATE-INVALID/input":      "G10",
-	"CURSOR/button":            "G11",
-	"CURSOR/toggle":            "G11",
-	"CURSOR/switch":            "G11",
-	"CURSOR/radio":             "G11",
-	"CURSOR/slider":            "G11",
-	"CURSOR/listbox_row":       "G11",
-	"CURSOR/tree_row":          "G11",
+	"FOCUS-GROUP/radio_group":      "G1",
+	"POPUP-OPEN/select_down":       "G2",
+	"POPUP-OPEN/select_up":         "G2",
+	"POPUP-TAB/select":             "G3",
+	"POPUP-TAB/combobox":           "G3",
+	"NAV-END/menubar":              "G4",
+	"NAV-PAGE/select":              "G5",
+	"NAV-PAGE/combobox":            "G5",
+	"NAV-PAGE/tree":                "G5",
+	"NAV-PAGE/slider":              "G5",
+	"NAV-PAGE/table":               "G5",
+	"NAV-PAGE/command_palette":     "G5",
+	"TYPE-AHEAD/listbox":           "G6",
+	"TYPE-AHEAD/tree":              "G6",
+	"TYPE-AHEAD/menubar":           "G6",
+	"RTL/tree":                     "G7",
+	"RTL/slider":                   "G7",
+	"RTL/menubar":                  "G7",
+	"STATE-PRESSED/button":         "G8",
+	"STATE-PRESSED/button_ghost":   "G8",
+	"STATE-READONLY/input":         "G9",
+	"STATE-INVALID/input":          "G10",
+	"STATE-INVALID/input_required": "G10",
+	"CURSOR/button":                "G11",
+	"CURSOR/toggle":                "G11",
+	"CURSOR/switch":                "G11",
+	"CURSOR/radio":                 "G11",
+	"CURSOR/slider":                "G11",
+	"CURSOR/listbox_row":           "G11",
+	"CURSOR/tree_row":              "G11",
 }
 
 func TestUXConformance(t *testing.T) {
@@ -226,6 +228,9 @@ func uxEscapeCloses(build func(*Window) View, id, ns string) func(*testing.T) st
 	return func(t *testing.T) string {
 		w := uxWindow(t, TextDirAuto, build)
 		uxKey(t, w, id, KeyEnter)
+		if !StateReadOr(w, ns, id, false) {
+			t.Fatalf("%s did not open", id)
+		}
 		uxKey(t, w, id, KeyEscape)
 		if StateReadOr(w, ns, id, false) {
 			return "Escape does not close the popup"
@@ -274,19 +279,24 @@ func uxLands(build func(*Window) View, id string, read func(*Window) string,
 	}
 }
 
-// uxPages checks that the last key moves the highlight by more than one row.
-// The page size depends on the viewport, so no exact row is asserted.
+// uxPages checks that the last key moves the highlight one page. A page is
+// more than one row. It depends on the viewport, so no exact row is asserted,
+// but the fixture holds many pages: a move past uxMaxPage is a jump, not a
+// page.
 func uxPages(build func(*Window) View, id string, read func(*Window) string,
 	keys ...KeyCode) func(*testing.T) string {
 	return func(t *testing.T) string {
 		before, after := uxPress(t, build, id, read, keys)
-		if uxRow(t, after)-uxRow(t, before) <= 1 {
+		if d := uxRow(t, after) - uxRow(t, before); d <= 1 || d > uxMaxPage {
 			return fmt.Sprintf("key %v takes the highlight from %q to %q",
 				keys[len(keys)-1], before, after)
 		}
 		return ""
 	}
 }
+
+// uxMaxPage is half of the 40 rows in uxItems.
+const uxMaxPage = 20
 
 // uxRow turns a highlight into its row number. A reader reports either a
 // number or an item name from uxItems.
@@ -315,6 +325,9 @@ func uxTypeAhead(build func(*Window) View, id string,
 		}
 		for _, k := range open {
 			uxKey(t, w, id, k)
+		}
+		if read(w) == want {
+			t.Fatalf("highlight is on %q before typing", want)
 		}
 		if err := w.TestType(id, "z"); err != nil {
 			t.Fatal(err)
@@ -367,8 +380,9 @@ func uxPalettePage(t *testing.T) string {
 		t.Fatalf("Down did not reach the palette: highlight %d", highlight())
 	}
 	sendKey(w, KeyPageDown, ModNone)
-	if highlight() <= 2 {
-		return "PageDown does not move the highlight"
+	if d := highlight() - 1; d <= 1 || d > uxMaxPage {
+		return fmt.Sprintf("PageDown takes the highlight from 1 to %d",
+			highlight())
 	}
 	return ""
 }
@@ -377,12 +391,15 @@ func uxTreeHL(w *Window) string { return StateReadOr(w, nsTreeFocus, "tr", "") }
 
 func uxMenuHL(w *Window) string { return StateReadOr(w, nsMenu, "mb", "") }
 
-// uxGroupTabStops checks that a one-of-many group is one tab stop. The group
-// is the first focusable widget, so the first Tab enters it and the second
-// must reach the widget after it.
-func uxGroupTabStops(build func(*Window) View) func(*testing.T) string {
+// uxGroup checks that a one-of-many group is one tab stop, and that Right
+// selects the next option. build gets the variable that OnSelect writes. The
+// group is the first focusable widget, so the first Tab enters it on option
+// "a".
+func uxGroup(build func(selected *string) func(*Window) View,
+) func(*testing.T) string {
 	return func(t *testing.T) string {
-		w := uxWindow(t, TextDirAuto, build)
+		selected := "a"
+		w := uxWindow(t, TextDirAuto, build(&selected))
 		first, err := w.TestTab(TabForward)
 		if err != nil {
 			t.Fatal(err)
@@ -396,6 +413,10 @@ func uxGroupTabStops(build func(*Window) View) func(*testing.T) string {
 		}
 		if focused != "after" {
 			return "second Tab stop inside the group: " + focused
+		}
+		uxKey(t, w, first, KeyRight)
+		if selected != "b" {
+			return fmt.Sprintf("Right leaves the selection on %q", selected)
 		}
 		return ""
 	}
@@ -451,14 +472,41 @@ func uxCursor(build func(*Window) View, id string,
 	}
 }
 
-// uxHasFields checks that a text field cfg has the named fields.
-func uxHasFields(cfg any, names ...string) func(*testing.T) string {
-	return func(*testing.T) string {
-		typ := reflect.TypeOf(cfg)
-		for _, n := range names {
-			if _, ok := typ.FieldByName(n); !ok {
-				return typ.Name() + " has no " + n + " field"
+// uxFieldState sets the named flag of InputCfg and checks that the field
+// announces the state and draws differently. The flag is set by name because
+// the field does not exist yet (G10). The PR that adds it must also check the
+// error message here.
+func uxFieldState(flag string, state AccessState) func(*testing.T) string {
+	return func(t *testing.T) string {
+		frame := func(on bool) (string, AccessState, bool) {
+			cfg := InputCfg{ID: "in", Text: "value"}
+			f := reflect.ValueOf(&cfg).Elem().FieldByName(flag)
+			if !f.IsValid() || f.Kind() != reflect.Bool {
+				return "", 0, false
 			}
+			f.SetBool(on)
+			w := uxWindow(t, TextDirAuto, func(*Window) View { return Input(cfg) })
+			now := goldenInstant()
+			w.setVirtualNow(&now)
+			w.TestRender(nil)
+			ly, ok := w.layout.FindByID("in")
+			if !ok {
+				t.Fatal("input left the tree")
+			}
+			return serializeCmds(w.renderers), ly.Shape.A11YState, true
+		}
+		off, _, ok := frame(false)
+		if !ok {
+			return "InputCfg has no " + flag + " field"
+		}
+		on, got, _ := frame(true)
+		if !got.Has(state) {
+			return flag + " is not announced"
+		}
+		// Only an error has a required look. A required field may draw as
+		// any other.
+		if state == AccessStateInvalid && on == off {
+			return "an invalid field draws as a valid one"
 		}
 		return ""
 	}
@@ -482,11 +530,32 @@ func uxReadOnlyVisible(t *testing.T) string {
 	return ""
 }
 
-func uxButtonPressedRamp(*testing.T) string {
-	if ThemeDark.buttonStyle.Colors.Click != ThemeDark.ColorActive {
-		return "the pressed fill is not ColorActive"
+// uxPressedFill holds the pointer down on a button and reads the fill it
+// draws. Primary and danger buttons have their own pressed color, so the rule
+// is checked on the neutral variants.
+func uxPressedFill(variant ButtonVariant) func(*testing.T) string {
+	return func(t *testing.T) string {
+		w := uxWindow(t, TextDirAuto, func(*Window) View {
+			return Button(ButtonCfg{ID: "btn", Label: "Save", Variant: variant,
+				OnClick: func(EventCtx) {}})
+		})
+		x, y := hitPoint(t, w, "btn")
+		w.EventFn(&Event{Type: EventMouseDown, MouseButton: MouseLeft,
+			MouseX: x, MouseY: y})
+		w.TestRender(nil)
+		if !w.IsPressed("btn") {
+			t.Fatal("the press did not reach the button")
+		}
+		ly, ok := w.layout.FindByID("btn")
+		if !ok {
+			t.Fatal("button left the tree")
+		}
+		if ly.Shape.Color != w.Theme().ColorActive {
+			return fmt.Sprintf("the pressed fill is %v, not ColorActive %v",
+				ly.Shape.Color, w.Theme().ColorActive)
+		}
+		return ""
 	}
-	return ""
 }
 
 // --- the table ---------------------------------------------------------
@@ -496,11 +565,23 @@ func uxCases() []uxCase {
 	noop := func(EventCtx) {}
 	var slid float32
 
-	radios := func(*Window) View {
-		return RadioButtonGroupRow(RadioButtonGroupCfg{ID: "rg", Value: "a",
-			Options: []RadioOption{
-				NewRadioOption("A", "a"), NewRadioOption("B", "b")},
-			OnSelect: func(string, EventCtx) {}})
+	radios := func(selected *string) func(*Window) View {
+		return func(*Window) View {
+			return RadioButtonGroupRow(RadioButtonGroupCfg{ID: "rg",
+				Value: *selected,
+				Options: []RadioOption{
+					NewRadioOption("A", "a"), NewRadioOption("B", "b")},
+				OnSelect: func(v string, _ EventCtx) { *selected = v }})
+		}
+	}
+	segments := func(selected *string) func(*Window) View {
+		return func(*Window) View {
+			return SegmentedControl(SegmentedControlCfg{ID: "seg",
+				Value: *selected,
+				Options: []SegmentOption{
+					NewSegmentOption("A", "a"), NewSegmentOption("B", "b")},
+				OnSelect: func(v string, _ EventCtx) { *selected = v }})
+		}
 	}
 	button := func(*Window) View {
 		return Button(ButtonCfg{ID: "btn", Content: []View{label("Save")},
@@ -509,8 +590,8 @@ func uxCases() []uxCase {
 
 	return []uxCase{
 		// Tab order.
-		{"FOCUS-GROUP/radio_group", uxGroupTabStops(radios)},
-		{"FOCUS-GROUP/segmented", uxGroupTabStops(goldenSegmented)},
+		{"FOCUS-GROUP/radio_group", uxGroup(radios)},
+		{"FOCUS-GROUP/segmented", uxGroup(segments)},
 
 		// Dropdowns: open, close, focus.
 		{"POPUP-OPEN/select_down", uxOpens(uxSelect, "sel", nsSelect, KeyDown)},
@@ -546,7 +627,8 @@ func uxCases() []uxCase {
 			got := float32(50)
 			w := uxWindow(t, TextDirAuto, uxSlider(&got))
 			uxKey(t, w, "sl", KeyPageUp)
-			if got <= 51 {
+			// The step is 1, so a large step is more than 1 and not the maximum.
+			if got <= 51 || got >= 100 {
 				return fmt.Sprintf("PageUp takes the value from 50 to %v", got)
 			}
 			return ""
@@ -583,8 +665,11 @@ func uxCases() []uxCase {
 		}, "in", CursorIBeam)},
 
 		// Pressed, read-only, invalid.
-		{"STATE-PRESSED/button", uxButtonPressedRamp},
+		{"STATE-PRESSED/button", uxPressedFill(ButtonSecondary)},
+		{"STATE-PRESSED/button_ghost", uxPressedFill(ButtonGhost)},
 		{"STATE-READONLY/input", uxReadOnlyVisible},
-		{"STATE-INVALID/input", uxHasFields(InputCfg{}, "Invalid", "Required")},
+		{"STATE-INVALID/input", uxFieldState("Invalid", AccessStateInvalid)},
+		{"STATE-INVALID/input_required",
+			uxFieldState("Required", AccessStateRequired)},
 	}
 }

@@ -50,10 +50,11 @@ recorded case. Guides are in `examples/showcase/docs/`.
 
 | Widget                                                             | Keys                            | Tab stops | A11y role  | Golden         | Gaps |
 | ------------------------------------------------------------------ | ------------------------------- | --------- | ---------- | -------------- | ---- |
-| [TabBar](../../examples/showcase/docs/widget_tab_bar.md)           | Arrows, Home, End, Enter, Space | 1, opt-in | Tab        | `tab_bar`      | none |
+| [TabBar](../../examples/showcase/docs/widget_tab_bar.md)           | Arrows, Home, End, Enter, Space | 1         | Tab        | `tab_bar`      | none |
+| TabControl                                                         | Arrows, Home, End, Enter, Space | 1, opt-in | Tab        | `tab_control`  | none |
 | [Breadcrumb](../../examples/showcase/docs/widget_breadcrumb.md)    | Arrows, Home, End, Enter, Space | 1, opt-in | Toolbar    | `breadcrumb`   | none |
 | [ExpandPanel](../../examples/showcase/docs/widget_expand_panel.md) | Space, Enter                    | 1         | Disclosure | `expand_panel` | none |
-| [Splitter](../../examples/showcase/docs/widget_splitter.md)        | Arrows, Home, End, Enter, Space | 1         | Splitter   | -              | none |
+| [Splitter](../../examples/showcase/docs/widget_splitter.md)        | Arrows, Home, End, Enter, Space | 1, opt-in | Splitter   | -              | none |
 
 ## Overlays
 
@@ -85,14 +86,14 @@ recorded case. Guides are in `examples/showcase/docs/`.
 | G5  | Select, Combobox, CommandPalette, Tree, Table and Slider ignore PageUp and PageDown | NAV-PAGE       |
 | G6  | Listbox, Tree and menus have no type-ahead                                          | TYPE-AHEAD     |
 | G7  | Tree, Slider and menus do not mirror Left and Right                                 | RTL            |
-| G8  | The pressed fill of a button is `ColorFocus`, not `ColorActive`                     | STATE-PRESSED  |
+| G8  | The pressed fill of a default or ghost button is `ColorFocus`, not `ColorActive`    | STATE-PRESSED  |
 | G9  | A read-only field looks like an editable field                                      | STATE-READONLY |
 | G10 | No field has an invalid or required state                                           | STATE-INVALID  |
 | G11 | Controls and rows show a pointing hand                                              | CURSOR         |
 
-TabBar, Breadcrumb, Table, DatePickerRoller and ThemePicker are tab stops only
-if the app sets `Focusable`. This breaks FOCUS-REACH, which is a SHOULD rule.
-There is no decision on a change yet.
+TabControl, Breadcrumb, Splitter, Table, DatePickerRoller, ThemePicker and
+ColorSwatch are tab stops only if the app sets `Focusable`. This breaks
+FOCUS-REACH, which is a SHOULD rule. There is no decision on a change yet.
 
 Related issues that are tracked separately: #1719 (tinted badge), #1721
 (tooltip), #1723 (radius, separators, segmented tint), #1724 (popover hover,

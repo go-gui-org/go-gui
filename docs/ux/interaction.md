@@ -71,8 +71,9 @@ A popup is a dropdown, menu, popover, calendar, dialog or drawer.
 
 - **STATE-DISABLED**: A disabled widget MUST look dimmed, ignore input, and
   announce the disabled state.
-- **STATE-PRESSED**: The pressed fill MUST be `ColorActive`. See
-  [theme tokens](../theme-tokens.md). (G8)
+- **STATE-PRESSED**: The pressed fill of a neutral button (default and ghost)
+  MUST be `ColorActive`. A filled variant (primary, danger) uses the pressed
+  color of its own ramp. See [theme tokens](../theme-tokens.md). (G8)
 - **STATE-READONLY**: A read-only field MUST look different from an editable
   field. It keeps focus and text selection, and it announces the read-only
   state. (G9)
