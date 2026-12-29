@@ -970,3 +970,105 @@ func TestContentTransitionFrameAllocatesNothing(t *testing.T) {
 		}
 	}
 }
+
+// clipAround returns the clip in force at cmds[i].
+func clipAround(cmds []RenderCmd, i int) (RenderCmd, bool) {
+	for j := i - 1; j >= 0; j-- {
+		if cmds[j].Kind == RenderClip {
+			return cmds[j], true
+		}
+	}
+	return RenderCmd{}, false
+}
+
+// The transition draws the full texts, which a narrowed Ellipsis box does
+// not hold. Its draws are clipped to the old box and the current one, and the
+// parent clip comes back (#1737 review). No clip is added without Ellipsis,
+// or for a style with a transform, which draws outside the laid out box.
+func TestContentTransitionEllipsisClipsToBoxes(t *testing.T) {
+	const from, to = "the first long value", "the second long value"
+	// The column narrows with the change, so the old box is wider than the
+	// current one and the clip must span it.
+	const oldW, boxW = 120, 80
+	for _, kind := range []ContentTransitionKind{
+		ContentTransitionFade, ContentTransitionReplace,
+	} {
+		for _, tc := range []struct {
+			name             string
+			ellipsis, rotate bool
+		}{
+			{name: "ellipsis", ellipsis: true},
+			{name: "no ellipsis"},
+			{name: "rotated ellipsis", ellipsis: true, rotate: true},
+		} {
+			style := defaultTextStyle
+			if tc.rotate {
+				style.RotationRadians = 1
+			}
+			w := noAnimationLoop(NewTestWindow(t, WindowCfg{
+				State: new(int), Width: 200, Height: 60,
+			}))
+			w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
+			text, width := from, float32(oldW)
+			w.viewGenerator = func(*Window) View {
+				return Column(ContainerCfg{
+					Sizing: FixedFit, Width: width,
+					Padding: NoPadding, SizeBorder: NoBorder,
+					Content: []View{Text(TextCfg{
+						ID: "n", Text: text, TextStyle: style,
+						Ellipsis:   tc.ellipsis,
+						Transition: ContentTransition{Kind: kind},
+					})},
+				})
+			}
+			w.markLayoutRefresh(refreshTest)
+			w.FrameFn()
+			text, width = to, boxW
+			w.markLayoutRefresh(refreshTest)
+			w.FrameFn()
+			cmds := renderContentTransitionAt(t, w, 0.5)
+
+			var draws []int
+			for i, c := range cmds {
+				if c.Text == from || c.Text == to {
+					draws = append(draws, i)
+				}
+			}
+			if len(draws) != 2 {
+				t.Fatalf("kind %d %s: %d draws, want 2", kind, tc.name, len(draws))
+			}
+			ly, ok := w.layout.FindByID("n")
+			if !ok {
+				t.Fatal("text not found")
+			}
+			// The clip next to the draws, on each side.
+			before, okB := clipAround(cmds, draws[0])
+			var after RenderCmd
+			okA := false
+			for _, c := range cmds[draws[1]+1:] {
+				if c.Kind == RenderClip {
+					after, okA = c, true
+					break
+				}
+			}
+			isBox := func(c RenderCmd) bool {
+				s := ly.Shape
+				return c.X == s.X && c.Y == s.Y && c.W == oldW && c.H == s.Height
+			}
+			if !tc.ellipsis || tc.rotate {
+				// The window is the only clip that may be in force.
+				if okB && (before.W != 200 || before.H != 60) {
+					t.Errorf("kind %d %s: clip %+v added", kind, tc.name, before)
+				}
+				continue
+			}
+			if !okB || !isBox(before) {
+				t.Errorf("kind %d: clip %+v, want the old box span", kind, before)
+			}
+			// The window is the parent clip here: the column does not clip.
+			if !okA || after.W != 200 || after.H != 60 {
+				t.Errorf("kind %d: clip after = %+v, want the parent's", kind, after)
+			}
+		}
+	}
+}

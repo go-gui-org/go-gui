@@ -553,3 +553,65 @@ func TestTextKeyVerticalSnapsToGrapheme(t *testing.T) {
 		t.Errorf("cursor = %d, not a grapheme boundary", got.CursorPos)
 	}
 }
+
+// A cut text copies what it holds, not what it shows: the offsets of the
+// selection are those of the cut text, and the ellipsis stands for the
+// hidden tail (#1737 review).
+func TestTextEllipsisCopyGivesFullText(t *testing.T) {
+	const full = "hello wonderful\nworld"
+	w := newTestWindow()
+	w.textMeasurer = &stubTextMeasurer{charWidth: 8, fontHeight: 16}
+	w.viewGenerator = func(*Window) View {
+		return Column(ContainerCfg{
+			Sizing: FixedFit, Width: 80,
+			Padding: NoPadding, SizeBorder: NoBorder,
+			Content: []View{Text(TextCfg{
+				ID: "cut", Text: full, Focusable: true, Ellipsis: true,
+			})},
+		})
+	}
+	w.markLayoutRefresh(refreshTest)
+	w.FrameFn()
+	ly, ok := w.layout.FindByID("cut")
+	if !ok {
+		t.Fatal("text not found")
+	}
+	// 8 px a byte and a 3-byte ellipsis: 7 bytes of the text stay.
+	const head = 7
+	shown := ly.Shape.TC.Text
+	if shown != full[:head]+ellipsis {
+		t.Fatalf("cut text = %q", shown)
+	}
+	w.SetFocus("cut")
+	var clipboard string
+	w.SetClipboardFn(func(s string) { clipboard = s })
+
+	for _, tc := range []struct {
+		name     string
+		beg, end int
+		want     string
+	}{
+		{"select all", 0, len(shown), full},
+		{"inside the head", 1, 4, full[1:4]},
+		{"ellipsis alone", head, len(shown), full[head:]},
+		{"head and ellipsis, reversed", len(shown), 2, full[2:]},
+		{"nothing", len(shown), len(shown), ""},
+		// Offsets past the shown text are left from a wider box. Nothing
+		// is highlighted, so nothing is copied.
+		{"stale, past the shown text", 10, 12, ""},
+		{"stale, starts in the head", 2, 15, ""},
+	} {
+		clipboard = ""
+		setInputState(w, "cut", inputState{
+			selectBeg: uint32(tc.beg), selectEnd: uint32(tc.end),
+		})
+		e := &Event{KeyCode: KeyC, Modifiers: ModCtrl}
+		ly.Shape.events.OnKeyDown(EventCtx{ly, e, w})
+		if clipboard != tc.want {
+			t.Errorf("%s: copied %q, want %q", tc.name, clipboard, tc.want)
+		}
+		if !e.IsHandled {
+			t.Errorf("%s: key not consumed", tc.name)
+		}
+	}
+}

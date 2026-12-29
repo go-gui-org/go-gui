@@ -394,8 +394,13 @@ func textOnKeyDown(ctx EventCtx) {
 			handled = false
 		}
 	case KeyC:
-		handled = inputKeyCopy(
-			text, id, shape.TC.textIsPassword, ctx.Event, ctx.Window)
+		// A cut text (TextCfg.Ellipsis) copies from the full text.
+		if shape.TC.whole != "" {
+			handled = ellipsisKeyCopy(shape.TC, id, ctx.Event, ctx.Window)
+		} else {
+			handled = inputKeyCopy(
+				text, id, shape.TC.textIsPassword, ctx.Event, ctx.Window)
+		}
 	default:
 		handled = false
 	}
