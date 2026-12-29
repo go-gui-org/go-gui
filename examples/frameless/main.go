@@ -103,6 +103,10 @@ func header(owner string, w *gui.Window) gui.View {
 	if gui.State[App](w).Decoration == gui.DecorationHiddenTitlebar {
 		right = 0
 	}
+	// A right-to-left macOS app has its traffic lights on the right.
+	if area.TrailingInset > 0 {
+		right = theme.SpacingMedium + area.TrailingInset
+	}
 	return gui.Row(gui.ContainerCfg{
 		ID:         gui.ScopeID(owner, "header"),
 		Sizing:     gui.FillFixed,

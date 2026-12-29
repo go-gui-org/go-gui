@@ -21,40 +21,42 @@ const (
 	nsWindowZoomButton        = 2
 )
 
-// trafficLightGap is the space, in points, kept between the zoom button
-// and the app's own content.
+// trafficLightGap is the space, in points, kept between the traffic
+// lights and the app's own content.
 const trafficLightGap = 8
 
 // metalWindowTitlebarArea reports the strip a hidden-titlebar window
 // leaves for the app's header, in points. The height is the part of the
-// frame that contentLayoutRect leaves out. The leading inset is the right
-// edge of the zoom button, the last of the three traffic lights, plus a
-// gap. ok is false for any other window, and in fullscreen, where the
-// title bar is gone.
+// frame that contentLayoutRect leaves out. leading and trailing are the
+// widths the traffic lights take at the left and right edges; see
+// trafficLightInsets. ok is false for any other window, and in
+// fullscreen, where the title bar is gone.
 //
 // The strip changes only with fullscreen and in placeWindowButtons, but
 // the asks do not: clientResizeHook reads it on every pointer event and
 // WindowControls on every rebuild. The measurement is therefore cached on
 // the window, and both of those drop it. Main-thread only.
-func metalWindowTitlebarArea(w *macWindow) (height, leading float32, ok bool) {
+func metalWindowTitlebarArea(
+	w *macWindow,
+) (height, leading, trailing float32, ok bool) {
 	if w == nil || w.ns == 0 || w.closed ||
 		w.decorations != decorationHiddenTitlebar {
-		return 0, 0, false
+		return 0, 0, 0, false
 	}
 	if w.isFullscreen() {
 		w.titlebarMeasured = false
-		return 0, 0, false
+		return 0, 0, 0, false
 	}
 	if !w.titlebarMeasured {
-		w.titlebarH, w.titlebarLead = measureTitlebarArea(w.ns)
+		w.titlebarH, w.titlebarLead, w.titlebarTrail = measureTitlebarArea(w.ns)
 		w.titlebarMeasured = true
 	}
-	return w.titlebarH, w.titlebarLead, true
+	return w.titlebarH, w.titlebarLead, w.titlebarTrail, true
 }
 
 // measureTitlebarArea runs the objc sends behind metalWindowTitlebarArea.
 // Main-thread only.
-func measureTitlebarArea(ns objc.ID) (height, leading float32) {
+func measureTitlebarArea(ns objc.ID) (height, leading, trailing float32) {
 	pool := darwinffi.PoolPush()
 	defer darwinffi.PoolPop(pool)
 	frame := objc.Send[nsRect](ns, sels.frame)
@@ -63,17 +65,32 @@ func measureTitlebarArea(ns objc.ID) (height, leading float32) {
 	if height < 0 {
 		height = 0
 	}
-	// The button lives in AppKit's title bar view. Its rect is converted
-	// to window coordinates, so the container's own offset counts.
-	zoom := ns.Send(darwinffi.Sel("standardWindowButton:"),
-		int(nsWindowZoomButton))
-	if zoom != 0 {
-		r := objc.Send[nsRect](zoom, sels.bounds)
-		r = objc.Send[nsRect](zoom, darwinffi.Sel("convertRect:toView:"),
-			r, objc.ID(0))
-		leading = float32(r.X+r.W) + trafficLightGap
+	// The buttons live in AppKit's title bar view. Their rects are
+	// converted to window coordinates, so the container's offset counts.
+	var rects [2]nsRect
+	for i, kind := range [2]int{nsWindowCloseButton, nsWindowZoomButton} {
+		b := ns.Send(darwinffi.Sel("standardWindowButton:"), kind)
+		if b == 0 {
+			return height, 0, 0
+		}
+		rects[i] = objc.Send[nsRect](b, darwinffi.Sel("convertRect:toView:"),
+			objc.Send[nsRect](b, sels.bounds), objc.ID(0))
 	}
-	return height, leading
+	leading, trailing = trafficLightInsets(frame.W, rects[0], rects[1])
+	return height, leading, trailing
+}
+
+// trafficLightInsets gives the width to keep free for the traffic lights
+// in a window winW points wide, plus a gap. The zoom button is the
+// innermost of the three. In a right-to-left app the buttons are at the
+// right edge, with the close button outermost, so only trailing is set.
+func trafficLightInsets(
+	winW float64, closeAt, zoom nsRect,
+) (leading, trailing float32) {
+	if closeAt.X > zoom.X {
+		return 0, float32(winW-zoom.X) + trafficLightGap
+	}
+	return float32(zoom.X+zoom.W) + trafficLightGap, 0
 }
 
 // titlebarSels are the selectors of placeWindowButtons, which runs for
@@ -159,7 +176,7 @@ func (w *macWindow) placeWindowButtons() {
 	for i, at := range windowButtonOrigins(size.W, size.H, height, frames) {
 		msgSetPoint(buttons[i], s.setFrameOrigin, at)
 	}
-	w.titlebarMeasured = false // the leading inset follows the buttons
+	w.titlebarMeasured = false // the insets follow the buttons
 
 	// The window's frame view keeps the area where the pointer shows the
 	// symbols in the buttons, and it does not follow them. Only this

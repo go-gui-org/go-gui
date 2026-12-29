@@ -85,7 +85,8 @@ type TitlebarArea struct {
 	// LeadingInset is the width reserved at the left edge. On macOS
 	// the traffic lights sit there, and the value already counts a
 	// small gap past them, so content can start at the inset with no
-	// spacing of its own added.
+	// spacing of its own added. In a right-to-left macOS app the
+	// buttons are at the right, and TrailingInset holds this width.
 	LeadingInset float32
 	// TrailingInset is the width reserved at the right edge.
 	TrailingInset float32

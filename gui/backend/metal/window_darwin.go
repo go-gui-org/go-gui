@@ -99,12 +99,12 @@ type macWindow struct {
 	// decorations is the gui.WindowDecoration the window was made with.
 	decorations int
 
-	// titlebarH, titlebarLead and titlebarMeasured cache the last
-	// title-bar measurement, taken on the main thread only. Fullscreen
+	// titlebarH, titlebarLead, titlebarTrail and titlebarMeasured cache
+	// the last title-bar measurement, taken on the main thread only. Fullscreen
 	// and placeWindowButtons drop the cache; the next windowed ask
 	// measures again.
-	titlebarH, titlebarLead float32
-	titlebarMeasured        bool
+	titlebarH, titlebarLead, titlebarTrail float32
+	titlebarMeasured                       bool
 
 	// titlebarWant is WindowCfg.TitlebarHeight. 0 leaves the window
 	// buttons where AppKit puts them.

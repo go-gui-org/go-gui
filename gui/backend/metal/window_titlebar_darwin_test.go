@@ -39,6 +39,25 @@ func TestWindowButtonOrigins(t *testing.T) {
 	}
 }
 
+// Right-to-left buttons are reserved at the right edge, not the left.
+func TestTrafficLightInsets(t *testing.T) {
+	button := func(x float64) nsRect { return nsRect{X: x, W: 14, H: 14} }
+	for _, c := range []struct {
+		name              string
+		closeAt, zoom     nsRect
+		leading, trailing float32
+	}{
+		{"left to right", button(15), button(61), 61 + 14 + trafficLightGap, 0},
+		{"right to left", button(471), button(425), 0, 500 - 425 + trafficLightGap},
+	} {
+		lead, trail := trafficLightInsets(500, c.closeAt, c.zoom)
+		if lead != c.leading || trail != c.trailing {
+			t.Errorf("%s: got %v, %v, want %v, %v", c.name, lead, trail,
+				c.leading, c.trailing)
+		}
+	}
+}
+
 // runTitlebarHeightTests checks a set title bar height against a real
 // window. Main thread only: it runs from TestMain through
 // runMainThreadTests.
@@ -58,7 +77,7 @@ func runTitlebarHeightTests() {
 			metalWindowShow(w)
 		}
 		check := func(when string) {
-			_, lead, _ := metalWindowTitlebarArea(w)
+			_, lead, trail, _ := metalWindowTitlebarArea(w)
 			for kind := range 3 {
 				b := w.ns.Send(darwinffi.Sel("standardWindowButton:"), kind)
 				r := objc.Send[nsRect](b, darwinffi.Sel("convertRect:toView:"),
@@ -77,10 +96,19 @@ func runTitlebarHeightTests() {
 					panic(fmt.Sprintf("%s (hidden %v): a click on button %d "+
 						"goes to another view", when, hidden, kind))
 				}
-				if want := float32(r.X+r.W) + trafficLightGap; kind ==
-					nsWindowZoomButton && lead != want {
-					panic(fmt.Sprintf("%s (hidden %v): leading inset %v, "+
-						"want %v", when, hidden, lead, want))
+				if kind != nsWindowZoomButton {
+					continue
+				}
+				// The side with the buttons is the only one reserved. It
+				// depends on the text direction the test process runs in.
+				width := objc.Send[nsRect](w.ns, sels.frame).W
+				want := [2]float32{float32(r.X+r.W) + trafficLightGap, 0}
+				if r.X > width/2 {
+					want = [2]float32{0, float32(width-r.X) + trafficLightGap}
+				}
+				if got := [2]float32{lead, trail}; got != want {
+					panic(fmt.Sprintf("%s (hidden %v): insets %v, want %v",
+						when, hidden, got, want))
 				}
 			}
 			// The rest of the strip stays the app's.

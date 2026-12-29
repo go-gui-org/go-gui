@@ -119,8 +119,9 @@ AppKit still resizes the window from its edges — which is why
 `StartWindowResize` is a no-op on macOS and the app needs no grip.
 `DecorationHiddenTitlebar` adds `NSWindowStyleMaskFullSizeContentView`, sets
 `titlebarAppearsTransparent` and hides the title. `TitlebarArea` measures the
-strip from the frame and `contentLayoutRect`, and the leading inset from the
-zoom button. `NativeControls` is true.
+strip from the frame and `contentLayoutRect`, and the inset from the zoom
+button. It is `LeadingInset`, or `TrailingInset` in a right-to-left app, where
+the buttons are at the right edge. `NativeControls` is true.
 
 AppKit has no public call for the height of a title bar. An empty `NSToolbar`
 gives two fixed heights, and an `NSTitlebarAccessoryViewController` does not

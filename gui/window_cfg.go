@@ -194,8 +194,8 @@ type WindowCfg struct {
 	//
 	// macOS centers the window buttons in the strip and keeps them as
 	// far from the side of the window as from its top, as it does in a
-	// window with a toolbar. TitlebarArea.LeadingInset follows them. In
-	// a strip lower than the buttons they stay whole and reach out of it.
+	// window with a toolbar. TitlebarArea.LeadingInset follows them, or
+	// TrailingInset in a right-to-left app. In a strip lower than the buttons they stay whole and reach out of it.
 	// On Windows, X11 and Wayland the app draws the buttons with
 	// WindowControls, which fill the header they are in.
 	//
