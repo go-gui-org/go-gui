@@ -10,6 +10,9 @@ and this project adheres to
 
 ### Added
 
+- **`examples/polished_app` (#1726).** A small complete app with a finished
+  look: a title bar of its own, a sidebar, cards, charts, tables and a dialog,
+  in a light and a dark theme. It uses stock widgets and theme roles.
 - **`TextCfg.Ellipsis` (#1722).** A single-line text can end in an ellipsis when
   the layout narrows it below its content, the way the tab strip already cuts
   its labels. The flag sets the box to fill and drops its minimum width so a

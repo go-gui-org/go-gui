@@ -218,6 +218,9 @@ Go-Gui is also an ecosystem of composable libraries. **go-glyph** handles text,
   rendering, layout inspection, and pixel-level regression testing. A key
   inspector shows what every key press reports on your keyboard layout
   ([`examples/key_inspector/`](examples/key_inspector/))
+- **A complete app to start from** — a small order manager with a title bar of
+  its own, a sidebar, cards, charts, tables and a dialog, in a light and a dark
+  theme ([`examples/polished_app/`](examples/polished_app/))
 
 ![gallery](assets/gallery.png)
 
