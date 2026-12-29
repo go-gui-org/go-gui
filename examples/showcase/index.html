@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-idkCI9qQG7UNLa9aJuAOTit6DCDy0tPnoGJ7tjrQMsQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xKiatg1Nx0UIseYDZF74fzdeCnK+EhgynGP1/w8uKwU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>go-gui showcase</title>
   <style>
     * { margin: 0; padding: 0; }
@@ -30,11 +30,6 @@
       color: rgba(255,255,255,0.6);
       font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    #loading-size {
-      color: rgba(255,255,255,0.35);
-      font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      margin-top: 6px;
-    }
   </style>
 </head>
 <body>
@@ -42,7 +37,6 @@
   <div id="loading-overlay">
     <div class="spinner"></div>
     <div id="loading-label">Loading showcase…</div>
-    <div id="loading-size"></div>
   </div>
   <script src="gogui.js"></script>
   <script src="wasm_exec.js"></script>
@@ -52,39 +46,18 @@
 
     const overlay = document.getElementById('loading-overlay');
     const label = document.getElementById('loading-label');
-    const sizeEl = document.getElementById('loading-size');
 
     const go = new Go();
 
     async function load() {
-      const resp = await fetch("main.wasm");
-      const total = Number(resp.headers.get('Content-Length')) || 0;
-      const reader = resp.body.getReader();
-      const chunks = [];
-      let loaded = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        loaded += value.length;
-        if (total) {
-          const pct = Math.round(loaded / total * 100);
-          label.textContent = `Loading showcase… ${pct}%`;
-          const mb = (loaded / 1024 / 1024).toFixed(1);
-          const totalMb = (total / 1024 / 1024).toFixed(1);
-          sizeEl.textContent = `${mb} / ${totalMb} MB`;
-        }
-      }
-
-      const buf = new Uint8Array(loaded);
-      let pos = 0;
-      for (const chunk of chunks) { buf.set(chunk, pos); pos += chunk.length; }
+      // No percentage or size readout. GitHub Pages sends main.wasm gzipped, so
+      // Content-Length is the compressed size, while the body that the page reads
+      // is decoded. The browser does not give the decoded size in advance.
+      const buf = await (await fetch("main.wasm")).arrayBuffer();
 
       label.textContent = 'Starting…';
-      sizeEl.textContent = '';
 
-      const { instance } = await WebAssembly.instantiate(buf.buffer, go.importObject);
+      const { instance } = await WebAssembly.instantiate(buf, go.importObject);
       // Give the Go app time to render its first frame, then fade out.
       setTimeout(() => overlay.classList.add('hidden'), 800);
       await go.run(instance);

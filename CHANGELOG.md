@@ -60,6 +60,9 @@ and this project adheres to
 
 ### Fixed
 
+- **Showcase loading page.** The page no longer shows a percentage or a size
+  while it downloads. The count went past 100% because the server sends the file
+  compressed. The spinner and the label stay.
 - **DataGrid no longer reads two slow clicks as a double-click (#1708).** It
   timed clicks in frames, and an idle window draws few frames, so two clicks
   seconds apart could start a cell edit or auto-fit a column. It now reads
