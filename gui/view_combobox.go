@@ -39,7 +39,7 @@ type comboboxItemsCache struct {
 
 type comboboxViewKey struct {
 	query       string
-	theme       string
+	theme       uint64
 	optionsHash uint64
 	first       int
 	last        int
@@ -241,7 +241,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			filteredN:   len(filtered),
 			rowH:        rowH,
 			iconW:       cache.iconColW,
-			theme:       guiTheme.Name,
+			theme:       guiTheme.id,
 		}
 		dropdownContent := cache.views
 		if cache.viewKey != viewKey || dropdownContent == nil {

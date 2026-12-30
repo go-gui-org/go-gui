@@ -23,7 +23,7 @@ type cmdPaletteItemsCache struct {
 
 type cmdPaletteViewKey struct {
 	query      string
-	theme      string
+	theme      uint64
 	sourceHash uint64
 	first      int
 	last       int
@@ -249,7 +249,7 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		filteredN:  len(filtered),
 		rowH:       rowH,
 		iconW:      cache.iconW,
-		theme:      guiTheme.Name,
+		theme:      guiTheme.id,
 	}
 	resultViews := cache.views
 	if cache.viewKey != viewKey || resultViews == nil {

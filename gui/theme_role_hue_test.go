@@ -41,3 +41,33 @@ func TestFieldLabelTakesLabelHue(t *testing.T) {
 		t.Errorf("label color %v, want the label role's", got.Color)
 	}
 }
+
+// Theme.With keeps the name, so a row cache keyed on the name kept the old
+// detail color. It is keyed on Theme.id.
+func TestCachedRowsFollowThemeChange(t *testing.T) {
+	red := RGBA(200, 0, 0, 255)
+	for _, kind := range []string{"combobox", "palette"} {
+		w := NewTestWindow(t, WindowCfg{Width: 800, Height: 600})
+		view := func(vw *Window) View {
+			if kind == "palette" {
+				CommandPaletteShow("p", vw)
+				return CommandPalette(CommandPaletteCfg{ID: "p",
+					Items: []CommandPaletteItem{{ID: "a", Label: "a", Detail: "hint"}}})
+			}
+			StateMap[string, bool](vw, nsCombobox, capModerate).Set("p", true)
+			return Combobox(ComboboxCfg{ID: "p",
+				Options: []SelectOption{{Label: "a", Value: "a", Detail: "hint"}}})
+		}
+		w.TestRender(view)
+		w.SetTheme(w.Theme().With(func(c *ThemeCfg) {
+			c.ColorTextSecondary = red
+		}))
+		shape := findTextShape(w.TestRender(nil), "hint")
+		if shape == nil {
+			t.Fatalf("%s: detail missing", kind)
+		}
+		if got := shape.TC.TextStyle.Color; got != red {
+			t.Errorf("%s: detail color %v, want %v", kind, got, red)
+		}
+	}
+}

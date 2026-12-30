@@ -97,6 +97,10 @@ and this project adheres to
 
 ### Fixed
 
+- **An open `CommandPalette` or `Combobox` follows a theme change (#1725).**
+  Their rows were cached by theme name, which `Theme.With` keeps, so a changed
+  color did not show until the list changed. They are cached by theme identity.
+
 - **Quiet text takes the theme's own role colors (#1725).** A theme that sets
   `ColorTextSecondary`, `ColorTextLabel` or `ColorTextDisabled` to a separate
   hue now gets it in menu shortcut hints, date picker weekdays and other quiet
