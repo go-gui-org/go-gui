@@ -59,13 +59,13 @@ Combobox row has no check mark. The closed field shows the label only.
 
 ## Option Details
 
-`SelectOption.Detail` draws a hint at the right of the dropdown row, in the
-secondary text role. The closed field shows the label only. Type-ahead and the
-Combobox filter match the label, not the detail. A detail that does not fit is
-clipped.
+`SelectOption.Detail` draws a hint at the far end of the dropdown row (the
+right, or the left in right-to-left layout), in the secondary text role. The
+closed field shows the label only. Type-ahead and the Combobox filter match the
+label, not the detail. A detail that does not fit is clipped.
 
 ```go
-// runtimeOptions are options with a hint at the right of each row.
+// runtimeOptions are options with a hint at the far end of each row.
 func runtimeOptions() []gui.SelectOption {
 	return []gui.SelectOption{
 		{Label: "Go", Value: "go", Detail: "compiled"},
@@ -105,7 +105,7 @@ option.
 | Label  | string  | Text the user sees                        |
 | Value  | string  | What `Selected` and `OnSelect` carry      |
 | Icon   | IconCfg | Icon before the label in the dropdown row |
-| Detail | string  | Hint at the right of the dropdown row     |
+| Detail | string  | Hint at the far end of the dropdown row   |
 
 | Constructor                   | Result                                  |
 | ----------------------------- | --------------------------------------- |

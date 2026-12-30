@@ -52,7 +52,7 @@ built a `SelectCfg`. `go-speedtest` builds two `ComboboxCfg` with
 
 ## Option details (#1725)
 
-`SelectOption.Detail` is a hint at the right of the dropdown row, in the
+`SelectOption.Detail` is a hint at the far end of the dropdown row, in the
 secondary text role. It has the name and the place of
 `CommandPaletteItem.Detail`. The closed field, type-ahead and the Combobox
 filter do not use it. A row with no detail keeps the same view tree. There is no

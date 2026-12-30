@@ -314,7 +314,7 @@ var selectLanguageOptions = []gui.SelectOption{
 	gui.NewSelectOption("TypeScript (Bun)", "typescript_bun"),
 }
 
-// selectDetailOptions carry a hint that draws at the right of each row.
+// selectDetailOptions carry a hint that draws at the far end of each row.
 var selectDetailOptions = []gui.SelectOption{
 	{Label: "Go", Value: "go", Detail: "compiled"},
 	{Label: "Python", Value: "python", Detail: "interpreted"},

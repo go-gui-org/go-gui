@@ -38,7 +38,7 @@ type CommandPaletteItem struct {
 	// ID is passed to OnAction when the item is chosen.
 	ID    string
 	Label string
-	// Detail is a hint drawn at the right of the item's row.
+	// Detail is a hint drawn at the far end of the item's row.
 	Detail string
 	// Icon is an icon glyph drawn before the label.
 	Icon string

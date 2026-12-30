@@ -365,7 +365,7 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
-			// Open, so the detail hints at the right of the rows are
+			// Open, so the detail hints at the far end of the rows are
 			// recorded (#1725).
 			name: "select_detail_open",
 			build: func(w *Window) View {

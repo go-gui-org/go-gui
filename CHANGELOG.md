@@ -15,7 +15,7 @@ and this project adheres to
   then its regular face. The default fonts on macOS and Linux draw it as bold.
   `go-glyph` is now v1.32.0.
 
-- **`SelectOption.Detail` (#1725).** A hint at the right of a `Select` or
+- **`SelectOption.Detail` (#1725).** A hint at the far end of a `Select` or
   `Combobox` dropdown row. The closed field, type-ahead and the filter do not
   use it.
 

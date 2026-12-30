@@ -10,7 +10,7 @@ import (
 //
 // Quoted by the Select and Combobox guides.
 
-// runtimeOptions are options with a hint at the right of each row.
+// runtimeOptions are options with a hint at the far end of each row.
 func runtimeOptions() []gui.SelectOption {
 	return []gui.SelectOption{
 		{Label: "Go", Value: "go", Detail: "compiled"},

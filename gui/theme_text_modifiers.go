@@ -33,8 +33,9 @@ func (s TextStyle) Bold() TextStyle {
 }
 
 // Semibold returns s in the semibold face, keeping an italic slant it has.
-// A family with no semibold face draws it as bold. That includes the default
-// fonts on macOS (Helvetica) and Linux (DejaVu Sans).
+// A family with no semibold face uses a variable face at 600, then its bold
+// face, then its regular face. The default fonts on macOS (Helvetica) and Linux
+// (DejaVu Sans) draw it as bold.
 func (s TextStyle) Semibold() TextStyle {
 	if isItalicFace(s.Typeface) {
 		s.Typeface = glyph.TypefaceSemiboldItalic

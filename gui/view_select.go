@@ -23,7 +23,7 @@ type SelectOption struct {
 	// Combobox. The zero value draws none. Unset fields take the row
 	// text's size and color in the theme icon family (#1476).
 	Icon IconCfg
-	// Detail is a hint drawn at the right of the dropdown row, in the
+	// Detail is a hint drawn at the far end of the dropdown row, in the
 	// secondary text role. The closed field does not show it, and
 	// type-ahead and the Combobox filter match the Label only. A detail that
 	// does not fit is clipped.
@@ -564,7 +564,7 @@ func selectOptionView(
 		// theme's, and the two texts must reserve the same.
 		var themeBorder Border
 		content = append(content, rowDetailView(option.Detail,
-			withRoleAlpha(cfg.TextStyle, guiTheme.TextStyleSecondary),
+			rowDetailStyle(cfg.TextStyle),
 			PadVH(2, 0), themeBorder)) // ergonomics-audit:spacing — same as the label row
 	}
 

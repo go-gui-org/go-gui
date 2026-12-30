@@ -175,9 +175,8 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		// Only an option with a set Icon draws one (#1476).
 		ShowIcons: true,
 		// Only an option with a Detail draws one (#1725).
-		ShowDetails: true,
-		detailStyle: withRoleAlpha(
-			cfg.TextStyle, guiTheme.TextStyleSecondary),
+		ShowDetails:  true,
+		detailStyle:  rowDetailStyle(cfg.TextStyle),
 		rowMinHeight: rowFloor,
 		// Every icon takes the width of the widest one, so the labels
 		// line up (#1520).

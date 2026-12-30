@@ -180,3 +180,32 @@ func TestSelectDetailAtFarEndRTL(t *testing.T) {
 		}
 	}
 }
+
+// go-glyph reads weight words as one word. A hyphenated name is taken as part
+// of the family, so SVG font-weight 600 drew as regular.
+func TestPangoWeightNamesAreOneWord(t *testing.T) {
+	for w, want := range map[int]string{
+		200: "Ultralight", 600: "Semibold", 800: "Ultrabold",
+	} {
+		if got := pangoWeightName(w); got != want {
+			t.Errorf("pangoWeightName(%d) = %q, want %q", w, got, want)
+		}
+	}
+}
+
+// A theme can give secondary text its own hue. With the theme's text color the
+// detail takes it; a caller's own text color keeps its hue.
+func TestRowDetailStyleColor(t *testing.T) {
+	oldSecondary := guiTheme.TextStyleSecondary.Color
+	defer func() { guiTheme.TextStyleSecondary.Color = oldSecondary }()
+	guiTheme.TextStyleSecondary.Color = RGBA(200, 0, 0, 160)
+
+	themed := rowDetailStyle(TextStyle{Color: guiTheme.TextStyleDef.Color})
+	if themed.Color != guiTheme.TextStyleSecondary.Color {
+		t.Errorf("theme text: detail %v, want the secondary color", themed.Color)
+	}
+	own := rowDetailStyle(TextStyle{Color: RGB(0, 0, 200)})
+	if want := RGBA(0, 0, 200, 160); own.Color != want {
+		t.Errorf("own text: detail %v, want %v", own.Color, want)
+	}
+}
