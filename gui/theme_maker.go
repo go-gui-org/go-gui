@@ -430,6 +430,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			SizeBorder: cfg.SizeBorder,
 			Radius:     radSmall,
 			TextStyle:  ts,
+			gap:        4,
 		},
 		badgeStyle: badgeStyle{
 			Colors:       ColorSet{Base: cfg.ColorActive},

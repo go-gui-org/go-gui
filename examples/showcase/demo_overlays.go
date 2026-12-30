@@ -539,7 +539,39 @@ func demoTooltip(w *gui.Window) gui.View {
 					}),
 				},
 			}),
+			// A card with its own content. Text stays the accessible
+			// description.
+			gui.WithTooltip(w, gui.WithTooltipCfg{
+				Text: "Save, Ctrl+S",
+				Card: func(*gui.Window) []gui.View {
+					return []gui.View{
+						gui.Text(gui.TextCfg{Text: "Save", TextStyle: t.TextStyleBody}),
+						gui.Text(gui.TextCfg{Text: "Ctrl+S", TextStyle: t.TextStyleSecondary}),
+					}
+				},
+				Content: []gui.View{
+					gui.Button(gui.ButtonCfg{ID: "btn-tooltip-card", Label: "Custom card"}),
+				},
+			}),
+			// A toolbar: after the first card, its neighbors open at once.
+			gui.Row(gui.ContainerCfg{
+				Sizing: gui.FitFit, SizeBorder: gui.NoBorder, Padding: gui.NoPadding,
+				Spacing: gui.SpacingSmall,
+				Content: []gui.View{
+					tooltipToolButton(w, "tool-cut", "Cut"),
+					tooltipToolButton(w, "tool-copy", "Copy"),
+					tooltipToolButton(w, "tool-paste", "Paste"),
+				},
+			}),
 		},
+	})
+}
+
+// tooltipToolButton is one button of the tooltip demo's toolbar.
+func tooltipToolButton(w *gui.Window, id, label string) gui.View {
+	return gui.WithTooltip(w, gui.WithTooltipCfg{
+		Text:    label + " the selection",
+		Content: []gui.View{gui.Button(gui.ButtonCfg{ID: id, Label: label})},
 	})
 }
 

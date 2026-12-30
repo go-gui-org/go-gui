@@ -1,0 +1,8 @@
+# go-gui-golden v1
+Rect xy=130.20,104.20 wh=59.60,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=130.20,104.20 wh=59.60,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Text xy=143.20,110.82 wh=0.00,0.00 color=#1a1d21ff text="Save" size=14.00
+Shadow xy=136.20,139.80 wh=47.60,33.60 color=#10182828 radius=4.00 blur=12.00 offset=0.00,0.00
+Rect xy=136.20,139.80 wh=47.60,33.60 color=#ffffffff radius=4.00 fill
+StrokeRect xy=136.20,139.80 wh=47.60,33.60 color=#d8dde4ff radius=4.00 thickness=1.00
+Text xy=143.20,146.80 wh=33.60,0.00 color=#1a1d21ff text="Save" size=14.00

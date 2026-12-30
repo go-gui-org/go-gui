@@ -105,6 +105,8 @@ type tooltipStyle struct {
 	SizeBorder float32
 	Radius     float32
 	Colors     ColorSet
+	// gap is the free space between a card and the control it hangs from.
+	gap float32
 }
 
 // BadgeStyle defines badge visual properties.

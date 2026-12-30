@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Added
 
+- **Custom tooltip cards and tooltip offsets (#1721).** `WithTooltipCfg.Card`
+  builds the card content in place of `Text`, and runs only while the card is
+  open. `Text` stays the accessible description. `OffsetX` and `OffsetY` move
+  the card. A wrapper with neither `ID` nor `Text` takes a generated ID.
+
+- **Quick tooltip re-show (#1721).** While one `WithTooltip` card is open, or
+  for 300 ms after it closes, the next control opens its card at once. A move
+  along a toolbar no longer waits the full delay at each button. RichText link
+  tooltips do not change.
+
 - **`Shadow` on the field frames (#1748).** `InputCfg`, `NumericInputCfg`,
   `InputDateCfg`, `SelectCfg`, `ComboboxCfg` and `InputGroupCfg` take a
   `Shadow *BoxShadow`, so a field can have the same shadow as the buttons beside
@@ -104,6 +114,11 @@ and this project adheres to
   returns, and a renderer failure still panics.
 
 ### Changed
+
+- **Tooltips have a gap by default (#1721).** The default card overlapped its
+  control by 3 px and sat 3 px to the left. It is now 4 px away from the control
+  and not shifted, for `WithTooltip` and `Tooltip`. For the old position, set
+  `OffsetX` and `OffsetY` to `gui.SomeF(-3)`.
 
 - **The focus ring shows for keyboard use only (#1720).** After a mouse click or
   a touch tap, a button, toggle, list or other non-text control shows no focus

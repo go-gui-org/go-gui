@@ -320,6 +320,9 @@ func TestAutoIDEveryWidgetTwiceHasNoDuplicates(t *testing.T) {
 		"Toggle":           func(_ *Window) View { return Checkbox(CheckboxCfg{}) },
 		"Tree":             func(_ *Window) View { return Tree(TreeCfg{}) },
 		"VirtualList":      func(_ *Window) View { return VirtualList(VirtualListCfg{}) },
+		// Closed, so it puts no tooltip ID in the tree. The open cards are
+		// checked by TestWithTooltipAutoID.
+		"WithTooltip": func(w *Window) View { return WithTooltip(w, WithTooltipCfg{}) },
 		"ScrollContainer": func(_ *Window) View {
 			return Column(ContainerCfg{Scrollable: true, Height: 50, Sizing: FillFixed})
 		},

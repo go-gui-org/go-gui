@@ -2,9 +2,14 @@ package gui
 
 import "time"
 
+// tooltipReshow is how long after a card closes the next hover still opens
+// its card at once. It covers the space between two buttons of a toolbar.
+const tooltipReshow = 300 * time.Millisecond
+
 // tooltipState tracks active tooltip bounds and ID.
 type tooltipState struct {
 	hoverStart time.Time // when hover began
+	closedAt   time.Time // when a WithTooltip card last closed
 	id         string
 	popupID    string   // cached popup ID string
 	hoverID    string   // trigger currently hovered
@@ -99,8 +104,11 @@ type TooltipCfg struct {
 	// default.
 	Radius     Radius
 	SizeBorder Border
-	// OffsetX and OffsetY move the card from its anchor. Unset is -3 on
-	// both, which tucks it 3 points under the anchor edge.
+	// OffsetX and OffsetY move the card from its anchor. Unset keeps a
+	// 4 point gap on the side the card hangs from, set by Anchor and
+	// TieOff, and is 0 on the other axis. A pair that asks for an overlap
+	// gets no gap. Both reverse when the card flips at a window edge, and
+	// OffsetX reverses in right-to-left text.
 	OffsetX Opt[float32]
 	OffsetY Opt[float32]
 	// Color and ColorBorder are the card fill and border. Unset takes the
@@ -121,14 +129,17 @@ type TooltipCfg struct {
 func Tooltip(cfg TooltipCfg) View {
 	applyTooltipDefaults(&cfg)
 	d := &defaultTooltipStyle
+	anchor := cfg.Anchor.Get(FloatBottomCenter)
+	tieOff := cfg.TieOff.Get(FloatTopCenter)
+	gapX, gapY := tooltipGapOffsets(anchor, tieOff, d.gap)
 	return Column(ContainerCfg{
 		ID:            cfg.ID,
 		Float:         true,
 		FloatAutoFlip: true,
-		FloatAnchor:   cfg.Anchor.Get(FloatBottomCenter),
-		FloatTieOff:   cfg.TieOff.Get(FloatTopCenter),
-		FloatOffsetX:  cfg.OffsetX.Get(-3),
-		FloatOffsetY:  cfg.OffsetY.Get(-3),
+		FloatAnchor:   anchor,
+		FloatTieOff:   tieOff,
+		FloatOffsetX:  cfg.OffsetX.Get(gapX),
+		FloatOffsetY:  cfg.OffsetY.Get(gapY),
 		FloatZIndex:   cfg.FloatZIndex,
 		Shadow:        d.Shadow,
 		Color:         cfg.Color,
@@ -139,6 +150,26 @@ func Tooltip(cfg TooltipCfg) View {
 		MaxWidth:      300,
 		Content:       cfg.Content,
 	})
+}
+
+// tooltipGapOffsets returns the default card offsets: gap away from the
+// control on the one axis where anchor and tieOff put the card outside it.
+// Other pairs ask for an overlap and get none. The vertical side is tested
+// first, so a corner-to-corner pair moves only up or down.
+func tooltipGapOffsets(anchor, tieOff FloatAttach, gap float32) (float32, float32) {
+	// FloatAttach counts a 3×3 grid row by row.
+	const top, bottom, left, right = 0, 2, 0, 2
+	switch {
+	case anchor/3 == bottom && tieOff/3 == top:
+		return 0, gap
+	case anchor/3 == top && tieOff/3 == bottom:
+		return 0, -gap
+	case anchor%3 == right && tieOff%3 == left:
+		return gap, 0
+	case anchor%3 == left && tieOff%3 == right:
+		return -gap, 0
+	}
+	return 0, 0
 }
 
 // AnimationTooltip returns an Animate that checks mouse position
@@ -189,10 +220,16 @@ func applyTooltipDefaults(cfg *TooltipCfg) {
 
 // WithTooltipCfg configures a tooltip wrapper.
 type WithTooltipCfg struct {
+	// Card builds the content of the card, in place of Text. It runs only
+	// while the card is open. The card is at most 300 wide. It closes when
+	// the pointer leaves the wrapped widget, so do not put controls in it.
+	// Set Text too: it stays the accessible description.
+	Card func(*Window) []View
 	// ID keys the hover state and the popup. Empty takes Text, so two
 	// tooltips with the same text in one scope share a key. Give each an
-	// ID when that can happen.
-	ID string
+	// ID when that can happen. With ID and Text both empty, the wrapper
+	// takes a generated ID.
+	ID string `gui:"auto"`
 	// Text is the tooltip text, in the theme's tooltip text style. It wraps
 	// at 300 wide. It is also the accessible description of the wrapper.
 	Text string
@@ -200,13 +237,18 @@ type WithTooltipCfg struct {
 	// own.
 	Content []View
 	// Delay is how long the pointer rests before the tooltip shows. 0
-	// takes the theme default.
+	// takes the theme default. There is no wait while another WithTooltip
+	// card is open, or for 300 ms after one closes.
 	Delay time.Duration
 	// Anchor and TieOff place the card. Unset is Anchor FloatBottomCenter
 	// and TieOff FloatTopCenter: the card hangs below the widget, centred.
 	// See TooltipCfg.
 	Anchor Opt[FloatAttach]
 	TieOff Opt[FloatAttach]
+	// OffsetX and OffsetY move the card from its anchor. Unset keeps a gap
+	// from the widget. See TooltipCfg.OffsetX.
+	OffsetX Opt[float32]
+	OffsetY Opt[float32]
 }
 
 // WithTooltip wraps content and shows a tooltip on hover after
@@ -233,6 +275,11 @@ func withTooltipBuild(w *Window, cfg WithTooltipCfg) View {
 	if tipID == "" {
 		tipID = cfg.Text
 	}
+	if tipID == "" {
+		// A Card with no Text. Taken open or closed, so the count of the
+		// wrappers after this one does not move when a card opens.
+		tipID = w.autoLeaf("tooltip")
+	}
 	// Scope the tooltip's identity like any other widget key, so the
 	// same label used in two ID-bearing panels tracks hover separately.
 	// Both the state writes and the popup's shape ID derive from this
@@ -252,17 +299,23 @@ func withTooltipBuild(w *Window, cfg WithTooltipCfg) View {
 
 	ts := &w.viewState.tooltip
 	if ts.id == tipID {
+		var card []View
+		if cfg.Card != nil {
+			card = cfg.Card(w)
+		} else {
+			card = []View{Text(TextCfg{
+				Text:      cfg.Text,
+				TextStyle: defaultTooltipStyle.TextStyle,
+				Mode:      TextModeWrap,
+			})}
+		}
 		content = append(content, Tooltip(TooltipCfg{
-			ID:     ts.popupID,
-			Anchor: Some(anchor),
-			TieOff: Some(tieOff),
-			Content: []View{
-				Text(TextCfg{
-					Text:      cfg.Text,
-					TextStyle: defaultTooltipStyle.TextStyle,
-					Mode:      TextModeWrap,
-				}),
-			},
+			ID:      ts.popupID,
+			Anchor:  Some(anchor),
+			TieOff:  Some(tieOff),
+			OffsetX: cfg.OffsetX,
+			OffsetY: cfg.OffsetY,
+			Content: card,
 		}))
 	}
 
@@ -343,9 +396,12 @@ func (w *Window) resolveTooltipHover(layers []Layout) {
 		// own hover.
 		return
 	}
-	shown := ts.id != ""
+	shown := ts.id
 	switch {
 	case !ok:
+		if ts.id != "" {
+			ts.closedAt = w.clockNow()
+		}
 		ts.hoverID = ""
 		ts.hoverStart = time.Time{}
 		ts.id = ""
@@ -354,11 +410,17 @@ func (w *Window) resolveTooltipHover(layers []Layout) {
 	case ts.hoverID != a.tipID:
 		// A new hover, or the pointer went straight from one wrapper
 		// to another: the old one's tooltip ends here.
+		now := w.clockNow()
 		ts.hoverID = a.tipID
-		ts.hoverStart = w.clockNow()
-		if ts.id != a.tipID {
-			ts.id = ""
-			ts.popupID = ""
+		ts.hoverStart = now
+		// Quick re-show: the user is reading tooltips, so do not ask for a
+		// second wait. A card that is open now, or closed just before,
+		// shows that; a hover that never opened one does not.
+		if ts.id != "" ||
+			(!ts.closedAt.IsZero() && now.Sub(ts.closedAt) <= tooltipReshow) {
+			ts.id = a.tipID
+			ts.popupID = a.popupID
+			break
 		}
 		tipID, popupID := a.tipID, a.popupID
 		w.AnimationAdd(&Animate{
@@ -376,7 +438,9 @@ func (w *Window) resolveTooltipHover(layers []Layout) {
 		ts.id = a.tipID
 		ts.popupID = a.popupID
 	}
-	if shown != (ts.id != "") {
+	// Compare the IDs, not shown or hidden: a switch from one card to the
+	// next also needs a layout pass to draw the new one.
+	if shown != ts.id {
 		w.InvalidateLayout()
 	}
 }
@@ -395,7 +459,7 @@ func (w *Window) resolveTooltipHover(layers []Layout) {
 // menu panel or a dialog, is drawn over the wrapper and ends the
 // climb, also where the pointer is on its padding or a gap between
 // its items. The wrapper's own tooltip popup has an ID but counts as
-// the wrapper: it overlaps the wrapper's edge (TooltipCfg.OffsetY).
+// the wrapper, for offsets or an Anchor that put it over the wrapper.
 func (ts *tooltipState) pointedAnchor(layers []Layout, w *Window) (tooltipAnchor, bool) {
 	if len(ts.anchors) == 0 {
 		return tooltipAnchor{}, false
