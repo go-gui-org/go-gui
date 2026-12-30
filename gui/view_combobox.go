@@ -173,7 +173,11 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		},
 		PaddingItem: cfg.Padding.Or(PaddingNone),
 		// Only an option with a set Icon draws one (#1476).
-		ShowIcons:    true,
+		ShowIcons: true,
+		// Only an option with a Detail draws one (#1725).
+		ShowDetails: true,
+		detailStyle: withRoleAlpha(
+			cfg.TextStyle, guiTheme.TextStyleSecondary),
 		rowMinHeight: rowFloor,
 		// Every icon takes the width of the widest one, so the labels
 		// line up (#1520).
@@ -642,6 +646,8 @@ func comboboxOptionsHash(items []string, options []SelectOption) uint64 {
 		h = Fnv64Byte(h, fnvUnitSep)
 		h = fnvIconCfg(h, opt.Icon)
 		h = Fnv64Byte(h, fnvUnitSep)
+		h = Fnv64Str(h, opt.Detail)
+		h = Fnv64Byte(h, fnvUnitSep)
 	}
 	return h
 }
@@ -666,6 +672,7 @@ func comboboxCoreItems(
 		}
 		dst = append(dst, listCoreItem{
 			ID: opt.Value, Label: opt.Label, Icon: opt.Icon,
+			Detail: opt.Detail,
 		})
 	}
 	return dst
@@ -705,6 +712,12 @@ func comboboxWidestLabel(
 		// A subheading draws no icon column.
 		if !items[i].isSubheading {
 			width += iconCol
+		}
+		// The detail and the gap before it. It draws in the row size, so
+		// the row style measures it.
+		if d := items[i].Detail; d != "" {
+			width += w.TextWidth(singleLineDisplayText(d), style) +
+				defaultContainerStyle.Spacing
 		}
 		widest = f32Max(widest, width)
 	}

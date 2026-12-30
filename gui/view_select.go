@@ -23,6 +23,11 @@ type SelectOption struct {
 	// Combobox. The zero value draws none. Unset fields take the row
 	// text's size and color in the theme icon family (#1476).
 	Icon IconCfg
+	// Detail is a hint drawn at the right of the dropdown row, in the
+	// secondary text role. The closed field does not show it, and
+	// type-ahead and the Combobox filter match the Label only. A detail that
+	// does not fit is clipped.
+	Detail string
 	// isSubheading marks a section header row. It is unexported so the
 	// only way to make one is NewSelectSubheading, the same rule as
 	// ListboxOption.
@@ -547,17 +552,28 @@ func selectOptionView(
 	optionSound := resolveSoundCue(
 		guiTheme.Sounds.Selection, cfg.Sound, cfg.SoundDisabled)
 
+	content := []View{
+		Row(ContainerCfg{
+			Padding: PadVH(2, 0), // ergonomics-audit:spacing — checkmark optical nudge
+			Content: selectOptionContent(cfg, option, checkColor, iconWidth),
+		}),
+	}
+	// A row with no detail keeps the one child.
+	if option.Detail != "" {
+		// Unset on purpose: the label row sets no border, so it takes the
+		// theme's, and the two texts must reserve the same.
+		var themeBorder Border
+		content = append(content, rowDetailView(option.Detail,
+			withRoleAlpha(cfg.TextStyle, guiTheme.TextStyleSecondary),
+			PadVH(2, 0), themeBorder)) // ergonomics-audit:spacing — same as the label row
+	}
+
 	return Row(ContainerCfg{
 		Color:   optColor,
 		Padding: NewPadding(0, guiTheme.PaddingSmall.Right, 0, 1),
 		Sizing:  FillFit,
 		Sound:   optionSound,
-		Content: []View{
-			Row(ContainerCfg{
-				Padding: PadVH(2, 0), // ergonomics-audit:spacing — checkmark optical nudge
-				Content: selectOptionContent(cfg, option, checkColor, iconWidth),
-			}),
-		},
+		Content: content,
 		OnClick: func(ctx EventCtx) {
 			ctx.Consume()
 			if onSelect == nil {

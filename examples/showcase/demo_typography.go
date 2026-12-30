@@ -24,8 +24,9 @@ func demoTypography(_ *gui.Window) gui.View {
 		}),
 		textDemoCard("typo-modifiers", "Modifiers", 0, []gui.View{
 			gui.Text(gui.TextCfg{Text: "Bold keeps size and color.", TextStyle: t.TextStyleBody.Bold()}),
+			gui.Text(gui.TextCfg{Text: "Semibold draws as bold in the default macOS and Linux fonts.", TextStyle: t.TextStyleBody.Semibold()}),
 			gui.Text(gui.TextCfg{Text: "Italic keeps size and color.", TextStyle: t.TextStyleBody.Italic()}),
-			gui.Text(gui.TextCfg{Text: "Regular drops bold and italic.", TextStyle: t.TextStyleTitle.Regular()}),
+			gui.Text(gui.TextCfg{Text: "Regular drops weight and italic.", TextStyle: t.TextStyleTitle.Regular()}),
 			gui.Text(gui.TextCfg{Text: "Mono moves to the mono family.", TextStyle: t.Mono(t.TextStyleBody)}),
 		}),
 	}

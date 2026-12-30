@@ -57,6 +57,23 @@ gui.Select(gui.SelectCfg{
 Combobox. On a Select the icon sits between the check mark and the label; a
 Combobox row has no check mark. The closed field shows the label only.
 
+## Option Details
+
+`SelectOption.Detail` draws a hint at the right of the dropdown row, in the
+secondary text role. The closed field shows the label only. Type-ahead and the
+Combobox filter match the label, not the detail. A detail that does not fit is
+clipped.
+
+```go
+// runtimeOptions are options with a hint at the right of each row.
+func runtimeOptions() []gui.SelectOption {
+	return []gui.SelectOption{
+		{Label: "Go", Value: "go", Detail: "compiled"},
+		{Label: "Python", Value: "python", Detail: "interpreted"},
+	}
+}
+```
+
 ## Selection
 
 The select keeps no selection. `OnSelect` runs with the new list of selected
@@ -83,11 +100,12 @@ option.
 
 ## SelectOption
 
-| Field | Type    | Description                               |
-| ----- | ------- | ----------------------------------------- |
-| Label | string  | Text the user sees                        |
-| Value | string  | What `Selected` and `OnSelect` carry      |
-| Icon  | IconCfg | Icon before the label in the dropdown row |
+| Field  | Type    | Description                               |
+| ------ | ------- | ----------------------------------------- |
+| Label  | string  | Text the user sees                        |
+| Value  | string  | What `Selected` and `OnSelect` carry      |
+| Icon   | IconCfg | Icon before the label in the dropdown row |
+| Detail | string  | Hint at the right of the dropdown row     |
 
 | Constructor                   | Result                                  |
 | ----------------------------- | --------------------------------------- |

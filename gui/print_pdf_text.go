@@ -186,10 +186,12 @@ func pdfFontStyle(ts *TextStyle) string {
 	if ts == nil {
 		return ""
 	}
+	// The built-in PDF fonts have no semibold, so it prints as bold.
 	bold := ts.Typeface == glyph.TypefaceBold ||
-		ts.Typeface == glyph.TypefaceBoldItalic
-	italic := ts.Typeface == glyph.TypefaceItalic ||
-		ts.Typeface == glyph.TypefaceBoldItalic
+		ts.Typeface == glyph.TypefaceBoldItalic ||
+		ts.Typeface == glyph.TypefaceSemibold ||
+		ts.Typeface == glyph.TypefaceSemiboldItalic
+	italic := isItalicFace(ts.Typeface)
 
 	// SVG text encodes weight/style in the Pango font name
 	// (e.g. "Sans Bold") rather than in Typeface.

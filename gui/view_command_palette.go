@@ -38,7 +38,7 @@ type CommandPaletteItem struct {
 	// ID is passed to OnAction when the item is chosen.
 	ID    string
 	Label string
-	// Detail is a second line of text under the label.
+	// Detail is a hint drawn at the right of the item's row.
 	Detail string
 	// Icon is an icon glyph drawn before the label.
 	Icon string
@@ -52,7 +52,7 @@ type CommandPaletteItem struct {
 // CommandPaletteCfg configures a command palette view.
 type CommandPaletteCfg struct {
 	TextStyle TextStyle
-	// DetailStyle styles the detail line under each item. Zero
+	// DetailStyle styles the detail text of each item. Zero
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	DetailStyle TextStyle

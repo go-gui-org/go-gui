@@ -52,6 +52,8 @@ mono face.
 
 ## Modifiers
 
-`Bold()`, `Italic()` and `Regular()` re-face a role and keep its size and color.
-`Theme.Mono(style)` moves a style to the mono family with the +1 compensation.
-Set `Size` after `Mono()`, not before. Where a named role fits, use the role.
+`Bold()`, `Semibold()`, `Italic()` and `Regular()` re-face a role and keep its
+size and color. A font with no semibold face and no variable weight draws
+`Semibold()` as bold. `Theme.Mono(style)` moves a style to the mono family with
+the +1 compensation. Set `Size` after `Mono()`, not before. Where a named role
+fits, use the role.

@@ -169,7 +169,10 @@ type ShowcaseApp struct {
 	// values; one shared slot made a pick in one show in the other (#1523).
 	SelectValue      []string
 	SelectMultiValue []string
-	ListboxSelected  []string
+	// SelectDetailValue is apart from SelectValue: the two selects have
+	// different option lists.
+	SelectDetailValue []string
+	ListboxSelected   []string
 	// ListboxCards feeds the Listbox ItemView demo (#1583): rows with an
 	// icon and two lines of text, selectable and reorderable.
 	ListboxCards         []gui.ListboxOption

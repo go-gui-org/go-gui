@@ -521,16 +521,8 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 
 	if cfg.ShowDetails && len(item.Detail) > 0 {
 		content = append(content,
-			Row(ContainerCfg{
-				Sizing:  FillFill,
-				Padding: NoPadding,
-			}),
-			Text(TextCfg{
-				Text:      item.Detail,
-				TextStyle: cfg.detailStyle,
-				Mode:      TextModeSingleLine,
-			}),
-		)
+			rowDetailView(
+				item.Detail, cfg.detailStyle, NoPadding, NoBorder))
 	}
 
 	// The click is the shared rowOnClick (listCoreClick.rowClick);
@@ -579,6 +571,29 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 		rowClick:   click,
 		Hover:      hover,
 		OnHover:    onHover,
+	})
+}
+
+// rowDetailView is the hint at the right end of a dropdown or list row. It
+// takes the free width of the row, so the text ends at the right edge. It
+// clips, which drops the text's minimum width: a detail that does not fit is
+// cut instead of pushing over the label. pad and border match the box of the
+// row's label, so the two texts sit on one line: an unset border takes the
+// theme's.
+func rowDetailView(
+	detail string, style TextStyle, pad Padding, border Border,
+) View {
+	return Row(ContainerCfg{
+		Sizing:     FillFit,
+		Padding:    pad,
+		SizeBorder: border,
+		HAlign:     HAlignEnd,
+		Clip:       true,
+		Content: []View{Text(TextCfg{
+			Text:      detail,
+			TextStyle: style,
+			Mode:      TextModeSingleLine,
+		})},
 	})
 }
 
