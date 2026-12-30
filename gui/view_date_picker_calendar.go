@@ -249,20 +249,15 @@ func datePickerMonth(
 			// together (issue #373), so a selected weekend day keeps
 			// the text-on-select color.
 			ts := textOnFill(cfg.TextStyle, selected, cfg.ColorTextOnSelect)
-			if weekend && !selected {
+			// A disabled weekend reads as any disabled day.
+			if weekend && !selected && !disabled {
 				ts = datePickerWeekendText(ts)
 			}
 			if ds.Text.IsSet() {
 				ts.Color = ds.Text
 			}
 			if disabled {
-				// An on-select or DayStyle color is kept, even when it
-				// equals the body color: only its alpha changes.
-				quiet := themedRole
-				if selected || ds.Text.IsSet() {
-					quiet = withRoleAlpha
-				}
-				ts = quiet(ts, guiTheme.TextStyleDisabled)
+				ts = datePickerDisabledText(ts, selected || ds.Text.IsSet())
 			}
 
 			dayVal := d

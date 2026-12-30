@@ -97,6 +97,9 @@ and this project adheres to
 
 ### Fixed
 
+- **A disabled weekend day in `DatePicker` draws as any disabled day (#1725).**
+  It kept the weekend color, faded to the disabled strength.
+
 - **An open `CommandPalette` or `Combobox` follows a theme change (#1725).**
   Their rows were cached by theme name, which `Theme.With` keeps, so a changed
   color did not show until the list changed. They are cached by theme identity,
