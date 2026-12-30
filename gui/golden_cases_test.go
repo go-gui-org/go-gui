@@ -365,6 +365,38 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// Open, so the detail hints at the far end of the rows are
+			// recorded (#1725).
+			name: "select_detail_open",
+			build: func(w *Window) View {
+				StateMap[string, bool](w, nsSelect, capModerate).Set("sel", true)
+				return Select(SelectCfg{
+					ID: "sel",
+					Options: []SelectOption{
+						{Label: "Go", Value: "go", Detail: "compiled"},
+						{Label: "Python", Value: "py", Detail: "interpreted"},
+						{Label: "Zig", Value: "zig"},
+					},
+					Selected: []string{"go"},
+				})
+			},
+		},
+		{
+			name: "combobox_detail_open",
+			build: func(w *Window) View {
+				StateMap[string, bool](w, nsCombobox, capModerate).Set("cb", true)
+				return Combobox(ComboboxCfg{
+					ID: "cb",
+					Options: []SelectOption{
+						{Label: "Go", Value: "go", Detail: "compiled"},
+						{Label: "Python", Value: "py", Detail: "interpreted"},
+						{Label: "Zig", Value: "zig"},
+					},
+					Value: "go",
+				})
+			},
+		},
+		{
 			name: "combobox",
 			build: func(_ *Window) View {
 				return Combobox(ComboboxCfg{

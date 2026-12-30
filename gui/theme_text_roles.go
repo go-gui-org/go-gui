@@ -377,23 +377,30 @@ func withRoleAlpha(base, role TextStyle) TextStyle {
 	return out
 }
 
+// themedRole is text in the given quiet role. The theme's own text color, or
+// none, takes the role's color, because a theme can give a role a separate hue,
+// and an unset color with an alpha added would draw as black. A color the
+// caller chose keeps its hue at the role's alpha. Font, size and the other
+// fields come from text.
+func themedRole(text, role TextStyle) TextStyle {
+	out := withRoleAlpha(text, role)
+	if !text.Color.IsSet() || text.Color == guiTheme.TextStyleDef.Color {
+		out.Color = role.Color
+	}
+	return out
+}
+
 // fieldPlaceholderStyle is the default PlaceholderStyle of a field whose
 // text is drawn in text. role is the theme's placeholder style.
 //
 // Font, size and spacing come from text, so an empty field is as high as
-// a filled one (issue #1525). A color the caller chose keeps its hue at
-// the role's alpha. The theme's own text color, or none, takes the role's
-// color instead: a theme can give placeholders a separate hue, and an
-// unset color with an alpha added would draw as black.
+// a filled one (issue #1525). The color follows themedRole.
 //
 // A gradient paints over Color, and a stroke draws at its own alpha.
 // Either one would make the placeholder look like a typed value, so
 // both come from role, not from text.
 func fieldPlaceholderStyle(text, role TextStyle) TextStyle {
-	out := withRoleAlpha(text, role)
-	if !text.Color.IsSet() || text.Color == guiTheme.TextStyleDef.Color {
-		out.Color = role.Color
-	}
+	out := themedRole(text, role)
 	out.Gradient = nil
 	out.StrokeColor, out.StrokeWidth = role.StrokeColor, role.StrokeWidth
 	return out

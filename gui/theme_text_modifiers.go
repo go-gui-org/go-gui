@@ -12,9 +12,9 @@ import "github.com/go-gui-org/go-glyph"
 // Color or any other field, so a donor keeps the caller's explicit
 // size and color: that is what makes Display.Regular() with an
 // overridden size spell exactly what the N1 donor pattern spelled.
-// Each maps every face, so chaining is order-independent (Bold().
-// Italic() and Italic().Bold() are both bold-italic) and repeating is
-// idempotent.
+// Each maps every face, so weight and slant chain in any order (Bold().
+// Italic() and Italic().Bold() are both bold-italic), the last weight call
+// wins, and repeating is idempotent.
 //
 // Mono is a method on Theme rather than TextStyle because only the
 // theme knows the mono family (ThemeCfg.MonoFontFamily). It also
@@ -24,27 +24,51 @@ import "github.com/go-gui-org/go-glyph"
 
 // Bold returns s in the bold face, keeping an italic slant it has.
 func (s TextStyle) Bold() TextStyle {
-	switch s.Typeface {
-	case glyph.TypefaceItalic, glyph.TypefaceBoldItalic:
+	if isItalicFace(s.Typeface) {
 		s.Typeface = glyph.TypefaceBoldItalic
-	default:
+	} else {
 		s.Typeface = glyph.TypefaceBold
 	}
 	return s
 }
 
-// Italic returns s in the italic face, keeping a bold weight it has.
+// Semibold returns s in the semibold face, keeping an italic slant it has.
+// A family with no semibold face uses a variable face at 600, then its bold
+// face, then its regular face. The default fonts on macOS (Helvetica) and Linux
+// (DejaVu Sans) draw it as bold.
+func (s TextStyle) Semibold() TextStyle {
+	if isItalicFace(s.Typeface) {
+		s.Typeface = glyph.TypefaceSemiboldItalic
+	} else {
+		s.Typeface = glyph.TypefaceSemibold
+	}
+	return s
+}
+
+// Italic returns s in the italic face, keeping a weight it has.
 func (s TextStyle) Italic() TextStyle {
 	switch s.Typeface {
 	case glyph.TypefaceBold, glyph.TypefaceBoldItalic:
 		s.Typeface = glyph.TypefaceBoldItalic
+	case glyph.TypefaceSemibold, glyph.TypefaceSemiboldItalic:
+		s.Typeface = glyph.TypefaceSemiboldItalic
 	default:
 		s.Typeface = glyph.TypefaceItalic
 	}
 	return s
 }
 
-// Regular returns s in the regular face, dropping any bold or italic.
+// isItalicFace reports whether t has an italic slant.
+func isItalicFace(t glyph.Typeface) bool {
+	switch t {
+	case glyph.TypefaceItalic, glyph.TypefaceBoldItalic,
+		glyph.TypefaceSemiboldItalic:
+		return true
+	}
+	return false
+}
+
+// Regular returns s in the regular face, dropping any weight or italic.
 // Display.Regular() is the N1 rung: extra-large regular.
 func (s TextStyle) Regular() TextStyle {
 	s.Typeface = glyph.TypefaceRegular

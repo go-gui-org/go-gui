@@ -50,6 +50,17 @@ Migration: `Options: []string{...}` → `Items: []string{...}`. No sibling repo
 built a `SelectCfg`. `go-speedtest` builds two `ComboboxCfg` with
 `Options: names`; it changes to `Items:` when it takes the next go-gui tag.
 
+## Option details (#1725)
+
+`SelectOption.Detail` is a hint at the far end of the dropdown row, in the
+secondary text role. It has the name and the place of
+`CommandPaletteItem.Detail`. The closed field, type-ahead and the Combobox
+filter do not use it. A row with no detail keeps the same view tree. There is no
+`DetailStyle`: the style comes from `TextStyle` and the theme role.
+
+A detail takes the free width of its row and clips, so it never covers the
+label.
+
 ## Rejected Approaches
 
 - **Additive `Choices []SelectOption` next to `Options []string`.** No break,
@@ -64,3 +75,7 @@ built a `SelectCfg`. `go-speedtest` builds two `ComboboxCfg` with
   typed spelling.
 - **A separate `ComboboxOption` type.** Same two fields; one type keeps Select
   and Combobox interchangeable.
+- **Detail on a second line (#1725).** Rows would have two heights, which the
+  Select scroll geometry and the Combobox virtualization do not allow for.
+- **`SelectCfg.Searchable` (#1725).** It repeats Combobox, and adds query state,
+  focus rules and key rules to Select. Combobox stays the filtering control.

@@ -314,6 +314,13 @@ var selectLanguageOptions = []gui.SelectOption{
 	gui.NewSelectOption("TypeScript (Bun)", "typescript_bun"),
 }
 
+// selectDetailOptions carry a hint that draws at the far end of each row.
+var selectDetailOptions = []gui.SelectOption{
+	{Label: "Go", Value: "go", Detail: "compiled"},
+	{Label: "Python", Value: "python", Detail: "interpreted"},
+	{Label: "TypeScript", Value: "typescript", Detail: "transpiled"},
+}
+
 func demoSelect(w *gui.Window) gui.View {
 	app := appState(w)
 	t := gui.CurrentTheme()
@@ -346,6 +353,16 @@ func demoSelect(w *gui.Window) gui.View {
 				Options:        selectLanguageOptions,
 				OnSelect: func(sel []string, ctx gui.EventCtx) {
 					appState(ctx.Window).SelectMultiValue = sel
+				},
+			}),
+			sectionLabel(t, "Option Details"),
+			gui.Select(gui.SelectCfg{
+				ID:          "select-detail",
+				Placeholder: "Pick a language",
+				Selected:    app.SelectDetailValue,
+				Options:     selectDetailOptions,
+				OnSelect: func(sel []string, ctx gui.EventCtx) {
+					appState(ctx.Window).SelectDetailValue = sel
 				},
 			}),
 		},

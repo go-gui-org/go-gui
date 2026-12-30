@@ -39,7 +39,7 @@ type comboboxItemsCache struct {
 
 type comboboxViewKey struct {
 	query       string
-	theme       string
+	theme       uint64
 	optionsHash uint64
 	first       int
 	last        int
@@ -47,6 +47,7 @@ type comboboxViewKey struct {
 	filteredN   int
 	rowH        float32
 	iconW       float32
+	textStyle   TextStyle
 }
 
 // comboboxView implements View for combobox.
@@ -173,7 +174,10 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		},
 		PaddingItem: cfg.Padding.Or(PaddingNone),
 		// Only an option with a set Icon draws one (#1476).
-		ShowIcons:    true,
+		ShowIcons: true,
+		// Only an option with a Detail draws one (#1725).
+		ShowDetails:  true,
+		detailStyle:  themedRole(cfg.TextStyle, guiTheme.TextStyleSecondary),
 		rowMinHeight: rowFloor,
 		// Every icon takes the width of the widest one, so the labels
 		// line up (#1520).
@@ -238,7 +242,8 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			filteredN:   len(filtered),
 			rowH:        rowH,
 			iconW:       cache.iconColW,
-			theme:       guiTheme.Name,
+			theme:       guiTheme.id,
+			textStyle:   cfg.TextStyle,
 		}
 		dropdownContent := cache.views
 		if cache.viewKey != viewKey || dropdownContent == nil {
@@ -642,6 +647,8 @@ func comboboxOptionsHash(items []string, options []SelectOption) uint64 {
 		h = Fnv64Byte(h, fnvUnitSep)
 		h = fnvIconCfg(h, opt.Icon)
 		h = Fnv64Byte(h, fnvUnitSep)
+		h = Fnv64Str(h, opt.Detail)
+		h = Fnv64Byte(h, fnvUnitSep)
 	}
 	return h
 }
@@ -666,6 +673,7 @@ func comboboxCoreItems(
 		}
 		dst = append(dst, listCoreItem{
 			ID: opt.Value, Label: opt.Label, Icon: opt.Icon,
+			Detail: opt.Detail,
 		})
 	}
 	return dst
@@ -705,6 +713,12 @@ func comboboxWidestLabel(
 		// A subheading draws no icon column.
 		if !items[i].isSubheading {
 			width += iconCol
+		}
+		// The detail and the gap before it. It draws in the row size, so
+		// the row style measures it.
+		if d := items[i].Detail; d != "" {
+			width += w.TextWidth(singleLineDisplayText(d), style) +
+				defaultContainerStyle.Spacing
 		}
 		widest = f32Max(widest, width)
 	}

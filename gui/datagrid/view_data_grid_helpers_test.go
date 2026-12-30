@@ -613,3 +613,20 @@ func TestDataGridFrameNoRows(t *testing.T) {
 	w.TestRender(func(w *gg.Window) gg.View { return New(w, cfg) })
 	w.TestRender(nil)
 }
+
+// The theme's own text color takes the theme's secondary hue, not only its
+// alpha.
+func TestDimColorThemeTextTakesSecondaryHue(t *testing.T) {
+	// A built-in theme derives the secondary hue from the body color, which
+	// cannot tell copying the color from copying its alpha.
+	saved := gg.CurrentTheme()
+	t.Cleanup(func() { gg.SetTheme(saved) })
+	gg.SetTheme(saved.With(func(c *gg.ThemeCfg) {
+		c.ColorTextSecondary = gg.RGBA(200, 0, 0, 160)
+	}))
+	theme := gg.CurrentTheme()
+	got := dataGridDimColor(theme.TextStyleDef.Color)
+	if got != theme.TextStyleSecondary.Color {
+		t.Errorf("got %v, want %v", got, theme.TextStyleSecondary.Color)
+	}
+}

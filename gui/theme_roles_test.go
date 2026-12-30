@@ -242,3 +242,44 @@ func TestTextModifierLaws(t *testing.T) {
 			sized, body.Size+1)
 	}
 }
+
+// Semibold keeps a slant, and the last weight call wins (#1725).
+func TestSemiboldModifier(t *testing.T) {
+	body := themeRolesTestTheme().TextStyleBody
+	cases := []struct {
+		name      string
+		got, want glyph.Typeface
+	}{
+		{"semibold", body.Semibold().Typeface, glyph.TypefaceSemibold},
+		{"italic semibold", body.Italic().Semibold().Typeface,
+			glyph.TypefaceSemiboldItalic},
+		{"semibold italic", body.Semibold().Italic().Typeface,
+			glyph.TypefaceSemiboldItalic},
+		{"semibold italic twice", body.Semibold().Italic().Italic().Typeface,
+			glyph.TypefaceSemiboldItalic},
+		{"bold wins", body.Semibold().Bold().Typeface, glyph.TypefaceBold},
+		{"semibold wins", body.Bold().Semibold().Typeface,
+			glyph.TypefaceSemibold},
+		{"semibold italic to bold", body.Semibold().Italic().Bold().Typeface,
+			glyph.TypefaceBoldItalic},
+		{"bold italic to semibold", body.Bold().Italic().Semibold().Typeface,
+			glyph.TypefaceSemiboldItalic},
+		{"regular", body.Semibold().Regular().Typeface, glyph.TypefaceRegular},
+	}
+	for _, c := range cases {
+		if c.got != c.want {
+			t.Errorf("%s = %v, want %v", c.name, c.got, c.want)
+		}
+	}
+}
+
+func TestPDFFontStyleSemibold(t *testing.T) {
+	for tf, want := range map[glyph.Typeface]string{
+		glyph.TypefaceSemibold:       "B",
+		glyph.TypefaceSemiboldItalic: "BI",
+	} {
+		if got := pdfFontStyle(&TextStyle{Typeface: tf}); got != want {
+			t.Errorf("pdfFontStyle(%v) = %q, want %q", tf, got, want)
+		}
+	}
+}

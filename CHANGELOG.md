@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **Semibold text (#1725).** `TextStyle.Semibold()` asks for weight 600. A
+  family with no semibold face uses a variable face at 600, then its bold face,
+  then its regular face. The default fonts on macOS and Linux draw it as bold.
+  `go-glyph` is now v1.32.0.
+
+- **`SelectOption.Detail` (#1725).** A hint at the far end of a `Select` or
+  `Combobox` dropdown row. The closed field, type-ahead and the filter do not
+  use it.
+
 - **`examples/coffee_shop_demo` (#1726).** A small complete app with a finished
   look: a title bar of its own, a sidebar, cards, charts, tables and a dialog,
   in a light and a dark theme. It uses stock widgets and theme roles.
@@ -87,6 +96,25 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **A disabled weekend day in `DatePicker` draws as any disabled day (#1725).**
+  It kept the weekend color, faded to the disabled strength.
+
+- **An open `CommandPalette` or `Combobox` follows a theme change (#1725).**
+  Their rows were cached by theme name, which `Theme.With` keeps, so a changed
+  color did not show until the list changed. They are cached by theme identity,
+  and by text style, so a changed `TextStyle` also shows at once.
+
+- **Quiet text takes the theme's own role colors (#1725).** A theme that sets
+  `ColorTextSecondary`, `ColorTextLabel` or `ColorTextDisabled` to a separate
+  hue now gets it in menu shortcut hints, date picker weekdays and other quiet
+  days, disabled segments, field labels and `DataGrid` sort and filter marks.
+  Text in a color of your own keeps its hue, as before.
+
+- **Bold in variable fonts, and SVG weight 600 (#1725).** A family that ships
+  only as a variable font, such as SF on macOS, drew bold text as regular. It
+  now draws bold, so the text changes its look and its width. SVG text with
+  `font-weight: 600` was drawn as regular on native builds and is now semibold.
 
 - **A frameless window is no longer drawn shifted on old Intel drivers on
   Windows.** With Intel's 9.x and 10.x drivers (seen on HD Graphics 4000), the

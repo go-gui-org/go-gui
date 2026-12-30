@@ -23,7 +23,7 @@ type cmdPaletteItemsCache struct {
 
 type cmdPaletteViewKey struct {
 	query      string
-	theme      string
+	theme      uint64
 	sourceHash uint64
 	first      int
 	last       int
@@ -31,6 +31,9 @@ type cmdPaletteViewKey struct {
 	filteredN  int
 	rowH       float32
 	iconW      float32
+	// textStyle and detailStyle are the Cfg's: the cached rows hold them.
+	textStyle   TextStyle
+	detailStyle TextStyle
 }
 
 // CommandPaletteItem represents one action in the palette.
@@ -38,7 +41,7 @@ type CommandPaletteItem struct {
 	// ID is passed to OnAction when the item is chosen.
 	ID    string
 	Label string
-	// Detail is a second line of text under the label.
+	// Detail is a hint drawn at the far end of the item's row.
 	Detail string
 	// Icon is an icon glyph drawn before the label.
 	Icon string
@@ -52,7 +55,7 @@ type CommandPaletteItem struct {
 // CommandPaletteCfg configures a command palette view.
 type CommandPaletteCfg struct {
 	TextStyle TextStyle
-	// DetailStyle styles the detail line under each item. Zero
+	// DetailStyle styles the detail text of each item. Zero
 	// takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	DetailStyle TextStyle
@@ -249,7 +252,10 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		filteredN:  len(filtered),
 		rowH:       rowH,
 		iconW:      cache.iconW,
-		theme:      guiTheme.Name,
+		theme:      guiTheme.id,
+
+		textStyle:   cfg.TextStyle,
+		detailStyle: cfg.DetailStyle,
 	}
 	resultViews := cache.views
 	if cache.viewKey != viewKey || resultViews == nil {

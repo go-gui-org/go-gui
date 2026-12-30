@@ -180,23 +180,24 @@ func cachedSvgTextPathDraws(textPaths []SvgTextPath,
 }
 
 // pangoWeightName maps CSS font-weight (100-900) to a Pango
-// weight descriptor. Returns "" for regular (400) or unset (0).
+// weight descriptor. Returns "" for regular (400) or unset (0). Each name is
+// one word: go-glyph takes a hyphenated name as part of the family.
 func pangoWeightName(w int) string {
 	switch w {
 	case 100:
 		return "Thin"
 	case 200:
-		return "Ultra-Light"
+		return "Ultralight"
 	case 300:
 		return "Light"
 	case 500:
 		return "Medium"
 	case 600:
-		return "Semi-Bold"
+		return "Semibold"
 	case 700:
 		return "Bold"
 	case 800:
-		return "Ultra-Bold"
+		return "Ultrabold"
 	case 900:
 		return "Heavy"
 	default:

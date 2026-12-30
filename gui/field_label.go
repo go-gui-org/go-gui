@@ -101,12 +101,12 @@ func fitHeight(s Sizing) Sizing {
 
 // fieldLabelStyle is the label role applied to a base text style.
 //
-// Only the de-emphasis and the size step come from the role; the base's
-// own color survives, so a caller that themed its field's text keeps
-// that color in the label naming it.
+// The de-emphasis and the size step come from the role. A caller that colored
+// its field's text keeps that color in the label naming it; the theme's text
+// color takes the label role's color.
 func fieldLabelStyle(base TextStyle) TextStyle {
 	role := guiTheme.TextStyleLabel
-	ts := withRoleAlpha(base, role)
+	ts := themedRole(base, role)
 	ts.Size = role.Size
 	return ts
 }

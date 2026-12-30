@@ -51,3 +51,13 @@ func datePickerWeekendText(ts TextStyle) TextStyle {
 	}
 	return withRoleAlpha(ts, guiTheme.TextStyleSecondary)
 }
+
+// datePickerDisabledText is a day number in the disabled role. keepHue is set
+// for an on-select or DayStyle color, which is kept even when it equals the
+// body color: only its alpha changes.
+func datePickerDisabledText(ts TextStyle, keepHue bool) TextStyle {
+	if keepHue {
+		return withRoleAlpha(ts, guiTheme.TextStyleDisabled)
+	}
+	return themedRole(ts, guiTheme.TextStyleDisabled)
+}

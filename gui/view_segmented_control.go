@@ -288,9 +288,9 @@ func segmentButton(a segmentButtonArgs) View {
 	// segment widths each time the selection moves.
 	ts := a.cfg.TextStyle
 	if a.disabled {
-		// The disabled role's alpha and its marker, so layoutDisables
+		// The disabled role's color and its marker, so layoutDisables
 		// does not dim the label a second time.
-		ts = withRoleAlpha(ts, a.textDisabled)
+		ts = themedRole(ts, a.textDisabled)
 	} else if a.selected {
 		ts.Color = a.textSelected.Color
 	}

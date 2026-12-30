@@ -99,10 +99,15 @@ func dataGridIndicatorTextStyle(base gg.TextStyle) gg.TextStyle {
 //
 // A sort/filter indicator is supporting text beside the column name, so
 // it takes the shared role rather than a grid-local alpha (issue #335).
-// Only the alpha is borrowed: the caller's own text color survives.
+// The theme's text color, or none, takes the role's color, which a theme can
+// give its own hue. A caller's own text color survives at the role's alpha.
 func dataGridDimColor(c gg.Color) gg.Color {
-	alpha := gg.CurrentTheme().TextStyleSecondary.Color.A
-	return gg.RGBA(c.R, c.G, c.B, alpha)
+	theme := gg.CurrentTheme()
+	role := theme.TextStyleSecondary.Color
+	if !c.IsSet() || c == theme.TextStyleDef.Color {
+		return role
+	}
+	return gg.RGBA(c.R, c.G, c.B, role.A)
 }
 
 func dataGridRowID(row GridRow, idx int) string {

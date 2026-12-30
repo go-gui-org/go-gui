@@ -91,6 +91,17 @@ var snippetEntries = []snippetEntry{
 		guides:     []string{"docs/widget_combobox.md"},
 	},
 	{
+		sourceFile: "../../gui/select_detail_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin select-option-detail",
+		endMark:    "// doc:snippet-end select-option-detail",
+		anchor:     "func runtimeOptions(",
+		heading:    "## Option Details",
+		guides: []string{
+			"docs/widget_select.md",
+			"docs/widget_combobox.md",
+		},
+	},
+	{
 		sourceFile: "../../gui/icon_doc_example_test.go",
 		beginMark:  "// doc:snippet-begin tree-disclosure-icons",
 		endMark:    "// doc:snippet-end tree-disclosure-icons",

@@ -87,14 +87,19 @@ The values derive from the body color and the theme polarity. A theme states
 ## Modifiers
 
 A role fixes face, size and color for one purpose. A modifier re-faces a role
-for the rest: `Bold()`, `Italic()`, `Regular()`. Each modifier keeps size and
-color, so chaining works in any order. `Display.Regular()` is the extra-large
-regular rung.
+for the rest: `Bold()`, `Semibold()`, `Italic()`, `Regular()`. Each modifier
+keeps size and color, so chaining works in any order. `Display.Regular()` is the
+extra-large regular rung.
 
 `theme.Mono(style)` moves a style to the mono family. It adds the same +1
 compensation the code roles use. Set `Size` after `Mono()`, not before: an
 explicit size replaces the compensation instead of stacking on it. Where a code
 role fits, use the role and skip the modifier.
+
+`Semibold()` asks for weight 600. A family with no semibold face uses a variable
+face at 600, then its bold face, then its regular face. Bold is the result on
+the default fonts on macOS (Helvetica) and Linux (DejaVu Sans), so do not use it
+as the only difference from `Bold()`.
 
 ## Custom themes
 

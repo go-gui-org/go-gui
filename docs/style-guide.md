@@ -54,7 +54,8 @@ roles `TextStyleCode`, `TextStyleCodeSmall`, `TextStyleCodeTiny`, and the icon
 roles `TextStyleIconXLarge` .. `TextStyleIconTiny`. Every role is exported — an
 app's widget names the role of the widget beside it instead of guessing. The
 list and the rules for changing it are in `docs/theme-tokens.md` (§ Text roles).
-For weight and slant, apply `Bold()`, `Italic()` or `Regular()` to a role. For a
+For weight and slant, apply `Bold()`, `Semibold()`, `Italic()` or `Regular()` to
+a role. On the default macOS and Linux fonts `Semibold()` draws as bold. For a
 mono donor, use `theme.Mono` on a `Theme` value. Take a step by reading a role,
 never by arithmetic on `X.Size`. A `Size ± N` that produces a text style is a
 finding. Two tracked exceptions carry the marker (§ Deviating).
