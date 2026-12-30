@@ -714,8 +714,8 @@ func demoMenuButton(w *gui.Window) gui.View {
 				Label: "View",
 				Items: menuViewItems(st),
 				Action: func(id string, ctx gui.EventCtx) {
-					// The app owns the marks: flip them here, and the menu
-					// shows the new state the next time it opens.
+					// The app owns the marks: flip them here. The items keep
+					// the menu open, so it shows the new state at once.
 					s := appState(ctx.Window)
 					switch id {
 					case "mb-wrap":
@@ -750,12 +750,21 @@ func menuViewItems(st *ShowcaseApp) []gui.MenuItemCfg {
 	if size == "" {
 		size = "mb-medium"
 	}
+	// The view settings stay open, so one visit can set several.
+	wrap := gui.MenuItemCheck("mb-wrap", "Word wrap", st.MenuViewWrap)
+	wrap.KeepOpen = true
+	wrap.Icon = gui.IconCfg{Glyph: gui.IconEdit}
+	radio := func(id, text string) gui.MenuItemCfg {
+		item := gui.MenuItemRadio(id, text, size == id)
+		item.KeepOpen = true
+		return item
+	}
 	return []gui.MenuItemCfg{
-		gui.MenuItemCheck("mb-wrap", "Word wrap", st.MenuViewWrap),
+		wrap,
 		gui.MenuSeparator(),
-		gui.MenuItemRadio("mb-small", "Small", size == "mb-small"),
-		gui.MenuItemRadio("mb-medium", "Medium", size == "mb-medium"),
-		gui.MenuItemRadio("mb-large", "Large", size == "mb-large"),
+		radio("mb-small", "Small"),
+		radio("mb-medium", "Medium"),
+		radio("mb-large", "Large"),
 	}
 }
 

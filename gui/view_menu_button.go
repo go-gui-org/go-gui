@@ -26,8 +26,9 @@ type MenuButtonCfg struct {
 	Items []MenuItemCfg
 	// Action runs with the ID of the item the user chose, after the
 	// item's own Action. The menu has closed by then, and focus is back on
-	// the button. An item that opens a submenu also calls it, and the menu
-	// stays open. The EventCtx has no Layout.
+	// the button. An item that opens a submenu also calls it, and an item
+	// with MenuItemCfg.KeepOpen does too: the menu then stays open and
+	// keeps the focus. The EventCtx has no Layout.
 	Action func(string, EventCtx)
 }
 
@@ -35,7 +36,7 @@ type MenuButtonCfg struct {
 // Down key opens it and moves focus into the menu with the first item
 // selected. The arrow keys move, Enter or Space chooses, and a click on
 // an item chooses it. Choosing closes the menu and returns focus to the
-// button. Escape does the same. The menu also closes when focus leaves it
+// button, unless the item sets KeepOpen. Escape closes it the same way. The menu also closes when focus leaves it
 // (see Popover). OnDismiss tells which of the three closed it.
 //
 // The build is deferred to generation, as for Popover.
@@ -168,10 +169,23 @@ func menuButtonBuild(w *Window, cfg MenuButtonCfg) View {
 func menuButtonPanel(w *Window, cfg MenuButtonCfg, id, popupID string) View {
 	anchor, tieOff := cfg.Placement.floatPair()
 	action := func(itemID string, ctx EventCtx) {
+		// The menu stays up, so there is no dismissal to report.
 		if item, ok := findMenuItemCfg(cfg.Items, itemID); ok &&
-			len(item.Submenu) > 0 {
+			menuItemStaysOpen(item) {
 			if cfg.Action != nil {
 				cfg.Action(itemID, EventCtx{nil, ctx.Event, ctx.Window})
+			}
+			// An action that moved the focus closes the menu. popoverAmend
+			// does that, except with OutsideDisabled, so do it here then.
+			// "Left" is popoverAmend's test, and an action that dismissed the
+			// menu has nothing left to close or report.
+			if cfg.OutsideDisabled && PopoverIsOpen(id, ctx.Window) &&
+				!targetWithin(ctx.Window.FocusID(), popupID) &&
+				!inputMenuOwnedWithin(ctx.Window, popupID) {
+				popoverClose(ctx.Window, id, false)
+				if cfg.OnDismiss != nil {
+					cfg.OnDismiss(DismissOutside, ctx.Window)
+				}
 			}
 			return
 		}

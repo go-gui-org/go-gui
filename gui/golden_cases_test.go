@@ -1373,6 +1373,36 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// Item icons share a column after the check gutter: an item with no
+			// icon keeps it empty, a checked item draws both, and a disabled
+			// and a selected item recolor theirs (#1745).
+			name:    "menu_open_icons",
+			focusID: "mb",
+			build: func(w *Window) View {
+				sm := StateMap[string, string](w, nsMenu, capModerate)
+				// Focus keeps a selection the test sets; "file" opens the pane.
+				if _, ok := sm.Get("mb"); !ok {
+					sm.Set("mb", "selected")
+				}
+				icon := IconCfg{Glyph: IconPalette}
+				return Menubar(w, MenubarCfg{
+					ID: "mb",
+					Items: []MenuItemCfg{
+						MenuSubmenu("file", "File", []MenuItemCfg{
+							{ID: "selected", Text: "Selected", Icon: icon},
+							MenuItemText("none", "No icon"),
+							{ID: "wrap", Text: "Wrap", Icon: icon,
+								Check: MenuCheckCheckbox, Checked: true},
+							{ID: "off", Text: "Disabled", Icon: icon,
+								Disabled: true},
+							{ID: "more", Text: "Copy", Icon: icon,
+								Submenu: []MenuItemCfg{MenuItemText("r1", "One")}},
+						}),
+					},
+				})
+			},
+		},
+		{
 			// An open menu, which is where the choice of band shows:
 			// items stack at a regular pitch, so a descending label and
 			// a cap-only one must record the same offset from their own

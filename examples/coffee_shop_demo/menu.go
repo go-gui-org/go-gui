@@ -27,8 +27,8 @@ type menuCfg struct {
 
 const menuWidth = 208
 
-// menu is a stock popover with a list of items. A gui.MenuButton has no
-// icons, and it closes when the user ticks an item.
+// menu is a stock popover with a list of items. A gui.MenuButton item has no
+// color dot and no danger style, and the trigger here has its own look.
 func (u *ui) menu(cfg menuCfg) gui.View {
 	return gui.ViewFunc(func(w *gui.Window) gui.View {
 		id := w.EffID(cfg.id)

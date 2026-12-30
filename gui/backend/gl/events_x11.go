@@ -119,6 +119,16 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 	switch e := ev.(type) {
 	case xproto.KeyPressEvent:
 		pk, sym := b.plat.readPress(e.Detail, e.State)
+		// Detectable autorepeat (useXKBExtension) sends a held key's repeats
+		// as presses with no release between them. Recorded before the input
+		// method: a key it forwards back needs this.
+		// The queue is read first: a forward still waiting in it belongs to an
+		// earlier press, and must take that press's flag, not this one's.
+		b.drainIME()
+		repeat := b.plat.keysDown[e.Detail]
+		b.plat.keysDown[e.Detail] = true
+		b.plat.repeating[e.Detail] = repeat
+		b.plat.lastPressSym, b.plat.lastPressRepeat = sym, repeat
 		// A key the input method claims belongs entirely to it: while a
 		// composition is live the engine owns the arrows, Return and
 		// Backspace too, so neither the key event nor the character may
@@ -131,6 +141,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		b.emit(gui.Event{
 			Type:           gui.EventKeyDown,
 			KeyCode:        pk.code,
+			KeyRepeat:      repeat,
 			Modifiers:      mods,
 			TypedKey:       pk.typed,
 			TypedModifiers: mods &^ pk.consumed,
@@ -141,6 +152,7 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 
 	case xproto.KeyReleaseEvent:
 		pk, sym := b.plat.readPress(e.Detail, e.State)
+		b.plat.keysDown[e.Detail] = false
 		if rec := b.plat.pressed[e.Detail]; rec.held {
 			pk = rec // the keys its press reported (#1188)
 			b.plat.pressed[e.Detail] = pressedKey{}
@@ -308,6 +320,9 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		}
 
 	case xproto.FocusOutEvent:
+		// Any FocusOut, a grab's included, can hide a release. A stale key
+		// would mark its next real press as a repeat.
+		b.plat.keysDown = [len(b.plat.keysDown)]bool{}
 		if focusRealChange(e.Mode, e.Detail) {
 			// An open dead-key / Multi_key sequence must not survive a
 			// focus change; X11 cancels in-flight composition there.
@@ -596,10 +611,18 @@ func imeEvents(p *platformState, in []ibus.Event, dst []gui.Event) []gui.Event {
 				Modifiers: mods,
 			}
 			down.TypedKey, down.TypedModifiers = down.KeyCode, mods
+			// fcitx sends no keycode: the forwarded key is the last one
+			// pressed if the keysym matches.
+			if p != nil && ev.Keycode == 0 && ev.Keyval == p.lastPressSym {
+				down.KeyRepeat = p.lastPressRepeat
+			}
 			// A key the keymap types as forwarded reports what the same
 			// press reports without an input method; a keysym the engine
 			// made up has only its own KeyCode (#1188).
 			if code := ev.Keycode + x11KeycodeOffset; p != nil && ev.Keycode != 0 && code <= 0xff {
+				// The engine sends no time, so the flag is the one of the
+				// key's last press.
+				down.KeyRepeat = p.repeating[code]
 				if pk, sym := p.readPress(xproto.Keycode(code), state); sym == ev.Keyval {
 					down.KeyCode, down.TypedKey, down.TypedModifiers = pk.code, pk.typed, mods&^pk.consumed
 				}

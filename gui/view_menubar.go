@@ -13,9 +13,9 @@ type MenubarCfg struct {
 	TextStyleSubtitle TextStyle
 	// Action runs with the ID of the item the user chose, after the
 	// item's own Action. It runs for a click, Enter and Space. An item
-	// with a submenu calls it too, when it opens the submenu; only a leaf
-	// item closes the menu afterwards, and not when an action moved
-	// focus. The EventCtx has no Layout.
+	// with a submenu calls it too, when it opens the submenu. A leaf item
+	// closes the menu afterwards, unless it sets MenuItemCfg.KeepOpen. An
+	// action that moved focus keeps it, and closes the menu for any item. The EventCtx has no Layout.
 	Action func(string, EventCtx)
 	ID     string
 	// Items are the top-level items. Item IDs must be unique across the

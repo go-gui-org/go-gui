@@ -93,6 +93,13 @@ type platformState struct {
 	// pressed holds what each held key reported on its press, by X11
 	// keycode, so its release repeats it (#1188).
 	pressed [256]pressedKey
+	// keysDown marks the keycodes pressed and not yet released: a press of
+	// one is an autorepeat. repeating and lastPress* keep that answer for the
+	// key an input method forwards back.
+	keysDown        [256]bool
+	repeating       [256]bool
+	lastPressSym    uint32
+	lastPressRepeat bool
 
 	// Selections. X11 has two independent text buffers: CLIPBOARD (explicit
 	// copy/paste) and PRIMARY (filled by selecting text, pasted with the

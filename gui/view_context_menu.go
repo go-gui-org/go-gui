@@ -17,7 +17,8 @@ type ContextMenuCfg struct {
 	TextStyleSubtitle TextStyle
 	// Action runs with the ID of the item the user chose, after the
 	// item's own Action. The menu has closed by then. An item that opens
-	// a submenu also calls it, and the menu stays open. The EventCtx has
+	// a submenu also calls it, and an item with MenuItemCfg.KeepOpen does
+	// too: the menu then stays open and keeps the focus. The EventCtx has
 	// no Layout.
 	Action func(string, EventCtx)
 
@@ -212,6 +213,25 @@ func contextMenuBuild(w *Window, cfg ContextMenuCfg) View {
 // contextMenuPopup builds the floating menu popup.
 func contextMenuPopup(w *Window, cfg ContextMenuCfg, mx, my float32) View {
 	action := func(id string, ctx EventCtx) {
+		// The menu stays up, and keeps the focus.
+		if item, ok := findMenuItemCfg(cfg.Items, id); ok &&
+			menuItemStaysOpen(item) {
+			before := ctx.Window.FocusID()
+			if cfg.Action != nil {
+				cfg.Action(id, EventCtx{nil, ctx.Event, ctx.Window})
+			}
+			// An action that moved the focus keeps it: forget the focus the
+			// menu saved, or AmendLayout would take it back. So does a
+			// ClearFocus in cfg.Action, which emptied a focus that was set.
+			// One in the item's own Action gets the saved focus back, as on a
+			// plain item.
+			if f := ctx.Window.FocusID(); f != ScopeID(cfg.ID, "popup") &&
+				(f != "" || before != "") {
+				StateMap[string, string](
+					ctx.Window, nsContextMenuFocus, capFew).Delete(cfg.ID)
+			}
+			return
+		}
 		// Restore focus saved before the menu opened. nsContextMenuFocus
 		// survives dismissPopups (which only clears nsContextMenu/nsMenu).
 		fs := StateMap[string, string](ctx.Window, nsContextMenuFocus, capFew)
