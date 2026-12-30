@@ -3,8 +3,10 @@
 package gl
 
 import (
+	"reflect"
 	"slices"
 	"testing"
+	"unsafe"
 
 	"github.com/jezek/xgb/xproto"
 
@@ -72,5 +74,35 @@ func TestForwardedKeyAutoRepeat(t *testing.T) {
 		if out[0].KeyRepeat != c.want {
 			t.Errorf("%s: KeyRepeat %v, want %v", c.name, out[0].KeyRepeat, c.want)
 		}
+	}
+}
+
+// A forward that the input method queued for one press, but that arrives only
+// with the next, keeps the first press's flag: the queue is read before the
+// repeat is recorded.
+func TestLateForwardKeepsItsPressFlag(t *testing.T) {
+	var got []bool
+	w := newBackendTestWindow(t, gui.WindowCfg{
+		OnEvent: func(e *gui.Event, _ *gui.Window) {
+			if e.Type == gui.EventKeyDown {
+				got = append(got, e.KeyRepeat)
+			}
+		},
+	})
+	b := &Backend{}
+	b.plat.w = w
+	b.plat.ime = &ibus.Client{} // no session: it consumes no key
+	const key = 36
+	b.handleXEvent(xproto.KeyPressEvent{Detail: key})
+	// The queue is private to package ibus, and a test is no reason to
+	// export a way to fill it.
+	queue := reflect.ValueOf(b.plat.ime).Elem().FieldByName("queue")
+	reflect.NewAt(queue.Type(), unsafe.Pointer(queue.UnsafeAddr())).Elem().Set(
+		reflect.ValueOf([]ibus.Event{{Kind: ibus.KindForwardKey,
+			Keycode: key - x11KeycodeOffset}}))
+	b.handleXEvent(xproto.KeyPressEvent{Detail: key})
+	// The first press, its late forward, then the repeat.
+	if want := []bool{false, false, true}; !slices.Equal(got, want) {
+		t.Errorf("KeyRepeat per key down = %v, want %v", got, want)
 	}
 }

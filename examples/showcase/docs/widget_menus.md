@@ -60,8 +60,9 @@ gui.Menubar(w, gui.MenubarCfg{
 - **Icons.** `Icon` draws before the label, after the check gutter. A menu that
   holds one gives every item the icon column, so the labels line up. A top-level
   bar item draws its icon and reserves no column. The icon takes the label's
-  size and color unless `IconCfg` sets them. `CustomView` replaces it. Assistive
-  technology does not see it.
+  size, and a glyph takes its color, unless `IconCfg` sets them. An SVG keeps
+  its own colors: set `IconCfg.Color` to tint it. `CustomView` replaces it.
+  Assistive technology does not see it.
 - **Sound.** A chosen item plays the theme's click cue. `Sound` replaces it and
   `SoundDisabled` mutes it.
 

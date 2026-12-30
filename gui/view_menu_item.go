@@ -74,8 +74,9 @@ type MenuItemCfg struct {
 
 	// Icon draws before the label, after the check mark. A submenu's items then
 	// share an icon column, so all text labels line up; a top-level menubar item
-	// reserves no column. Unset Size and Color take the label's; a
-	// subtitle's icon takes the items' size. A CustomView
+	// reserves no column. Unset Size takes the label's (a
+	// subtitle's icon takes the items' size). Unset Color takes the label's for
+	// a glyph; an SVG keeps its own colors. A CustomView
 	// replaces the icon.
 	Icon IconCfg
 

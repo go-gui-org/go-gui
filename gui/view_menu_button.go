@@ -175,6 +175,18 @@ func menuButtonPanel(w *Window, cfg MenuButtonCfg, id, popupID string) View {
 			if cfg.Action != nil {
 				cfg.Action(itemID, EventCtx{nil, ctx.Event, ctx.Window})
 			}
+			// An action that moved the focus closes the menu. popoverAmend
+			// does that, except with OutsideDisabled, so do it here then.
+			// "Left" is popoverAmend's test, and an action that dismissed the
+			// menu has nothing left to close or report.
+			if cfg.OutsideDisabled && PopoverIsOpen(id, ctx.Window) &&
+				!targetWithin(ctx.Window.FocusID(), popupID) &&
+				!inputMenuOwnedWithin(ctx.Window, popupID) {
+				popoverClose(ctx.Window, id, false)
+				if cfg.OnDismiss != nil {
+					cfg.OnDismiss(DismissOutside, ctx.Window)
+				}
+			}
 			return
 		}
 		// Close first, so focus is back on the button before the app's

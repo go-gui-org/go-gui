@@ -122,6 +122,9 @@ func (b *Backend) handleXEvent(ev xgb.Event) {
 		// Detectable autorepeat (useXKBExtension) sends a held key's repeats
 		// as presses with no release between them. Recorded before the input
 		// method: a key it forwards back needs this.
+		// The queue is read first: a forward still waiting in it belongs to an
+		// earlier press, and must take that press's flag, not this one's.
+		b.drainIME()
 		repeat := b.plat.keysDown[e.Detail]
 		b.plat.keysDown[e.Detail] = true
 		b.plat.repeating[e.Detail] = repeat

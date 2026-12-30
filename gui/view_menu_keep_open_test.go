@@ -94,19 +94,19 @@ func newKeepOpenHost(t *testing.T, kind string, extra func(*MenuItemCfg)) keepOp
 	h := keepOpenHost{w: w, rec: rec}
 	switch kind {
 	case "menubutton":
-		if err := w.TestClick("pane:m:button"); err != nil {
+		if err := w.TestClick(ScopeID(ScopeID("pane", "m"), "button")); err != nil {
 			t.Fatal(err)
 		}
-		h.menuID = "pane:m:popup"
+		h.menuID = ScopeID(ScopeID("pane", "m"), "popup")
 	case "contextmenu":
-		h.menuID = "pane:m:popup"
+		h.menuID = ScopeID(ScopeID("pane", "m"), "popup")
 		StateMap[string, contextMenuState](w, nsContextMenu, capFew).
-			Set("pane:m", contextMenuState{Open: true})
+			Set(ScopeID("pane", "m"), contextMenuState{Open: true})
 		w.SetFocus(h.menuID)
 		w.InvalidateLayout()
 		w.settle()
 	default:
-		h.menuID = "pane:m"
+		h.menuID = ScopeID("pane", "m")
 		w.SetFocus(h.menuID)
 		h.selectItem("file")
 	}
@@ -189,7 +189,7 @@ func TestMenuItemKeepOpen(t *testing.T) {
 // would otherwise hold open, KeepOpen and submenu items alike.
 func TestMenuItemStayOpenClosesWhenFocusMoves(t *testing.T) {
 	moves := map[string]func(*Window){
-		"move":  func(w *Window) { w.SetFocus("pane:other") },
+		"move":  func(w *Window) { w.SetFocus(ScopeID("pane", "other")) },
 		"clear": func(w *Window) { w.ClearFocus() },
 	}
 	for _, kind := range keepOpenKinds {
@@ -260,9 +260,9 @@ func TestContextMenuStayOpenFocusMoveWins(t *testing.T) {
 			fromItem, clear bool
 			want            string
 		}{
-			{fromItem: true, want: "pane:other"},
-			{fromItem: false, want: "pane:other"},
-			{fromItem: true, clear: true, want: "pane:prev"},
+			{fromItem: true, want: ScopeID("pane", "other")},
+			{fromItem: false, want: ScopeID("pane", "other")},
+			{fromItem: true, clear: true, want: ScopeID("pane", "prev")},
 			{fromItem: false, clear: true, want: ""},
 		} {
 			fromItem := c.fromItem
@@ -272,7 +272,7 @@ func TestContextMenuStayOpenFocusMoveWins(t *testing.T) {
 					ctx.Window.ClearFocus()
 					return
 				}
-				ctx.Window.SetFocus("pane:other")
+				ctx.Window.SetFocus(ScopeID("pane", "other"))
 			}
 			view := func(w *Window) View {
 				tick := MenuItemCheck("tick", "Tick", false)
@@ -300,10 +300,10 @@ func TestContextMenuStayOpenFocusMoveWins(t *testing.T) {
 					}})
 			}
 			w.TestRender(view)
-			if err := w.TestFocus("pane:prev"); err != nil {
+			if err := w.TestFocus(ScopeID("pane", "prev")); err != nil {
 				t.Fatal(err)
 			}
-			area, ok := w.layout.FindByID("pane:m")
+			area, ok := w.layout.FindByID(ScopeID("pane", "m"))
 			if !ok {
 				t.Fatal("no context menu wrapper")
 			}
@@ -313,7 +313,7 @@ func TestContextMenuStayOpenFocusMoveWins(t *testing.T) {
 					MouseX: x, MouseY: y})
 				w.settle()
 			}
-			h := keepOpenHost{w: w, menuID: "pane:m:popup"}
+			h := keepOpenHost{w: w, menuID: ScopeID(ScopeID("pane", "m"), "popup")}
 			if !w.IsFocus(h.menuID) {
 				t.Fatalf("right press did not open: focus %q", w.FocusID())
 			}
@@ -335,7 +335,7 @@ func TestMenuKeyPickDropsSelectionWhenFocusMoves(t *testing.T) {
 		for _, key := range []KeyCode{KeyEnter, KeySpace} {
 			h := newKeepOpenHost(t, "menubar", func(it *MenuItemCfg) {
 				it.Action = func(_ *MenuItemCfg, ctx EventCtx) {
-					ctx.Window.SetFocus("pane:other")
+					ctx.Window.SetFocus(ScopeID("pane", "other"))
 				}
 			})
 			h.selectItem(leaf)
@@ -344,6 +344,124 @@ func TestMenuKeyPickDropsSelectionWhenFocusMoves(t *testing.T) {
 			if got := StateReadOr(h.w, nsMenu, h.menuID, ""); got != "" {
 				t.Errorf("%s key %v: selection %q, want none", leaf, key, got)
 			}
+		}
+	}
+}
+
+// OutsideDisabled stops the popover from closing on a focus loss by itself. A
+// KeepOpen item still keeps its contract: an action that moves or clears the
+// focus closes the menu.
+func TestMenuButtonKeepOpenFocusMoveWithOutsideDisabled(t *testing.T) {
+	moves := map[string]func(*Window){
+		"move":  func(w *Window) { w.SetFocus(ScopeID("pane", "other")) },
+		"clear": func(w *Window) { w.ClearFocus() },
+	}
+	for name, move := range moves {
+		var dismiss []DismissReason
+		w := NewTestWindow(t, WindowCfg{State: new(string)})
+		w.TestRender(func(w *Window) View {
+			tick := MenuItemCheck("tick", "Tick", false)
+			tick.KeepOpen = true
+			tick.Action = func(_ *MenuItemCfg, ctx EventCtx) { move(ctx.Window) }
+			return Row(ContainerCfg{ID: "pane", Sizing: FillFill, Content: []View{
+				MenuButton(w, MenuButtonCfg{ID: "m", Label: "Menu",
+					Items: []MenuItemCfg{tick},
+					OverlayCfg: OverlayCfg{
+						OutsideDisabled: true,
+						OnDismiss: func(r DismissReason, _ *Window) {
+							dismiss = append(dismiss, r)
+						},
+					},
+				}),
+				Button(ButtonCfg{ID: "other", Label: "Other"}),
+			}})
+		})
+		base := ScopeID("pane", "m")
+		if err := w.TestClick(ScopeID(base, "button")); err != nil {
+			t.Fatal(err)
+		}
+		h := keepOpenHost{w: w, menuID: ScopeID(base, "popup")}
+		if err := w.TestClick(h.id(t, "tick")); err != nil {
+			t.Fatal(err)
+		}
+		if MenuButtonIsOpen(base, w) {
+			t.Errorf("%s: menu stayed open", name)
+		}
+		if len(dismiss) != 1 || dismiss[0] != DismissOutside {
+			t.Errorf("%s: dismiss = %v, want [DismissOutside]", name, dismiss)
+		}
+	}
+}
+
+// The highlight can move while the key is held, by the pointer. The repeats
+// still belong to the one press, whatever item they would now pick.
+func TestMenuKeyRepeatPicksNothingElse(t *testing.T) {
+	for _, kind := range keepOpenKinds {
+		h := newKeepOpenHost(t, kind, nil)
+		h.selectItem("tick")
+		if err := h.w.TestKey(h.menuID, KeyEnter, ModNone); err != nil {
+			t.Fatal(err)
+		}
+		h.selectItem("plain")
+		h.w.EventFn(&Event{Type: EventKeyDown, KeyCode: KeyEnter, KeyRepeat: true})
+		h.w.settle()
+		if len(h.rec.picked) != 1 || !h.open() {
+			t.Errorf("%s: picked %v, open %v", kind, h.rec.picked, h.open())
+		}
+	}
+}
+
+// With OutsideDisabled the library closes the menu itself, and only when the
+// focus really left it. An action that dismisses the menu has closed it already,
+// and one that focuses a control inside the panel has not left.
+func TestMenuButtonKeepOpenOutsideDisabledStaysSilent(t *testing.T) {
+	base := ScopeID("pane", "m")
+	cases := []struct {
+		name string
+		act  func(*Window)
+		open bool
+	}{
+		{"dismiss", func(w *Window) { MenuButtonDismiss(base, w) }, false},
+		{"focus inside", func(w *Window) {
+			w.SetFocus(ScopeID(ScopeID(base, "popup"), "inside"))
+		}, true},
+	}
+	for _, c := range cases {
+		var dismiss []DismissReason
+		w := NewTestWindow(t, WindowCfg{State: new(string)})
+		w.TestRender(func(w *Window) View {
+			tick := MenuItemCheck("tick", "Tick", false)
+			tick.KeepOpen = true
+			tick.Action = func(_ *MenuItemCfg, ctx EventCtx) { c.act(ctx.Window) }
+			return Row(ContainerCfg{ID: "pane", Sizing: FillFill, Content: []View{
+				MenuButton(w, MenuButtonCfg{ID: "m", Label: "Menu",
+					Items: []MenuItemCfg{tick},
+					OverlayCfg: OverlayCfg{
+						OutsideDisabled: true,
+						OnDismiss: func(r DismissReason, _ *Window) {
+							dismiss = append(dismiss, r)
+						},
+					},
+				}),
+			}})
+		})
+		if err := w.TestClick(ScopeID(base, "button")); err != nil {
+			t.Fatal(err)
+		}
+		h := keepOpenHost{w: w, menuID: ScopeID(base, "popup")}
+		ly, ok := w.layout.FindByID(h.id(t, "tick"))
+		if !ok {
+			t.Fatal("no tick item")
+		}
+		// The activate of a screen reader runs the item with no frame after
+		// it, so the focus the action set is still there to be judged.
+		ly.Shape.events.OnClick(EventCtx{ly,
+			&Event{Type: EventMouseDown, a11yPress: true}, w})
+		if got := MenuButtonIsOpen(base, w); got != c.open {
+			t.Errorf("%s: open %v, want %v", c.name, got, c.open)
+		}
+		if len(dismiss) != 0 {
+			t.Errorf("%s: dismiss = %v, want none", c.name, dismiss)
 		}
 	}
 }

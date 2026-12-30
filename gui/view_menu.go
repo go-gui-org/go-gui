@@ -114,9 +114,10 @@ func menuOnKeyDown(cfg MenubarCfg,
 		// with a nil Layout, so dispatch never sees it and the item's
 		// own click cue cannot fire. The cue leads the callbacks and
 		// ignores consumption, matching the mouse path (issue #468).
-		// A KeepOpen item outlives its pick, so a held key would flip its
-		// tick on every repeat.
-		if item.KeepOpen && e.KeyRepeat {
+		// One press picks once. A KeepOpen item outlives its pick, so a held
+		// key would flip its tick on every repeat, and the pointer can move
+		// the highlight to another item while the key is down.
+		if e.KeyRepeat {
 			e.IsHandled = true
 			return
 		}
