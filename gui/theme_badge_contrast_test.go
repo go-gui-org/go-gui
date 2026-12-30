@@ -189,7 +189,9 @@ func TestBadgeTintedReadable(t *testing.T) {
 		for _, c := range custom {
 			fill, label := tintedBadge(t, BadgeCfg{Label: "x", Color: c})
 			checkTinted(t, name+"/"+c.String(), fill, label)
-			if fill.Eq(c) {
+			// The fill is always opaque, so a translucent c alone never
+			// matches it. Compare with c's opaque form too.
+			if fill.Eq(c) || fill.Eq(RGB(c.R, c.G, c.B)) {
 				t.Errorf("%s: %v was not tinted", name, c)
 			}
 		}

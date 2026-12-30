@@ -18,7 +18,8 @@ gui.Badge(gui.BadgeCfg{Label: "Paid", Variant: gui.BadgeSuccess, Fill: gui.Badge
 
 A status variant takes its tint from the theme's `Color*Subtle` token. With
 `BadgeDefault`, the tint comes from `Color`. The fill is opaque, and the label
-color is adjusted to read on it. A dot badge is always solid.
+color is adjusted to read on it. A `TextStyle.Color` that you set is used as it
+is, so check its contrast on the tint. A dot badge is always solid.
 
 ## Dot Mode
 

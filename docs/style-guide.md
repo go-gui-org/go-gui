@@ -272,8 +272,8 @@ theme-matched color for the shape's state) and keep one appearance with
 A solid status fill is loud. For a status in each row of a table, set
 `BadgeCfg.Fill` to `BadgeFillTinted`. The fill is the `Color*Subtle` token
 (`ColorAccentSubtle` for info) blended over `ColorPanel`, and the label is the
-status text color adjusted to read on that fill. Do not draw this pill at a call
-site.
+status text color adjusted to read on that fill. A `TextStyle.Color` that you
+set is not adjusted. Do not draw this pill at a call site.
 
 ## The accent ramp — one decision, five slots
 
