@@ -192,20 +192,3 @@ func TestPangoWeightNamesAreOneWord(t *testing.T) {
 		}
 	}
 }
-
-// A theme can give secondary text its own hue. With the theme's text color the
-// detail takes it; a caller's own text color keeps its hue.
-func TestRowDetailStyleColor(t *testing.T) {
-	oldSecondary := guiTheme.TextStyleSecondary.Color
-	defer func() { guiTheme.TextStyleSecondary.Color = oldSecondary }()
-	guiTheme.TextStyleSecondary.Color = RGBA(200, 0, 0, 160)
-
-	themed := rowDetailStyle(TextStyle{Color: guiTheme.TextStyleDef.Color})
-	if themed.Color != guiTheme.TextStyleSecondary.Color {
-		t.Errorf("theme text: detail %v, want the secondary color", themed.Color)
-	}
-	own := rowDetailStyle(TextStyle{Color: RGB(0, 0, 200)})
-	if want := RGBA(0, 0, 200, 160); own.Color != want {
-		t.Errorf("own text: detail %v, want %v", own.Color, want)
-	}
-}

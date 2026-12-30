@@ -574,19 +574,6 @@ func listCoreItemView(item listCoreItem, index int, isHighlighted, isSelected bo
 	})
 }
 
-// rowDetailStyle is the style of a row's detail hint: the row text in the
-// secondary role. The theme's own text color, or none, takes the role's color,
-// because a theme can give secondary text a separate hue. A color the caller
-// chose keeps its hue at the role's alpha.
-func rowDetailStyle(text TextStyle) TextStyle {
-	role := guiTheme.TextStyleSecondary
-	out := withRoleAlpha(text, role)
-	if !text.Color.IsSet() || text.Color == guiTheme.TextStyleDef.Color {
-		out.Color = role.Color
-	}
-	return out
-}
-
 // rowDetailView is the hint at the far end of a dropdown or list row: the
 // right, or the left in right-to-left layout. It takes the free width of the
 // row, so the text ends at that edge. It

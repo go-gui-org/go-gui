@@ -564,7 +564,7 @@ func selectOptionView(
 		// theme's, and the two texts must reserve the same.
 		var themeBorder Border
 		content = append(content, rowDetailView(option.Detail,
-			rowDetailStyle(cfg.TextStyle),
+			themedRole(cfg.TextStyle, guiTheme.TextStyleSecondary),
 			PadVH(2, 0), themeBorder)) // ergonomics-audit:spacing — same as the label row
 	}
 

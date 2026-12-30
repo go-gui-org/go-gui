@@ -259,7 +259,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 				// A shortcut hint is supporting text on a live item.
 				// It used to borrow dimAlpha, the disabled dim, which
 				// made an enabled item read as a dead one (issue #335).
-				hintStyle := withRoleAlpha(
+				hintStyle := themedRole(
 					textStyle, guiTheme.TextStyleSecondary)
 				parts = append(parts, Text(TextCfg{
 					Text:      itemCfg.shortcutText,

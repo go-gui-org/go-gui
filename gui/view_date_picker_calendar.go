@@ -108,7 +108,7 @@ func datePickerWeekdays(cfg *DatePickerCfg, firstDay time.Weekday) View {
 	cellSpacing := cfg.CellSpacing.Or(dn.cellSpacing)
 	cellSize := datePickerCellSize(cfg)
 	// A weekday header names the column; the dates are what is read.
-	wdTS := withRoleAlpha(cfg.TextStyle, guiTheme.TextStyleSecondary)
+	wdTS := themedRole(cfg.TextStyle, guiTheme.TextStyleSecondary)
 	labels := make([]View, 0, 7)
 	for i := range 7 {
 		dow := datePickerWeekdayIndex(i, firstDay)
@@ -256,7 +256,7 @@ func datePickerMonth(
 				ts.Color = ds.Text
 			}
 			if disabled {
-				ts = withRoleAlpha(ts, guiTheme.TextStyleDisabled)
+				ts = themedRole(ts, guiTheme.TextStyleDisabled)
 			}
 
 			dayVal := d
@@ -367,7 +367,7 @@ func datePickerAdjacentCell(
 	disabled := adjDate.Day() != adjDay || datePickerIsDisabled(adjDate, cfg)
 	// An adjacent-month day is context, not an unavailable date: it
 	// takes the secondary role, not the disabled one.
-	ts := withRoleAlpha(cfg.TextStyle, guiTheme.TextStyleSecondary)
+	ts := themedRole(cfg.TextStyle, guiTheme.TextStyleSecondary)
 	cfgID := cfg.ID
 	onSelect := cfg.OnSelect
 	selectMultiple := cfg.SelectMultiple

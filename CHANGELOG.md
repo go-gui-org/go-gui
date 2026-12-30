@@ -97,6 +97,12 @@ and this project adheres to
 
 ### Fixed
 
+- **Quiet text takes the theme's own role colors (#1725).** A theme that sets
+  `ColorTextSecondary`, `ColorTextLabel` or `ColorTextDisabled` to a separate
+  hue now gets it in menu shortcut hints, date picker weekdays and other quiet
+  days, disabled segments, field labels and `DataGrid` sort and filter marks.
+  Text in a color of your own keeps its hue, as before.
+
 - **Bold in variable fonts, and SVG weight 600 (#1725).** A family that ships
   only as a variable font, such as SF on macOS, drew bold text as regular. It
   now draws bold, so the text changes its look and its width. SVG text with
