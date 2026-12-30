@@ -128,14 +128,14 @@ func TestFieldShadowDoesNotReachPopup(t *testing.T) {
 		open  func(*Window)
 		build func() View
 	}{
-		{"select", defaultSelectStyle.Shadow,
+		{"select", ThemeDark.selectStyle.Shadow,
 			func(w *Window) {
 				StateMap[string, bool](w, nsSelect, capModerate).Set("f", true)
 			},
 			func() View {
 				return Select(SelectCfg{ID: "f", Items: []string{"a"}, Shadow: sh})
 			}},
-		{"input_date", defaultDatePickerStyle.Shadow,
+		{"input_date", ThemeDark.datePickerStyle.Shadow,
 			func(w *Window) {
 				StateMap[string, bool](w, nsInputDate, capModerate).Set("f", true)
 			},
