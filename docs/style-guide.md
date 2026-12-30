@@ -267,6 +267,14 @@ theme-matched color for the shape's state) and keep one appearance with
 `Flat(c)`. Precedence: an assigned flat `Color*` field on the Cfg wins over the
 `ColorSet` — the widget keeps its appearance when a set arrives.
 
+## Status tint — the quiet form
+
+A solid status fill is loud. For a status in each row of a table, set
+`BadgeCfg.Fill` to `BadgeFillTinted`. The fill is the `Color*Subtle` token
+(`ColorAccentSubtle` for info) blended over `ColorPanel`, and the label is the
+status text color adjusted to read on that fill. A `TextStyle.Color` that you
+set is not adjusted. Do not draw this pill at a call site.
+
 ## The accent ramp — one decision, five slots
 
 `ThemeCfg.ColorAccent` is the single accent decision (visual-refresh § 4.3). The

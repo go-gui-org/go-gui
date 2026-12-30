@@ -595,8 +595,8 @@ type ThemeCfg struct {
 	// Subtle companions for the semantic colors, on the same
 	// derivation rule as ColorAccentSubtle: the fill behind a
 	// validation message is the same decision as the message color
-	// (visual-refresh §4.4). No consumers yet; the widgets that paint
-	// them land with phase 7's validation work.
+	// (visual-refresh §4.4). A tinted Badge paints them
+	// (issue #1719).
 	//
 	// exportaudit:keep — theme override seam (semantic colors).
 	ColorSuccessSubtle Color

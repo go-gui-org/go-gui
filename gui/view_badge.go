@@ -14,6 +14,19 @@ const (
 	BadgeError
 )
 
+// BadgeFill selects how a badge paints its color.
+type BadgeFill uint8
+
+// BadgeFill values.
+const (
+	// BadgeFillSolid fills the pill with the color. It is the zero value.
+	BadgeFillSolid BadgeFill = iota
+	// BadgeFillTinted fills the pill with a pale, opaque tint of the
+	// color and draws the label in the color, adjusted to read on the
+	// tint. It is the quiet form, for a badge in each row of a table.
+	BadgeFillTinted
+)
+
 // BadgeCfg configures a Badge view.
 type BadgeCfg struct {
 	// TextStyle styles the label. Zero takes the theme default. An unset
@@ -43,6 +56,11 @@ type BadgeCfg struct {
 	Color Color
 	// Variant picks a theme color: Info, Success, Warning or Error.
 	Variant BadgeVariant
+	// Fill picks the solid or the tinted form. A status variant takes its
+	// tint from the theme's Color*Subtle token. BadgeDefault takes it from
+	// Color, and stays solid when Color is unset or fully transparent. A
+	// dot is always solid. A TextStyle.Color that you set is not adjusted.
+	Fill BadgeFill
 	// Dot draws a small circle with no text, sized by DotSize.
 	Dot bool
 }
@@ -59,6 +77,11 @@ func Badge(cfg BadgeCfg) View {
 }
 
 func badgeBuild(_ *Window, cfg BadgeCfg) View {
+	// A dot has no label, and a pale dot does not show.
+	tinted := cfg.Fill == BadgeFillTinted && !cfg.Dot
+	// Read before the default fill goes in: only a caller's own color
+	// tints a BadgeDefault.
+	ownColor := cfg.Color.IsSet() && cfg.Color.A > 0
 	if !cfg.Color.IsSet() {
 		cfg.Color = guiTheme.badgeStyle.Colors.Base
 	}
@@ -79,17 +102,33 @@ func badgeBuild(_ *Window, cfg BadgeCfg) View {
 	radius := (cfg.TextStyle.Size + pad.Top + pad.Bottom) / 2
 	dotSize := cfg.DotSize.Get(style.dotSize)
 	bg := cfg.Color
+	var tint badgeTint
 	switch cfg.Variant {
 	case BadgeInfo:
-		bg = style.colorInfo
+		bg, tint = style.colorInfo, style.tintInfo
 	case BadgeSuccess:
-		bg = style.ColorSuccess
+		bg, tint = style.ColorSuccess, style.tintSuccess
 	case BadgeWarning:
-		bg = style.ColorWarning
+		bg, tint = style.ColorWarning, style.tintWarning
 	case BadgeError:
-		bg = style.ColorError
+		bg, tint = style.ColorError, style.tintError
+	default:
+		if tinted && ownColor {
+			// The caller's color is not known at theme build.
+			solid := RGB(cfg.Color.R, cfg.Color.G, cfg.Color.B)
+			tint = badgeTintFor(
+				subtleFor(solid, guiTheme.TextStyleBody.Color, guiTheme.ColorBackground),
+				solid, badgeTintBase(&guiTheme))
+		}
 	}
-	if pairLabel {
+	// No tint means BadgeDefault without a color: it is already quiet.
+	tinted = tinted && tint.fill.IsSet()
+	if tinted {
+		bg = tint.fill
+	}
+	if pairLabel && tinted {
+		cfg.TextStyle.Color = tint.text
+	} else if pairLabel {
 		// The fill and the text on it are one decision (issue #373).
 		// bg is whatever this badge actually paints — a variant color
 		// or the caller's own — so the label pairs with that, not

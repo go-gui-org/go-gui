@@ -1470,6 +1470,26 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// The tinted form (#1719): the four status variants and one
+			// caller color.
+			name: "badge_tinted",
+			build: func(_ *Window) View {
+				tinted := func(label string, v BadgeVariant, c Color) View {
+					return Badge(BadgeCfg{
+						Label: label, Variant: v, Color: c,
+						Fill: BadgeFillTinted,
+					})
+				}
+				return Row(ContainerCfg{SizeBorder: NoBorder, Content: []View{
+					tinted("Open", BadgeInfo, Color{}),
+					tinted("Paid", BadgeSuccess, Color{}),
+					tinted("Due", BadgeWarning, Color{}),
+					tinted("Failed", BadgeError, Color{}),
+					tinted("Draft", BadgeDefault, RGB(140, 80, 200)),
+				}})
+			},
+		},
+		{
 			// Stack (#1071): a Fill background layer under a centered
 			// button. Pins the draw order (background first) and that the
 			// top layer is centered over the content box, not placed after

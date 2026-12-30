@@ -1,0 +1,11 @@
+# go-gui-golden v1
+Rect xy=29.00,29.00 wh=38.40,19.40 color=#2d3548ff radius=7.50 fill
+Text xy=35.00,31.00 wh=0.00,0.00 color=#6c9effff text="Open" size=11.00
+Rect xy=81.40,29.00 wh=38.40,19.40 color=#283a2dff radius=7.50 fill
+Text xy=87.40,31.97 wh=0.00,0.00 color=#45b355ff text="Paid" size=11.00
+Rect xy=133.80,29.00 wh=31.80,19.40 color=#423928ff radius=7.50 fill
+Text xy=139.80,31.97 wh=0.00,0.00 color=#d29922ff text="Due" size=11.00
+Rect xy=179.60,29.00 wh=51.60,19.40 color=#43292bff radius=7.50 fill
+Text xy=185.60,31.97 wh=0.00,0.00 color=#ff695fff text="Failed" size=11.00
+Rect xy=245.20,29.00 wh=45.00,19.40 color=#372d42ff radius=7.50 fill
+Text xy=251.20,31.97 wh=0.00,0.00 color=#ba7ffbff text="Draft" size=11.00

@@ -7,6 +7,20 @@ renders a small circle. Labeled mode renders text inside a rounded pill.
 gui.Badge(gui.BadgeCfg{Label: "5", Variant: gui.BadgeInfo})
 ```
 
+## Tinted
+
+A tinted badge has a pale fill and a label in the status color. Use it where a
+solid badge is too strong, for example in each row of a table.
+
+```go
+gui.Badge(gui.BadgeCfg{Label: "Paid", Variant: gui.BadgeSuccess, Fill: gui.BadgeFillTinted})
+```
+
+A status variant takes its tint from the theme's `Color*Subtle` token. With
+`BadgeDefault`, the tint comes from `Color`. The fill is opaque, and the label
+color is adjusted to read on it. A `TextStyle.Color` that you set is used as it
+is, so check its contrast on the tint. A dot badge is always solid.
+
 ## Dot Mode
 
 ```go
@@ -37,6 +51,7 @@ gui.Badge(gui.BadgeCfg{Label: "150", Max: 99})
 | DotSize   | Opt[float32] | Dot diameter (dot mode only)                                 |
 | Padding   | Padding      | Inset of the label; the pill radius follows the label height |
 | TextStyle | TextStyle    | Label text styling                                           |
+| Fill      | BadgeFill    | BadgeFillSolid (default) or BadgeFillTinted                  |
 
 ## Variants
 

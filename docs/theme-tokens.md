@@ -112,7 +112,8 @@ unset `ColorSeparator` takes `ColorBorder`, or transparent when neither is set.
   fills. Status text uses the contrast-moved `TextStyleSuccess` and siblings
   (see Text roles below), not these colors directly.
 - `ColorSuccessSubtle`, `ColorWarningSubtle`, `ColorErrorSubtle` — subtle
-  companions for validation fills. No consumers yet.
+  companions for status fills. A tinted `Badge` uses them, and
+  `ColorAccentSubtle` for its info variant.
 
 ## Elevation
 

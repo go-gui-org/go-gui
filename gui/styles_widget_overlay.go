@@ -117,6 +117,19 @@ type badgeStyle struct {
 	ColorSuccess Color
 	ColorWarning Color
 	ColorError   Color
+	// The tinted form of each status variant (BadgeFillTinted). Solved
+	// once per theme, so a status badge does no color math per frame.
+	tintInfo    badgeTint
+	tintSuccess badgeTint
+	tintWarning badgeTint
+	tintError   badgeTint
+}
+
+// badgeTint is one tinted badge: an opaque pale fill and a label color
+// that reads on it.
+type badgeTint struct {
+	fill Color
+	text Color
 }
 
 // ExpandPanelStyle defines expand panel visual properties.

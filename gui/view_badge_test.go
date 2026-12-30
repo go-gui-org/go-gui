@@ -133,3 +133,48 @@ func TestBadgeTextStyle(t *testing.T) {
 			ts.Size, ts.Color, ts.Typeface)
 	}
 }
+
+// Fill changes only a labeled badge that has a status or a caller color.
+// Every other case stays solid.
+func TestBadgeTintedKeepsSolidForm(t *testing.T) {
+	tests := []struct {
+		name string
+		cfg  BadgeCfg
+	}{
+		{"default without color", BadgeCfg{Label: "x"}},
+		{"transparent color", BadgeCfg{Label: "x", Color: ColorTransparent}},
+		{"dot", BadgeCfg{Dot: true, Variant: BadgeError}},
+		{"unknown fill", BadgeCfg{Label: "x", Variant: BadgeError, Fill: 9}},
+	}
+	for _, tt := range tests {
+		solid := tt.cfg
+		solid.Fill = BadgeFillSolid
+		if tt.cfg.Fill == BadgeFillSolid {
+			tt.cfg.Fill = BadgeFillTinted
+		}
+		want := generateViewLayout(Badge(solid), &Window{})
+		got := generateViewLayout(Badge(tt.cfg), &Window{})
+		if !got.Shape.Color.Eq(want.Shape.Color) {
+			t.Errorf("%s: fill %v, want %v",
+				tt.name, got.Shape.Color, want.Shape.Color)
+		}
+		if len(want.Children) == 1 && *got.Children[0].Shape.TC.TextStyle !=
+			*want.Children[0].Shape.TC.TextStyle {
+			t.Errorf("%s: label style differs from the solid form", tt.name)
+		}
+	}
+}
+
+func TestBadgeTintedKeepsCallerTextColor(t *testing.T) {
+	want := RGB(200, 0, 200)
+	v := Badge(BadgeCfg{
+		Label:     "x",
+		Variant:   BadgeInfo,
+		Fill:      BadgeFillTinted,
+		TextStyle: TextStyle{Size: 11, Color: want},
+	})
+	layout := generateViewLayout(v, &Window{})
+	if got := layout.Children[0].Shape.TC.TextStyle.Color; !got.Eq(want) {
+		t.Errorf("caller text color = %v, want %v", got, want)
+	}
+}
