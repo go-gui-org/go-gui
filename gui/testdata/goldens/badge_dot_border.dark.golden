@@ -1,0 +1,3 @@
+# go-gui-golden v1
+Rect xy=15.00,15.00 wh=12.00,12.00 color=#2ea043ff radius=6.00 fill
+StrokeRect xy=15.00,15.00 wh=12.00,12.00 color=#ffffff28 radius=6.00 thickness=2.00

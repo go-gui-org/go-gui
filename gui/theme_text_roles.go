@@ -237,6 +237,13 @@ func subtleFor(c, text, background Color) Color {
 	return RGBA(c.R, c.G, c.B, alpha)
 }
 
+// badgeEdgeFor returns the hairline border of a badge: the label color at
+// a low alpha, close to the dark theme's own border alpha (44/255). The
+// edge thus has the hue of the badge's variant.
+func badgeEdgeFor(label Color) Color {
+	return label.WithOpacity(0.16)
+}
+
 // subtleSlot resolves a widget's subtle fill slot from its defaults:
 // the caller's explicit color wins over the theme's wash, and the
 // wash wins when neither is stated (visual-refresh §4.3). The

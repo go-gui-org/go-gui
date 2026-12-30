@@ -178,3 +178,95 @@ func TestBadgeTintedKeepsCallerTextColor(t *testing.T) {
 		t.Errorf("caller text color = %v, want %v", got, want)
 	}
 }
+
+// badgeForms are the two shapes a badge can take.
+var badgeForms = []struct {
+	name string
+	cfg  BadgeCfg
+}{
+	{"label", BadgeCfg{Label: "x"}},
+	{"dot", BadgeCfg{Dot: true}},
+}
+
+// An unset SizeBorder is no border, not the theme's container border.
+func TestBadgeBorderUnsetIsNone(t *testing.T) {
+	for _, f := range badgeForms {
+		cfg := f.cfg
+		cfg.ColorBorder = RGB(1, 2, 3)
+		layout := generateViewLayout(Badge(cfg), &Window{})
+		if got := layout.Shape.SizeBorder; got != 0 {
+			t.Errorf("%s: border width = %v, want 0", f.name, got)
+		}
+	}
+}
+
+func TestBadgeBorderThinFollowsTheme(t *testing.T) {
+	old := guiTheme
+	defer func() { guiTheme = old }()
+	for _, width := range []float32{1.5, 0} {
+		guiTheme.SizeBorder = width
+		for _, f := range badgeForms {
+			cfg := f.cfg
+			cfg.SizeBorder = BorderThin
+			layout := generateViewLayout(Badge(cfg), &Window{})
+			if got := layout.Shape.SizeBorder; got != width {
+				t.Errorf("%s: border width = %v, want %v", f.name, got, width)
+			}
+		}
+	}
+}
+
+// An unset ColorBorder takes the hue of the final label color, whichever
+// rule chose that color.
+func TestBadgeBorderColorFromLabel(t *testing.T) {
+	custom := RGB(200, 0, 200)
+	for _, tt := range []struct {
+		name string
+		cfg  BadgeCfg
+	}{
+		{"solid", BadgeCfg{Label: "x", Variant: BadgeError}},
+		{"tinted", BadgeCfg{Label: "x", Variant: BadgeSuccess, Fill: BadgeFillTinted}},
+		{"caller text", BadgeCfg{Label: "x", TextStyle: TextStyle{Size: 11, Color: custom}}},
+	} {
+		tt.cfg.SizeBorder = BorderPx(1)
+		layout := generateViewLayout(Badge(tt.cfg), &Window{})
+		label := layout.Children[0].Shape.TC.TextStyle.Color
+		if got := layout.Shape.ColorBorder; !got.Eq(label.WithOpacity(0.16)) {
+			t.Errorf("%s: border %v, label %v", tt.name, got, label)
+		}
+	}
+}
+
+func TestBadgeBorderKeepsCallerColor(t *testing.T) {
+	want := RGB(1, 2, 3)
+	for _, f := range badgeForms {
+		cfg := f.cfg
+		cfg.SizeBorder, cfg.ColorBorder = BorderPx(1), want
+		layout := generateViewLayout(Badge(cfg), &Window{})
+		if got := layout.Shape.ColorBorder; !got.Eq(want) {
+			t.Errorf("%s: border %v, want %v", f.name, got, want)
+		}
+	}
+}
+
+// The border adds to the label badge's height, so the radius must grow
+// with it for the pill to stay fully round.
+func TestBadgeBorderRadius(t *testing.T) {
+	plain := generateViewLayout(Badge(BadgeCfg{Label: "x"}), &Window{})
+	bordered := generateViewLayout(Badge(BadgeCfg{
+		Label: "x", SizeBorder: BorderPx(2),
+	}), &Window{})
+	if got, want := bordered.Shape.Radius, plain.Shape.Radius+2; got != want {
+		t.Errorf("radius = %v, want %v", got, want)
+	}
+}
+
+func TestBadgeBorderDotKeepsSize(t *testing.T) {
+	layout := generateViewLayout(Badge(BadgeCfg{
+		Dot: true, DotSize: SomeF(10), SizeBorder: BorderPx(2),
+	}), &Window{})
+	if layout.Shape.Width != 10 || layout.Shape.Height != 10 {
+		t.Errorf("dot size = %fx%f, want 10x10",
+			layout.Shape.Width, layout.Shape.Height)
+	}
+}

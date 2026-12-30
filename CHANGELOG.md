@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **Badge border (#1746).** `BadgeCfg.SizeBorder` draws a border on a badge or a
+  dot, and `BadgeCfg.ColorBorder` sets its color. An unset color takes the label
+  color at a low alpha, so the edge matches the variant with no color math at
+  the call site. An unset width is no border, so existing badges do not change.
+
 - **Tinted badge (#1719).** `BadgeCfg.Fill: gui.BadgeFillTinted` draws a pale,
   opaque fill with the label in the status color. A status variant takes the
   tint from the theme's `Color*Subtle` token, and `BadgeDefault` takes it from
