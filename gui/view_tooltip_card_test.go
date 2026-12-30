@@ -258,6 +258,49 @@ func TestWithTooltipReshowExpires(t *testing.T) {
 	}
 }
 
+// The delay of "a" can end in the same frame that the pointer is already on
+// "b". The card of "a" was never drawn, so "b" waits its full delay.
+func TestWithTooltipNoReshowFromLateTimer(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	t.Cleanup(w.WindowCleanup)
+	w.TestStep(0)
+	w.TestRender(tipRowView)
+	onTip(t, w, "a")
+	stepFor(w, int(defaultTooltipStyle.Delay/stepFrame)-1)
+	if got := w.viewState.tooltip.id; got != "" {
+		t.Fatalf("setup: card %q open before the delay", got)
+	}
+	x, y := xfCenter(mustShape(t, w, "box-b"))
+	w.EventFn(&Event{Type: EventMouseMove, MouseX: x, MouseY: y})
+	// One long frame: the timer of "a" is due before this layout.
+	w.TestStep(3 * stepFrame)
+	if got := w.viewState.tooltip.id; got != "" {
+		t.Fatalf("card %q open at once, want the full delay", got)
+	}
+}
+
+// The timer is armed once, with the delay seen at hover start. A longer delay
+// in a later frame must not leave the card shut under a still pointer.
+func TestWithTooltipDelayChangedDuringHover(t *testing.T) {
+	delay := 200 * time.Millisecond
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	t.Cleanup(w.WindowCleanup)
+	w.TestStep(0)
+	w.TestRender(func(w *Window) View {
+		return WithTooltip(w, WithTooltipCfg{
+			ID: "a", Text: "a", Delay: delay,
+			Content: []View{Column(ContainerCfg{
+				ID: "box-a", Sizing: FixedFixed, Width: 60, Height: 40,
+			})},
+		})
+	})
+	onTip(t, w, "a")
+	delay = 5 * time.Second
+	w.InvalidateLayout()
+	stepFor(w, int(200*time.Millisecond/stepFrame)+3)
+	wantCard(t, w, "a")
+}
+
 // Hover alone does not count: the card of "a" never opened.
 func TestWithTooltipNoReshowFromHover(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})

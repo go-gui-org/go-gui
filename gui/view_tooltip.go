@@ -10,6 +10,9 @@ const tooltipReshow = 300 * time.Millisecond
 type tooltipState struct {
 	hoverStart time.Time // when hover began
 	closedAt   time.Time // when a WithTooltip card last closed
+	// hoverDelay is the delay the hover began with, which is the one its
+	// timer was armed with.
+	hoverDelay time.Duration
 	id         string
 	popupID    string   // cached popup ID string
 	hoverID    string   // trigger currently hovered
@@ -413,6 +416,7 @@ func (w *Window) resolveTooltipHover(layers []Layout) {
 		now := w.clockNow()
 		ts.hoverID = a.tipID
 		ts.hoverStart = now
+		ts.hoverDelay = a.delay
 		// Quick re-show: the user is reading tooltips, so do not ask for a
 		// second wait. A card that is open now, or closed just before,
 		// shows that; a hover that never opened one does not.
@@ -422,19 +426,18 @@ func (w *Window) resolveTooltipHover(layers []Layout) {
 			ts.popupID = a.popupID
 			break
 		}
-		tipID, popupID := a.tipID, a.popupID
+		// The animation only asks for a layout pass when the delay ends.
+		// The case below opens the card in that pass, after it has seen
+		// where the pointer is. A callback that set ts.id itself would
+		// open a card the pointer had already left, and the quick re-show
+		// above would count that card as open.
 		w.AnimationAdd(&Animate{
-			AnimID: "___tooltip___",
-			Delay:  a.delay,
-			Callback: func(_ *Animate, w *Window) {
-				if w.viewState.tooltip.hoverID == tipID {
-					w.viewState.tooltip.id = tipID
-					w.viewState.tooltip.popupID = popupID
-				}
-			},
+			AnimID:   "___tooltip___",
+			Delay:    a.delay,
+			Callback: func(*Animate, *Window) {},
 		})
 
-	case ts.id == "" && w.clockNow().Sub(ts.hoverStart) >= a.delay:
+	case ts.id == "" && w.clockNow().Sub(ts.hoverStart) >= ts.hoverDelay:
 		ts.id = a.tipID
 		ts.popupID = a.popupID
 	}
