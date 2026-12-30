@@ -133,3 +133,12 @@ func trailingLabel(label string, style TextStyle) View {
 		},
 	})
 }
+
+// a11yReadOnlyState maps a ReadOnly flag to the announced accessibility
+// state. Used by the NumericInput/InputDate wrappers.
+func a11yReadOnlyState(readOnly bool) AccessState {
+	if readOnly {
+		return AccessStateReadOnly
+	}
+	return AccessStateNone
+}

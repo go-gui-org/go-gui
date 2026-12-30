@@ -27,7 +27,11 @@ type InputGroupCfg struct {
 	// width (usually the input).
 	Sizing     Sizing
 	SizeBorder Border
-	Radius     Radius
+	// Shadow draws a box shadow around the field. Nil draws none. The
+	// pointer is passed as is, and the focus glow is drawn over it.
+	// exportaudit:keep — caller-facing config (issue #1748)
+	Shadow *BoxShadow
+	Radius Radius
 	// Colors themes the group: Base is the fill behind the segments,
 	// Border the outline and the dividers, BorderFocus the outline
 	// while a segment holds focus. Unset takes the theme's input
@@ -80,8 +84,8 @@ func InputGroupText(cfg InputGroupTextCfg) InputGroupSegment {
 }
 
 // InputGroupInput makes an Input segment. cfg is an ordinary InputCfg.
-// The group removes its border, radius and focus glow, and makes its
-// height fill the group. A Label does not render inside a group; it
+// The group removes its border, radius, Shadow and focus glow, and makes
+// its height fill the group. Set InputGroupCfg.Shadow for a shadow. A Label does not render inside a group; it
 // becomes the segment's A11YLabel when that is unset.
 func InputGroupInput(cfg InputCfg) InputGroupSegment {
 	// Not a11yLabel: that treats its fallback as an ID path and keeps
@@ -93,6 +97,8 @@ func InputGroupInput(cfg InputCfg) InputGroupSegment {
 	cfg.Label = ""
 	cfg.SizeBorder = NoBorder
 	cfg.Radius = NoRadius
+	// The group clips its segments, so a segment shadow would be cut off.
+	cfg.Shadow = nil
 	cfg.noFocusRing = true
 	cfg.Sizing = inputGroupSegmentSizing(cfg.Sizing)
 	return InputGroupSegment{view: Input(cfg)}
@@ -111,18 +117,23 @@ func InputGroupSelect(cfg SelectCfg) InputGroupSegment {
 	cfg.Label = ""
 	cfg.SizeBorder = NoBorder
 	cfg.Radius = NoRadius
+	// The group clips its segments, so a segment shadow would be cut off.
+	cfg.Shadow = nil
 	cfg.noFocusRing = true
 	cfg.Sizing = inputGroupSegmentSizing(cfg.Sizing)
 	return InputGroupSegment{view: Select(cfg)}
 }
 
 // InputGroupButton makes a Button segment. The group removes its
-// border, radius and focus glow, and makes its height fill the group.
+// border, radius, Shadow and focus glow, and makes its height fill the
+// group.
 // Unset Padding takes the field inset, so the button does not make the
 // group taller than an Input.
 func InputGroupButton(cfg ButtonCfg) InputGroupSegment {
 	cfg.SizeBorder = NoBorder
 	cfg.Radius = NoRadius
+	// The group clips its segments, so a segment shadow would be cut off.
+	cfg.Shadow = nil
 	cfg.noFocusRing = true
 	if !cfg.Padding.IsSet() {
 		cfg.Padding = guiTheme.PaddingField
@@ -186,6 +197,7 @@ func InputGroup(cfg InputGroupCfg) View {
 		ColorBorder: colors.Border,
 		SizeBorder:  BorderPx(sizeBorder),
 		Radius:      RadiusPx(radius),
+		Shadow:      cfg.Shadow,
 		// ClipContents clips the segments to the rounded area inside
 		// the border. So an end segment's square fill does not cover
 		// the rounded corner, and no per-corner radius is needed.

@@ -339,6 +339,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		ColorBorder: colors.Border,
 		SizeBorder:  BorderPx(sizeBorder),
 		Radius:      RadiusPx(radius),
+		Shadow:      cfg.Shadow,
 		Padding:     cfg.Padding,
 		Sizing:      cfg.Sizing,
 		MinWidth:    cfg.MinWidth,

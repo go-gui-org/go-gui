@@ -97,15 +97,16 @@ token definitions).
 
 ## Appearance
 
-| Property         | Type      | Description                                                      |
-| ---------------- | --------- | ---------------------------------------------------------------- |
-| Padding          | Padding   | Inner padding; unset takes the theme                             |
-| Radius           | Radius    | Corner radius; unset takes the theme                             |
-| SizeBorder       | Border    | Border width; unset takes the theme                              |
-| Color            | Color     | Resting fill only; wins over Colors.Base                         |
-| Colors           | ColorSet  | Per-state colors: fill, hover, focus, border ...                 |
-| TextStyle        | TextStyle | Text styling; a Label uses it too                                |
-| PlaceholderStyle | TextStyle | Unset: TextStyle's font, size and spacing; color below the table |
+| Property         | Type       | Description                                                              |
+| ---------------- | ---------- | ------------------------------------------------------------------------ |
+| Padding          | Padding    | Inner padding; unset takes the theme                                     |
+| Radius           | Radius     | Corner radius; unset takes the theme                                     |
+| SizeBorder       | Border     | Border width; unset takes the theme                                      |
+| Shadow           | *BoxShadow | Box shadow of the field; nil draws none. The focus glow is drawn over it |
+| Color            | Color      | Resting fill only; wins over Colors.Base                                 |
+| Colors           | ColorSet   | Per-state colors: fill, hover, focus, border ...                         |
+| TextStyle        | TextStyle  | Text styling; a Label uses it too                                        |
+| PlaceholderStyle | TextStyle  | Unset: TextStyle's font, size and spacing; color below the table         |
 
 An unset `PlaceholderStyle` keeps a text color of your own at the theme's
 placeholder alpha. The theme's text color, or none, takes the theme's

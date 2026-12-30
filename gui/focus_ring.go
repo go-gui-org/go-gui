@@ -373,10 +373,11 @@ func applyFocusRingShadow(shape *Shape, w *Window, ring *BoxShadow) {
 		shape.fx = w.allocEffects(shapeEffects{Shadow: ring})
 		return
 	}
-	// A widget that already paints its own shadow keeps it: the ring is
-	// focus indication, not elevation, and a popover that owns both
-	// would otherwise lose the elevation it was given.
+	// An own shadow is elevation and the ring is focus indication, so a
+	// shape with both draws both, the ring on top (#1748).
 	if shape.fx.Shadow == nil {
 		shape.fx.Shadow = ring
+		return
 	}
+	shape.fx.focusRing = ring
 }

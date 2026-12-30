@@ -124,9 +124,9 @@ func TestApplyFocusRingShadowFillsEmptyExistingEffects(t *testing.T) {
 	}
 }
 
-// A widget that already paints its own shadow keeps it. The ring is
-// focus indication, not elevation: an elevated popover that takes
-// focus must not trade its elevation for a glow.
+// A widget that already paints its own shadow keeps it, and takes the
+// ring in the second slot, so focus adds a glow without removing the
+// elevation (#1748).
 func TestApplyFocusRingShadowKeepsExistingShadow(t *testing.T) {
 	t.Parallel()
 	w := makeWindowWithScratch()
@@ -138,6 +138,9 @@ func TestApplyFocusRingShadowKeepsExistingShadow(t *testing.T) {
 
 	if s.fx.Shadow != own {
 		t.Errorf("shadow: got %p, want the widget's own %p", s.fx.Shadow, own)
+	}
+	if s.fx.focusRing != ring {
+		t.Errorf("focusRing: got %p, want the ring %p", s.fx.focusRing, ring)
 	}
 }
 

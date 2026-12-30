@@ -198,6 +198,9 @@ never gets a shadow. A shadow there solves a contrast problem with the wrong
 tool. `Theme.RadiusLarge` is the reserved top radius tier for floating surfaces;
 the shadow tiers are what a floating surface always carries.
 
+`Shadow` on a field or a button is an app's own choice, and no stock theme sets
+it. The focus glow is drawn over that shadow.
+
 ## Vertical centring — correct the ink only where the alphabet allows
 
 A vertically-centered control centers the text's _line box_, which reserves

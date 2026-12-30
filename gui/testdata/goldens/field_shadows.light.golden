@@ -1,0 +1,42 @@
+# go-gui-golden v1
+Shadow xy=29.00,29.00 wh=160.00,33.60 color=#0000005a radius=6.00 blur=11.00 offset=0.00,2.00
+Rect xy=29.00,29.00 wh=160.00,33.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=29.00,29.00 wh=160.00,33.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=30.00,30.00 wh=158.00,31.60
+Clip xy=41.00,36.00 wh=122.00,19.60
+Clip xy=30.00,30.00 wh=158.00,31.60
+Rect xy=175.00,31.00 wh=6.00,14.80 color=#ffffffff fill
+Text xy=175.00,32.29 wh=0.00,0.00 color=#1a1d21ff text="▲" size=10.00
+Rect xy=175.00,45.80 wh=6.00,14.80 color=#ffffffff fill
+Text xy=175.00,47.09 wh=0.00,0.00 color=#1a1d21ff text="▼" size=10.00
+Clip xy=0.00,0.00 wh=320.00,400.00
+Shadow xy=29.00,76.60 wh=160.00,31.60 color=#0000005a radius=6.00 blur=11.00 offset=0.00,2.00
+Rect xy=29.00,76.60 wh=160.00,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=29.00,76.60 wh=160.00,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=40.00,82.60 wh=123.60,19.60
+Text xy=40.00,83.59 wh=0.00,0.00 color=#1a1d217c text="MM/DD/YYYY" size=14.00
+Clip xy=0.00,0.00 wh=320.00,400.00
+Rect xy=169.60,82.60 wh=8.40,19.60 color=#ffffffff radius=6.00 fill
+Text xy=169.60,83.84 wh=0.00,0.00 color=#1a1d21ff text="\uf10f" size=14.00
+Shadow xy=29.00,122.20 wh=160.00,31.60 color=#0000005a radius=6.00 blur=11.00 offset=0.00,2.00
+Rect xy=29.00,122.20 wh=160.00,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=29.00,122.20 wh=160.00,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=40.00,128.20 wh=116.96,20.22
+Clip xy=0.00,0.00 wh=320.00,400.00
+Text xy=171.96,132.96 wh=0.00,0.00 color=#1a1d21ff text="▼" size=8.40
+Shadow xy=29.00,167.80 wh=160.00,31.60 color=#0000005a radius=6.00 blur=11.00 offset=0.00,2.00
+Rect xy=29.00,167.80 wh=160.00,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=29.00,167.80 wh=160.00,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+Clip xy=40.00,173.80 wh=116.96,19.60
+Clip xy=0.00,0.00 wh=320.00,400.00
+Text xy=171.96,178.56 wh=0.00,0.00 color=#1a1d21ff text="▼" size=8.40
+Shadow xy=29.00,213.40 wh=162.00,31.60 color=#0000005a radius=6.00 blur=11.00 offset=0.00,2.00
+Rect xy=29.00,213.40 wh=162.00,31.60 color=#ffffffff radius=6.00 fill
+StrokeRect xy=29.00,213.40 wh=162.00,31.60 color=#d8dde4ff radius=6.00 thickness=1.00
+StencilBegin xy=30.00,214.40 wh=160.00,29.60 radius=5.00 sdepth=1
+Clip xy=29.00,213.40 wh=162.00,31.60
+Rect xy=30.00,214.40 wh=160.00,29.60 color=#ffffffff fill
+Clip xy=40.00,219.40 wh=140.00,19.60
+Clip xy=29.00,213.40 wh=162.00,31.60
+Clip xy=0.00,0.00 wh=320.00,400.00
+StencilEnd xy=30.00,214.40 wh=160.00,29.60 radius=5.00 sdepth=1

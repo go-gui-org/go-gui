@@ -93,6 +93,10 @@ type NumericInputCfg struct {
 	Padding    Padding
 	Radius     Radius
 	SizeBorder Border
+	// Shadow draws a box shadow around the field. Nil draws none. The
+	// pointer is passed as is, and the focus glow is drawn over it.
+	// exportaudit:keep — caller-facing config (issue #1748)
+	Shadow *BoxShadow
 	// FocusDisabled opts out of the default-on focus.
 	FocusDisabled bool
 	Width         float32
@@ -271,6 +275,7 @@ func (v *numericInputView) GenerateLayout(w *Window) Layout {
 		ColorBorder: colors.Border,
 		SizeBorder:  BorderPx(sizeBorder),
 		Radius:      RadiusPx(radius),
+		Shadow:      cfg.Shadow,
 		Padding:     NoPadding,
 		Invisible:   cfg.Invisible,
 		Disabled:    cfg.Disabled,
@@ -362,10 +367,13 @@ func numericInputField(
 	colors := Flat(ColorTransparent)
 	var sizeBorder Border
 	var radius Radius
+	// Under fillParent the outer frame draws the shadow.
+	var shadow *BoxShadow
 	if !fillParent {
 		colors = cfg.Colors
 		sizeBorder = cfg.SizeBorder
 		radius = cfg.Radius
+		shadow = cfg.Shadow
 	}
 
 	modeCfg := numericModeCfgFromInput(cfg)
@@ -390,6 +398,7 @@ func numericInputField(
 		Padding:         cfg.Padding,
 		Radius:          radius,
 		SizeBorder:      sizeBorder,
+		Shadow:          shadow,
 		// The pre-commit transform admits digits, the locale's group and
 		// decimal separators and a sign, so the reserved descent is
 		// provably empty and the value can be centred on its ink rather

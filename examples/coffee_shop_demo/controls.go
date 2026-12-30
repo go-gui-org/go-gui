@@ -94,25 +94,20 @@ func (u *ui) ghostIcon(id, path, name string, size float32, do func(*gui.Window)
 // search is an input with a magnifier and a button that empties it.
 func (u *ui) search(id, value string, width float32, change func(string)) gui.View {
 	const side, clearSize = 34, 20
-	// The input has no shadow of its own, so the box behind it draws one.
-	field := gui.Row(bare(gui.ContainerCfg{
-		Color:  u.ColorPanel,
-		Radius: gui.RadiusMedium,
-		Shadow: u.shadow(),
-		Content: []gui.View{gui.Input(gui.InputCfg{
-			ID:              id,
-			Text:            value,
-			Placeholder:     "Search…",
-			A11YCfg:         gui.A11YCfg{A11YLabel: "Search"},
-			Width:           width,
-			Height:          controlHeight,
-			Sizing:          gui.FixedFixed,
-			NoMinWidthFloor: true,
-			Padding: gui.NewPadding(
-				u.PaddingField.Top, side, u.PaddingField.Bottom, side),
-			OnTextChanged: func(text string, _ gui.EventCtx) { change(text) },
-		})},
-	}))
+	field := gui.Input(gui.InputCfg{
+		ID:              id,
+		Text:            value,
+		Placeholder:     "Search…",
+		A11YCfg:         gui.A11YCfg{A11YLabel: "Search"},
+		Width:           width,
+		Height:          controlHeight,
+		Sizing:          gui.FixedFixed,
+		NoMinWidthFloor: true,
+		Padding: gui.NewPadding(
+			u.PaddingField.Top, side, u.PaddingField.Bottom, side),
+		OnTextChanged: func(text string, _ gui.EventCtx) { change(text) },
+		Shadow:        u.shadow(),
+	})
 	glass := icon(iconSearch, iconSizeSmall+2, u.TextStyleSecondary.Color)
 	views := []gui.View{
 		at(0, 0, field),
