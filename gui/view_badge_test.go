@@ -216,6 +216,25 @@ func TestBadgeBorderThinFollowsTheme(t *testing.T) {
 	}
 }
 
+// BorderThin is resolved before the radius and the default color, so a
+// themed border gets both.
+func TestBadgeBorderThinRadiusAndColor(t *testing.T) {
+	old := guiTheme
+	defer func() { guiTheme = old }()
+	guiTheme.SizeBorder = 2
+	plain := generateViewLayout(Badge(BadgeCfg{Label: "x"}), &Window{})
+	layout := generateViewLayout(Badge(BadgeCfg{
+		Label: "x", SizeBorder: BorderThin,
+	}), &Window{})
+	if got, want := layout.Shape.Radius, plain.Shape.Radius+2; got != want {
+		t.Errorf("radius = %v, want %v", got, want)
+	}
+	label := layout.Children[0].Shape.TC.TextStyle.Color
+	if got := layout.Shape.ColorBorder; !got.Eq(label.WithOpacity(0.16)) {
+		t.Errorf("border %v, label %v", got, label)
+	}
+}
+
 // An unset ColorBorder takes the hue of the final label color, whichever
 // rule chose that color.
 func TestBadgeBorderColorFromLabel(t *testing.T) {

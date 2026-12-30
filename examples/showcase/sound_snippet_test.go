@@ -91,6 +91,14 @@ var snippetEntries = []snippetEntry{
 		guides:     []string{"docs/widget_combobox.md"},
 	},
 	{
+		sourceFile: "../../gui/badge_doc_example_test.go",
+		beginMark:  "// doc:snippet-begin badge-border",
+		endMark:    "// doc:snippet-end badge-border",
+		anchor:     "func paidBadge(",
+		heading:    "## Border",
+		guides:     []string{"docs/widget_badge.md"},
+	},
+	{
 		sourceFile: "../../gui/select_detail_doc_example_test.go",
 		beginMark:  "// doc:snippet-begin select-option-detail",
 		endMark:    "// doc:snippet-end select-option-detail",

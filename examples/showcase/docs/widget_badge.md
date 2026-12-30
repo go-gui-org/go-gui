@@ -27,7 +27,14 @@ is, so check its contrast on the tint. A dot badge is always solid.
 edge matches the variant. Set `ColorBorder` for a different color.
 
 ```go
-gui.Badge(gui.BadgeCfg{Label: "Paid", Variant: gui.BadgeSuccess, Fill: gui.BadgeFillTinted, SizeBorder: gui.BorderThin})
+func paidBadge() gui.View {
+	return gui.Badge(gui.BadgeCfg{
+		Label:      "Paid",
+		Variant:    gui.BadgeSuccess,
+		Fill:       gui.BadgeFillTinted,
+		SizeBorder: gui.BorderThin,
+	})
+}
 ```
 
 A labeled badge with a border is larger than a plain one. A dot stays `DotSize`
