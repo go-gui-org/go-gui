@@ -250,6 +250,13 @@ func demoBadge(_ *gui.Window) gui.View {
 				gui.Badge(gui.BadgeCfg{Label: "Failed", Variant: gui.BadgeError, Fill: gui.BadgeFillTinted}),
 				gui.Badge(gui.BadgeCfg{Label: "Draft", Color: gui.RGB(140, 80, 200), Fill: gui.BadgeFillTinted}),
 			}),
+			gui.Text(gui.TextCfg{Text: "Border", TextStyle: t.TextStyleBodySmall.Bold()}),
+			badgeRow([]gui.View{
+				gui.Badge(gui.BadgeCfg{Label: "5", SizeBorder: gui.BorderThin}),
+				gui.Badge(gui.BadgeCfg{Label: "Open", Variant: gui.BadgeInfo, Fill: gui.BadgeFillTinted, SizeBorder: gui.BorderThin}),
+				gui.Badge(gui.BadgeCfg{Label: "Paid", Variant: gui.BadgeSuccess, Fill: gui.BadgeFillTinted, SizeBorder: gui.BorderThin}),
+				gui.Badge(gui.BadgeCfg{Label: "Failed", Variant: gui.BadgeError, Fill: gui.BadgeFillTinted, SizeBorder: gui.BorderThin}),
+			}),
 			gui.Text(gui.TextCfg{Text: "Max cap", TextStyle: t.TextStyleBodySmall.Bold()}),
 			badgeRow([]gui.View{
 				gui.Badge(gui.BadgeCfg{Label: "5", Max: 99}),

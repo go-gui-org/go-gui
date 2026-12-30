@@ -50,10 +50,20 @@ type BadgeCfg struct {
 	// default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	DotSize Opt[float32]
+	// SizeBorder is the border width. Unset is no border. BorderThin
+	// follows the theme, and is 0 in a borderless theme. A border adds to
+	// the outer size of a labeled badge. A dot stays DotSize wide, and the
+	// border draws inside it.
+	SizeBorder Border
 
 	// Color is the fill for BadgeDefault. A variant other than
 	// BadgeDefault uses its own theme color and ignores Color.
 	Color Color
+	// ColorBorder is the border color. Unset takes the label color at a
+	// low alpha, which includes a TextStyle.Color that you set. It has no
+	// effect without SizeBorder. The border is decorative, and no contrast
+	// floor applies to it.
+	ColorBorder Color
 	// Variant picks a theme color: Info, Success, Warning or Error.
 	Variant BadgeVariant
 	// Fill picks the solid or the tinted form. A status variant takes its
@@ -99,7 +109,14 @@ func badgeBuild(_ *Window, cfg BadgeCfg) View {
 		cfg.TextStyle = style.TextStyle
 	}
 	pad := cfg.Padding.Or(style.Padding)
-	radius := (cfg.TextStyle.Size + pad.Top + pad.Bottom) / 2
+	// Unset must become NoBorder: passed on unset, it takes the theme's
+	// container border.
+	if !cfg.SizeBorder.IsSet() {
+		cfg.SizeBorder = NoBorder
+	}
+	border := max(cfg.SizeBorder.Or(0), 0)
+	// The border is part of the outer height, so of the pill's radius.
+	radius := (cfg.TextStyle.Size+pad.Top+pad.Bottom)/2 + border
 	dotSize := cfg.DotSize.Get(style.dotSize)
 	bg := cfg.Color
 	var tint badgeTint
@@ -135,6 +152,10 @@ func badgeBuild(_ *Window, cfg BadgeCfg) View {
 		// with the neutral fill the theme resolved its label against.
 		cfg.TextStyle.Color = textOnFor(bg)
 	}
+	// Resolved last, so the edge follows the label color that is painted.
+	if border > 0 && !cfg.ColorBorder.IsSet() {
+		cfg.ColorBorder = badgeEdgeFor(cfg.TextStyle.Color)
+	}
 
 	if cfg.Dot {
 		sz := dotSize
@@ -144,13 +165,14 @@ func badgeBuild(_ *Window, cfg BadgeCfg) View {
 				A11YLabel:       a11yProseLabel(cfg.A11YLabel, CurrentLocale().StrStatus),
 				A11YDescription: cfg.A11YDescription,
 			},
-			Color:      bg,
-			Radius:     RadiusPx(sz / 2),
-			Width:      sz,
-			Height:     sz,
-			Sizing:     FixedFixed,
-			Padding:    NoPadding,
-			SizeBorder: NoBorder,
+			Color:       bg,
+			ColorBorder: cfg.ColorBorder,
+			SizeBorder:  cfg.SizeBorder,
+			Radius:      RadiusPx(sz / 2),
+			Width:       sz,
+			Height:      sz,
+			Sizing:      FixedFixed,
+			Padding:     NoPadding,
 		})
 	}
 
@@ -161,13 +183,14 @@ func badgeBuild(_ *Window, cfg BadgeCfg) View {
 			A11YLabel:       a11yProseLabel(cfg.A11YLabel, label),
 			A11YDescription: cfg.A11YDescription,
 		},
-		Color:      bg,
-		Radius:     RadiusPx(radius),
-		Sizing:     FitFit,
-		Padding:    pad,
-		SizeBorder: NoBorder,
-		HAlign:     HAlignCenter,
-		VAlign:     VAlignMiddle,
+		Color:       bg,
+		ColorBorder: cfg.ColorBorder,
+		SizeBorder:  cfg.SizeBorder,
+		Radius:      RadiusPx(radius),
+		Sizing:      FitFit,
+		Padding:     pad,
+		HAlign:      HAlignCenter,
+		VAlign:      VAlignMiddle,
 		// A badge carries a count or a short tag it renders itself, so
 		// the reserved descent below a cap-only label is what makes an
 		// uncorrected badge read high in its pill (issue #346). The

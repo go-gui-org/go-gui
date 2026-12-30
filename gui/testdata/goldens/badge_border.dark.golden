@@ -1,0 +1,19 @@
+# go-gui-golden v1
+Rect xy=29.00,29.00 wh=33.80,21.40 color=#5d5d5fff radius=8.50 fill
+StrokeRect xy=29.00,29.00 wh=33.80,21.40 color=#ffffff28 radius=8.50 thickness=1.00
+Text xy=36.00,32.97 wh=0.00,0.00 color=#ffffffff text="128" size=11.00
+Rect xy=76.80,29.00 wh=40.40,21.40 color=#2d3548ff radius=8.50 fill
+StrokeRect xy=76.80,29.00 wh=40.40,21.40 color=#6c9eff28 radius=8.50 thickness=1.00
+Text xy=83.80,32.00 wh=0.00,0.00 color=#6c9effff text="Open" size=11.00
+Rect xy=131.20,29.00 wh=40.40,21.40 color=#283a2dff radius=8.50 fill
+StrokeRect xy=131.20,29.00 wh=40.40,21.40 color=#45b35528 radius=8.50 thickness=1.00
+Text xy=138.20,32.97 wh=0.00,0.00 color=#45b355ff text="Paid" size=11.00
+Rect xy=185.60,29.00 wh=33.80,21.40 color=#423928ff radius=8.50 fill
+StrokeRect xy=185.60,29.00 wh=33.80,21.40 color=#d2992228 radius=8.50 thickness=1.00
+Text xy=192.60,32.97 wh=0.00,0.00 color=#d29922ff text="Due" size=11.00
+Rect xy=233.40,29.00 wh=53.60,21.40 color=#43292bff radius=8.50 fill
+StrokeRect xy=233.40,29.00 wh=53.60,21.40 color=#ff695f28 radius=8.50 thickness=1.00
+Text xy=240.40,32.97 wh=0.00,0.00 color=#ff695fff text="Failed" size=11.00
+Rect xy=301.00,29.00 wh=33.80,21.40 color=#5d5d5fff radius=8.50 fill
+StrokeRect xy=301.00,29.00 wh=33.80,21.40 color=#8c50c8ff radius=8.50 thickness=1.00
+Text xy=308.00,32.97 wh=0.00,0.00 color=#ffffffff text="Own" size=11.00

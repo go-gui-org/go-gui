@@ -21,6 +21,27 @@ A status variant takes its tint from the theme's `Color*Subtle` token. With
 color is adjusted to read on it. A `TextStyle.Color` that you set is used as it
 is, so check its contrast on the tint. A dot badge is always solid.
 
+## Border
+
+`SizeBorder` draws a border. The color is the label color at a low alpha, so the
+edge matches the variant. Set `ColorBorder` for a different color.
+
+```go
+func paidBadge() gui.View {
+	return gui.Badge(gui.BadgeCfg{
+		Label:      "Paid",
+		Variant:    gui.BadgeSuccess,
+		Fill:       gui.BadgeFillTinted,
+		SizeBorder: gui.BorderThin,
+	})
+}
+```
+
+A labeled badge with a border is larger than a plain one. A dot stays `DotSize`
+wide, and the border draws inside it. A badge with a transparent `Color` needs
+its own `TextStyle.Color`, because no fill is there to pick the label color
+from.
+
 ## Dot Mode
 
 ```go
@@ -45,13 +66,15 @@ gui.Badge(gui.BadgeCfg{Label: "150", Max: 99})
 
 ## Appearance
 
-| Property  | Type         | Description                                                  |
-| --------- | ------------ | ------------------------------------------------------------ |
-| Color     | Color        | Fill for BadgeDefault; other variants ignore it              |
-| DotSize   | Opt[float32] | Dot diameter (dot mode only)                                 |
-| Padding   | Padding      | Inset of the label; the pill radius follows the label height |
-| TextStyle | TextStyle    | Label text styling                                           |
-| Fill      | BadgeFill    | BadgeFillSolid (default) or BadgeFillTinted                  |
+| Property    | Type         | Description                                                  |
+| ----------- | ------------ | ------------------------------------------------------------ |
+| Color       | Color        | Fill for BadgeDefault; other variants ignore it              |
+| DotSize     | Opt[float32] | Dot diameter (dot mode only)                                 |
+| Padding     | Padding      | Inset of the label; the pill radius follows the label height |
+| TextStyle   | TextStyle    | Label text styling                                           |
+| Fill        | BadgeFill    | BadgeFillSolid (default) or BadgeFillTinted                  |
+| SizeBorder  | Border       | Border width; unset is no border                             |
+| ColorBorder | Color        | Border color; unset follows the label                        |
 
 ## Variants
 

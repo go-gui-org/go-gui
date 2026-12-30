@@ -270,11 +270,34 @@ func (u *ui) pill(text, area gui.Color, views ...gui.View) gui.View {
 	}))
 }
 
-// badge is a pill rather than a gui.Badge, which can have the tint but
-// no border.
+// badge is a bordered gui.Badge. A tone with a status takes the tinted
+// form of its variant.
 func (u *ui) badge(text string, t tone) gui.View {
-	fg, area := u.tone(t)
-	return u.pill(fg, area, label(text, tint(u.TextStyleBodySmall.Bold(), fg)))
+	cfg := gui.BadgeCfg{
+		Label:      text,
+		TextStyle:  u.TextStyleBodySmall.Bold(),
+		SizeBorder: gui.BorderThin,
+		Fill:       gui.BadgeFillTinted,
+	}
+	switch t {
+	case toneGood:
+		cfg.Variant = gui.BadgeSuccess
+	case toneWarn:
+		cfg.Variant = gui.BadgeWarning
+	case toneBad:
+		cfg.Variant = gui.BadgeError
+	case toneAccent:
+		cfg.Variant = gui.BadgeInfo
+	default:
+		// No status to tint: a solid badge in the colors of the tone.
+		cfg.Fill = gui.BadgeFillSolid
+		cfg.TextStyle.Color, cfg.Color = u.tone(t)
+		return gui.Badge(cfg)
+	}
+	// An unset text color lets the badge adjust the label to read on the
+	// tint.
+	cfg.TextStyle.Color = gui.Color{}
+	return gui.Badge(cfg)
 }
 
 // tile is an icon on a tinted square.

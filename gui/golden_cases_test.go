@@ -1490,6 +1490,39 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// The border (#1746): solid, the four tinted variants and a
+			// caller's border color.
+			name: "badge_border",
+			build: func(_ *Window) View {
+				bordered := func(cfg BadgeCfg) View {
+					cfg.SizeBorder = BorderPx(1)
+					return Badge(cfg)
+				}
+				tinted := func(label string, v BadgeVariant) View {
+					return bordered(BadgeCfg{
+						Label: label, Variant: v, Fill: BadgeFillTinted,
+					})
+				}
+				return Row(ContainerCfg{SizeBorder: NoBorder, Content: []View{
+					bordered(BadgeCfg{Label: "128"}),
+					tinted("Open", BadgeInfo),
+					tinted("Paid", BadgeSuccess),
+					tinted("Due", BadgeWarning),
+					tinted("Failed", BadgeError),
+					bordered(BadgeCfg{Label: "Own", ColorBorder: RGB(140, 80, 200)}),
+				}})
+			},
+		},
+		{
+			name: "badge_dot_border",
+			build: func(_ *Window) View {
+				return Badge(BadgeCfg{
+					Dot: true, DotSize: SomeF(12), Variant: BadgeSuccess,
+					SizeBorder: BorderPx(2),
+				})
+			},
+		},
+		{
 			// Stack (#1071): a Fill background layer under a centered
 			// button. Pins the draw order (background first) and that the
 			// top layer is centered over the content box, not placed after
