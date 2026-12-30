@@ -47,6 +47,7 @@ type comboboxViewKey struct {
 	filteredN   int
 	rowH        float32
 	iconW       float32
+	textStyle   TextStyle
 }
 
 // comboboxView implements View for combobox.
@@ -242,6 +243,7 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			rowH:        rowH,
 			iconW:       cache.iconColW,
 			theme:       guiTheme.id,
+			textStyle:   cfg.TextStyle,
 		}
 		dropdownContent := cache.views
 		if cache.viewKey != viewKey || dropdownContent == nil {

@@ -256,7 +256,13 @@ func datePickerMonth(
 				ts.Color = ds.Text
 			}
 			if disabled {
-				ts = themedRole(ts, guiTheme.TextStyleDisabled)
+				// An on-select or DayStyle color is kept, even when it
+				// equals the body color: only its alpha changes.
+				quiet := themedRole
+				if selected || ds.Text.IsSet() {
+					quiet = withRoleAlpha
+				}
+				ts = quiet(ts, guiTheme.TextStyleDisabled)
 			}
 
 			dayVal := d

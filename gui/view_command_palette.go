@@ -31,6 +31,9 @@ type cmdPaletteViewKey struct {
 	filteredN  int
 	rowH       float32
 	iconW      float32
+	// textStyle and detailStyle are the Cfg's: the cached rows hold them.
+	textStyle   TextStyle
+	detailStyle TextStyle
 }
 
 // CommandPaletteItem represents one action in the palette.
@@ -250,6 +253,9 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		rowH:       rowH,
 		iconW:      cache.iconW,
 		theme:      guiTheme.id,
+
+		textStyle:   cfg.TextStyle,
+		detailStyle: cfg.DetailStyle,
 	}
 	resultViews := cache.views
 	if cache.viewKey != viewKey || resultViews == nil {

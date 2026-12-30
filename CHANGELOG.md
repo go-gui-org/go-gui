@@ -99,7 +99,8 @@ and this project adheres to
 
 - **An open `CommandPalette` or `Combobox` follows a theme change (#1725).**
   Their rows were cached by theme name, which `Theme.With` keeps, so a changed
-  color did not show until the list changed. They are cached by theme identity.
+  color did not show until the list changed. They are cached by theme identity,
+  and by text style, so a changed `TextStyle` also shows at once.
 
 - **Quiet text takes the theme's own role colors (#1725).** A theme that sets
   `ColorTextSecondary`, `ColorTextLabel` or `ColorTextDisabled` to a separate

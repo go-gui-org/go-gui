@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // A theme can give a quiet text role its own hue (ThemeCfg.ColorText*). Text in
 // the theme's own color takes that hue; a caller's color keeps its hue at the
@@ -68,6 +71,77 @@ func TestCachedRowsFollowThemeChange(t *testing.T) {
 		}
 		if got := shape.TC.TextStyle.Color; got != red {
 			t.Errorf("%s: detail color %v, want %v", kind, got, red)
+		}
+	}
+}
+
+// A selected item's text is the on-select color, paired with the fill. It can
+// equal the body color, and must not then become the page's quiet hue.
+func TestSelectedQuietTextKeepsOnSelectColor(t *testing.T) {
+	roleHueTheme(t)
+	body := guiTheme.TextStyleDef.Color
+	alpha := guiTheme.TextStyleSecondary.Color.A
+
+	item := MenuItemText("m", "Copy")
+	item.level = 1
+	item.shortcutText = "Ctrl+C"
+	item.textStyle = guiTheme.TextStyleDef
+	item.selected = true
+	item.colorTextOnSelect = body
+	w := NewTestWindow(t, WindowCfg{Width: 400, Height: 300})
+	layout := w.TestRender(func(*Window) View {
+		return menuItem(MenubarCfg{ID: "bar"}, item)
+	})
+	hint := findTextShape(layout, "Ctrl+C")
+	if hint == nil {
+		t.Fatal("hint missing")
+	}
+	want := RGBA(body.R, body.G, body.B, alpha)
+	if got := hint.TC.TextStyle.Color; got != want {
+		t.Errorf("menu hint %v, want %v", got, want)
+	}
+
+	day := time.Date(2026, 3, 11, 0, 0, 0, 0, time.UTC)
+	layout = w.TestRender(func(*Window) View {
+		return DatePicker(DatePickerCfg{ID: "d", Dates: []time.Time{day},
+			MaxDate: day.AddDate(0, 0, -1), ColorTextOnSelect: body})
+	})
+	number := findTextShape(layout, "11")
+	if number == nil {
+		t.Fatal("day missing")
+	}
+	dis := guiTheme.TextStyleDisabled.Color.A
+	want = RGBA(body.R, body.G, body.B, dis)
+	if got := number.TC.TextStyle.Color; got != want {
+		t.Errorf("selected disabled day %v, want %v", got, want)
+	}
+}
+
+// The row cache is keyed on the text style, so a changed color shows while the
+// list is open.
+func TestCachedRowsFollowTextStyle(t *testing.T) {
+	for _, kind := range []string{"combobox", "palette"} {
+		w := NewTestWindow(t, WindowCfg{Width: 800, Height: 600})
+		style := guiTheme.TextStyleDef
+		view := func(vw *Window) View {
+			if kind == "palette" {
+				CommandPaletteShow("p", vw)
+				return CommandPalette(CommandPaletteCfg{ID: "p",
+					TextStyle: style, DetailStyle: style,
+					Items: []CommandPaletteItem{{ID: "a", Label: "a", Detail: "hint"}}})
+			}
+			StateMap[string, bool](vw, nsCombobox, capModerate).Set("p", true)
+			return Combobox(ComboboxCfg{ID: "p", TextStyle: style,
+				Options: []SelectOption{{Label: "a", Value: "a", Detail: "hint"}}})
+		}
+		w.TestRender(view)
+		style.Color = RGB(200, 0, 0)
+		shape := findTextShape(w.TestRender(nil), "hint")
+		if shape == nil {
+			t.Fatalf("%s: detail missing", kind)
+		}
+		if got := shape.TC.TextStyle.Color; got.R != 200 || got.G != 0 {
+			t.Errorf("%s: detail color %v, want the new hue", kind, got)
 		}
 	}
 }
