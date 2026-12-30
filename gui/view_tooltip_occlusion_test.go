@@ -32,7 +32,9 @@ func tipCenterView(w *Window) View {
 	return Column(ContainerCfg{
 		Sizing: FillFill, HAlign: HAlignCenter, VAlign: VAlignMiddle,
 		Content: []View{
-			WithTooltip(w, WithTooltipCfg{ID: "tip", Text: "tooltip",
+			// OffsetY -3 overlaps the card and the control, which
+			// TestWithTooltipOwnPopupKeepsHover needs (#1721).
+			WithTooltip(w, WithTooltipCfg{ID: "tip", Text: "tooltip", OffsetY: SomeF(-3),
 				Content: []View{Button(ButtonCfg{ID: "btn",
 					Content: []View{Text(TextCfg{Text: "Under the dialog"})}})}}),
 		},

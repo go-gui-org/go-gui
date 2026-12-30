@@ -32,6 +32,23 @@ func goldenFieldShadow() *BoxShadow {
 
 func goldenCases() []goldenCase {
 	cases := []goldenCase{
+		// Open tooltips (#1721): the default gap below and above the
+		// control, and a card with custom content.
+		goldenTooltipCase("tooltip_below", WithTooltipCfg{Text: "Save"}),
+		goldenTooltipCase("tooltip_above", WithTooltipCfg{
+			Text:   "Save",
+			Anchor: Some(FloatTopCenter),
+			TieOff: Some(FloatBottomCenter),
+		}),
+		goldenTooltipCase("tooltip_card", WithTooltipCfg{
+			Text: "Save",
+			Card: func(*Window) []View {
+				return []View{
+					Text(TextCfg{Text: "Save", TextStyle: CurrentTheme().TextStyleBody}),
+					Text(TextCfg{Text: "Ctrl+S", TextStyle: CurrentTheme().TextStyleSecondary}),
+				}
+			},
+		}),
 		// A rotated label beside a Fill panel (#1641). The panel takes the
 		// width the turn left over, so the two boxes meet with no gap.
 		{
@@ -3628,6 +3645,27 @@ func goldenContentTransitionCase(name string, v float32) goldenCase {
 					Kind: ContentTransitionNumeric,
 				},
 			}, v)
+		},
+	}
+}
+
+// goldenTooltipCase records a button in the middle of the window with its
+// tooltip open. The state is seeded: no hover runs, so the case needs no delay.
+func goldenTooltipCase(name string, cfg WithTooltipCfg) goldenCase {
+	return goldenCase{
+		name: name,
+		build: func(w *Window) View {
+			c := cfg
+			c.ID = "tip"
+			c.Content = []View{Button(ButtonCfg{ID: "btn", Label: "Save"})}
+			// The wrapper sits in the root's scope, which has no ID.
+			w.viewState.tooltip.id = "tip"
+			w.viewState.tooltip.popupID = ScopeID("tip", "popup")
+			return Column(ContainerCfg{
+				Sizing: FillFill, HAlign: HAlignCenter, VAlign: VAlignMiddle,
+				SizeBorder: NoBorder,
+				Content:    []View{WithTooltip(w, c)},
+			})
 		},
 	}
 }
