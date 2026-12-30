@@ -88,6 +88,10 @@ type InputDateCfg struct {
 	DayStyle   func(day time.Time, st DatePickerDayState) DatePickerDayStyle
 	Padding    Padding
 	SizeBorder Border
+	// Shadow draws a box shadow around the field. Nil draws none. The
+	// pointer is passed as is, and the focus glow is drawn over it.
+	// exportaudit:keep — caller-facing config (issue #1748)
+	Shadow *BoxShadow
 	// CellSpacing gaps the day cells. Unset takes the theme default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	CellSpacing Spacing
@@ -394,6 +398,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 		ColorBorder: cfg.Colors.Border,
 		SizeBorder:  cfg.SizeBorder,
 		Radius:      cfg.RadiusBorder,
+		Shadow:      cfg.Shadow,
 		Padding:     cfg.Padding,
 		Sizing:      cfg.Sizing,
 		Width:       cfg.Width,
@@ -663,22 +668,6 @@ func inputDateFocusAfterPick(id string, picked int, ctx EventCtx) {
 		return
 	}
 	inputDateFocusOpener(id, ctx.Window)
-}
-
-// inputDatePointerEvent reports whether e is a mouse or touch press. A
-// screen reader's press arrives as a mouse down marked a11yPress and
-// counts as a keyboard action, as do a key down (Enter) and a key up
-// (a button's Space click fires on release).
-func inputDatePointerEvent(e *Event) bool {
-	if e == nil || e.a11yPress {
-		return false
-	}
-	switch e.Type {
-	case EventMouseDown, EventMouseUp,
-		EventTouchesBegan, EventTouchesEnded:
-		return true
-	}
-	return false
 }
 
 // inputDateFocusOpener gives focus back to the field that opened the

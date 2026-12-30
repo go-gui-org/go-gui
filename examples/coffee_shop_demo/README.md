@@ -64,7 +64,5 @@ Places where a stock widget did not fit, and what the example does instead:
   with an icon needs a `CustomView`, which loses the stock padding. The menus
   here are a `gui.Popover` with a list
   ([#1745](https://github.com/go-gui-org/go-gui/issues/1745)).
-- **Search field:** `gui.Input` has no shadow, so a box behind it draws one
-  ([#1748](https://github.com/go-gui-org/go-gui/issues/1748)).
 - **Charts and the fade below the cards:** they are plain boxes on a
   `gui.Canvas` ([#1750](https://github.com/go-gui-org/go-gui/issues/1750)).

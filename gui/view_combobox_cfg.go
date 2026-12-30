@@ -47,7 +47,11 @@ type ComboboxCfg struct {
 	// SizeBorder and Radius style the field. Unset takes the theme
 	// default.
 	SizeBorder Border
-	Radius     Radius
+	// Shadow draws a box shadow around the field. Nil draws none. The
+	// pointer is passed as is, and the focus glow is drawn over it.
+	// exportaudit:keep — caller-facing config (issue #1748)
+	Shadow *BoxShadow
+	Radius Radius
 	// MinWidth and MaxWidth bound the field's width, and the dropdown's
 	// MaxWidth. 0 takes the theme default.
 	MinWidth float32

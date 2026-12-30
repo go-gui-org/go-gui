@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Added
 
+- **`Shadow` on the field frames (#1748).** `InputCfg`, `NumericInputCfg`,
+  `InputDateCfg`, `SelectCfg`, `ComboboxCfg` and `InputGroupCfg` take a
+  `Shadow *BoxShadow`, so a field can have the same shadow as the buttons beside
+  it. The focus glow is drawn over it. Dropdowns and calendars keep the theme's
+  popover shadow, and an `InputGroup` segment takes no shadow of its own. That
+  includes `InputGroupButton`, which drew a `ButtonCfg.Shadow` cut off at the
+  group edge.
+
 - **Badge border (#1746).** `BadgeCfg.SizeBorder` draws a border on a badge or a
   dot, and `BadgeCfg.ColorBorder` sets its color. An unset color takes the label
   color at a low alpha, so the edge matches the variant with no color math at
@@ -108,6 +116,9 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **A focused `Button` with a `Shadow` shows the focus glow (#1748).** The
+  button's own shadow took the place of the glow. Both are now drawn.
 
 - **A disabled weekend day in `DatePicker` draws as any disabled day (#1725).**
   It kept the weekend color, faded to the disabled strength.

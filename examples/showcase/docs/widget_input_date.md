@@ -137,6 +137,7 @@ that names a disabled day is refused.
 | ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | Padding           | Padding                                                | Inner padding                                                                                   |
 | SizeBorder        | Border                                                 | Border width                                                                                    |
+| Shadow            | *BoxShadow                                             | Box shadow of the field; nil draws none. The focus glow is drawn over it                        |
 | CellSpacing       | Spacing                                                | Gap between calendar day cells                                                                  |
 | Radius            | Radius                                                 | Corner radius                                                                                   |
 | RadiusBorder      | Radius                                                 | Outer border radius                                                                             |

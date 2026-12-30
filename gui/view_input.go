@@ -132,6 +132,10 @@ type InputCfg struct {
 	Padding    Padding
 	Radius     Radius
 	SizeBorder Border
+	// Shadow draws a box shadow around the field. Nil draws none. The
+	// pointer is passed as is, and the focus glow is drawn over it.
+	// exportaudit:keep — caller-facing config (issue #1748)
+	Shadow *BoxShadow
 	// Width fixes the width. A set Width skips the theme MinWidth default.
 	Width float32
 	// Height fixes the field height. It is mostly useful with
@@ -256,15 +260,6 @@ type InputCfg struct {
 	// Invisible hides the field: it draws nothing and cannot take
 	// focus. A set Label is hidden too.
 	Invisible bool
-}
-
-// a11yReadOnlyState maps a ReadOnly flag to the announced accessibility
-// state. Used by the NumericInput/InputDate wrappers.
-func a11yReadOnlyState(readOnly bool) AccessState {
-	if readOnly {
-		return AccessStateReadOnly
-	}
-	return AccessStateNone
 }
 
 // Input creates a text input field view.
@@ -441,6 +436,7 @@ func Input(cfg InputCfg) View {
 		Invisible:   cfg.Invisible,
 		Padding:     cfg.Padding,
 		Radius:      RadiusPx(radius),
+		Shadow:      cfg.Shadow,
 		Sizing:      cfg.Sizing,
 		Scrollable:  cfg.Scrollable,
 		inkScrollX:  true, // sideways overflow is ink on the right (scrollMirrorsX)

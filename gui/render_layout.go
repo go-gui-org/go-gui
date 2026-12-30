@@ -309,18 +309,21 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 	}
 	mx, my := cullMargin, cullMargin
 	if s.fx != nil && s.fx.Shadow != nil {
-		sh := s.fx.Shadow
-		ext := f32Abs(sh.BlurRadius) + f32Abs(sh.Spread)
-		if dx := f32Abs(sh.OffsetX) + ext; f32IsFinite(dx) {
-			mx += dx
-		} else {
+		// The two shadows overlap, so the larger reach on each axis
+		// covers both.
+		dx, dy, ok := shadowReach(s.fx.Shadow)
+		if !ok {
 			return false
 		}
-		if dy := f32Abs(sh.OffsetY) + ext; f32IsFinite(dy) {
-			my += dy
-		} else {
-			return false
+		if s.fx.focusRing != nil {
+			rx, ry, rok := shadowReach(s.fx.focusRing)
+			if !rok {
+				return false
+			}
+			dx, dy = max(dx, rx), max(dy, ry)
 		}
+		mx += dx
+		my += dy
 	}
 	// A blur paints a halo past the bounds; the GL backend spreads it
 	// about 1.5x the radius, so 2x leaves room.
@@ -344,6 +347,15 @@ func childClippedOut(s *Shape, clip drawClip) bool {
 		Width: b.Width + 2*mx, Height: b.Height + 2*my,
 	}
 	return !rectsOverlap(grown, clip)
+}
+
+// shadowReach is how far sh may paint past its shape on each axis. ok is
+// false when the values are not finite and no reach can be given.
+func shadowReach(sh *BoxShadow) (dx, dy float32, ok bool) {
+	ext := f32Abs(sh.BlurRadius) + f32Abs(sh.Spread)
+	dx = f32Abs(sh.OffsetX) + ext
+	dy = f32Abs(sh.OffsetY) + ext
+	return dx, dy, f32IsFinite(dx) && f32IsFinite(dy)
 }
 
 // subtreePaintsOut reports whether a descendant of l may paint inside
@@ -447,25 +459,10 @@ func renderContainer(shape *Shape, _ Color, clip drawClip, w *Window) {
 	hasFX := fx != nil
 	body := containerBody(shape)
 
-	// Shadow
-	if hasFX && fx.Shadow != nil &&
-		fx.Shadow.Color.A > 0 &&
-		(fx.Shadow.BlurRadius > 0 || fx.Shadow.OffsetX != 0 ||
-			fx.Shadow.OffsetY != 0 || fx.Shadow.Spread > 0) {
-		emitRenderer(RenderCmd{
-			Kind:       RenderShadow,
-			X:          body.X,
-			Y:          body.Y,
-			W:          body.Width,
-			H:          body.Height,
-			Radius:     shape.Radius,
-			BlurRadius: fx.Shadow.BlurRadius,
-			Spread:     fx.Shadow.Spread,
-			Color: dimColor(fx.Shadow.Color,
-				shape.Opacity, shape.Disabled),
-			OffsetX: fx.Shadow.OffsetX,
-			OffsetY: fx.Shadow.OffsetY,
-		}, w)
+	// Shadow, then the focus glow over it. Both sit under the fill.
+	if hasFX {
+		emitBoxShadow(shape, body, fx.Shadow, w)
+		emitBoxShadow(shape, body, fx.focusRing, w)
 	}
 
 	// Fill. Exactly one of these paints the body. The border is not
@@ -536,6 +533,29 @@ func renderContainer(shape *Shape, _ Color, clip drawClip, w *Window) {
 	if rectsOverlap(body, clip) {
 		renderShapeBorder(shape, body, shape.Radius, w)
 	}
+}
+
+// emitBoxShadow draws one box shadow of shape around body. A nil shadow,
+// and one that would paint nothing, emits no command.
+func emitBoxShadow(shape *Shape, body drawClip, sh *BoxShadow, w *Window) {
+	if sh == nil || sh.Color.A == 0 ||
+		!(sh.BlurRadius > 0 || sh.OffsetX != 0 ||
+			sh.OffsetY != 0 || sh.Spread > 0) {
+		return
+	}
+	emitRenderer(RenderCmd{
+		Kind:       RenderShadow,
+		X:          body.X,
+		Y:          body.Y,
+		W:          body.Width,
+		H:          body.Height,
+		Radius:     shape.Radius,
+		BlurRadius: sh.BlurRadius,
+		Spread:     sh.Spread,
+		Color:      dimColor(sh.Color, shape.Opacity, shape.Disabled),
+		OffsetX:    sh.OffsetX,
+		OffsetY:    sh.OffsetY,
+	}, w)
 }
 
 // fillDims reports whether a shape's own fill takes the disabled dim.

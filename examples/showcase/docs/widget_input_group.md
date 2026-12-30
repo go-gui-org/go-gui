@@ -38,6 +38,11 @@ Make each segment with a constructor:
 The constructors remove the segment's own border, radius and focus glow. You
 cannot make a segment with a doubled border by mistake.
 
+The group clips its segments, so `InputGroupInput`, `InputGroupSelect` and
+`InputGroupButton` also remove the segment's `Shadow`. Set
+`InputGroupCfg.Shadow` to put a shadow on the whole control. Nil draws none. The
+focus glow is drawn over it.
+
 A `Label` on an input or a select does not show inside a group. It becomes the
 accessible name of the segment. Put a visible label above the group.
 

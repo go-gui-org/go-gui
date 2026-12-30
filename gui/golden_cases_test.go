@@ -25,6 +25,11 @@ import (
 // diff never reflects a different input color.
 var goldenHSLA = HSLA{H: 210, S: 0.6, L: 0.5, A: 1}
 
+// goldenFieldShadow is an app's own field shadow in the shadow recordings.
+func goldenFieldShadow() *BoxShadow {
+	return &BoxShadow{Color: RGBA(0, 0, 0, 90), OffsetY: 2, BlurRadius: 11}
+}
+
 func goldenCases() []goldenCase {
 	cases := []goldenCase{
 		// A rotated label beside a Fill panel (#1641). The panel takes the
@@ -196,6 +201,43 @@ func goldenCases() []goldenCase {
 			focusID: "in",
 			build: func(_ *Window) View {
 				return Input(InputCfg{ID: "in", Text: "typed value"})
+			},
+		},
+		{
+			// An app's own shadow on a field, at rest (#1748).
+			name: "input_shadow",
+			build: func(_ *Window) View {
+				return Input(InputCfg{ID: "in", Text: "typed value",
+					Shadow: goldenFieldShadow()})
+			},
+		},
+		{
+			// Focused: the own shadow stays and the ring is drawn over it.
+			name:    "input_shadow_focus",
+			focusID: "in",
+			build: func(_ *Window) View {
+				return Input(InputCfg{ID: "in", Text: "typed value",
+					Shadow: goldenFieldShadow()})
+			},
+		},
+		{
+			// The other five field frames with a shadow (#1748). The
+			// window is taller so that all five are on screen.
+			name:   "field_shadows",
+			height: 400,
+			build: func(_ *Window) View {
+				sh := goldenFieldShadow()
+				return Column(ContainerCfg{SizeBorder: NoBorder, Content: []View{
+					NumericInput(NumericInputCfg{ID: "num", Shadow: sh,
+						StepCfg: NumericStepCfg{ShowButtons: true}}),
+					InputDate(InputDateCfg{ID: "date", Shadow: sh}),
+					Select(SelectCfg{ID: "sel", Items: []string{"a"}, Shadow: sh}),
+					Combobox(ComboboxCfg{ID: "cb", Items: []string{"a"}, Shadow: sh}),
+					InputGroup(InputGroupCfg{ID: "grp", Shadow: sh,
+						Segments: []InputGroupSegment{
+							InputGroupInput(InputCfg{ID: "in"}),
+						}}),
+				}})
 			},
 		},
 		{

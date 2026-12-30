@@ -164,7 +164,11 @@ type SelectCfg struct {
 	// SizeBorder and Radius style the field's frame. Unset takes the
 	// theme default.
 	SizeBorder Border
-	Radius     Radius
+	// Shadow draws a box shadow around the field. Nil draws none. The
+	// pointer is passed as is, and the focus glow is drawn over it.
+	// exportaudit:keep — caller-facing config (issue #1748)
+	Shadow *BoxShadow
+	Radius Radius
 	// MinWidth and MaxWidth bound the field's width. With no MinWidth the
 	// field is at least Theme.SizeFieldMinWidth wide; see NoMinWidthFloor.
 	MinWidth float32
@@ -428,6 +432,7 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 		ColorBorder: colors.Border,
 		SizeBorder:  BorderPx(sizeBorder),
 		Radius:      RadiusPx(radius),
+		Shadow:      cfg.Shadow,
 		Padding:     cfg.Padding,
 		Sizing:      cfg.Sizing,
 		MinWidth:    cfg.MinWidth,

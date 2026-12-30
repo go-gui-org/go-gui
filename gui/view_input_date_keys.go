@@ -56,3 +56,19 @@ func inputDateTextKeyDown(
 	ctx.Window.SetFocus(ScopeID(cfgID, "picker"))
 	ctx.Consume()
 }
+
+// inputDatePointerEvent reports whether e is a mouse or touch press. A
+// screen reader's press arrives as a mouse down marked a11yPress and
+// counts as a keyboard action, as do a key down (Enter) and a key up
+// (a button's Space click fires on release).
+func inputDatePointerEvent(e *Event) bool {
+	if e == nil || e.a11yPress {
+		return false
+	}
+	switch e.Type {
+	case EventMouseDown, EventMouseUp,
+		EventTouchesBegan, EventTouchesEnded:
+		return true
+	}
+	return false
+}

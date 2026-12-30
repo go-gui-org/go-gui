@@ -9,6 +9,12 @@ type shapeEffects struct {
 	ColorFilter    *ColorFilter
 	BlurRadius     float32
 
+	// focusRing is the theme's focus glow on a shape that already has its
+	// own Shadow; it is drawn over that shadow (#1748). Nil otherwise: a
+	// shape with no shadow takes the glow in Shadow itself. So focusRing is
+	// only ever set together with Shadow.
+	focusRing *BoxShadow
+
 	// focusOutline is the extra focus ring of a control (#1430). The
 	// zero value draws nothing. Held by value: it adds no allocation
 	// to the one the focused shape's effects already cost.
