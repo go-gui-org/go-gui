@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Added
 
+- **Tinted badge (#1719).** `BadgeCfg.Fill: gui.BadgeFillTinted` draws a pale,
+  opaque fill with the label in the status color. A status variant takes the
+  tint from the theme's `Color*Subtle` token, and `BadgeDefault` takes it from
+  `Color`. The label is adjusted until it reads on the tint, so apps no longer
+  draw their own pill for this. Solid badges do not change.
+
 - **Semibold text (#1725).** `TextStyle.Semibold()` asks for weight 600. A
   family with no semibold face uses a variable face at 600, then its bold face,
   then its regular face. The default fonts on macOS and Linux draw it as bold.

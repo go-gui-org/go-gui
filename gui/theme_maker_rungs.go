@@ -61,6 +61,7 @@ func (theme *Theme) fillTextRungs(
 	// drew a white label on it at contrast 1.26-1.32. Badge
 	// re-pairs per variant and per caller fill.
 	theme.badgeStyle.TextStyle.Color = textOnFor(theme.badgeStyle.Colors.Base)
+	theme.fillBadgeTints()
 
 	// Heading roles take the title roles (visual-refresh §2.2): a widget
 	// rendering a heading, a group-box title, a dialog title, a tab
@@ -110,6 +111,42 @@ func (theme *Theme) fillTextRungs(
 	// foreground, as on a selected tab (issue #373).
 	theme.segmentedStyle.textStyleSelected =
 		textOnFill(ts, true, theme.ColorTextOnSelect)
+}
+
+// fillBadgeTints pairs each status badge's subtle token with its status
+// text role (issue #1719). The role is solved against the page and the
+// panel only, so it is solved again against the tint.
+func (theme *Theme) fillBadgeTints() {
+	base := badgeTintBase(theme)
+	s := &theme.badgeStyle
+	s.tintInfo = badgeTintFor(theme.ColorAccentSubtle, theme.TextStyleLink.Color, base)
+	s.tintSuccess = badgeTintFor(theme.ColorSuccessSubtle, theme.TextStyleSuccess.Color, base)
+	s.tintWarning = badgeTintFor(theme.ColorWarningSubtle, theme.TextStyleWarning.Color, base)
+	s.tintError = badgeTintFor(theme.ColorErrorSubtle, theme.TextStyleError.Color, base)
+}
+
+// badgeTintBase is the opaque surface a badge tint is blended over: the
+// panel, over the background. A bare ThemeCfg states neither, so black or
+// white, opposite to the text, is under them. An unset color has no alpha
+// and lets the one below through.
+func badgeTintBase(t *Theme) Color {
+	under := White
+	// Light text (black reads on it) means a dark theme.
+	if textOnFor(t.TextStyleBody.Color).Eq(RGB(0, 0, 0)) {
+		under = Black
+	}
+	return t.ColorPanel.Over(t.ColorBackground.Over(under))
+}
+
+// badgeTintFor blends subtle over base and moves role until it reads on
+// the result. The fill is opaque, so the contrast holds on any surface the
+// badge sits on, a selected row included. Values only; no allocation.
+func badgeTintFor(subtle, role, base Color) badgeTint {
+	fill := subtle.Over(base)
+	return badgeTint{
+		fill: fill,
+		text: readableOn(role.Over(fill), contrastText, fill),
+	}
 }
 
 // textStyleOnPage is body in the stated color, or, when none is stated,

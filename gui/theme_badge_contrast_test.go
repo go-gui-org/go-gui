@@ -136,3 +136,94 @@ func TestBadgeLabelKeepsCallerTextStyle(t *testing.T) {
 		t.Errorf("caller text color = %v, want %v", got, want)
 	}
 }
+
+// tintedBadge builds a tinted badge under the current theme and returns the
+// fill and the label color a frame paints.
+func tintedBadge(t *testing.T, cfg BadgeCfg) (fill, label Color) {
+	t.Helper()
+	cfg.Fill = BadgeFillTinted
+	layout := generateViewLayout(Badge(cfg), &Window{})
+	if len(layout.Children) != 1 {
+		t.Fatalf("badge has %d children, want 1", len(layout.Children))
+	}
+	return layout.Shape.Color, layout.Children[0].Shape.TC.TextStyle.Color
+}
+
+// checkTinted states the contract of the tinted form: an opaque fill, so
+// the surface below cannot change the contrast, and a label that reads.
+func checkTinted(t *testing.T, name string, fill, label Color) {
+	t.Helper()
+	if fill.A != 255 || label.A != 255 {
+		t.Errorf("%s: fill %v / label %v, want both opaque", name, fill, label)
+	}
+	if got := contrastRatio(label, fill); got < contrastText {
+		t.Errorf("%s: label %v on %v is contrast %.2f, want >= %.2f",
+			name, label, fill, got, contrastText)
+	}
+}
+
+// The status text roles are solved against the page and the panel, not
+// against a tint over them, so the badge needs its own correction
+// (issue #1719).
+func TestBadgeTintedReadable(t *testing.T) {
+	restore := CurrentTheme()
+	defer applyTheme(&restore)
+
+	custom := []Color{
+		RGB(250, 240, 180), RGB(10, 20, 60), RGB(128, 128, 128),
+		RGB(255, 0, 200), RGBA(40, 160, 90, 120),
+	}
+	for _, name := range ThemeRegisteredNames() {
+		theme, ok := ThemeGet(name)
+		if !ok {
+			t.Fatalf("theme %q registered but not retrievable", name)
+		}
+		applyTheme(&theme)
+		for _, v := range badgeVariantCases {
+			if v.variant == BadgeDefault {
+				continue
+			}
+			fill, label := tintedBadge(t, BadgeCfg{Label: "x", Variant: v.variant})
+			checkTinted(t, name+"/"+v.name, fill, label)
+		}
+		for _, c := range custom {
+			fill, label := tintedBadge(t, BadgeCfg{Label: "x", Color: c})
+			checkTinted(t, name+"/"+c.String(), fill, label)
+			if fill.Eq(c) {
+				t.Errorf("%s: %v was not tinted", name, c)
+			}
+		}
+	}
+}
+
+// A ThemeCfg built from nothing states no surfaces. The tint still needs
+// an opaque base to be measured against.
+func TestBadgeTintedBareThemeCfg(t *testing.T) {
+	restore := CurrentTheme()
+	defer applyTheme(&restore)
+
+	for _, text := range []Color{White, Black} {
+		theme := ThemeMaker(ThemeCfg{
+			TextStyleDef: TextStyle{Color: text, Size: sizeTextMedium},
+		})
+		applyTheme(&theme)
+		fill, label := tintedBadge(t, BadgeCfg{Label: "x", Variant: BadgeWarning})
+		checkTinted(t, "bare "+text.String(), fill, label)
+	}
+}
+
+// The theme's subtle token is the override seam for the tint.
+func TestBadgeTintedUsesSubtleToken(t *testing.T) {
+	restore := CurrentTheme()
+	defer applyTheme(&restore)
+
+	cfg := baseCfg()
+	cfg.ColorSuccessSubtle = RGB(20, 60, 30)
+	theme := ThemeMaker(cfg)
+	applyTheme(&theme)
+	fill, _ := tintedBadge(t, BadgeCfg{Label: "x", Variant: BadgeSuccess})
+	if !fill.Eq(cfg.ColorSuccessSubtle) {
+		t.Errorf("fill = %v, want the stated subtle %v",
+			fill, cfg.ColorSuccessSubtle)
+	}
+}

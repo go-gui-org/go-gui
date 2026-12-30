@@ -95,9 +95,9 @@ TabControl, Breadcrumb, Splitter, Table, DatePickerRoller, ThemePicker and
 ColorSwatch are tab stops only if the app sets `Focusable`. This breaks
 FOCUS-REACH, which is a SHOULD rule. There is no decision on a change yet.
 
-Related issues that are tracked separately: #1719 (tinted badge), #1721
-(tooltip), #1723 (radius, separators, segmented tint), #1724 (popover hover,
-dialog click-outside, reduced motion).
+Related issues that are tracked separately: #1721 (tooltip), #1723 (radius,
+separators, segmented tint), #1724 (popover hover, dialog click-outside, reduced
+motion).
 
 ## Exceptions
 
