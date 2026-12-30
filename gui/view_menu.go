@@ -114,6 +114,12 @@ func menuOnKeyDown(cfg MenubarCfg,
 		// with a nil Layout, so dispatch never sees it and the item's
 		// own click cue cannot fire. The cue leads the callbacks and
 		// ignores consumption, matching the mouse path (issue #468).
+		// A KeepOpen item outlives its pick, so a held key would flip its
+		// tick on every repeat.
+		if item.KeepOpen && e.KeyRepeat {
+			e.IsHandled = true
+			return
+		}
 		playSoundCue(resolveSoundCue(guiTheme.Sounds.Click,
 			cfg.Sound, cfg.SoundDisabled), w)
 		focusBeforeAction := w.FocusID()
@@ -134,8 +140,9 @@ func menuOnKeyDown(cfg MenubarCfg,
 		// Same rule as the mouse path (menuItemClick): an action that
 		// moved focus, such as the Input menu giving it back to its
 		// field, keeps that focus.
-		if len(item.Submenu) == 0 {
-			if w.FocusID() == focusBeforeAction {
+		moved := w.FocusID() != focusBeforeAction
+		if !menuItemStaysOpen(item) || moved {
+			if !moved {
 				w.ClearFocus()
 			}
 			sm.Delete(cfg.ID)
@@ -207,6 +214,13 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 		}
 	}
 
+	// A submenu's items share one icon column, as wide as its widest icon.
+	// Bar items sit side by side, so the bar has none.
+	var iconWidth float32
+	if level > 0 {
+		iconWidth = menuIconColumn(cfg.TextStyle, items, w)
+	}
+
 	views := make([]View, 0, len(items))
 	for _, item := range items {
 		// Determine padding.
@@ -240,6 +254,7 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 		configured.checkGutter = gutter
 		configured.checkGutterStyle = cfg.TextStyle
 		configured.textStyle = ts
+		configured.iconWidth = iconWidth
 
 		// Resolve CommandID from registered commands.
 		if configured.CommandID != "" {
@@ -303,6 +318,20 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 		}
 	}
 	return views
+}
+
+// menuIconColumn returns the width of the widest item icon, or 0 when no item
+// has one. An item with a CustomView draws no icon, so it is not measured.
+func menuIconColumn(base TextStyle, items []MenuItemCfg, w *Window) float32 {
+	iconBase := textIconStyle(base)
+	var widest float32
+	for i := range items {
+		if items[i].CustomView != nil || !items[i].hasIcon() {
+			continue
+		}
+		widest = max(widest, iconSlotWidth(items[i].Icon, iconBase, w))
+	}
+	return widest
 }
 
 // makeMenuAmendLayout clears menu selection when the widget

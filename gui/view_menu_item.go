@@ -1,5 +1,7 @@
 package gui
 
+import "slices"
+
 // Menu item sentinel IDs.
 const (
 	menuSeparatorID  = "__separator__"
@@ -28,12 +30,13 @@ const (
 // text, separators, subtitles, or submenus.
 type MenuItemCfg struct {
 	textStyle TextStyle
-	// CustomView replaces the item's label (and its submenu arrow and
+	// CustomView replaces the item's label (and its icon, submenu arrow and
 	// shortcut hint). The item then has no padding unless Padding is set.
 	CustomView View
 	// Action runs when the item is chosen, before MenubarCfg.Action. With
 	// a CommandID and no Action, the command's Execute runs. The EventCtx
-	// has a nil Layout.
+	// has a nil Layout. A leaf item closes the menu afterwards, unless KeepOpen
+	// is set.
 	Action func(*MenuItemCfg, EventCtx)
 
 	// Public configuration.
@@ -48,10 +51,15 @@ type MenuItemCfg struct {
 	// top-level menubar item ignores Check.
 	Check MenuCheckKind
 	// Checked shows the mark of a Check item. The app owns it: a pick runs
-	// Action and the menu closes. When it builds the menu again, the app
-	// toggles a checkbox's Checked, and sets the chosen radio item and clears
-	// the other radio items. The widget never changes it.
+	// Action and the menu closes, or stays open with KeepOpen. When it builds
+	// the menu again, the app toggles a checkbox's Checked, and sets the chosen
+	// radio item and clears the other radio items. The widget never changes it.
 	Checked bool
+	// KeepOpen makes a pick run the actions and leave the menu open, with the
+	// focus and the highlight unchanged, so the user can pick again. It has no
+	// effect on an item with a Submenu, which stays open already. An action that
+	// moves or clears the focus still closes the menu.
+	KeepOpen bool
 	// Disabled greys the item and takes its input away: no click, no keyboard
 	// selection, no accessibility press, and its submenu cannot be used. It
 	// combines with CommandID by OR: the item is also disabled while the
@@ -63,6 +71,13 @@ type MenuItemCfg struct {
 	// item takes the command's label (when Text is empty), shows its
 	// shortcut, and is disabled while CanExecute is false.
 	CommandID string
+
+	// Icon draws before the label, after the check mark. A submenu's items then
+	// share an icon column, so all text labels line up; a top-level menubar item
+	// reserves no column. Unset Size and Color take the label's; a
+	// subtitle's icon takes the items' size. A CustomView
+	// replaces the icon.
+	Icon IconCfg
 
 	// Internal — resolved shortcut hint text.
 	shortcutText string
@@ -87,6 +102,9 @@ type MenuItemCfg struct {
 	// checkGutterStyle is the menu's own text style, set by menuBuild. The gutter
 	// takes its size and face from it, never from the item's style.
 	checkGutterStyle TextStyle
+	// Internal — set by menuBuild: the width of the icon column that the item
+	// and its siblings share, or 0 when none of them has an icon.
+	iconWidth float32
 
 	// Separator draws a line. Use MenuSeparator, which also sets the ID.
 	Separator bool
@@ -164,137 +182,7 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 		itemColor = itemCfg.colorSelect
 	}
 
-	// A menu item's label is the app's, and static per call site, so the
-	// ownership rule admits the correction — but the band is the face's,
-	// not each run's. Items stack in a list at a regular pitch, so
-	// measuring per run would move a descender-free label down while
-	// leaving its descending neighbour where it was, and the unevenness
-	// reads down the whole menu. Cap band, whatever the item says
-	// (issue #346). Set below only where the widget owns the text — a
-	// CustomView's content is the app's to place.
-	var opticalAmend func(EventCtx)
-
-	// The selected fill and the text on it travel together: a
-	// selected item draws its label — and the shortcut hint derived
-	// from it — in the paired foreground (issue #373).
-	textStyle := textOnFill(itemCfg.textStyle,
-		itemCfg.selected, itemCfg.colorTextOnSelect)
-
-	var content View
-	if itemCfg.CustomView != nil {
-		content = itemCfg.CustomView
-	} else {
-		mode := TextModeSingleLine
-		if itemCfg.sizing == FillFit {
-			mode = TextModeWrap
-		}
-		// A wrapping label is included, unlike Select's and Input's.
-		// The exclusion there is about a *block* whose later lines the
-		// text layout places against a top-aligned box; a menu item's
-		// box hugs its label, so the reserved descent that goes unused
-		// is the last line's either way, and the offset is the same
-		// one.
-		opticalAmend = OpticalCenterLabelText
-		label := Text(TextCfg{
-			Text:      itemCfg.Text,
-			TextStyle: textStyle,
-			Mode:      mode,
-		})
-		hasHint := itemCfg.shortcutText != ""
-		hasArrow := len(itemCfg.Submenu) > 0
-		hasGutter := itemCfg.checkGutter && itemCfg.level > 0
-		if (hasHint || hasArrow || hasGutter) && itemCfg.level > 0 {
-			// The label and its trailing parts (shortcut hint, submenu
-			// arrow) are direct children of this row, so the optical
-			// correction goes here and reaches all of them — they must
-			// move together or the row reads skewed. The outer column
-			// then has no text child of its own left to correct.
-			rowAmend := opticalAmend
-			opticalAmend = nil
-			// Exact capacity: label + spacer + at most two trailers.
-			n := 2
-			if hasGutter {
-				n++
-			}
-			if hasHint {
-				n++
-			}
-			if hasArrow {
-				n++
-			}
-			parts := make([]View, 0, n)
-			first := label
-			trailAmend := rowAmend
-			if hasArrow {
-				// A word with no break opportunity paints wider than the
-				// box the row leaves the label, and the arrow is its own
-				// shape on the same line, so unclipped ink would run
-				// through it. A leaf text's Clip does not clip its own
-				// ink, so the label sits in a clipping wrapper instead.
-				// The wrapper takes the label's optical correction: the
-				// label is no longer a direct child of the row. The row
-				// keeps the correction for the hint and the arrow. The
-				// correction moves the label down past the wrapper's
-				// bottom, which would cut a descender, so the wrapper
-				// grows by the shift (selectLabelAmend). The row grows too:
-				// the wrapper's clip is cut against its ancestors' boxes,
-				// and the row's is the first of them (menuRowAmend).
-				trailAmend = menuRowAmend
-				first = Row(ContainerCfg{
-					Sizing:      FillFit,
-					Padding:     NoPadding,
-					SizeBorder:  NoBorder,
-					Clip:        true,
-					AmendLayout: selectLabelAmend,
-					Content:     []View{label},
-				})
-			}
-			if hasGutter {
-				parts = append(parts, menuCheckGutter(itemCfg, textStyle))
-			}
-			parts = append(parts, first, Rectangle(RectangleCfg{
-				Sizing: FillFit,
-			}))
-			if hasHint {
-				// A shortcut hint is supporting text on a live item.
-				// It used to borrow dimAlpha, the disabled dim, which
-				// made an enabled item read as a dead one (issue #335).
-				// A selected item's color is the one paired with its
-				// fill, so only its alpha changes, even when it equals
-				// the body color.
-				quiet := themedRole
-				if itemCfg.selected {
-					quiet = withRoleAlpha
-				}
-				hintStyle := quiet(textStyle, guiTheme.TextStyleSecondary)
-				parts = append(parts, Text(TextCfg{
-					Text:      itemCfg.shortcutText,
-					TextStyle: hintStyle,
-					Mode:      TextModeSingleLine,
-				}))
-			}
-			if hasArrow {
-				// Its own single-line text after the Fill spacer: it
-				// sits at the right edge and cannot wrap onto a line of
-				// its own when the label is long (issue #1443). The
-				// leading spaces in the constant are the minimum gap.
-				parts = append(parts, Text(TextCfg{
-					Text:      submenuIndicator,
-					TextStyle: textStyle,
-					Mode:      TextModeSingleLine,
-				}))
-			}
-			content = Row(ContainerCfg{
-				Sizing:      FillFit,
-				Padding:     NoPadding,
-				SizeBorder:  NoBorder,
-				AmendLayout: trailAmend,
-				Content:     parts,
-			})
-		} else {
-			content = label
-		}
-	}
+	content, opticalAmend := menuItemContent(itemCfg)
 
 	itemID := itemCfg.ID
 	cfgFocusID := menubarCfg.ID
@@ -367,6 +255,176 @@ func menuItem(menubarCfg MenubarCfg, itemCfg MenuItemCfg, extra ...View) View {
 	})
 }
 
+// menuItemContent builds what a menu item draws: its CustomView, or its label
+// with the gutter, icon, shortcut hint and submenu arrow. The returned hook is
+// the optical correction the item itself must run, or nil when a row inside the
+// content runs it, or when the content is a CustomView.
+//
+// A menu item's label is the app's, and static per call site, so the
+// ownership rule admits the correction — but the band is the face's,
+// not each run's. Items stack in a list at a regular pitch, so
+// measuring per run would move a descender-free label down while
+// leaving its descending neighbour where it was, and the unevenness
+// reads down the whole menu. Cap band, whatever the item says
+// (issue #346). Set below only where the widget owns the text — a
+// CustomView's content is the app's to place.
+func menuItemContent(itemCfg MenuItemCfg) (content View,
+	opticalAmend func(EventCtx)) {
+	if itemCfg.CustomView != nil {
+		return itemCfg.CustomView, nil
+	}
+	// The selected fill and the text on it travel together: a
+	// selected item draws its label — and the shortcut hint derived
+	// from it — in the paired foreground (issue #373).
+	textStyle := textOnFill(itemCfg.textStyle,
+		itemCfg.selected, itemCfg.colorTextOnSelect)
+
+	mode := TextModeSingleLine
+	if itemCfg.sizing == FillFit {
+		mode = TextModeWrap
+	}
+	// A wrapping label is included, unlike Select's and Input's.
+	// The exclusion there is about a *block* whose later lines the
+	// text layout places against a top-aligned box; a menu item's
+	// box hugs its label, so the reserved descent that goes unused
+	// is the last line's either way, and the offset is the same
+	// one.
+	opticalAmend = OpticalCenterLabelText
+	label := Text(TextCfg{
+		Text:      itemCfg.Text,
+		TextStyle: textStyle,
+		Mode:      mode,
+	})
+	hasHint := itemCfg.shortcutText != ""
+	hasArrow := len(itemCfg.Submenu) > 0
+	hasGutter := itemCfg.checkGutter && itemCfg.level > 0
+	// An item with no icon still takes the column, to keep its label in
+	// line. A top-level bar item has its own icon and no column.
+	hasIcon := itemCfg.hasIcon() ||
+		(itemCfg.level > 0 && itemCfg.iconWidth > 0)
+	if itemCfg.level == 0 && hasIcon {
+		// The label is no longer a direct child of the item, so the
+		// optical correction moves to the row. The row fits its content:
+		// bar items sit side by side.
+		rowAmend := opticalAmend
+		opticalAmend = nil
+		content = Row(ContainerCfg{
+			Sizing:      FitFit,
+			Padding:     NoPadding,
+			SizeBorder:  NoBorder,
+			VAlign:      VAlignMiddle,
+			AmendLayout: rowAmend,
+			Content: []View{
+				menuItemIcon(itemCfg, textStyle), label},
+		})
+	} else if (hasHint || hasArrow || hasGutter || hasIcon) &&
+		itemCfg.level > 0 {
+		// The label and its trailing parts (shortcut hint, submenu
+		// arrow) are direct children of this row, so the optical
+		// correction goes here and reaches all of them — they must
+		// move together or the row reads skewed. The outer column
+		// then has no text child of its own left to correct.
+		rowAmend := opticalAmend
+		opticalAmend = nil
+		// Exact capacity: label + spacer, plus each optional part.
+		n := 2
+		if hasGutter {
+			n++
+		}
+		if hasIcon {
+			n++
+		}
+		if hasHint {
+			n++
+		}
+		if hasArrow {
+			n++
+		}
+		parts := make([]View, 0, n)
+		first := label
+		trailAmend := rowAmend
+		if hasArrow {
+			// A word with no break opportunity paints wider than the
+			// box the row leaves the label, and the arrow is its own
+			// shape on the same line, so unclipped ink would run
+			// through it. A leaf text's Clip does not clip its own
+			// ink, so the label sits in a clipping wrapper instead.
+			// The wrapper takes the label's optical correction: the
+			// label is no longer a direct child of the row. The row
+			// keeps the correction for the hint and the arrow. The
+			// correction moves the label down past the wrapper's
+			// bottom, which would cut a descender, so the wrapper
+			// grows by the shift (selectLabelAmend). The row grows too:
+			// the wrapper's clip is cut against its ancestors' boxes,
+			// and the row's is the first of them (menuRowAmend).
+			trailAmend = menuRowAmend
+			first = Row(ContainerCfg{
+				Sizing:      FillFit,
+				Padding:     NoPadding,
+				SizeBorder:  NoBorder,
+				Clip:        true,
+				AmendLayout: selectLabelAmend,
+				Content:     []View{label},
+			})
+		}
+		if hasGutter {
+			parts = append(parts, menuCheckGutter(itemCfg, textStyle))
+		}
+		if hasIcon {
+			parts = append(parts, menuItemIcon(itemCfg, textStyle))
+		}
+		parts = append(parts, first, Rectangle(RectangleCfg{
+			Sizing: FillFit,
+		}))
+		if hasHint {
+			// A shortcut hint is supporting text on a live item.
+			// It used to borrow dimAlpha, the disabled dim, which
+			// made an enabled item read as a dead one (issue #335).
+			// A selected item's color is the one paired with its
+			// fill, so only its alpha changes, even when it equals
+			// the body color.
+			quiet := themedRole
+			if itemCfg.selected {
+				quiet = withRoleAlpha
+			}
+			hintStyle := quiet(textStyle, guiTheme.TextStyleSecondary)
+			parts = append(parts, Text(TextCfg{
+				Text:      itemCfg.shortcutText,
+				TextStyle: hintStyle,
+				Mode:      TextModeSingleLine,
+			}))
+		}
+		if hasArrow {
+			// Its own single-line text after the Fill spacer: it
+			// sits at the right edge and cannot wrap onto a line of
+			// its own when the label is long (issue #1443). The
+			// leading spaces in the constant are the minimum gap.
+			parts = append(parts, Text(TextCfg{
+				Text:      submenuIndicator,
+				TextStyle: textStyle,
+				Mode:      TextModeSingleLine,
+			}))
+		}
+		// An icon can be taller than the text, so an icon column
+		// centres the row. Without one the row stays top-aligned.
+		vAlign := VAlignTop
+		if hasIcon {
+			vAlign = VAlignMiddle
+		}
+		content = Row(ContainerCfg{
+			Sizing:      FillFit,
+			Padding:     NoPadding,
+			SizeBorder:  NoBorder,
+			VAlign:      vAlign,
+			AmendLayout: trailAmend,
+			Content:     parts,
+		})
+	} else {
+		content = label
+	}
+	return content, opticalAmend
+}
+
 // menuItemA11y returns the role and state a menu item reports. The role is
 // always the menu item role: the checkbox and radio roles are form controls
 // and are not valid inside a menu. A check item adds the checked state. A
@@ -415,7 +473,29 @@ func menuCheckGutter(itemCfg MenuItemCfg, style TextStyle) View {
 	})}
 }
 
-// menuGutterView builds the gutter text and drops it from the accessibility
+// hasIcon reports whether the item names an icon. A Size or a Color alone
+// names none.
+func (item MenuItemCfg) hasIcon() bool {
+	return item.Icon.Glyph != "" || item.Icon.SvgData != ""
+}
+
+// menuItemIcon is the item's slot in the icon column: its icon, or an empty
+// space of the column's width. style is the item's resolved text style, so a
+// selected item recolors its icon. Like the gutter, the icon is decoration.
+func menuItemIcon(itemCfg MenuItemCfg, style TextStyle) View {
+	if !itemCfg.hasIcon() {
+		return iconColumnSpacer(itemCfg.iconWidth)
+	}
+	// In a column the size is the menu's, which menuIconColumn measured: a
+	// subtitle has its own.
+	if itemCfg.level > 0 {
+		style.Size = itemCfg.checkGutterStyle.Size
+	}
+	return &menuGutterView{view: iconSlot(
+		itemCfg.Icon, textIconStyle(style), itemCfg.iconWidth)}
+}
+
+// menuGutterView builds a mark or an icon and drops it from the accessibility
 // tree. The width comes from MinWidth, which hideFromA11Y leaves alone.
 type menuGutterView struct{ view View }
 
@@ -437,10 +517,11 @@ func menuRowAmend(ctx EventCtx) {
 	if l == nil || l.Shape == nil {
 		return
 	}
-	// The arrow is always a direct text child here; read its shift.
+	// The arrow is always the last direct text child here; read its shift.
+	// The first one can be the icon, which centres on its own ink.
 	var txt *Shape
-	for i := range l.Children {
-		if s := l.Children[i].Shape; s != nil && s.shapeType == shapeText {
+	for _, c := range slices.Backward(l.Children) {
+		if s := c.Shape; s != nil && s.shapeType == shapeText {
 			txt = s
 			break
 		}
@@ -505,8 +586,14 @@ func menuItemRelease(menuID string, menuAction func(string, EventCtx),
 	}
 }
 
-// menuItemRun runs a menu item's actions and closes the menu for a
-// leaf. The mouse path (menuItemClick, menuItemRelease) shares it.
+// menuItemStaysOpen reports whether a pick of the item leaves the menu open.
+// Every place that closes a menu after a pick asks here.
+func menuItemStaysOpen(item MenuItemCfg) bool {
+	return item.KeepOpen || len(item.Submenu) > 0
+}
+
+// menuItemRun runs a menu item's actions and closes the menu unless
+// menuItemStaysOpen. The mouse path (menuItemClick, menuItemRelease) shares it.
 func menuItemRun(menuID string, menuAction func(string, EventCtx),
 	itemCfg MenuItemCfg, ctx EventCtx) {
 	focusBeforeAction := ctx.Window.FocusID()
@@ -517,11 +604,16 @@ func menuItemRun(menuID string, menuAction func(string, EventCtx),
 		menuAction(itemCfg.ID, EventCtx{nil, ctx.Event, ctx.Window})
 	}
 
-	// Close menu if leaf item (no submenu). Only reset focus to
+	// Close the menu unless the item holds it open. Only reset focus to
 	// zero if neither action callback changed it — an action that
 	// restores a previous focus should win.
-	if len(itemCfg.Submenu) == 0 {
-		if ctx.Window.FocusID() == focusBeforeAction {
+	// An item that holds the menu open closes it all the same when its action
+	// moved the focus. Dropping the
+	// selection here matters for a menubar: its AmendLayout would drop it only
+	// after the submenu was built, and nothing would ask for another frame.
+	moved := ctx.Window.FocusID() != focusBeforeAction
+	if !menuItemStaysOpen(itemCfg) || moved {
+		if !moved {
 			ctx.Window.ClearFocus()
 		}
 		StateMap[string, string](

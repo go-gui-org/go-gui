@@ -60,9 +60,8 @@ Places where a stock widget did not fit, and what the example does instead:
   (`TableCfg.ColumnFlex`). The table here stays custom, because its columns drop
   out by rank when the window gets narrow and its rows have their own keyboard
   cursor and selection.
-- **Menu:** `gui.MenuButton` closes when the user ticks an item, and an item
-  with an icon needs a `CustomView`, which loses the stock padding. The menus
-  here are a `gui.Popover` with a list
-  ([#1745](https://github.com/go-gui-org/go-gui/issues/1745)).
+- **Menu:** a stock menu item has no color dot and no danger style, and
+  `gui.MenuButton` draws its own trigger. The menus here are a `gui.Popover`
+  with a list.
 - **Charts and the fade below the cards:** they are plain boxes on a
   `gui.Canvas` ([#1750](https://github.com/go-gui-org/go-gui/issues/1750)).

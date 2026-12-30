@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **Menu items can stay open and carry an icon (#1745).** `MenuItemCfg.KeepOpen`
+  makes a pick run the actions and leave the menu open, so the user can set
+  several ticks in one visit. `MenuItemCfg.Icon` draws a glyph or an SVG before
+  the label with the stock padding; a menu with one gives its items a shared
+  icon column, so the labels line up. Both work in `Menubar`, `MenuButton` and
+  `ContextMenu`.
+
 - **Custom tooltip cards and tooltip offsets (#1721).** `WithTooltipCfg.Card`
   builds the card content in place of `Text`, and runs only while the card is
   open. `Text` stays the accessible description. `OffsetX` and `OffsetY` move
@@ -131,6 +138,16 @@ and this project adheres to
   `FocusVisible`. A custom look around a text field stays on `Focused`.
 
 ### Fixed
+
+- **X11 reports a held key as other platforms do (#1745).** The backend now asks
+  the server for detectable autorepeat, so a held key sends no key up between
+  its repeats, and each repeated key down has `Event.KeyRepeat` set. A held
+  Space no longer clicks a button on every repeat or restarts a hold button, and
+  a held Enter or Space flips a `KeepOpen` menu item once.
+
+- **A `ContextMenu` stays open on a submenu item (#1745).** A click or Enter on
+  an item with a submenu closed the whole menu, against the documented rule. The
+  menu now stays open, as `Menubar` and `MenuButton` do.
 
 - **A focused `Button` with a `Shadow` shows the focus glow (#1748).** The
   button's own shadow took the place of the glow. Both are now drawn.

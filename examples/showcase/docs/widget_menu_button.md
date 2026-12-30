@@ -33,8 +33,11 @@ on another focusable control, or Tab). `OnDismiss` runs after a self-close with
 closes the menu. After a choice or Escape, focus returns to the button. After
 `DismissOutside`, focus stays where the user sent it.
 
-An item with a submenu opens it and keeps the menu open. `Action` also runs for
-that item.
+An item with a submenu opens it and keeps the menu open. So does an item with
+`KeepOpen`, for which `OnDismiss` does not run. `Action` also runs for both.
+
+Set `Icon` on a `MenuItemCfg` to draw a glyph or an SVG before its label. See
+the Menus guide.
 
 Items can be check or radio items (`MenuItemCheck`, `MenuItemRadio`). The app
 owns the marks: toggle a checkbox, or set the chosen radio item and clear the

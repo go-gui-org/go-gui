@@ -28,8 +28,8 @@ gui.Menubar(w, gui.MenubarCfg{
   `MenubarCfg.Action` with the item's `ID`. Neither gets a `Layout` in its
   `EventCtx`. A click chooses an item when the button is released over it.
 - **Submenus.** A click on an item with a `Submenu` opens it and calls the
-  actions; the menu stays open. A leaf item closes the menu, unless its action
-  moved focus.
+  actions; the menu stays open. A leaf item closes the menu, unless it sets
+  `KeepOpen`. An action that moves focus closes the menu for any item.
 - **Keyboard.** The bar is focusable. Left/Right move along the bar, Up/Down
   move in a submenu, Enter and Space choose, Escape closes.
 - **IDs.** Item IDs must be unique across the whole tree, submenus included.
@@ -45,12 +45,23 @@ gui.Menubar(w, gui.MenubarCfg{
 - **Check and radio items.** `MenuItemCheck` and `MenuItemRadio` draw a check
   mark or a dot in a gutter while `Checked` is set. A menu that holds one gives
   every item the gutter, so the labels line up. A pick runs the actions and
-  closes the menu like any leaf. The app owns `Checked`: toggle a checkbox in
-  `Action`, set the chosen radio item and clear the other radio items, and build
-  the menu from that state. A top-level bar item ignores `Check`. A checked item
-  sets the checked state and its role stays menu item. The web backend exposes
-  the state as `aria-checked` and Windows as the Toggle pattern. The macOS
-  backend does not map it yet. An unchecked item reads as a plain item.
+  closes the menu like any leaf, unless the item sets `KeepOpen`. The app owns
+  `Checked`: toggle a checkbox in `Action`, set the chosen radio item and clear
+  the other radio items, and build the menu from that state. A top-level bar
+  item ignores `Check`. A checked item sets the checked state and its role stays
+  menu item. The web backend exposes the state as `aria-checked` and Windows as
+  the Toggle pattern. The macOS backend does not map it yet. An unchecked item
+  reads as a plain item.
+- **Keep open.** Set `KeepOpen` on an item to let the user pick several in one
+  visit, such as a list of ticks. A pick runs the actions and leaves the menu
+  open, with the same focus and highlight. A held Enter or Space picks once. The
+  menu still closes if an action moves or clears focus. `MenuButton` does not
+  call `OnDismiss` for such a pick.
+- **Icons.** `Icon` draws before the label, after the check gutter. A menu that
+  holds one gives every item the icon column, so the labels line up. A top-level
+  bar item draws its icon and reserves no column. The icon takes the label's
+  size and color unless `IconCfg` sets them. `CustomView` replaces it. Assistive
+  technology does not see it.
 - **Sound.** A chosen item plays the theme's click cue. `Sound` replaces it and
   `SoundDisabled` mutes it.
 
@@ -60,6 +71,7 @@ gui.Menubar(w, gui.MenubarCfg{
 | ---------- | ---------------------------- | ----------------------------------------------- |
 | ID         | string                       | Action identifier                               |
 | Text       | string                       | Display label                                   |
+| Icon       | IconCfg                      | Glyph or SVG before the label                   |
 | Submenu    | []MenuItemCfg                | Nested submenu items                            |
 | CustomView | View                         | Custom rendered content                         |
 | Separator  | bool                         | Render as separator line                        |
@@ -69,6 +81,7 @@ gui.Menubar(w, gui.MenubarCfg{
 | Disabled   | bool                         | Greys the item and ignores input                |
 | Padding    | Padding                      | Overrides the menu's item padding               |
 | Action     | func(*MenuItemCfg, EventCtx) | Runs when the item is chosen, before the bar's  |
+| KeepOpen   | bool                         | A pick leaves the menu open                     |
 
 | Helper                               | Result                                   |
 | ------------------------------------ | ---------------------------------------- |

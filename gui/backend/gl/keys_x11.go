@@ -94,7 +94,32 @@ func useXKBExtension(conn *xgb.Conn) byte {
 		0xff, 0, // affectMap: every map component
 		0xff, 0, // map
 	}, conn.NewCookie(false, false))
+	setDetectableAutoRepeat(conn, q.MajorOpcode)
 	return q.MajorOpcode
+}
+
+// xkbDetectableAutoRepeat is XkbPCF_DetectableAutoRepeatMask.
+const xkbDetectableAutoRepeat = 1
+
+// setDetectableAutoRepeat asks the server not to send a release for each
+// repeat of a held key, as GTK and Qt do, so a repeat is a press of a key
+// already down. It reports whether the server set the flag. Without it a
+// repeat looks like a new press, and KeyRepeat stays false.
+func setDetectableAutoRepeat(conn *xgb.Conn, op byte) bool {
+	cookie := conn.NewCookie(true, true)
+	// PerClientFlags (minor 21): length 7 words.
+	conn.NewRequest([]byte{
+		op, 21, 7, 0,
+		0x00, 0x01, 0, 0, // deviceSpec: the core keyboard; pad
+		xkbDetectableAutoRepeat, 0, 0, 0, // change
+		xkbDetectableAutoRepeat, 0, 0, 0, // value
+		0, 0, 0, 0, // ctrlsToChange
+		0, 0, 0, 0, // autoCtrls
+		0, 0, 0, 0, // autoCtrlsValues
+	}, cookie)
+	reply, err := cookie.Reply()
+	// The reply's value field, bytes 12-15, holds the flags now set.
+	return err == nil && len(reply) >= 16 && reply[12]&xkbDetectableAutoRepeat != 0
 }
 
 // XKB event kinds (XKBproto.h) the backend selects.

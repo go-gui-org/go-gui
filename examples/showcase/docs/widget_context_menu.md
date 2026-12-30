@@ -36,9 +36,11 @@ stay in the window. When it closes, focus goes back to the widget that had it.
 
 `Action` runs with the chosen item's ID, after the item's own `Action`. The menu
 has closed by then. An item with a `Submenu` calls them too, when it opens the
-submenu. Item IDs must be unique across the whole tree, or `ContextMenu` panics.
-`Padding`, `Width`, `Height`, `Sizing`, `HAlign` and `VAlign` size and place the
-wrapper around `Content`; they do not change the menu.
+submenu, and the menu stays open. A pick of an item with `KeepOpen` also leaves
+it open. Set `Icon` on an item to draw a glyph or an SVG before its label. See
+the Menus guide. Item IDs must be unique across the whole tree, or `ContextMenu`
+panics. `Padding`, `Width`, `Height`, `Sizing`, `HAlign` and `VAlign` size and
+place the wrapper around `Content`; they do not change the menu.
 
 ## With Submenus
 
