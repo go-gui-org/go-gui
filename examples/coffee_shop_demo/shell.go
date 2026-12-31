@@ -105,7 +105,7 @@ func (u *ui) titleBar() gui.View {
 		Sizing:      gui.FillFixed,
 		Color:       u.navFill,
 		Radius:      gui.NoRadius,
-		OnMouseDown: act((*gui.Window).StartWindowDrag),
+		OnMouseDown: gui.TitlebarPress,
 		Content:     views,
 	}))
 }

@@ -22,6 +22,8 @@ number (G1 to G11) is not obeyed by all widgets yet. See
   key press shows the pressed look, and the key release does the click.
 - **ACT-ENTER**: Enter MUST activate a button and a disclosure header. A
   checkbox, switch or radio does not use Enter.
+- **ACT-TITLEBAR**: A double-click on a title bar that the app draws SHOULD
+  maximize or restore the window. A press and move MUST move it.
 
 ## Navigation keys
 

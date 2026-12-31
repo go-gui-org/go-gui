@@ -349,15 +349,15 @@ policy from code that drifts.
 - `WindowCfg` carries the frame: `Transparent` (creation-time only, needs a
   compositor on X11), `BgColor` alpha (read every frame), `Min/MaxWidth/Height`
   (`FixedSize` pins both), and `Decorations` (frameless needs an app drag handle
-  via `StartWindowDrag`/`StartWindowResize`). Opacity is the runtime setter
-  `SetWindowOpacity` / `WindowOpacity`, refused on a transparent Windows window.
-  State and placement are runtime calls too: `Minimize`, `Maximize`, `Restore`,
-  `SetFullscreen`, `SetWindowSize`, `SetPosition`. Their native methods must not
-  deliver events before they return, because gui calls them from event handlers.
-  `Screen` and `FrameInsets` read the monitor and the frame from the OS on each
-  call, and cache nothing, as does `Screens`. A backend calls
-  `gui.DispatchScreensChanged` once after it attaches and then for any OS signal
-  that can mean a monitor change; gui compares the list and sends
+  via `TitlebarPress`, and grips via `StartWindowResize`). Opacity is the
+  runtime setter `SetWindowOpacity` / `WindowOpacity`, refused on a transparent
+  Windows window. State and placement are runtime calls too: `Minimize`,
+  `Maximize`, `Restore`, `SetFullscreen`, `SetWindowSize`, `SetPosition`. Their
+  native methods must not deliver events before they return, because gui calls
+  them from event handlers. `Screen` and `FrameInsets` read the monitor and the
+  frame from the OS on each call, and cache nothing, as does `Screens`. A
+  backend calls `gui.DispatchScreensChanged` once after it attaches and then for
+  any OS signal that can mean a monitor change; gui compares the list and sends
   `EventScreensChanged`. `Hide` / `Show` take the window off the screen and
   bring it back. `IsVisible` reports the app's own `Hide`, `IsOccluded` what the
   OS does (minimized, app in the background), and `EventVisibilityChanged` each

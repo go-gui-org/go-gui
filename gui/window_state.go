@@ -217,7 +217,9 @@ type viewState struct {
 	lockCallback bool
 	dragPan      dragPanState
 	// clickRun is the last pointer press, for Event.ClickCount.
-	clickRun      clickRun
+	clickRun clickRun
+	// titlebarPress is what TitlebarPress compares the next press with.
+	titlebarPress titlebarPress
 	registry      stateRegistry
 	markdownCache *BoundedMap[markdownCacheKey, markdownCacheEntry]
 	diagramCache  *boundedDiagramCache
