@@ -88,10 +88,8 @@ func baseMacOSCfg() ThemeCfg {
 	cfg.ShadowDialog = macOSShadowDialog
 	cfg.FocusRing = macOSFocusRing
 
-	// Fonts need no override on darwin: defaultFontFamily is "", which
-	// resolves to the backend's system face, and defaultMonoFontFamily
-	// is already Menlo. Naming a family here would pin the theme to
-	// one machine's font set.
+	// Fonts need no override on darwin: defaultFontFamily is already the
+	// system face (SF) and defaultMonoFontFamily is already Menlo.
 	return cfg
 }
 

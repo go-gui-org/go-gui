@@ -15,8 +15,9 @@ Semibold draws with the first of these that the family has:
 3. The bold face.
 4. The regular face.
 
-The default fonts on macOS (Helvetica) and Linux (DejaVu Sans) have no semibold
-face, so semibold looks the same as bold there. No theme role uses it.
+The default font on macOS (SF) is variable, so it draws a true semibold. The
+default font on Linux (DejaVu Sans) has no semibold face, so semibold looks the
+same as bold there. No theme role uses it.
 
 The same change made go-glyph set the `wght` axis for bold, so a family that
 ships only as a variable font (SF) now draws bold as bold. SVG text with

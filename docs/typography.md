@@ -97,9 +97,9 @@ explicit size replaces the compensation instead of stacking on it. Where a code
 role fits, use the role and skip the modifier.
 
 `Semibold()` asks for weight 600. A family with no semibold face uses a variable
-face at 600, then its bold face, then its regular face. Bold is the result on
-the default fonts on macOS (Helvetica) and Linux (DejaVu Sans), so do not use it
-as the only difference from `Bold()`.
+face at 600, then its bold face, then its regular face. The default font on
+macOS (SF) draws a true semibold. Bold is the result on the default font on
+Linux (DejaVu Sans), so do not use it as the only difference from `Bold()`.
 
 ## Custom themes
 
