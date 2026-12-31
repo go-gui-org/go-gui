@@ -1,9 +1,9 @@
 // Frameless shows a window with no native title bar or border, built
 // with WindowCfg.Decorations. Because the OS draws nothing to grab, the
-// app supplies its own: the header strip calls Window.StartWindowDrag to
-// move the window, and the bottom-right grip calls
-// Window.StartWindowResize. Both hand the gesture to the OS, so window
-// snapping and edge tiling keep working. The header buttons stand in for
+// app supplies its own: the header strip uses gui.TitlebarPress to move the
+// window, or to maximize it on a double-click, and the bottom-right grip
+// calls Window.StartWindowResize. Both drags hand the gesture to the OS, so
+// window snapping and edge tiling keep working. The header buttons stand in for
 // the missing window controls through Window.Minimize, Maximize and
 // Restore.
 package main
@@ -87,7 +87,7 @@ func mainView(w *gui.Window) gui.View {
 }
 
 // header is the drag strip that stands in for the missing title bar.
-// The press starts a native move; the app never sees the matching
+// A press starts a native move; the app never sees the matching
 // release, so there is no drag state of its own to keep.
 func header(owner string, w *gui.Window) gui.View {
 	theme := gui.CurrentTheme()
@@ -117,11 +117,8 @@ func header(owner string, w *gui.Window) gui.View {
 		VAlign:     gui.VAlignMiddle,
 		Color:      theme.ColorPanel,
 		// A title bar strip has square corners; the window rounds its own.
-		Radius: gui.NoRadius,
-		OnMouseDown: func(ctx gui.EventCtx) {
-			ctx.Window.StartWindowDrag()
-			ctx.Consume()
-		},
+		Radius:      gui.NoRadius,
+		OnMouseDown: gui.TitlebarPress,
 		Content: []gui.View{
 			gui.Text(gui.TextCfg{
 				Text:      "Drag me",

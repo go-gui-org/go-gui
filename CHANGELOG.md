@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **A double-click on a custom title bar maximizes the window (#1753).** Set
+  `OnMouseDown: gui.TitlebarPress` on the shape that stands in for the title
+  bar. A left press moves the window, and a double-click maximizes or restores
+  it, unless the window is `FixedSize` or fullscreen. `examples/frameless` and
+  `examples/coffee_shop_demo` use it.
+
 ## [v0.103.0] - 2026-12-31
 
 ### Added

@@ -184,7 +184,7 @@ type WindowCfg struct {
 	// Decorations selects the native window frame. The zero value
 	// keeps the platform's standard title bar and border. A
 	// DecorationNone window has nothing the user can grab, so it
-	// needs Window.StartWindowDrag to stay movable. Honored by the
+	// needs a title bar of its own, usually with TitlebarPress. Honored by the
 	// macOS, Windows, X11 and Wayland backends; ignored elsewhere.
 	Decorations WindowDecoration
 	// TitlebarHeight is the height, in logical pixels, of the strip a

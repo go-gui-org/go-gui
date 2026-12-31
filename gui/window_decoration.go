@@ -17,15 +17,15 @@ const (
 	// so the app draws them with WindowControls. Nothing moves the
 	// window from the OS side either — the caption is gone on Windows
 	// and the whole frame on X11 and Wayland — so the app's header must
-	// call StartWindowDrag. Window.TitlebarArea tells the app how tall
+	// set OnMouseDown to TitlebarPress. Window.TitlebarArea tells the app how tall
 	// the strip is and where the controls are.
 	// WindowCfg.TitlebarHeight sets that height.
 	// Web, iOS and Android have no title bar and ignore it.
 	DecorationHiddenTitlebar
 	// DecorationNone removes the frame entirely: no title bar, no
 	// border, no window controls. The window then has nothing the user
-	// can grab, so pair it with Window.StartWindowDrag (and, on
-	// Windows and X11, Window.StartWindowResize) to keep it movable.
+	// can grab, so pair it with TitlebarPress (and, on Windows and
+	// X11, Window.StartWindowResize) to keep it movable.
 	DecorationNone
 )
 
@@ -48,8 +48,9 @@ const (
 
 // StartWindowDrag hands the window over to the OS window-move loop,
 // which then owns the pointer until the user releases the button.
-// Call it from an OnMouseDown handler on the shape that acts as the
-// title bar of a DecorationNone window.
+// For the shape that acts as a title bar, use TitlebarPress, which also
+// maximizes on a double-click. Call StartWindowDrag from an OnMouseDown
+// handler for a drag that must never maximize, such as on an overlay.
 //
 // No-op when no native platform is set (tests) or on backends without
 // a window manager (web, iOS, Android).
@@ -57,6 +58,53 @@ func (w *Window) StartWindowDrag() {
 	if w.nativePlatform != nil {
 		w.nativePlatform.StartWindowDrag()
 	}
+}
+
+// titlebarPress is the last press TitlebarPress took as the start of a
+// double-click. A zero seq means there is none.
+type titlebarPress struct {
+	seq  uint64 // Event.PressSeq of that press
+	x, y int    // Window.Position at that press
+}
+
+// TitlebarPress is the OnMouseDown handler for the shape that stands in for
+// the title bar of a DecorationHiddenTitlebar or DecorationNone window. A left
+// press starts a window move, as StartWindowDrag does. The second press of a
+// double-click maximizes or restores the window in its place, unless the
+// window is FixedSize or fullscreen. Other buttons are not consumed.
+//
+//	gui.Row(gui.ContainerCfg{OnMouseDown: gui.TitlebarPress, ...})
+//
+// Both presses of the double-click must reach the handler: fast clicks on a
+// child of the bar that turns disabled do not maximize the window. A press
+// after a quick drag does not maximize either, because the window has moved.
+// Wayland reports no window position, so there a drag, release and new press
+// within the double-click time can maximize.
+func TitlebarPress(ctx EventCtx) {
+	w, e := ctx.Window, ctx.Event
+	if w == nil || e == nil || e.MouseButton != MouseLeft {
+		return
+	}
+	ctx.Consume()
+	last := &w.viewState.titlebarPress
+	x, y, ok := w.Position()
+	// ClickCount alone is not enough: it counts presses on any target, and
+	// on some backends it compares positions inside the window, which a
+	// drag does not change. So the window must also be where it was, within
+	// the click radius. The position is in OS desktop units, so on a scaled
+	// display the tolerance is smaller than for the pointer, never larger.
+	dx, dy := float32(x-last.x), float32(y-last.y)
+	moved := ok && dx*dx+dy*dy > clickRunRadius*clickRunRadius
+	if doubleClickAfter(e, last.seq) && !moved &&
+		!w.Config.FixedSize && !w.IsFullscreen() {
+		// Forgotten, so a third fast press does not toggle back.
+		*last = titlebarPress{}
+		windowControlToggleMaximize(w)
+		return
+	}
+	// Read before the drag, which can move the window before it returns.
+	*last = titlebarPress{seq: e.PressSeq, x: x, y: y}
+	w.StartWindowDrag()
 }
 
 // StartWindowResize hands the window over to the OS resize loop for the

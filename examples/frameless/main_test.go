@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-gui-org/go-gui/gui"
 )
@@ -184,3 +185,48 @@ func TestHeaderRightPadding(t *testing.T) {
 		})
 	}
 }
+
+// titlebarPlatform counts the window gestures. The nil NativePlatform it
+// embeds is never called for the rest, except for the methods below.
+type titlebarPlatform struct {
+	gui.NativePlatform
+	drags, maxes int
+}
+
+func (p *titlebarPlatform) StartWindowDrag()                                 { p.drags++ }
+func (p *titlebarPlatform) MaximizeWindow()                                  { p.maxes++ }
+func (p *titlebarPlatform) SetSystemAppearanceCallback(func(gui.Appearance)) {}
+func (p *titlebarPlatform) A11yDestroy()                                     {}
+
+func TestHeaderDoubleClickMaximizes(t *testing.T) {
+	gui.SetTheme(gui.ThemeDark)
+	w := gui.NewTestWindow(t, gui.WindowCfg{
+		State:       &App{Decoration: gui.DecorationNone},
+		Width:       520,
+		Height:      280,
+		Decorations: gui.DecorationNone,
+	})
+	np := &titlebarPlatform{}
+	w.SetNativePlatform(np)
+	w.TestRender(mainView)
+	w.TestStep(0) // a manual clock, so the two clicks are quick
+	// The center of the header is under the window buttons, so the presses
+	// aim at the title text at its left end.
+	for range 2 {
+		for _, kind := range []gui.EventType{gui.EventMouseDown, gui.EventMouseUp} {
+			w.EventFn(&gui.Event{
+				Type: kind, MouseButton: gui.MouseLeft,
+				MouseX: 20, MouseY: headerHeight / 2,
+			})
+		}
+		w.TestStep(10 * time.Millisecond)
+	}
+	if np.drags != 1 || np.maxes != 1 {
+		t.Errorf("drags, maximizes = %d, %d, want 1, 1", np.drags, np.maxes)
+	}
+}
+
+func (p *titlebarPlatform) A11yInit(func(action, index int))  {}
+func (p *titlebarPlatform) A11ySync([]gui.A11yNode, int, int) {}
+func (p *titlebarPlatform) A11yAnnounce(string)               {}
+func (p *titlebarPlatform) WindowPosition() (int, int, bool)  { return 0, 0, true }

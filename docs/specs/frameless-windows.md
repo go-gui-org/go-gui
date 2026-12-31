@@ -101,9 +101,34 @@ func (w *Window) StartWindowDrag()
 func (w *Window) StartWindowResize(edge WindowEdge)
 ```
 
-Call either from an `OnMouseDown` handler. Both give the gesture to the OS,
-which then owns the pointer until the button comes up. The app never sees the
-matching release, so it holds no drag state of its own.
+```go
+func TitlebarPress(ctx EventCtx)
+```
+
+`TitlebarPress` is the `OnMouseDown` handler for the app's title bar (#1753). A
+left press calls `StartWindowDrag`. The second press of a double-click maximizes
+or restores instead, unless the window is `FixedSize` or fullscreen. Both
+presses must reach the handler: a fast second click on a header button that
+turned disabled falls through to the bar, and must not maximize.
+
+The window must also be within 4 units of the position it had at the first
+press. Windows, X11 and Wayland report no click count, so gui counts it from
+positions inside the window, and a native drag does not change those. Without
+the check, a quick drag and a new press maximize the window. Wayland reports no
+window position, so the limit stays there.
+
+Rejected:
+
+- Maximize inside `StartWindowDrag`. It changes behaviour without notice for an
+  app that drags an overlay or a whole body with it, and the name hides it.
+- The rule in each app. Each one copies it, and the short copy (`ClickCount` of
+  2 alone) fails on the disabled-button case.
+- The macOS setting `AppleActionOnDoubleClick`. Not done here.
+
+Call `StartWindowDrag` (for a surface that must only drag) or
+`StartWindowResize` from an `OnMouseDown` handler. Both give the gesture to the
+OS, which then owns the pointer until the button comes up. The app never sees
+the matching release, so it holds no drag state of its own.
 
 Giving the gesture to the OS is what keeps window snapping and edge tiling
 working. A client-side `setFrameOrigin` loop would fight the window manager.
@@ -143,16 +168,17 @@ compute the rect, then puts back the original top edge, which removes only the
 caption. A maximized window insets the top by the frame thickness so content is
 not cut off. `WM_NCHITTEST` returns `HTTOP` for the top 4 px of a resizable
 window; fullscreen and fixed-size windows keep the default. `NativeControls` is
-false. The caption's drag region went with the caption, so the app's header must
-call `Window.StartWindowDrag` — `SC_MOVE` keeps snap working.
+false. The caption's drag region went with the caption, so the app's header sets
+`OnMouseDown: gui.TitlebarPress`. Its drag uses `SC_MOVE`, which keeps snap
+working.
 
 **X11 and Wayland (hidden title bar).** X11 sets the same Motif hints as
 `DecorationNone`. Wayland takes the `DecorationNone` path: client-side
 decorations through xdg-decoration, and no libdecor. This holds on KDE and
 wlroots too, which offer server-side frames, so every compositor looks the same.
 Both report `NativeControls` false and `ClientResize` true. The window manager's
-frame that moved the window is gone with the title bar, so the app's header must
-call `Window.StartWindowDrag`, as a `DecorationNone` window's header does.
+frame that moved the window is gone with the title bar, so the app's header sets
+`OnMouseDown: gui.TitlebarPress`, as a `DecorationNone` window's header does.
 
 `storeEvent` retains the last mouse-down `NSEvent`, because
 `performWindowDragWithEvent:` wants the press that started the gesture and Go

@@ -686,3 +686,32 @@ func TestCustomerKeysDoNotCollide(t *testing.T) {
 		seen[key] = name
 	}
 }
+
+// titlebarPlatform counts the window gestures. The nil NativePlatform it
+// embeds is never called for the rest, except for the methods below.
+type titlebarPlatform struct {
+	gui.NativePlatform
+	drags, maxes int
+}
+
+func (p *titlebarPlatform) StartWindowDrag()                                 { p.drags++ }
+func (p *titlebarPlatform) MaximizeWindow()                                  { p.maxes++ }
+func (p *titlebarPlatform) SetSystemAppearanceCallback(func(gui.Appearance)) {}
+func (p *titlebarPlatform) A11yDestroy()                                     {}
+
+func TestTitleBarDoubleClickMaximizes(t *testing.T) {
+	w := newTestWindow(t, newApp(false))
+	np := &titlebarPlatform{}
+	w.SetNativePlatform(np)
+	w.TestRender(nil)
+	w.TestStep(0) // a manual clock, so the two clicks are quick
+	click(t, w, "title_bar", "title_bar")
+	if np.drags != 1 || np.maxes != 1 {
+		t.Errorf("drags, maximizes = %d, %d, want 1, 1", np.drags, np.maxes)
+	}
+}
+
+func (p *titlebarPlatform) A11yInit(func(action, index int))  {}
+func (p *titlebarPlatform) A11ySync([]gui.A11yNode, int, int) {}
+func (p *titlebarPlatform) A11yAnnounce(string)               {}
+func (p *titlebarPlatform) WindowPosition() (int, int, bool)  { return 0, 0, true }

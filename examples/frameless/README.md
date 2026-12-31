@@ -32,9 +32,10 @@ go run ./examples/frameless/ -hidden-titlebar
 completely, so the app draws its own header and supplies the gestures the frame
 used to provide:
 
-- The header strip calls `Window.StartWindowDrag` on mouse-down, which hands the
-  move to the OS. Window snapping and edge tiling keep working, except on
-  Windows with an old Intel OpenGL driver.
+- The header strip sets `OnMouseDown: gui.TitlebarPress`, which hands the move
+  to the OS. Window snapping and edge tiling keep working, except on Windows
+  with an old Intel OpenGL driver. A double-click maximizes the window, and a
+  second one restores it.
 - The corner grip calls `Window.StartWindowResize(gui.EdgeBottomRight)`. macOS
   needs no grip, because a borderless window still resizes from any edge, so the
   call is a no-op there.
