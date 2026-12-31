@@ -3,6 +3,11 @@ package gui
 import "unicode/utf8"
 
 type comboboxItemsCache struct {
+	// onSelect is this frame's Cfg.OnSelect. The cached rows in views
+	// outlive the frame that built them, and a func cannot be part of
+	// viewKey, so a row must read an app callback from here at click
+	// time, never capture it (#1765).
+	onSelect    func(string, EventCtx)
 	viewKey     comboboxViewKey
 	items       []listCoreItem
 	filtered    []listCoreItem
@@ -37,7 +42,12 @@ type comboboxItemsCache struct {
 	iconColW float32
 }
 
+// comboboxViewKey says when the cached rows are stale. Any comparable Cfg
+// value that a row holds belongs here (#1765).
 type comboboxViewKey struct {
+	// colors and padding are the rows' listCoreCfg values.
+	colors      ColorSet
+	padding     Padding
 	query       string
 	theme       uint64
 	optionsHash uint64
@@ -103,6 +113,9 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 		cache = &comboboxItemsCache{}
 		cacheMap.Set(id, cache)
 	}
+
+	// Refreshed on every frame, for the rows built on an earlier one.
+	cache.onSelect = cfg.OnSelect
 
 	// Convert options to core items only when options changed. Items
 	// is read in place, never copied into Options, so an unchanged
@@ -188,8 +201,9 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			// itself or, for FocusDisabled, the one the user is
 			// typing in (#1183).
 			ctx.Consume()
-			if onSelect != nil {
-				onSelect(itemID, EventCtx{nil, ctx.Event, ctx.Window})
+			// Read at click time: this row may be from an earlier frame.
+			if cache.onSelect != nil {
+				cache.onSelect(itemID, EventCtx{nil, ctx.Event, ctx.Window})
 			}
 			comboboxClose(id, ctx.Window)
 		},
@@ -234,6 +248,8 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 
 	if isOpen {
 		viewKey := comboboxViewKey{
+			colors:      coreCfg.Colors,
+			padding:     coreCfg.PaddingItem,
 			optionsHash: cache.optionsHash,
 			query:       filterQuery,
 			first:       first,

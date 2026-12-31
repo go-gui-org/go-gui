@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -549,4 +550,99 @@ func paletteLabelIndex(text string) (int, bool) {
 		return 0, false
 	}
 	return n, true
+}
+
+// The palette rows are cached across frames. A click on a cached row must
+// call the OnAction and OnDismiss of the current frame, including one that
+// was added or removed after the row was built (#1765).
+func TestCommandPaletteCachedRowCallsCurrentCallbacks(t *testing.T) {
+	w := NewTestWindow(t, WindowCfg{})
+	var log []string
+	// One view generator for every round: SetView clears widget state, and
+	// with it the row cache under test.
+	current := ""
+	w.TestRender(func(*Window) View {
+		tag := current
+		cfg := CommandPaletteCfg{
+			ID:    "pal",
+			Items: []CommandPaletteItem{{ID: "a", Label: "Alpha"}},
+		}
+		if tag != "" {
+			cfg.OnAction = func(id string, _ EventCtx) {
+				log = append(log, tag+" action "+id)
+			}
+			cfg.OnDismiss = func(*Window) {
+				log = append(log, tag+" dismiss")
+			}
+		}
+		return Column(ContainerCfg{
+			Sizing:  FillFill,
+			Content: []View{CommandPalette(cfg)},
+		})
+	})
+	// "" renders the palette with no callbacks: nil to non-nil and back.
+	for _, tag := range []string{"", "first", "second", ""} {
+		log = nil
+		current = tag
+		w.TestRender(nil)
+		CommandPaletteShow("pal", w)
+		s := comboboxTextShape(w.TestRender(nil), "Alpha")
+		if s == nil {
+			t.Fatal("no Alpha row")
+		}
+		paletteTestPress(w, s.X+s.Width/2, s.Y+s.Height/2)
+		if CommandPaletteIsVisible("pal", w) {
+			t.Fatalf("%q: row press did not close the palette", tag)
+		}
+		var want []string
+		if tag != "" {
+			want = []string{tag + " action a", tag + " dismiss"}
+		}
+		if !slices.Equal(log, want) {
+			t.Errorf("%q: calls = %q, want %q", tag, log, want)
+		}
+	}
+}
+
+// The cached rows hold the highlight color, so a change to it must rebuild
+// them. New callbacks must not: the rows read them at click time (#1765).
+func TestCommandPaletteRowCacheKey(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		change  func(*CommandPaletteCfg)
+		rebuild bool
+	}{
+		{"new callbacks", func(c *CommandPaletteCfg) {
+			c.OnAction = func(string, EventCtx) {}
+			c.OnDismiss = func(*Window) {}
+		}, false},
+		{"highlight color", func(c *CommandPaletteCfg) {
+			c.ColorHighlightSubtle = RGB(1, 2, 3)
+		}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := NewTestWindow(t, WindowCfg{})
+			cfg := CommandPaletteCfg{
+				ID:    "pal",
+				Items: []CommandPaletteItem{{ID: "a", Label: "Alpha"}},
+			}
+			view := func(*Window) View {
+				return Column(ContainerCfg{Content: []View{CommandPalette(cfg)}})
+			}
+			w.TestRender(view)
+			CommandPaletteShow("pal", w)
+			w.TestRender(nil)
+			cache, ok := StateMap[string, *cmdPaletteItemsCache](
+				w, nsCmdPaletteItems, capModerate).Get("pal")
+			if !ok || len(cache.views) == 0 {
+				t.Fatal("no cached rows")
+			}
+			before := &cache.views[0]
+			tc.change(&cfg)
+			w.TestRender(nil)
+			if got := before != &cache.views[0]; got != tc.rebuild {
+				t.Errorf("rows rebuilt = %v, want %v", got, tc.rebuild)
+			}
+		})
+	}
 }

@@ -1034,3 +1034,120 @@ func TestComboboxClosedOverCapCommitTravelsOn(t *testing.T) {
 		t.Error("an over-cap commit on a closed field was consumed")
 	}
 }
+
+// comboboxOpenAndPress opens the combobox "cb" with a click and presses
+// the dropdown row that shows label, through real dispatch.
+func comboboxOpenAndPress(t *testing.T, w *Window, label string) {
+	t.Helper()
+	if err := w.TestClick("cb"); err != nil {
+		t.Fatalf("TestClick(cb): %v", err)
+	}
+	dd, ok := w.TestRender(nil).findByID(ScopeID("cb", "dropdown"))
+	if !ok {
+		t.Fatal("dropdown not in the layout after the click")
+	}
+	s := comboboxTextShape(dd, label)
+	if s == nil {
+		t.Fatalf("no %s row in the dropdown", label)
+	}
+	x, y := s.X+s.Width/2, s.Y+s.Height/2
+	w.EventFn(&Event{
+		Type: EventMouseDown, MouseButton: MouseLeft, MouseX: x, MouseY: y,
+	})
+	w.EventFn(&Event{
+		Type: EventMouseUp, MouseButton: MouseLeft, MouseX: x, MouseY: y,
+	})
+	w.settle()
+}
+
+// The dropdown rows are cached across frames. A click on a cached row must
+// call the OnSelect of the current frame, not the one that built the row,
+// or a reopened form writes to the old form (#1765).
+func TestComboboxCachedRowCallsCurrentOnSelect(t *testing.T) {
+	type form struct{ picked string }
+	w := NewTestWindow(t, WindowCfg{})
+	first, second := &form{}, &form{}
+	// One view generator for both forms: SetView clears widget state, and
+	// with it the row cache under test.
+	current := first
+	w.TestRender(func(*Window) View {
+		f := current
+		return Column(ContainerCfg{Sizing: FillFill, Content: []View{
+			Combobox(ComboboxCfg{
+				ID:    "cb",
+				Items: []string{"a", "b"},
+				OnSelect: func(s string, _ EventCtx) {
+					f.picked += s
+				},
+			}),
+		}})
+	})
+	comboboxOpenAndPress(t, w, "b")
+	current = second
+	w.TestRender(nil)
+	comboboxOpenAndPress(t, w, "b")
+
+	if first.picked != "b" {
+		t.Errorf("first form picked %q, want b", first.picked)
+	}
+	if second.picked != "b" {
+		t.Errorf("second form picked %q, want b", second.picked)
+	}
+}
+
+// The cached rows hold the hover and highlight colors and the padding, so a
+// change to one of them must rebuild the rows. A new callback must not: the
+// rows read it at click time (#1765).
+func TestComboboxRowCacheKey(t *testing.T) {
+	base := func() ComboboxCfg {
+		return ComboboxCfg{
+			ID:       "cb",
+			Items:    []string{"a", "b"},
+			OnSelect: func(string, EventCtx) {},
+		}
+	}
+	for _, tc := range []struct {
+		name    string
+		change  func(*ComboboxCfg)
+		rebuild bool
+	}{
+		{"new callback", func(c *ComboboxCfg) {
+			c.OnSelect = func(string, EventCtx) {}
+		}, false},
+		{"highlight color", func(c *ComboboxCfg) {
+			c.ColorHighlightSubtle = RGB(1, 2, 3)
+		}, true},
+		{"hover color", func(c *ComboboxCfg) {
+			c.Colors.Hover = RGB(1, 2, 3)
+		}, true},
+		// Horizontal only: the row height already covers vertical.
+		{"horizontal padding", func(c *ComboboxCfg) {
+			p := defaultComboboxStyle.Padding
+			c.Padding = NewPadding(p.Top, p.Right+7, p.Bottom, p.Left+7)
+		}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := NewTestWindow(t, WindowCfg{})
+			cfg := base()
+			view := func(*Window) View {
+				return Column(ContainerCfg{Content: []View{Combobox(cfg)}})
+			}
+			w.TestRender(view)
+			if err := w.TestClick("cb"); err != nil {
+				t.Fatalf("TestClick(cb): %v", err)
+			}
+			w.TestRender(nil)
+			cache, ok := StateMap[string, *comboboxItemsCache](
+				w, nsComboboxItems, capModerate).Get("cb")
+			if !ok || len(cache.views) == 0 {
+				t.Fatal("no cached rows")
+			}
+			before := &cache.views[0]
+			tc.change(&cfg)
+			w.TestRender(nil)
+			if got := before != &cache.views[0]; got != tc.rebuild {
+				t.Errorf("rows rebuilt = %v, want %v", got, tc.rebuild)
+			}
+		})
+	}
+}
