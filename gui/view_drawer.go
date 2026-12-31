@@ -91,7 +91,7 @@ func (w *Window) Drawer(cfg DrawerCfg) {
 	// can tell whether this one still holds the slot.
 	w.drawerSeq++
 	dc.drawerSeq = w.drawerSeq
-	if w.prefersReducedMotion() {
+	if w.PrefersReducedMotion() {
 		dc.drawerStill = true
 	} else {
 		dc.drawerHidden = 1

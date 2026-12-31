@@ -111,7 +111,7 @@ Each design has a default VoiceOver label (for example "Searching…"). A caller
 label overrides it. The label widget reads as one element. Its name is the
 caller label, else `Text`, else the design label. With Reduce Motion on, the orb
 shows a single representative frame and the shimmer holds still. A paused label
-also holds its shimmer still. The widget reads `w.prefersReducedMotion()`.
+also holds its shimmer still. The widget reads `w.PrefersReducedMotion()`.
 Headless captures (`SetHeadlessRender`) also pin a still frame. go-gui reads no
 Increase Contrast preference, so the shimmer does not change for it.
 

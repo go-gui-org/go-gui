@@ -131,7 +131,7 @@ func (v flipPanelView) GenerateLayout(w *Window) Layout {
 		c.ID = w.autoLeaf("flippanel")
 	}
 	st := flipPanelMotion(w, &c)
-	reduced := w.prefersReducedMotion()
+	reduced := w.PrefersReducedMotion()
 
 	persp := c.Perspective
 	if !(persp > 0) || !f32IsFinite(persp) {
@@ -276,7 +276,7 @@ func flipPanelMotion(w *Window, c *FlipPanelCfg) *flipPanelState {
 	}
 	st.flipped = c.Flipped
 	animID := nsFlipPanel + ":" + eid // ergonomics-audit:not-an-id (animation key)
-	if w.prefersReducedMotion() {
+	if w.PrefersReducedMotion() {
 		// No turn: the angle rests on the target, so the faces are
 		// right if reduced motion is later switched off.
 		st.angle = target

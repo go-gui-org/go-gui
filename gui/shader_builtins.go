@@ -98,7 +98,7 @@ func (w *Window) packShaderShape(shape *Shape, width, height float32) {
 // Shader.Animate frames. Stopping the frames alone is not enough:
 // other repaints (hover, typing) would still step iTime forward.
 func (w *Window) shaderClockHeld() bool {
-	return w.headlessRender || w.prefersReducedMotion()
+	return w.headlessRender || w.PrefersReducedMotion()
 }
 
 // packShaderBuiltins writes the built-in block for one shader shape

@@ -290,7 +290,7 @@ func (v *thinkingOrbView) GenerateLayout(w *Window) Layout {
 // yet and shows the representative one too.
 func thinkingOrbGeomT(w *Window, eid string, paused bool) float64 {
 	clk := StateReadOr(w, nsThinkingOrb, eid, orbClock{})
-	if w.prefersReducedMotion() || w.HeadlessRender() ||
+	if w.PrefersReducedMotion() || w.HeadlessRender() ||
 		(paused && clk.t == 0) {
 		return orbStillT
 	}
@@ -334,7 +334,7 @@ func thinkingOrbAmendLayout(layout *Layout, w *Window,
 	paused bool, id string) {
 	sm := StateMap[string, orbClock](w, nsThinkingOrb, capModerate)
 	clk, _ := sm.Get(id)
-	if paused || w.prefersReducedMotion() || w.HeadlessRender() {
+	if paused || w.PrefersReducedMotion() || w.HeadlessRender() {
 		// speed != 0 means a tick was built and not yet stopped, so
 		// the work below runs once, on the live-to-still frame. A
 		// still orb on later frames returns here without building
@@ -479,7 +479,7 @@ func (v *thinkingOrbLabelView) GenerateLayout(w *Window) Layout {
 	anim := TextAnimCfg{Kind: TextAnimShimmer, Repeat: true}
 	// A paused orb beside moving text still reads as busy, so the
 	// text holds still with the orb.
-	if cfg.Paused || w.prefersReducedMotion() || w.HeadlessRender() {
+	if cfg.Paused || w.PrefersReducedMotion() || w.HeadlessRender() {
 		anim = TextAnimCfg{}
 	}
 	// Inner IDs compose from the resolved ID: an auto-ID label opens no

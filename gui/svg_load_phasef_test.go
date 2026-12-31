@@ -57,3 +57,24 @@ func TestSvgParseOpts_AdapterAbsentReturnsZero(t *testing.T) {
 		t.Error("nil adapter should yield zero opts")
 	}
 }
+
+// The exported accessor answers for no platform, and for a platform that reports
+// either preference (#1724).
+func TestWindowPrefersReducedMotion(t *testing.T) {
+	cases := []struct {
+		name     string
+		platform NativePlatform
+		want     bool
+	}{
+		{"no platform", nil, false},
+		{"reduce", stubReducedMotionPlatform{pref: true}, true},
+		{"animate", stubReducedMotionPlatform{pref: false}, false},
+	}
+	for _, c := range cases {
+		w := &Window{}
+		w.nativePlatform = c.platform
+		if got := w.PrefersReducedMotion(); got != c.want {
+			t.Errorf("%s: PrefersReducedMotion() = %v, want %v", c.name, got, c.want)
+		}
+	}
+}

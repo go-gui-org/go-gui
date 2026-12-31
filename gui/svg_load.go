@@ -414,16 +414,9 @@ func checkSvgSourceSize(svgSrc string) error {
 	return nil
 }
 
-// svgParseOpts snapshots the SVG-relevant environment toggles from
-// the window's NativePlatform via type-assertion adapters. Backends
-// opt in by implementing PrefersReducedMotion(); when absent, the
-// adapter returns the zero value (no preference).
+// svgParseOpts snapshots the SVG-relevant environment toggles of the window.
 func (w *Window) svgParseOpts() SvgParseOpts {
-	var out SvgParseOpts
-	if rm, ok := w.nativePlatform.(interface{ PrefersReducedMotion() bool }); ok {
-		out.PrefersReducedMotion = rm.PrefersReducedMotion()
-	}
-	return out
+	return SvgParseOpts{PrefersReducedMotion: w.PrefersReducedMotion()}
 }
 
 // parseSvgWithOpts dispatches to ParseSvgWithOpts when the backend

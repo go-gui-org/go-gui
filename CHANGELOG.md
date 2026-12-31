@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Added
 
+- **An app can read the reduced-motion setting (#1724).**
+  `Window.PrefersReducedMotion` reports whether the system asks for reduced
+  motion, so an app can skip or shorten its own animations. It is false with no
+  backend, or with a backend that cannot read the setting.
 - **A double-click on a custom title bar maximizes the window (#1753).** Set
   `OnMouseDown: gui.TitlebarPress` on the shape that stands in for the title
   bar. A left press moves the window, and a double-click maximizes or restores

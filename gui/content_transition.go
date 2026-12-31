@@ -309,7 +309,7 @@ func newContentTransitionRun(
 	// A wrapped text has more than one line to roll, so it fades. So
 	// does every kind under reduced motion: a fade has no movement. A
 	// password never gets here (applyContentTransition).
-	if cfg.Mode != TextModeSingleLine || w.prefersReducedMotion() {
+	if cfg.Mode != TextModeSingleLine || w.PrefersReducedMotion() {
 		run.kind = ContentTransitionFade
 	}
 	// A single-line text draws its line breaks as spaces (#1452), and
