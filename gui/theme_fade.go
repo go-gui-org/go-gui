@@ -145,10 +145,19 @@ func (w *Window) SetThemeTransition(d time.Duration) {
 	w.themeTransition = max(d, 0)
 }
 
-// prefersReducedMotion reports the backend's reduced-motion setting.
-// Backends opt in by implementing PrefersReducedMotion; without it
-// the answer is false (no preference), as for the SVG path.
-func (w *Window) prefersReducedMotion() bool {
+// PrefersReducedMotion reports whether the system asks for reduced motion. An app
+// reads it to skip or shorten its own animations. Go-Gui already does that for
+// the motion that it draws itself.
+//
+// It is false with no preference, and also with no backend (tests) or a backend
+// that cannot read the setting. Each call asks the backend, and the cost differs:
+// some backends cache the answer, others query the OS each time. An app that
+// needs it for many items in one frame reads it once.
+//
+// Frame-thread only.
+//
+// exportaudit:keep — app API (issue #1724).
+func (w *Window) PrefersReducedMotion() bool {
 	rm, ok := w.nativePlatform.(interface{ PrefersReducedMotion() bool })
 	return ok && rm.PrefersReducedMotion()
 }
@@ -158,7 +167,7 @@ func (w *Window) prefersReducedMotion() bool {
 // must snap instead; the caller then installs target directly.
 func (w *Window) startThemeFade(prev, target *Theme) bool {
 	d := w.themeTransition
-	if d <= 0 || w.frameCount == 0 || prev == nil || w.prefersReducedMotion() {
+	if d <= 0 || w.frameCount == 0 || prev == nil || w.PrefersReducedMotion() {
 		w.cancelThemeFade()
 		return false
 	}

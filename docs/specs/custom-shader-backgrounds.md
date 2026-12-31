@@ -65,7 +65,7 @@ so the first frame after a pause (a hidden window, or no shader drawn for a
 while) does not step a delta-driven animation by the whole pause; `iTime` is not
 capped. A headless window (`SetHeadlessRender`) reads time, delta and frame as
 zero, so captures are reproducible. So does a window whose user asked for
-reduced motion (`prefersReducedMotion`, which also holds the thinking orb
+reduced motion (`PrefersReducedMotion`, which also holds the thinking orb
 still), so the shader holds still. Stopping the frames alone would not do: other
 repaints (hover, typing) would still step `iTime` forward.
 

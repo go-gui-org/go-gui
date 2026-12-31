@@ -69,7 +69,7 @@ func catalogGlideUpdate(w *gui.Window, app *ShowcaseApp) {
 	changed := g.selected != app.SelectedComponent
 	// An unchanged selection matters only to a glide in progress, which a new
 	// filter or reduced motion ends.
-	if !changed && (g.t >= 1 || !filtered && !catalogReducedMotion(w)) {
+	if !changed && (g.t >= 1 || !filtered && !w.PrefersReducedMotion()) {
 		return
 	}
 	if changed {
@@ -77,7 +77,7 @@ func catalogGlideUpdate(w *gui.Window, app *ShowcaseApp) {
 		g.rowID = catalogRowID(g.selected)
 	}
 	g.gen++
-	if filtered || !g.drawn || catalogReducedMotion(w) {
+	if filtered || !g.drawn || w.PrefersReducedMotion() {
 		w.AnimationRemove(catalogGlideAnimID)
 		g.t = 1
 		return
@@ -98,13 +98,6 @@ func catalogGlideValue(gen uint32) func(float32, *gui.Window) {
 			g.t = v
 		}
 	}
-}
-
-// catalogReducedMotion reports the system's reduced motion preference. A
-// backend that cannot read it does not implement the method.
-func catalogReducedMotion(w *gui.Window) bool {
-	p, ok := w.NativePlatformBackend().(interface{ PrefersReducedMotion() bool })
-	return ok && p.PrefersReducedMotion()
 }
 
 // catalogGlideStack puts the hover fill and the pill under the list. They come
