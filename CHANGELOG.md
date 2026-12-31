@@ -50,7 +50,7 @@ and this project adheres to
 - **Semibold text (#1725).** `TextStyle.Semibold()` asks for weight 600. A
   family with no semibold face uses a variable face at 600, then its bold face,
   then its regular face. The default fonts on macOS and Linux draw it as bold.
-  `go-glyph` is now v1.32.0.
+  This needs `go-glyph` v1.32.0 or later.
 
 - **`SelectOption.Detail` (#1725).** A hint at the far end of a `Select` or
   `Combobox` dropdown row. The closed field, type-ahead and the filter do not
@@ -122,6 +122,12 @@ and this project adheres to
 
 ### Changed
 
+- **The default font on macOS is the system font, SF.** It was an empty family,
+  which go-glyph resolves to Helvetica. Text widths change in every app that
+  uses the default font. PDF output still uses Helvetica.
+- **Small color emoji on macOS are larger.** `go-glyph` is now v1.33.0, which
+  draws Apple Color Emoji at the size CoreText draws it. A 13 pt emoji takes 17
+  pt, not 13 pt.
 - **Tooltips have a gap by default (#1721).** The default card overlapped its
   control by 3 px and sat 3 px to the left. It is now 4 px away from the control
   and not shifted, for `WithTooltip` and `Tooltip`. For the old position, set
