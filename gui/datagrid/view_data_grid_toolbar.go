@@ -420,6 +420,10 @@ func dataGridColumnChooserPopup(cfg *DataGridCfg, w *gg.Window, buttonID, popupI
 		Spacing:       gg.NoSpacing,
 		A11YRole:      gg.AccessRoleGroup,
 		A11YCfg:       gg.A11YCfg{A11YLabel: gg.CurrentLocale().StrColumns},
+		// The popup stops the hover, so the grid under it gets none (#1724).
+		// The color is the resting fill, so nothing changes on screen, and a
+		// HoverStyle keeps a move inside the popup free of a rebuild.
+		Hover: gg.HoverStyle{Color: t.ColorPanel},
 		OnKeyDown: func(ctx gg.EventCtx) {
 			switch ctx.Event.KeyCode {
 			case gg.KeyEscape:

@@ -49,22 +49,23 @@ func menu(w *Window, cfg MenubarCfg) View {
 		FloatOffsetX:  cfg.FloatOffsetX,
 		FloatOffsetY:  cfg.FloatOffsetY,
 		Focusable:     true,
-		// The panel owns the pointer over it; see menuPanelOnHover.
+		// The panel owns the pointer over it; see popupPanelOnHover.
 		hoverStatic: true,
-		OnHover:     menuPanelOnHover,
+		OnHover:     popupPanelOnHover,
 		OnKeyDown:   makeMenuOnKeyDown(cfg),
 		AmendLayout: makeMenuAmendLayout(cfg.ID),
 		Content:     menuBuild(cfg, 1, cfg.Items, w),
 	})
 }
 
-// menuPanelOnHover is the hover handler of a menu panel. It does
-// nothing, and that is its job: layoutHover stops only at a shape that
-// handles OnHover, and a disabled item, a separator or the panel's
-// padding handles none. Without it the pointer over an open menu also
-// hovered the widgets under the menu. A package func, so the panel
-// allocates no closure for it.
-func menuPanelOnHover(EventCtx) {}
+// popupPanelOnHover is the hover handler of a popup panel: a menu, a popover, a
+// dropdown or a calendar. It does nothing, and that is its job: layoutHover stops
+// only at a shape that handles OnHover, and a disabled item, a separator or the
+// panel's padding handles none. Without it the pointer over an open popup also
+// hovered the widgets under it. A package func, so the panel allocates no closure
+// for it. Set it together with hoverStatic, so a move inside the panel asks for
+// no rebuild.
+func popupPanelOnHover(EventCtx) {}
 
 // makeMenuOnKeyDown returns the keyboard handler for a
 // standalone vertical menu.
@@ -310,7 +311,7 @@ func menuBuild(cfg MenubarCfg, level int, items []MenuItemCfg, w *Window) []View
 				FloatAnchor:   anchor,
 				FloatTieOff:   tieOff,
 				hoverStatic:   true,
-				OnHover:       menuPanelOnHover,
+				OnHover:       popupPanelOnHover,
 				Content:       subViews,
 			})
 			views = append(views, menuItem(cfg, configured, submenu))

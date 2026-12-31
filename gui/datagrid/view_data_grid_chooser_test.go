@@ -213,3 +213,43 @@ func TestColumnChooserNarrowWindow(t *testing.T) {
 		t.Fatalf("popup %.0f..%.0f, want inside the %d px window", p.X, p.X+p.Width, width)
 	}
 }
+
+// The popup owns the pointer over it: the grid and the widgets under it get no
+// hover from its padding (#1724).
+func TestColumnChooserBlocksHoverBelow(t *testing.T) {
+	fired, gens := 0, 0
+	w := gg.NewTestWindow(t, gg.WindowCfg{Width: 1400, Height: 900})
+	sink := func(gg.EventCtx) { fired++ }
+	w.TestRender(func(w *gg.Window) gg.View {
+		gens++
+		return gg.Column(gg.ContainerCfg{
+			Sizing:  gg.FillFill,
+			OnHover: sink,
+			Content: []gg.View{pinGrid(w, nil, func(c *DataGridCfg) {
+				c.ShowColumnChooser = true
+				c.OnHiddenColumnsChange = func(map[string]bool, gg.EventCtx) {}
+			})},
+		})
+	})
+	w.TestRender(nil)
+	popup, ok := chooserOpen(t, w).FindByID(chooserPopupID)
+	if !ok {
+		t.Fatal("no popup")
+	}
+	x, y := popup.Shape.X+1, popup.Shape.Y+1
+	fired = 0
+	w.EventFn(&gg.Event{Type: gg.EventMouseMove, MouseX: x, MouseY: y})
+	w.TestRender(nil)
+	if fired != 0 {
+		t.Errorf("hover reached the widget under the popup %d times", fired)
+	}
+	// A further move inside the popup changes no hover look: no rebuild.
+	// The sink goes first: the idle check reads every shape under the pointer,
+	// and an app OnHover there asks for a rebuild on each move.
+	sink = nil
+	w.TestRender(nil)
+	move(w, &gens, x, y)
+	if n := move(w, &gens, x, y+1); n != 0 {
+		t.Errorf("move inside the popup: %d generations, want 0", n)
+	}
+}

@@ -22,6 +22,11 @@ and this project adheres to
 
 ### Fixed
 
+- **A popup panel now keeps the hover (#1724).** The pointer on the padding of a
+  `Popover`, a `Select` or `Combobox` dropdown, the `ThemePicker` list, a date
+  picker popup or roller, or the `datagrid` column chooser also hovered the
+  widget under it. That widget now gets no hover, as under a menu. The same is
+  true of the F12 inspector panel.
 - **X11 sets `Event.KeyRepeat` when the server refuses detectable autorepeat
   (#1768).** Such a server sends each repeat of a held key as a release and a
   press with one timestamp. The backend now drops that release and reports the

@@ -96,7 +96,7 @@ ColorSwatch are tab stops only if the app sets `Focusable`. This breaks
 FOCUS-REACH, which is a SHOULD rule. There is no decision on a change yet.
 
 Related issues that are tracked separately: #1723 (radius, separators, segmented
-tint), #1724 (popover hover, dialog click-outside, reduced motion).
+tint), #1724 (dialog click-outside).
 
 ## Exceptions
 

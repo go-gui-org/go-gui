@@ -405,6 +405,9 @@ func (sv *selectView) GenerateLayout(w *Window) Layout {
 			Padding:             cfg.list.padding,
 			Spacing:             NoSpacing,
 			Content:             options,
+			// The panel owns the pointer over it; see popupPanelOnHover.
+			hoverStatic: true,
+			OnHover:     popupPanelOnHover,
 		}))
 	}
 

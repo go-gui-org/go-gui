@@ -640,7 +640,8 @@ func TestSelectOptionRowFillOrder(t *testing.T) {
 // selectOptionRows collects the dropdown option rows of an arranged tree:
 // the shapes that carry the option's static OnHover.
 func selectOptionRows(layout *Layout, rows []*Layout) []*Layout {
-	if s := layout.Shape; s != nil && s.hasEvents() && s.events.OnHover != nil && s.events.hoverStatic {
+	if s := layout.Shape; s != nil && s.hasEvents() && s.events.OnHover != nil && s.events.hoverStatic &&
+		s.events.OnClick != nil {
 		rows = append(rows, layout)
 	}
 	for i := range layout.Children {

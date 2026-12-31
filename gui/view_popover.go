@@ -303,6 +303,9 @@ func popoverPanel(cfg PopoverCfg, popupID string) View {
 		Padding:       cfg.Padding,
 		Shadow:        defaultMenubarStyle.Shadow,
 		Content:       cfg.Content,
+		// The panel owns the pointer over it; see popupPanelOnHover.
+		hoverStatic: true,
+		OnHover:     popupPanelOnHover,
 	})
 }
 

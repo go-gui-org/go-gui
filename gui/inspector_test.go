@@ -525,3 +525,17 @@ func TestInspectorPropsShowTransparentColor(t *testing.T) {
 		t.Fatal("explicit transparent color should still get a prop row")
 	}
 }
+
+// The inspector panel lies over the app under study, which must get no hover
+// through it: the help bar and the empty space handle none (#1724).
+func TestInspectorPanelBlocksHoverBelow(t *testing.T) {
+	requireInspector(t)
+	got := uxBlocksHover(uxHoverCase{
+		build: func(*Window) View { return Column(ContainerCfg{}) },
+		open:  func(w *Window) { w.inspectorEnabled = true },
+		panel: popupShape(inspectorScrollPanel),
+	})(t)
+	if got != "" {
+		t.Error(got)
+	}
+}
