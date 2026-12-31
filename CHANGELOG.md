@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [v0.103.0] - 2026-12-31
+
 ### Added
 
 - **Menu items can stay open and carry an icon (#1745).** `MenuItemCfg.KeepOpen`
@@ -120,138 +122,6 @@ and this project adheres to
   `RunApp` do not change. On web, `web.RunE` no longer opens an alert before it
   returns the error; `Run` still alerts. On iOS, `UIApplicationMain` never
   returns, and a renderer failure still panics.
-
-### Changed
-
-- **The default font on macOS is the system font, SF.** It was an empty family,
-  which go-glyph resolves to Helvetica. Text widths change in every app that
-  uses the default font. PDF output still uses Helvetica.
-- **Small color emoji on macOS are larger.** `go-glyph` is now v1.33.0, which
-  draws Apple Color Emoji at the size CoreText draws it. A 13 pt emoji takes 17
-  pt, not 13 pt.
-- **Tooltips have a gap by default (#1721).** The default card overlapped its
-  control by 3 px and sat 3 px to the left. It is now 4 px away from the control
-  and not shifted, for `WithTooltip` and `Tooltip`. For the old position, set
-  `OffsetX` and `OffsetY` to `gui.SomeF(-3)`.
-
-- **The focus ring shows for keyboard use only (#1720).** After a mouse click or
-  a touch tap, a button, toggle, list or other non-text control shows no focus
-  glow, outline, focus border or focus fill. A key press brings the cue back. A
-  Ctrl, Alt or Super chord does not, except with the navigation keys. A text
-  field (`Input`, `NumericInput`, `InputDate`, `Combobox`) shows its cue in both
-  cases. Focus itself does not change: tab order, key dispatch and accessibility
-  work as before. A custom look that draws its own ring from
-  `InteractionState.Focused` keeps the old behavior until it reads
-  `FocusVisible`. A custom look around a text field stays on `Focused`.
-
-### Fixed
-
-- **X11 reports a held key as other platforms do (#1745).** The backend now asks
-  the server for detectable autorepeat, so a held key sends no key up between
-  its repeats, and each repeated key down has `Event.KeyRepeat` set. A held
-  Space no longer clicks a button on every repeat or restarts a hold button, and
-  a held Enter or Space flips a `KeepOpen` menu item once.
-
-- **A `ContextMenu` stays open on a submenu item (#1745).** A click or Enter on
-  an item with a submenu closed the whole menu, against the documented rule. The
-  menu now stays open, as `Menubar` and `MenuButton` do.
-
-- **A focused `Button` with a `Shadow` shows the focus glow (#1748).** The
-  button's own shadow took the place of the glow. Both are now drawn.
-
-- **A disabled weekend day in `DatePicker` draws as any disabled day (#1725).**
-  It kept the weekend color, faded to the disabled strength.
-
-- **An open `CommandPalette` or `Combobox` follows a theme change (#1725).**
-  Their rows were cached by theme name, which `Theme.With` keeps, so a changed
-  color did not show until the list changed. They are cached by theme identity,
-  and by text style, so a changed `TextStyle` also shows at once.
-
-- **Quiet text takes the theme's own role colors (#1725).** A theme that sets
-  `ColorTextSecondary`, `ColorTextLabel` or `ColorTextDisabled` to a separate
-  hue now gets it in menu shortcut hints, date picker weekdays and other quiet
-  days, disabled segments, field labels and `DataGrid` sort and filter marks.
-  Text in a color of your own keeps its hue, as before.
-
-- **Bold in variable fonts, and SVG weight 600 (#1725).** A family that ships
-  only as a variable font, such as SF on macOS, drew bold text as regular. It
-  now draws bold, so the text changes its look and its width. SVG text with
-  `font-weight: 600` was drawn as regular on native builds and is now semibold.
-
-- **A frameless window is no longer drawn shifted on old Intel drivers on
-  Windows.** With Intel's 9.x and 10.x drivers (seen on HD Graphics 4000), the
-  content of a resizable `DecorationNone` window sat below and right of its
-  place, with a black band at the top and left, until it was maximized. Such a
-  window now opens without the sizing-border style on those drivers. It has no
-  Aero snap or drop shadow there. Other drivers do not change. Drivers outside
-  these two lines that do the same can use `GOGUI_RENDERER=soft`.
-
-- **A frameless window no longer flashes a border on focus change on Windows
-  (#1742).** A `DecorationNone` window showed a frame inside its edges for a
-  moment when it lost or got focus. Windows painted the sizing frame, which the
-  window keeps for resize, snap and shadow, over the content. The window now
-  asks Windows not to repaint it.
-
-- **Large `GridColumnCfg.Flex` weights keep their ratio (#1744).** `DataGrid`
-  capped a weight at 1e6, so weights of 1e6 and 2e6 shared the free width
-  equally. They now share it 1 to 2.
-
-- **macOS: the header no longer draws under the window buttons on leaving
-  fullscreen (#1580).** `Window.TitlebarArea` stayed zero until the exit
-  animation ended, about half a second after the buttons came back.
-  `Window.IsFullscreen` now turns false when the window returns to its size.
-
-- **Showcase loading page.** The page no longer shows a percentage or a size
-  while it downloads. The count went past 100% because the server sends the file
-  compressed. The spinner and the label stay.
-- **DataGrid no longer reads two slow clicks as a double-click (#1708).** It
-  timed clicks in frames, and an idle window draws few frames, so two clicks
-  seconds apart could start a cell edit or auto-fit a column. It now reads
-  `Event.ClickCount`, and `Event.PressSeq` to check that no other press came
-  between the two.
-- **Two quick clicks on different words no longer select the second word
-  (#1708).** `Text`, `Input`, `RTF`, `Markdown` and the file browser timed
-  presses on their own, without looking at where they were. They now use
-  `Event.ClickCount` and `Event.PressSeq`, so a double-click has one rule
-  everywhere: 500 ms instead of 400 ms in text and 300 ms in the file browser,
-  or the system's own setting on macOS and web. Two assistive activations in a
-  row no longer count as a double-click. A Ctrl or Cmd click in the file browser
-  no longer pairs with a plain click that follows it, which opened that file
-  alone and dropped the other marks.
-- **A rounded image with a `BgColor` no longer shows square corners (#1707).**
-  Inside a rounded `Clip` container, every screen backend filled the background
-  as a square behind the rounded image.
-- **A later window that fails to open now closes the earlier ones in full
-  (#1706).** On X11, Win32 and Metal, `OnInit` had run for those windows, but
-  `WindowCleanup` did not, so `w.Ctx()` stayed live and animations kept running.
-  Metal did not destroy them either.
-- **A close of the main window now closes the other windows in full (#1706).**
-  On X11 and Win32, `RunApp` returned with the other windows still open and
-  registered.
-
-- **iOS: no `traitCollectionDidChange:` deprecation warning (#1696).** An app
-  built for iOS 17 or later now learns of light/dark changes through
-  `registerForTraitChanges:`. iOS 15 and 16 keep the old override. On all
-  versions, a trait change that is not light/dark (a size class change on
-  rotation, for example) no longer sends an appearance change.
-- **Derived colors stay visible on themes that mix light and dark surfaces
-  (#1718).** A theme with, for example, a white background and a black panel
-  could get a control edge or a status text color that was the same as one of
-  its surfaces. The derivation now also tries the other lightness direction.
-  Preset colors do not change.
-- **X11: the screen change event follows the monitor that owns the window scale
-  (#1692).** A move into the area where two monitors overlap could change the
-  result of `Screens` without an `EventScreensChanged`. That event is now sent.
-  A window with its corner off every monitor also no longer reads the monitor
-  list again on each move.
-- **The scrollbar thumb is visible on light themes (#1718).** The default thumb
-  took the pressed-surface color `ColorActive`, which was 1.27:1 on a light
-  panel. The thumb now takes the hue of `ColorBorder` and is at least 3:1 on the
-  background, panel and interior colors, in each preset. It is darker on light
-  themes and lighter on dark themes. `ScrollbarCfg.ColorThumb` still sets the
-  color of one scrollbar.
-
-### Added
 
 - **`InteractionState.FocusVisible` (#1720).** True while the widget has focus
   and the focus cue shows: the last input was a key, not a press. A Ctrl, Alt or
@@ -413,7 +283,133 @@ and this project adheres to
   longer get it from the Windows dialog; `InWindowOpenDialog` still gives it.
   The dialog also shows "All files" as its file type, where the box was empty.
 
+- **The default font on macOS is the system font, SF.** It was an empty family,
+  which go-glyph resolves to Helvetica. Text widths change in every app that
+  uses the default font. PDF output still uses Helvetica.
+- **Small color emoji on macOS are larger.** `go-glyph` is now v1.33.0, which
+  draws Apple Color Emoji at the size CoreText draws it. A 13 pt emoji takes 17
+  pt, not 13 pt.
+- **Tooltips have a gap by default (#1721).** The default card overlapped its
+  control by 3 px and sat 3 px to the left. It is now 4 px away from the control
+  and not shifted, for `WithTooltip` and `Tooltip`. For the old position, set
+  `OffsetX` and `OffsetY` to `gui.SomeF(-3)`.
+
+- **The focus ring shows for keyboard use only (#1720).** After a mouse click or
+  a touch tap, a button, toggle, list or other non-text control shows no focus
+  glow, outline, focus border or focus fill. A key press brings the cue back. A
+  Ctrl, Alt or Super chord does not, except with the navigation keys. A text
+  field (`Input`, `NumericInput`, `InputDate`, `Combobox`) shows its cue in both
+  cases. Focus itself does not change: tab order, key dispatch and accessibility
+  work as before. A custom look that draws its own ring from
+  `InteractionState.Focused` keeps the old behavior until it reads
+  `FocusVisible`. A custom look around a text field stays on `Focused`.
+
 ### Fixed
+
+- **X11 reports a held key as other platforms do (#1745).** The backend now asks
+  the server for detectable autorepeat, so a held key sends no key up between
+  its repeats, and each repeated key down has `Event.KeyRepeat` set. A held
+  Space no longer clicks a button on every repeat or restarts a hold button, and
+  a held Enter or Space flips a `KeepOpen` menu item once.
+
+- **A `ContextMenu` stays open on a submenu item (#1745).** A click or Enter on
+  an item with a submenu closed the whole menu, against the documented rule. The
+  menu now stays open, as `Menubar` and `MenuButton` do.
+
+- **A focused `Button` with a `Shadow` shows the focus glow (#1748).** The
+  button's own shadow took the place of the glow. Both are now drawn.
+
+- **A disabled weekend day in `DatePicker` draws as any disabled day (#1725).**
+  It kept the weekend color, faded to the disabled strength.
+
+- **An open `CommandPalette` or `Combobox` follows a theme change (#1725).**
+  Their rows were cached by theme name, which `Theme.With` keeps, so a changed
+  color did not show until the list changed. They are cached by theme identity,
+  and by text style, so a changed `TextStyle` also shows at once.
+
+- **Quiet text takes the theme's own role colors (#1725).** A theme that sets
+  `ColorTextSecondary`, `ColorTextLabel` or `ColorTextDisabled` to a separate
+  hue now gets it in menu shortcut hints, date picker weekdays and other quiet
+  days, disabled segments, field labels and `DataGrid` sort and filter marks.
+  Text in a color of your own keeps its hue, as before.
+
+- **Bold in variable fonts, and SVG weight 600 (#1725).** A family that ships
+  only as a variable font, such as SF on macOS, drew bold text as regular. It
+  now draws bold, so the text changes its look and its width. SVG text with
+  `font-weight: 600` was drawn as regular on native builds and is now semibold.
+
+- **A frameless window is no longer drawn shifted on old Intel drivers on
+  Windows.** With Intel's 9.x and 10.x drivers (seen on HD Graphics 4000), the
+  content of a resizable `DecorationNone` window sat below and right of its
+  place, with a black band at the top and left, until it was maximized. Such a
+  window now opens without the sizing-border style on those drivers. It has no
+  Aero snap or drop shadow there. Other drivers do not change. Drivers outside
+  these two lines that do the same can use `GOGUI_RENDERER=soft`.
+
+- **A frameless window no longer flashes a border on focus change on Windows
+  (#1742).** A `DecorationNone` window showed a frame inside its edges for a
+  moment when it lost or got focus. Windows painted the sizing frame, which the
+  window keeps for resize, snap and shadow, over the content. The window now
+  asks Windows not to repaint it.
+
+- **Large `GridColumnCfg.Flex` weights keep their ratio (#1744).** `DataGrid`
+  capped a weight at 1e6, so weights of 1e6 and 2e6 shared the free width
+  equally. They now share it 1 to 2.
+
+- **macOS: the header no longer draws under the window buttons on leaving
+  fullscreen (#1580).** `Window.TitlebarArea` stayed zero until the exit
+  animation ended, about half a second after the buttons came back.
+  `Window.IsFullscreen` now turns false when the window returns to its size.
+
+- **Showcase loading page.** The page no longer shows a percentage or a size
+  while it downloads. The count went past 100% because the server sends the file
+  compressed. The spinner and the label stay.
+- **DataGrid no longer reads two slow clicks as a double-click (#1708).** It
+  timed clicks in frames, and an idle window draws few frames, so two clicks
+  seconds apart could start a cell edit or auto-fit a column. It now reads
+  `Event.ClickCount`, and `Event.PressSeq` to check that no other press came
+  between the two.
+- **Two quick clicks on different words no longer select the second word
+  (#1708).** `Text`, `Input`, `RTF`, `Markdown` and the file browser timed
+  presses on their own, without looking at where they were. They now use
+  `Event.ClickCount` and `Event.PressSeq`, so a double-click has one rule
+  everywhere: 500 ms instead of 400 ms in text and 300 ms in the file browser,
+  or the system's own setting on macOS and web. Two assistive activations in a
+  row no longer count as a double-click. A Ctrl or Cmd click in the file browser
+  no longer pairs with a plain click that follows it, which opened that file
+  alone and dropped the other marks.
+- **A rounded image with a `BgColor` no longer shows square corners (#1707).**
+  Inside a rounded `Clip` container, every screen backend filled the background
+  as a square behind the rounded image.
+- **A later window that fails to open now closes the earlier ones in full
+  (#1706).** On X11, Win32 and Metal, `OnInit` had run for those windows, but
+  `WindowCleanup` did not, so `w.Ctx()` stayed live and animations kept running.
+  Metal did not destroy them either.
+- **A close of the main window now closes the other windows in full (#1706).**
+  On X11 and Win32, `RunApp` returned with the other windows still open and
+  registered.
+
+- **iOS: no `traitCollectionDidChange:` deprecation warning (#1696).** An app
+  built for iOS 17 or later now learns of light/dark changes through
+  `registerForTraitChanges:`. iOS 15 and 16 keep the old override. On all
+  versions, a trait change that is not light/dark (a size class change on
+  rotation, for example) no longer sends an appearance change.
+- **Derived colors stay visible on themes that mix light and dark surfaces
+  (#1718).** A theme with, for example, a white background and a black panel
+  could get a control edge or a status text color that was the same as one of
+  its surfaces. The derivation now also tries the other lightness direction.
+  Preset colors do not change.
+- **X11: the screen change event follows the monitor that owns the window scale
+  (#1692).** A move into the area where two monitors overlap could change the
+  result of `Screens` without an `EventScreensChanged`. That event is now sent.
+  A window with its corner off every monitor also no longer reads the monitor
+  list again on each move.
+- **The scrollbar thumb is visible on light themes (#1718).** The default thumb
+  took the pressed-surface color `ColorActive`, which was 1.27:1 on a light
+  panel. The thumb now takes the hue of `ColorBorder` and is at least 3:1 on the
+  background, panel and interior colors, in each preset. It is darker on light
+  themes and lighter on dark themes. `ScrollbarCfg.ColorThumb` still sets the
+  color of one scrollbar.
 
 - **A finished theme no longer changes through the app's own objects (#1716).**
   A theme now keeps a copy of the gradient, transform and font features of
