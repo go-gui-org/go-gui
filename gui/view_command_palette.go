@@ -3,6 +3,12 @@ package gui
 import "cmp"
 
 type cmdPaletteItemsCache struct {
+	// onAction and onDismiss are this frame's Cfg callbacks. The cached
+	// rows in views outlive the frame that built them, and a func cannot
+	// be part of viewKey, so a row must read an app callback from here at
+	// click time, never capture it (#1765).
+	onAction   func(string, EventCtx)
+	onDismiss  func(*Window)
 	viewKey    cmdPaletteViewKey
 	items      []listCoreItem
 	filtered   []listCoreItem
@@ -21,7 +27,11 @@ type cmdPaletteItemsCache struct {
 	iconSet   bool
 }
 
+// cmdPaletteViewKey says when the cached rows are stale. Any comparable
+// Cfg value that a row holds belongs here (#1765).
 type cmdPaletteViewKey struct {
+	// colors is the rows' listCoreCfg value.
+	colors     ColorSet
 	query      string
 	theme      uint64
 	sourceHash uint64
@@ -166,6 +176,10 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		cacheMap.Set(id, cache)
 	}
 
+	// Refreshed on every frame, for the rows built on an earlier one.
+	cache.onAction = cfg.OnAction
+	cache.onDismiss = cfg.OnDismiss
+
 	// Convert to core items only when source items changed.
 	itemsHash := commandPaletteItemsHash(cfg.Items)
 	if cache.sourceHash != itemsHash || len(cache.items) != len(cfg.Items) {
@@ -233,17 +247,22 @@ func (cp *commandPaletteView) GenerateLayout(w *Window) Layout {
 		ShowIcons:   true,
 		iconWidth:   cache.iconW,
 		OnItemClick: func(itemID string, _ int, ctx EventCtx) {
-			if onAction != nil {
-				onAction(itemID, EventCtx{nil, ctx.Event, ctx.Window})
+			// Read at click time: this row may be from an earlier frame.
+			// Both are read before either runs, so a callback that
+			// renders cannot swap onDismiss under this click.
+			action, dismiss := cache.onAction, cache.onDismiss
+			if action != nil {
+				action(itemID, EventCtx{nil, ctx.Event, ctx.Window})
 			}
 			CommandPaletteDismiss(paletteID, ctx.Window)
-			if onDismiss != nil {
-				onDismiss(ctx.Window)
+			if dismiss != nil {
+				dismiss(ctx.Window)
 			}
 		},
 	}
 
 	viewKey := cmdPaletteViewKey{
+		colors:     coreCfg.Colors,
 		sourceHash: cache.sourceHash,
 		query:      query,
 		first:      first,

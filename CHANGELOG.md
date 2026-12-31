@@ -22,6 +22,12 @@ and this project adheres to
   (#1768).** Such a server sends each repeat of a held key as a release and a
   press with one timestamp. The backend now drops that release and reports the
   press as a repeat, so a held key sends no key up between its repeats.
+- **A click on a `Combobox` or `CommandPalette` row calls the current callback
+  (#1765).** Both widgets keep their rows from one frame to the next, and a row
+  kept the `OnSelect`, `OnAction` or `OnDismiss` of the frame that built it. A
+  form that was opened again with the same ID then wrote to the old form on a
+  click. The rows now also rebuild when their hover color, highlight color or,
+  on `Combobox`, padding changes.
 
 ## [v0.103.0] - 2026-12-31
 
