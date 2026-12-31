@@ -49,8 +49,9 @@ and this project adheres to
 
 - **Semibold text (#1725).** `TextStyle.Semibold()` asks for weight 600. A
   family with no semibold face uses a variable face at 600, then its bold face,
-  then its regular face. The default fonts on macOS and Linux draw it as bold.
-  This needs `go-glyph` v1.32.0 or later.
+  then its regular face. The default font on macOS draws a true semibold, and
+  the default font on Linux draws it as bold. This needs `go-glyph` v1.32.0 or
+  later.
 
 - **`SelectOption.Detail` (#1725).** A hint at the far end of a `Select` or
   `Combobox` dropdown row. The closed field, type-ahead and the filter do not
