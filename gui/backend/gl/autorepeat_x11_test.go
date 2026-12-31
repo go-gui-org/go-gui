@@ -6,8 +6,10 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 	"unsafe"
 
+	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/xproto"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -104,5 +106,95 @@ func TestLateForwardKeepsItsPressFlag(t *testing.T) {
 	// The first press, its late forward, then the repeat.
 	if want := []bool{false, false, true}; !slices.Equal(got, want) {
 		t.Errorf("KeyRepeat per key down = %v, want %v", got, want)
+	}
+}
+
+// autoRepeatRecorder is a backend that records each key down and key up.
+func autoRepeatRecorder(t *testing.T, got *[]string) *Backend {
+	w := newBackendTestWindow(t, gui.WindowCfg{
+		OnEvent: func(e *gui.Event, _ *gui.Window) {
+			switch {
+			case e.Type == gui.EventKeyUp:
+				*got = append(*got, "up")
+			case e.Type == gui.EventKeyDown && e.KeyRepeat:
+				*got = append(*got, "repeat")
+			case e.Type == gui.EventKeyDown:
+				*got = append(*got, "down")
+			}
+		},
+	})
+	b := &Backend{}
+	b.plat.w = w
+	return b
+}
+
+// A server that refuses detectable autorepeat sends each repeat as a release
+// and a press with one timestamp. That release is not a key up.
+func TestKeyPressAutoRepeatWithoutDetectable(t *testing.T) {
+	var got []string
+	b := autoRepeatRecorder(t, &got)
+	b.plat.repeatSendsRelease = true
+	const key, other = 36, 65
+	events := make(chan xgb.Event, 16)
+	for _, ev := range []xgb.Event{
+		xproto.KeyPressEvent{Detail: key, Time: 100},
+		xproto.KeyReleaseEvent{Detail: key, Time: 400},
+		xproto.KeyPressEvent{Detail: key, Time: 400},
+		xproto.KeyReleaseEvent{Detail: key, Time: 500},
+		xproto.KeyPressEvent{Detail: key, Time: 900},
+		xproto.KeyReleaseEvent{Detail: key, Time: 950},
+		xproto.KeyPressEvent{Detail: other, Time: 950},
+		xproto.KeyReleaseEvent{Detail: other, Time: 990},
+	} {
+		events <- ev
+	}
+	// The last release has nothing after it: the drain must still deliver it.
+	if !b.drainXEvents(events) {
+		t.Fatal("drain reported a closed connection")
+	}
+	want := []string{"down", "repeat", "up", "down", "up", "down", "up"}
+	if !slices.Equal(got, want) {
+		t.Errorf("key events = %v, want %v", got, want)
+	}
+}
+
+// With detectable autorepeat, a release and a press in the same millisecond are
+// a real new press, as XTEST sends them.
+func TestKeyPressSameTimeWithDetectable(t *testing.T) {
+	var got []string
+	b := autoRepeatRecorder(t, &got)
+	const key = 36
+	b.handleXEvent(xproto.KeyPressEvent{Detail: key, Time: 100})
+	b.handleXEvent(xproto.KeyReleaseEvent{Detail: key, Time: 400})
+	b.handleXEvent(xproto.KeyPressEvent{Detail: key, Time: 400})
+	want := []string{"down", "up", "down"}
+	if !slices.Equal(got, want) {
+		t.Errorf("key events = %v, want %v", got, want)
+	}
+}
+
+// Another window's events must not restart the wait for a repeat press, so each
+// held release expires at its own deadline.
+func TestFlushExpiredReleases(t *testing.T) {
+	var got []string
+	b := autoRepeatRecorder(t, &got)
+	b.plat.repeatSendsRelease = true
+	backends := map[uint32]*Backend{1: b}
+	const key = 36
+	b.handleXEvent(xproto.KeyPressEvent{Detail: key, Time: 100})
+	b.handleXEvent(xproto.KeyReleaseEvent{Detail: key, Time: 400})
+	deadline := b.plat.releaseDeadline
+
+	if wait := flushExpiredReleases(backends, deadline.Add(-time.Millisecond)); wait != time.Millisecond {
+		t.Errorf("wait before the deadline = %v, want 1ms", wait)
+	}
+	if want := []string{"down"}; !slices.Equal(got, want) {
+		t.Errorf("key events before the deadline = %v, want %v", got, want)
+	}
+	if wait := flushExpiredReleases(backends, deadline); wait != 0 {
+		t.Errorf("wait at the deadline = %v, want 0", wait)
+	}
+	if want := []string{"down", "up"}; !slices.Equal(got, want) {
+		t.Errorf("key events at the deadline = %v, want %v", got, want)
 	}
 }

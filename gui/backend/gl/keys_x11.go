@@ -62,18 +62,19 @@ var latinProbeCodes = [...]xproto.Keycode{38, 56, 54, 40}
 // readPress reads, and Mod5 only while level 3 is held. The server then
 // sends an XKB-aware client no core MappingNotify, so it selects XKB's
 // own keymap events instead (xkbNotifyEvent). It returns the extension's
-// major opcode, or 0 without it; the core behavior then stays.
-func useXKBExtension(conn *xgb.Conn) byte {
+// major opcode, or 0 without it; the core behavior then stays. detectable
+// reports whether the server accepted detectable autorepeat.
+func useXKBExtension(conn *xgb.Conn) (op byte, detectable bool) {
 	q, err := xproto.QueryExtension(conn, uint16(len("XKEYBOARD")), "XKEYBOARD").Reply()
 	if err != nil || q == nil || !q.Present {
-		return 0
+		return 0, false
 	}
 	// xgb has no XKB package; requests are raw, little-endian as xgb
 	// speaks. UseExtension (minor 0): length 2 words, wanted version 1.0.
 	cookie := conn.NewCookie(true, true)
 	conn.NewRequest([]byte{q.MajorOpcode, 0, 2, 0, 1, 0, 0, 0}, cookie)
 	if reply, rerr := cookie.Reply(); rerr != nil || len(reply) < 2 || reply[1] == 0 {
-		return 0
+		return 0, false
 	}
 	// Every XKB event has the extension's first event code; byte 1 says
 	// which. Registered as xgb's extension packages register theirs
@@ -94,8 +95,7 @@ func useXKBExtension(conn *xgb.Conn) byte {
 		0xff, 0, // affectMap: every map component
 		0xff, 0, // map
 	}, conn.NewCookie(false, false))
-	setDetectableAutoRepeat(conn, q.MajorOpcode)
-	return q.MajorOpcode
+	return q.MajorOpcode, setDetectableAutoRepeat(conn, q.MajorOpcode)
 }
 
 // xkbDetectableAutoRepeat is XkbPCF_DetectableAutoRepeatMask.
@@ -103,8 +103,8 @@ const xkbDetectableAutoRepeat = 1
 
 // setDetectableAutoRepeat asks the server not to send a release for each
 // repeat of a held key, as GTK and Qt do, so a repeat is a press of a key
-// already down. It reports whether the server set the flag. Without it a
-// repeat looks like a new press, and KeyRepeat stays false.
+// already down. It reports whether the server set the flag. Without it each
+// repeat brings a release too, which holdRelease removes.
 func setDetectableAutoRepeat(conn *xgb.Conn, op byte) bool {
 	cookie := conn.NewCookie(true, true)
 	// PerClientFlags (minor 21): length 7 words.

@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"runtime"
+	"time"
 
 	"github.com/jezek/xgb"
 
@@ -45,27 +46,10 @@ func (b *Backend) Run(w *gui.Window) {
 	// still hold more events than the channel takes.
 	defer release()
 
-	// drain processes every currently-queued event without blocking.
-	// Returns false when the connection has closed.
-	drain := func() bool {
-		for {
-			select {
-			case ev, ok := <-events:
-				if !ok {
-					return false
-				}
-				b.handleXEvent(ev)
-			default:
-				b.drainIME()
-				return true
-			}
-		}
-	}
-
 	var rendered bool
 	running := true
 	for running {
-		if !drain() || w.CloseRequested() {
+		if !b.drainXEvents(events) || w.CloseRequested() {
 			break
 		}
 		rendered = w.FrameFn()
@@ -145,6 +129,34 @@ func waylandRequested() bool {
 // default path, X11 is the expected result there.
 func waylandForced() bool { return os.Getenv("GOGUI_WAYLAND") == "1" }
 
+// drainXEvents processes every queued event. It blocks only for
+// repeatPairWait, when a release is held. It returns false when the connection
+// has closed.
+func (b *Backend) drainXEvents(events <-chan xgb.Event) bool {
+	for {
+		var ev xgb.Event
+		var ok bool
+		select {
+		case ev, ok = <-events:
+		default:
+			if !b.plat.holding {
+				b.drainIME()
+				return true
+			}
+			select {
+			case ev, ok = <-events:
+			case <-time.After(repeatPairWait):
+				b.flushRelease()
+				continue
+			}
+		}
+		if !ok {
+			return false
+		}
+		b.handleXEvent(ev)
+	}
+}
+
 // taggedEvent carries an X event alongside the backend it belongs to so
 // a single channel can multiplex several windows' event pumps.
 type taggedEvent struct {
@@ -199,6 +211,25 @@ func forwardXEvents(bk *Backend, src xEventSource, events chan<- taggedEvent,
 // entry for its id.
 func liveBackend(backends map[uint32]*Backend, te taggedEvent) bool {
 	return !te.closed && backends[uint32(te.b.plat.window)] == te.b
+}
+
+// flushExpiredReleases delivers each held release whose deadline has passed. It
+// returns the time to the next deadline, or 0 when no window holds a release.
+// The deadline is per release: another window's events must not extend it.
+func flushExpiredReleases(backends map[uint32]*Backend, now time.Time) time.Duration {
+	var next time.Duration
+	for _, b := range backends {
+		if !b.plat.holding {
+			continue
+		}
+		left := b.plat.releaseDeadline.Sub(now)
+		if left <= 0 {
+			b.flushRelease()
+		} else if next == 0 || left < next {
+			next = left
+		}
+	}
+	return next
 }
 
 // RunAppE starts a multi-window event loop. Each window is created and
@@ -297,6 +328,15 @@ func RunAppE(app *gui.App, initialWindows ...*gui.Window) error {
 					log.Printf("gl: open window: %v", err)
 				}
 			default:
+				// A held release waits for its repeat press (holdRelease).
+				if wait := flushExpiredReleases(backends, time.Now()); wait > 0 {
+					select {
+					case te := <-events:
+						dispatch(te)
+					case <-time.After(wait):
+					}
+					continue
+				}
 				for _, b := range backends {
 					b.drainIME()
 				}
