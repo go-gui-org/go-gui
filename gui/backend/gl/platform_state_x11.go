@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/randr"
@@ -100,6 +101,14 @@ type platformState struct {
 	repeating       [256]bool
 	lastPressSym    uint32
 	lastPressRepeat bool
+	// repeatSendsRelease is set when the server refused detectable autorepeat.
+	// A key release is then kept in heldRelease (holding) until the next event
+	// shows whether it is half of a repeat (holdRelease).
+	repeatSendsRelease bool
+	holding            bool
+	heldRelease        xproto.KeyReleaseEvent
+	// releaseDeadline is when heldRelease stops waiting for its press.
+	releaseDeadline time.Time
 
 	// Selections. X11 has two independent text buffers: CLIPBOARD (explicit
 	// copy/paste) and PRIMARY (filled by selecting text, pasted with the

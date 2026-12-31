@@ -16,6 +16,13 @@ and this project adheres to
   it, unless the window is `FixedSize` or fullscreen. `examples/frameless` and
   `examples/coffee_shop_demo` use it.
 
+### Fixed
+
+- **X11 sets `Event.KeyRepeat` when the server refuses detectable autorepeat
+  (#1768).** Such a server sends each repeat of a held key as a release and a
+  press with one timestamp. The backend now drops that release and reports the
+  press as a repeat, so a held key sends no key up between its repeats.
+
 ## [v0.103.0] - 2026-12-31
 
 ### Added

@@ -4,6 +4,7 @@ package gl
 
 import (
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -111,10 +112,54 @@ func shiftedKeysym(sym uint32) uint32 {
 	return unicodeKeysym | uint32(u)
 }
 
-// handleXEvent translates an X event to a gui.Event and dispatches it.
+// repeatPairWait is how long an empty queue waits for the press that follows a
+// held release. The server writes the two together, so this covers only the
+// pump goroutine being between them.
+const repeatPairWait = 2 * time.Millisecond
+
+// holdRelease removes the release half of an autorepeat on a server that
+// refused detectable autorepeat. Such a server sends each repeat as a release
+// and a press with one timestamp. It reports whether ev was kept back. A held
+// release is dropped when ev is its repeat press, so the key stays down and the
+// press counts as a repeat; any other event delivers it first.
+func (b *Backend) holdRelease(ev xgb.Event) bool {
+	if b.plat.holding {
+		r := b.plat.heldRelease
+		p, ok := ev.(xproto.KeyPressEvent)
+		if ok && p.Detail == r.Detail && p.Time == r.Time {
+			b.plat.holding = false
+		} else {
+			b.flushRelease()
+		}
+	}
+	r, ok := ev.(xproto.KeyReleaseEvent)
+	if !ok || !b.plat.repeatSendsRelease {
+		return false
+	}
+	b.plat.holding, b.plat.heldRelease = true, r
+	b.plat.releaseDeadline = time.Now().Add(repeatPairWait)
+	return true
+}
+
+// flushRelease delivers a held release that no repeat press followed.
+func (b *Backend) flushRelease() {
+	if b.plat.holding {
+		b.plat.holding = false
+		b.dispatchXEvent(b.plat.heldRelease)
+	}
+}
+
+// handleXEvent takes one X event from the loop.
+func (b *Backend) handleXEvent(ev xgb.Event) {
+	if !b.holdRelease(ev) {
+		b.dispatchXEvent(ev)
+	}
+}
+
+// dispatchXEvent translates an X event to a gui.Event and dispatches it.
 //
 //nolint:gocyclo // event dispatch switch
-func (b *Backend) handleXEvent(ev xgb.Event) {
+func (b *Backend) dispatchXEvent(ev xgb.Event) {
 	w := b.plat.w
 	switch e := ev.(type) {
 	case xproto.KeyPressEvent:
