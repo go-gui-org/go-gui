@@ -90,8 +90,11 @@ func TitlebarPress(ctx EventCtx) {
 	x, y, ok := w.Position()
 	// ClickCount alone is not enough: it counts presses on any target, and
 	// on some backends it compares positions inside the window, which a
-	// drag does not change. So the window must also be where it was.
-	moved := ok && (x != last.x || y != last.y)
+	// drag does not change. So the window must also be where it was, within
+	// the click radius. The position is in OS desktop units, so on a scaled
+	// display the tolerance is smaller than for the pointer, never larger.
+	dx, dy := float32(x-last.x), float32(y-last.y)
+	moved := ok && dx*dx+dy*dy > clickRunRadius*clickRunRadius
 	if doubleClickAfter(e, last.seq) && !moved &&
 		!w.Config.FixedSize && !w.IsFullscreen() {
 		// Forgotten, so a third fast press does not toggle back.

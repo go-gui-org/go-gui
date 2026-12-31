@@ -180,6 +180,22 @@ func TestTitlebarPressSlowClicksOnlyDrag(t *testing.T) {
 	checkGestures(t, np, 2, 0, 0)
 }
 
+// A press that shifts a pixel or two before its release can move the window
+// that far. It is still a click, by the same radius as stampClickCount.
+func TestTitlebarPressAfterSmallMoveStillToggles(t *testing.T) {
+	for _, tc := range []struct{ dragBy, drags, maxes int }{
+		{dragBy: int(clickRunRadius), drags: 1, maxes: 1},
+		{dragBy: -2, drags: 1, maxes: 1},
+		{dragBy: int(clickRunRadius) + 1, drags: 2},
+	} {
+		w, np := titlebarWindow(t, WindowCfg{})
+		np.dragBy = tc.dragBy
+		pressTitlebar(w, titlebarEmptyX, MouseLeft)
+		pressTitlebar(w, titlebarEmptyX, MouseLeft)
+		checkGestures(t, np, tc.drags, tc.maxes, 0)
+	}
+}
+
 // A backend with no ClickCount of its own compares positions inside the
 // window, which a drag leaves unchanged. So a quick drag and a new press must
 // be told apart from a double-click by the window's own position.
