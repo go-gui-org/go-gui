@@ -52,6 +52,9 @@ func datePickerBody(
 			datePickerRollerDismissFor(cfg, ctx.Window)
 			ctx.Consume()
 		},
+		// The days under the backdrop show no hover either.
+		hoverStatic: true,
+		OnHover:     popupPanelOnHover,
 	}))
 	content = append(content, Column(ContainerCfg{
 		ID:          ScopeID(cfgID, "card"),
@@ -68,6 +71,9 @@ func datePickerBody(
 		Radius:      RadiusPx(radiusBorder),
 		Shadow:      dn.Shadow,
 		Padding:     NoPadding,
+		// The panel owns the pointer over it; see popupPanelOnHover.
+		hoverStatic: true,
+		OnHover:     popupPanelOnHover,
 		OnClick: func(ctx EventCtx) {
 			// Absorb clicks inside the card so they never
 			// reach the backdrop, which would dismiss the

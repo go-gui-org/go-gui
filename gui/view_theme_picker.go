@@ -82,6 +82,9 @@ func (tv *themePickerView) GenerateLayout(w *Window) Layout {
 			FloatOffsetX:  cfg.FloatOffsetX,
 			FloatOffsetY:  cfg.FloatOffsetY,
 			Padding:       NoPadding,
+			// The panel owns the pointer over it; see popupPanelOnHover.
+			hoverStatic: true,
+			OnHover:     popupPanelOnHover,
 			Content: []View{
 				Listbox(ListboxCfg{
 					ID:          lbID,

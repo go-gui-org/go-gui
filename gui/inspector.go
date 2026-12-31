@@ -150,6 +150,9 @@ func inspectorFloatingPanel(w *Window) View {
 		OnClick: func(ctx EventCtx) {
 			ctx.Consume()
 		},
+		// Nor may the app under study hover through it; see popupPanelOnHover.
+		hoverStatic: true,
+		OnHover:     popupPanelOnHover,
 		Content: []View{
 			inspectorHelpBar(),
 			inspectorTreeView(w),

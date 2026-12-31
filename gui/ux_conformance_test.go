@@ -242,6 +242,156 @@ func uxEscapeCloses(build func(*Window) View, id, ns string) func(*testing.T) st
 	}
 }
 
+// uxHoverCase is one popup checked against POPUP-HOVER.
+type uxHoverCase struct {
+	name  string
+	build func(*Window) View
+	open  func(*Window)
+	// panel returns the shape whose top-left corner the pointer goes to.
+	panel func(*testing.T, *Window) *Shape
+	// under names a popup layer below the panel that keeps the hover too. It
+	// must get none either, or it hides a panel that lets the hover through.
+	under string
+}
+
+// uxHoverCases lists each popup panel that must keep the hover.
+func uxHoverCases() []uxHoverCase {
+	return []uxHoverCase{
+		{
+			name: "popover",
+			build: func(w *Window) View {
+				return Popover(w, PopoverCfg{
+					ID:      "pop",
+					Trigger: func(func(EventCtx)) View { return Text(TextCfg{Text: "open"}) },
+					Content: []View{Text(TextCfg{Text: "panel text"})},
+				})
+			},
+			open:  func(w *Window) { PopoverShow("pop", w) },
+			panel: popupShape(ScopeID("pop", "popup")),
+		},
+		{
+			name:  "select",
+			build: uxSelect,
+			open:  openDropdown(nsSelect, "sel"),
+			panel: popupShape(ScopeID("sel", "dropdown")),
+		},
+		{
+			name:  "combobox",
+			build: uxCombobox,
+			open:  openDropdown(nsCombobox, "cb"),
+			panel: popupShape(ScopeID("cb", "dropdown")),
+		},
+		{
+			name: "theme_picker",
+			build: func(*Window) View {
+				return ThemePicker(ThemePickerCfg{ID: "tp", Focusable: true})
+			},
+			open:  func(w *Window) { StateMap[string, bool](w, nsSelect, capModerate).Set("tp", true) },
+			panel: popupShape(ScopeID("tp", "dropdown")),
+		},
+		{
+			name: "input_date",
+			build: func(*Window) View {
+				return InputDate(InputDateCfg{ID: "d"})
+			},
+			open: openDropdown(nsInputDate, "d"),
+			// The floating wrapper carries no ID: it is the picker's parent.
+			panel: func(t *testing.T, w *Window) *Shape {
+				t.Helper()
+				ly, ok := w.layout.FindByID(ScopeID("d", "picker"))
+				if !ok || ly.Parent == nil {
+					t.Fatal("no calendar popup")
+				}
+				return ly.Parent.Shape
+			},
+		},
+		{
+			name: "date_picker_roller_card",
+			build: func(*Window) View {
+				return DatePicker(DatePickerCfg{ID: "dp"})
+			},
+			open:  openDatePickerRoller,
+			panel: popupShape(ScopeID("dp", "card")),
+			under: ScopeID("dp", "backdrop"),
+		},
+		{
+			name: "date_picker_roller_backdrop",
+			build: func(*Window) View {
+				return DatePicker(DatePickerCfg{ID: "dp"})
+			},
+			open:  openDatePickerRoller,
+			panel: popupShape(ScopeID("dp", "backdrop")),
+		},
+	}
+}
+
+// uxBlocksHover checks that the pointer on a popup panel hovers nothing under
+// it. layoutHover stops only at a shape that handles hover, so a panel without a
+// handler lets the hover through from its padding (#1724).
+func uxBlocksHover(c uxHoverCase) func(*testing.T) string {
+	return func(t *testing.T) string {
+		fired := 0
+		w := NewTestWindow(t, WindowCfg{State: new(int), Width: 800, Height: 600})
+		w.TestRender(func(w *Window) View {
+			return Column(ContainerCfg{
+				Sizing:  FillFill,
+				OnHover: func(EventCtx) { fired++ },
+				Content: []View{c.build(w)},
+			})
+		})
+		c.open(w)
+		w.InvalidateLayout()
+		w.settle()
+		s := c.panel(t, w)
+		fired = 0
+		w.EventFn(&Event{Type: EventMouseMove, MouseX: s.X + 1, MouseY: s.Y + 1})
+		w.settle()
+		if fired != 0 {
+			return fmt.Sprintf("hover reached the widget under the popup %d times", fired)
+		}
+		if c.under != "" {
+			below := popupShape(c.under)(t, w)
+			below.events.OnHover = func(EventCtx) { fired++ }
+			// Run the pass by hand: the move above may rebuild nothing.
+			w.viewState.mousePosX, w.viewState.mousePosY = s.X+1, s.Y+1
+			layoutHover(&w.layout, w)
+			if fired != 0 {
+				return "hover reached " + c.under
+			}
+		}
+		return ""
+	}
+}
+
+// openDropdown opens the dropdown of the field id. The field takes focus too:
+// a dropdown closes when its field does not have it.
+func openDropdown(ns, id string) func(*Window) {
+	return func(w *Window) {
+		w.SetFocus(id)
+		StateMap[string, bool](w, ns, capModerate).Set(id, true)
+	}
+}
+
+// popupShape returns a finder for the popup panel with the given effective ID.
+func popupShape(id string) func(*testing.T, *Window) *Shape {
+	return func(t *testing.T, w *Window) *Shape {
+		t.Helper()
+		ly, ok := w.layout.FindByID(id)
+		if !ok {
+			t.Fatalf("no shape with effective ID %s", id)
+		}
+		return ly.Shape
+	}
+}
+
+// openDatePickerRoller shows the month and year roller of picker "dp".
+func openDatePickerRoller(w *Window) {
+	sm := StateMap[string, datePickerState](w, nsDatePicker, capModerate)
+	s := sm.GetOr("dp", datePickerState{})
+	s.ShowYearMonthPicker = true
+	sm.Set("dp", s)
+}
+
 // uxPress sends the keys in order and returns the highlight that read reports
 // before and after the last one. The keys before it set the start position.
 func uxPress(t *testing.T, build func(*Window) View, id string,
@@ -583,7 +733,7 @@ func uxCases() []uxCase {
 			OnClick: noop})
 	}
 
-	return []uxCase{
+	cases := []uxCase{
 		// Tab order.
 		{"FOCUS-GROUP/radio_group", uxGroup(radios)},
 		{"FOCUS-GROUP/segmented", uxGroup(segments)},
@@ -667,4 +817,8 @@ func uxCases() []uxCase {
 		{"STATE-INVALID/input_required",
 			uxFieldState("Required", AccessStateRequired)},
 	}
+	for _, c := range uxHoverCases() {
+		cases = append(cases, uxCase{"POPUP-HOVER/" + c.name, uxBlocksHover(c)})
+	}
+	return cases
 }

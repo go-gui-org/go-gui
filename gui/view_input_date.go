@@ -333,6 +333,9 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 			OnClick: func(ctx EventCtx) {
 				ctx.Consume()
 			},
+			// The panel owns the pointer over it; see popupPanelOnHover.
+			hoverStatic: true,
+			OnHover:     popupPanelOnHover,
 			Content: []View{
 				DatePicker(DatePickerCfg{
 					ID: ScopeID(cfgID, "picker"),

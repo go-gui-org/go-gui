@@ -320,6 +320,9 @@ func (cv *comboboxView) GenerateLayout(w *Window) Layout {
 			Padding:    padForScrollbar(cfg.Padding, &guiTheme.ScrollbarStyle),
 			Spacing:    NoSpacing,
 			Content:    dropdownContent,
+			// The panel owns the pointer over it; see popupPanelOnHover.
+			hoverStatic: true,
+			OnHover:     popupPanelOnHover,
 		}))
 	}
 
