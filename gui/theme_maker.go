@@ -317,7 +317,7 @@ func ThemeMaker(cfg ThemeCfg) Theme {
 			// centerGlyphOnInk), so any padding asymmetry here is a
 			// pure off-centre error, not a nudge that helps.
 			Padding:         PadAll(1),
-			Size:            ladder.medium + 4,
+			Size:            ts.Size + 4,
 			SizeBorder:      cfg.SizeBorder,
 			Radius:          cfg.Radius,
 			textStyleNormal: ts,

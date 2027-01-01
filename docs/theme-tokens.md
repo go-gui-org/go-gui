@@ -62,7 +62,9 @@ you leave unset follows the values above.
 
 ## Control sizes
 
-Scroll behavior and per-control geometry.
+Scroll behavior and per-control geometry. `ThemeMaker` gives a size or a scroll
+distance the built-in value when it is zero, negative or not finite.
+`SizeFieldMinWidth` and the two scrollbar gaps keep a zero value.
 
 - `ScrollMultiplier`, `ScrollDeltaLine`, `ScrollDeltaPage` — scroll distance
   scaling. `ScrollMultiplier` is pixels per line of scroll: a wheel notch is

@@ -181,9 +181,9 @@ func finitePositiveOr(v, fallback float32) float32 {
 	return v
 }
 
-// fillWidgetDefaults supplies non-zero intrinsic dimensions when a
-// custom ThemeCfg literal leaves them unset (<= 0 or non-finite). Layout
-// tokens that may legitimately be zero (SizeBorder, Radius, Padding,
+// fillWidgetDefaults supplies defaults for what a custom ThemeCfg literal
+// leaves unset: control dimensions and scroll distances (<= 0 or
+// non-finite), and an empty MonoFontFamily. Layout tokens that may legitimately be zero (SizeBorder, Radius, Padding,
 // Spacing, SizeFieldMinWidth) are left untouched so borderless, sharp,
 // unpadded, or fit-to-content themes stay intact.
 func (c *ThemeCfg) fillWidgetDefaults() {

@@ -740,6 +740,18 @@ func TestThemeMakerFillsZeroWidgetGeometry(t *testing.T) {
 	}
 }
 
+// A partial ThemeCfg gets the platform mono font, and a stated one stays.
+func TestThemeMakerMonoFontDefault(t *testing.T) {
+	if got := ThemeMaker(ThemeCfg{}).TextStyleCode.Family; got != defaultMonoFontFamily {
+		t.Errorf("empty MonoFontFamily = %q, want %q", got, defaultMonoFontFamily)
+	}
+	const own = "Custom Mono"
+	theme := ThemeMaker(ThemeCfg{MonoFontFamily: own})
+	if theme.TextStyleCode.Family != own {
+		t.Errorf("MonoFontFamily = %q, want %q", theme.TextStyleCode.Family, own)
+	}
+}
+
 // TestThemeMakerRoleLadder locks the role ladder (issues #343, #734):
 // every role is populated, sizes descend within each family, the icon
 // roles share the regular scale, and the code roles sit +1 above it. A
