@@ -279,12 +279,13 @@ func TestOpacityFadesRichText(t *testing.T) {
 // Both shader wrappers scale the body's alpha by what the fade leaves. The Go
 // side only packs the amount, so the source is what can be checked.
 func TestShaderWrappersApplyTheFade(t *testing.T) {
-	const fade = "1.0 - _gg_builtins[2].z"
+	const fade = "_frag_out.a *= 1.0 - _gg_builtins[2].z;"
 	body := "vec4 frag_color = vec4(1.0);"
 	// After the texture is added, so that it fades with the body.
 	src := BuildGLSLFragment(body)
 	sample := strings.Index(src, "texture(tex, uv)")
-	if sample < 0 || strings.Index(src, fade) < sample {
+	if sample < 0 || strings.Count(src, fade) != 1 ||
+		strings.Index(src, fade) < sample {
 		t.Error("the GLSL wrapper does not fade the sampled texture")
 	}
 	if shaderBuiltinFade != 2*4+2 {
