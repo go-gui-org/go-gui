@@ -1,12 +1,16 @@
 package gui
 
 import (
+	"bytes"
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"testing"
 
 	"github.com/go-gui-org/go-glyph"
+	"github.com/go-pdf/fpdf"
 )
 
 func testPrintJob(t *testing.T) PrintJob {
@@ -816,4 +820,81 @@ func TestRenderToPDF_RotateBracket(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertPDFExists(t, j.OutputPath)
+}
+
+func TestPDFStrikethroughY(t *testing.T) {
+	// Baseline at Y=20, top of 1px strikethrough 5px above baseline:
+	// go-glyph encodes StrikethroughOffset = stPos + stThick = 6.
+	// The filled rect covers [15, 16], so the stroke center is at 15.5.
+	got := pdfStrikethroughY(10, 20, 6, 1)
+	want := float32(25.5)
+	if math.Abs(float64(got-want)) > 1e-4 {
+		t.Fatalf("pdfStrikethroughY = %v, want %v", got, want)
+	}
+	if got >= 30 {
+		t.Fatalf("strikethrough Y %v must sit above baseline 30", got)
+	}
+}
+
+func TestRenderToPDF_LayoutStrikethroughAboveBaseline(t *testing.T) {
+	pdf := fpdf.New("P", "mm", "A4", "")
+	pdf.SetCompression(false)
+	pdf.AddPage()
+
+	ctx := &pdfCtx{
+		pdf:   pdf,
+		tr:    pdf.UnicodeTranslatorFromDescriptor(""),
+		scale: 1,
+		ox:    10,
+		oy:    10,
+	}
+	layout := &glyph.Layout{
+		Text: "Strike",
+		Items: []glyph.Item{{
+			StartIndex:             0,
+			Length:                 6,
+			X:                      0,
+			Y:                      20,
+			Width:                  40,
+			Ascent:                 12,
+			HasStrikethrough:       true,
+			StrikethroughOffset:    6,
+			StrikethroughThickness: 1,
+		}},
+		Width:  60,
+		Height: 30,
+	}
+	pdfRenderLayout(ctx, RenderCmd{
+		Kind:      RenderLayout,
+		X:         10,
+		Y:         10,
+		LayoutPtr: layout,
+	})
+
+	var buf bytes.Buffer
+	if err := pdf.Output(&buf); err != nil {
+		t.Fatalf("pdf.Output: %v", err)
+	}
+	raw := buf.String()
+
+	tdRe := regexp.MustCompile(`([0-9.]+) ([0-9.]+) Td`)
+	lineRe := regexp.MustCompile(`([0-9.]+) ([0-9.]+) m ([0-9.]+) ([0-9.]+) l S`)
+	tdMatch := tdRe.FindStringSubmatch(raw)
+	lineMatch := lineRe.FindStringSubmatch(raw)
+	if tdMatch == nil || lineMatch == nil {
+		t.Fatalf("missing PDF text or line operator in stream:\n%s", raw)
+	}
+	textY, err := strconv.ParseFloat(tdMatch[2], 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lineY, err := strconv.ParseFloat(lineMatch[2], 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// PDF uses bottom-up Y coordinates, so a strikethrough drawn above the
+	// baseline has a strictly larger Y coordinate than the text baseline.
+	if lineY <= textY {
+		t.Fatalf("PDF strikethrough Y = %.3f, want > text baseline Y = %.3f", lineY, textY)
+	}
 }
