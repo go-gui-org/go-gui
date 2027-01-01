@@ -283,7 +283,8 @@ func TestShaderWrappersApplyTheFade(t *testing.T) {
 	body := "vec4 frag_color = vec4(1.0);"
 	// After the texture is added, so that it fades with the body.
 	src := BuildGLSLFragment(body)
-	if strings.Index(src, fade) < strings.Index(src, "texture(tex, uv)") {
+	sample := strings.Index(src, "texture(tex, uv)")
+	if sample < 0 || strings.Index(src, fade) < sample {
 		t.Error("the GLSL wrapper does not fade the sampled texture")
 	}
 	if shaderBuiltinFade != 2*4+2 {

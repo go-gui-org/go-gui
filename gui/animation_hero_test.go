@@ -215,10 +215,11 @@ func TestApplyHeroFadesFloatUnderUnpaintedHero(t *testing.T) {
 func TestApplyHeroFadesFloatUnderNestedHeroesOnce(t *testing.T) {
 	host := &Layout{Shape: &Shape{ID: "outer", Hero: true,
 		shapeType: shapeRectangle, Opacity: 1}}
-	inner := &Layout{Shape: &Shape{ID: "inner", Hero: true}, Parent: host}
+	host.Children = []Layout{{Shape: &Shape{ID: "inner", Hero: true}, Parent: host}}
 	applyHeroLayer(host, 0.75, map[string]posSnapshot{})
 	layoutCascadeOpacity(host)
-	float := &Layout{Parent: inner,
+	// Lifted out: it points up into the tree, and no child slice holds it.
+	float := &Layout{Parent: &host.Children[0],
 		Shape: &Shape{shapeType: shapeRectangle, Opacity: 1}}
 	applyHeroLayer(float, 0.75, map[string]posSnapshot{})
 	layoutCascadeOpacity(float)

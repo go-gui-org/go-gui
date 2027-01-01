@@ -34,8 +34,8 @@ func TestBuildCustomDeclsBeforeFragment(t *testing.T) {
 func TestBuildCustomAppliesTheFade(t *testing.T) {
 	src := BuildCustom("float4 frag_color = float4(1.0);")
 	// After the texture is added, so that it fades with the body.
-	if strings.Index(src, "1.0 - _gg_builtins[2].z") <
-		strings.Index(src, "tex.sample(") {
+	sample := strings.Index(src, "tex.sample(")
+	if sample < 0 || strings.Index(src, "1.0 - _gg_builtins[2].z") < sample {
 		t.Error("the MSL wrapper does not fade the sampled texture")
 	}
 }
