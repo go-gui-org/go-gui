@@ -49,8 +49,8 @@ A popup is a dropdown, menu, popover, calendar, dialog or drawer.
   the widget that opened the popup.
 - **POPUP-TAB**: Tab on an open dropdown MUST close it and move focus to the
   next widget. (G3)
-- **POPUP-OUTSIDE**: A press outside a non-modal popup SHOULD close it. Dialog
-  behavior is in #1724.
+- **POPUP-OUTSIDE**: A press outside a non-modal popup SHOULD close it. A press
+  outside a dialog MUST close it only when the app sets `ClickOutsideDismiss`.
 - **POPUP-HOVER**: The pointer on a popup panel MUST NOT hover a widget under
   the panel.
 - **POPUP-MODAL**: A dialog MUST keep focus inside itself. When it closes, focus

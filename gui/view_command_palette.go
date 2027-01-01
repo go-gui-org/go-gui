@@ -419,6 +419,10 @@ func CommandPaletteShow(id string, w *Window) {
 // CommandPaletteDismiss hides the palette.
 // exportaudit:keep — documented API (showcase docs/widget_command_palette.md)
 func CommandPaletteDismiss(id string, w *Window) {
+	// The palette closes on a press: a row or the backdrop.
+	if StateReadOr(w, nsCmdPalette, id, false) {
+		w.dropDismissPress()
+	}
 	ss := StateMap[string, bool](w, nsCmdPalette, capModerate)
 	ss.Set(id, false)
 	sq := StateMap[string, string](w, nsCmdPaletteQuery, capModerate)

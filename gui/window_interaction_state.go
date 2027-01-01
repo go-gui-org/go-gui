@@ -507,7 +507,15 @@ func (w *Window) takeDroppedRelease(btn MouseButton) bool {
 		return false
 	}
 	w.viewState.droppedPresses &^= bit
-	return true
+	// A lock owned by this button was taken by the press itself: a handler
+	// closed a modal and started a drag. The drag needs its release.
+	return !w.lockOwnedBy(bit)
+}
+
+// lockOwnedBy reports whether the mouse is locked by a press of the button
+// with bit.
+func (w *Window) lockOwnedBy(bit uint16) bool {
+	return w.viewState.mouseLockOwner == bit && w.mouseIsLocked()
 }
 
 // cancelMouseLock unlocks the mouse and runs the lock's Cancel hook. Unlike

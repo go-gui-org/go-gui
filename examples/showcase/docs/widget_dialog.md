@@ -280,6 +280,10 @@ extension. The in-window browser shows every file.
 - **Escape.** It calls `OnCancelNo` for every type, including a message dialog
   that has no cancel button. `EscapeDisabled` turns this off: Escape no longer
   closes the dialog. The dialog buttons and `w.DialogDismiss()` still do.
+- **Click outside.** By default, a press outside the dialog does nothing. With
+  `ClickOutsideDismiss`, a left click or a tap there closes the dialog and calls
+  `OnCancelNo`. A press on a dropdown, a menu or a toast above the dialog is not
+  outside.
 - **Focus.** A confirm dialog starts on No. `DefaultButton: gui.DialogButtonYes`
   starts on Yes. A prompt starts in the text field. For a custom dialog, set
   `FocusID` to a focusable widget in `CustomView`.
@@ -317,31 +321,32 @@ extension. The in-window browser shows every file.
 
 ## Key Properties
 
-| Property       | Type               | Description                                                     |
-| -------------- | ------------------ | --------------------------------------------------------------- |
-| Title          | string             | Dialog heading                                                  |
-| Body           | string             | Message text                                                    |
-| Reply          | string             | Pre-filled text (DialogPrompt)                                  |
-| ID             | string             | Unique identifier                                               |
-| DialogType     | DialogType         | Button configuration                                            |
-| CustomView     | func(*Window) View | Custom body, rebuilt each frame (DialogCustom)                  |
-| OkYesLabel     | string             | Confirm button label (locale OK or Yes)                         |
-| CancelNoLabel  | string             | Other button label (locale No or Cancel)                        |
-| OkYesVariant   | ButtonVariant      | Style of the confirm button (default plain)                     |
-| FocusID        | string             | Initial focus target; the control that closes a built-in dialog |
-| DefaultButton  | DialogButton       | Confirm: which button starts focused (default No)               |
-| Sound          | SoundCue           | Replaces the click cue of every button                          |
-| SoundDisabled  | bool               | Mutes the buttons and the open cue                              |
-| AlignButtons   | HorizontalAlign    | Button alignment                                                |
-| Width          | float32            | Dialog width                                                    |
-| Height         | float32            | Dialog height; content taller is not clipped                    |
-| MinWidth       | Opt[float32]       | Minimum width (theme default); ignored with Width               |
-| MinHeight      | float32            | Minimum height                                                  |
-| MaxWidth       | Opt[float32]       | Maximum width (theme default); ignored with Width               |
-| MaxHeight      | float32            | Maximum height                                                  |
-| EscapeDisabled | bool               | Block Escape close (progress dialogs)                           |
-| CurtainColor   | Color              | Dims the window behind the dialog. Unset paints none            |
-| AlertLevel     | NativeAlertLevel   | Icon of a DialogAlert (default AlertInfo)                       |
+| Property            | Type               | Description                                                     |
+| ------------------- | ------------------ | --------------------------------------------------------------- |
+| Title               | string             | Dialog heading                                                  |
+| Body                | string             | Message text                                                    |
+| Reply               | string             | Pre-filled text (DialogPrompt)                                  |
+| ID                  | string             | Unique identifier                                               |
+| DialogType          | DialogType         | Button configuration                                            |
+| CustomView          | func(*Window) View | Custom body, rebuilt each frame (DialogCustom)                  |
+| OkYesLabel          | string             | Confirm button label (locale OK or Yes)                         |
+| CancelNoLabel       | string             | Other button label (locale No or Cancel)                        |
+| OkYesVariant        | ButtonVariant      | Style of the confirm button (default plain)                     |
+| FocusID             | string             | Initial focus target; the control that closes a built-in dialog |
+| DefaultButton       | DialogButton       | Confirm: which button starts focused (default No)               |
+| Sound               | SoundCue           | Replaces the click cue of every button                          |
+| SoundDisabled       | bool               | Mutes the buttons and the open cue                              |
+| AlignButtons        | HorizontalAlign    | Button alignment                                                |
+| Width               | float32            | Dialog width                                                    |
+| Height              | float32            | Dialog height; content taller is not clipped                    |
+| MinWidth            | Opt[float32]       | Minimum width (theme default); ignored with Width               |
+| MinHeight           | float32            | Minimum height                                                  |
+| MaxWidth            | Opt[float32]       | Maximum width (theme default); ignored with Width               |
+| MaxHeight           | float32            | Maximum height                                                  |
+| EscapeDisabled      | bool               | Block Escape close (progress dialogs)                           |
+| ClickOutsideDismiss | bool               | A click outside closes the dialog. Off by default               |
+| CurtainColor        | Color              | Dims the window behind the dialog. Unset paints none            |
+| AlertLevel          | NativeAlertLevel   | Icon of a DialogAlert (default AlertInfo)                       |
 
 ## Appearance
 

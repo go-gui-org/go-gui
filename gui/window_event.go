@@ -285,10 +285,18 @@ func (w *Window) pressWalk(layout *Layout, e *Event) {
 	// A press hides the focus ring (#1720). Set before dispatch, so a
 	// dialog that a click opens shows no ring either.
 	w.viewState.pointerInput = true
+	// Before the dialog can close: the pickers inside it close too, or they
+	// would reopen with it.
 	inputDatePressOutside(w, e.MouseX, e.MouseY)
 	datePickerPressOutside(w, e.MouseX, e.MouseY)
 	claimed := w.viewState.focusSetCount
 	focusBefore := w.FocusID()
+	if w.dialogPressOutside(e) {
+		// The dismiss gave focus back to a field: its keyboard opens
+		// only if the input method starts inside this press.
+		w.syncIMEEditContextOnPress(focusBefore, e)
+		return
+	}
 	mouseDownHandler(layout, false, e, w)
 	w.blurUnclaimedPress(layout, e, claimed)
 	w.syncIMEEditContextOnPress(focusBefore, e)
