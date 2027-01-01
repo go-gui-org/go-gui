@@ -456,15 +456,15 @@ type ThemeCfg struct {
 	Menu MenuShape
 
 	// --- Control sizes: scroll behavior ---
-	// ScrollMultiplier scales wheel/trackpad scroll distance. Zero, a
-	// negative value or a non-finite value takes the built-in default.
-	// To invert scrolling, set Theme.ScrollMultiplier after ThemeMaker.
+	// ScrollMultiplier scales wheel/trackpad scroll distance. Zero or a
+	// non-finite value takes the built-in default. A negative value
+	// inverts the direction.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ScrollMultiplier float32
 	// ScrollDeltaLine and ScrollDeltaPage are keyboard scroll
 	// distances in text lines: the arrow keys step one line
-	// distance, the page keys one page distance. Zero, a negative
-	// value or a non-finite value takes the built-in default.
+	// distance, the page keys one page distance. Zero or a
+	// non-finite value takes the built-in default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ScrollDeltaLine float32
 	// exportaudit:keep — caller-facing config (issue #372)

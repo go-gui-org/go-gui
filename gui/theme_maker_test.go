@@ -961,3 +961,19 @@ func TestThemeMakerExpandPanelFrameCoversRadius(t *testing.T) {
 		t.Errorf("content padding = %+v, want NewPadding(0, 6, 6, 6)", got)
 	}
 }
+
+// A negative scroll value inverts the direction. It is a stated choice, so ThemeMaker
+// keeps it, and it must survive With, which rebuilds the theme from Theme.Cfg.
+func TestThemeMakerKeepsNegativeScroll(t *testing.T) {
+	theme := ThemeMaker(ThemeCfg{
+		ScrollMultiplier: -20,
+		ScrollDeltaLine:  -1,
+		ScrollDeltaPage:  -10,
+	}).With(func(c *ThemeCfg) { c.TextStyleDef.Size = 20 })
+
+	if theme.ScrollMultiplier != -20 || theme.ScrollDeltaLine != -1 ||
+		theme.ScrollDeltaPage != -10 {
+		t.Errorf("scroll = %v/%v/%v, want -20/-1/-10", theme.ScrollMultiplier,
+			theme.ScrollDeltaLine, theme.ScrollDeltaPage)
+	}
+}

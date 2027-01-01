@@ -181,11 +181,20 @@ func finitePositiveOr(v, fallback float32) float32 {
 	return v
 }
 
+// finiteNonZeroOr returns v when it is finite and not zero, otherwise fallback. It is
+// for scroll values, where a negative number inverts the direction.
+func finiteNonZeroOr(v, fallback float32) float32 {
+	if !f32IsFinite(v) || v == 0 {
+		return fallback
+	}
+	return v
+}
+
 // fillWidgetDefaults supplies defaults for what a custom ThemeCfg literal
-// leaves unset: control dimensions and scroll distances (<= 0 or
-// non-finite), and an empty MonoFontFamily. Layout tokens that may legitimately be zero (SizeBorder, Radius, Padding,
-// Spacing, SizeFieldMinWidth) are left untouched so borderless, sharp,
-// unpadded, or fit-to-content themes stay intact.
+// leaves unset: control dimensions (<= 0 or non-finite), scroll values (zero or
+// non-finite) and an empty MonoFontFamily. Layout tokens that may legitimately be
+// zero (SizeBorder, Radius, Padding, Spacing, SizeFieldMinWidth) are left untouched
+// so borderless, sharp, unpadded, or fit-to-content themes stay intact.
 func (c *ThemeCfg) fillWidgetDefaults() {
 	c.SizeSwitchWidth = finitePositiveOr(c.SizeSwitchWidth, defaultSwitchWidth)
 	c.SizeSwitchHeight = finitePositiveOr(c.SizeSwitchHeight, defaultSwitchHeight)
@@ -195,9 +204,9 @@ func (c *ThemeCfg) fillWidgetDefaults() {
 	c.SizeProgressBar = finitePositiveOr(c.SizeProgressBar, defaultProgressSize)
 	c.SizeSlider = finitePositiveOr(c.SizeSlider, defaultSliderSize)
 	c.SizeSliderThumb = finitePositiveOr(c.SizeSliderThumb, defaultSliderThumb)
-	c.ScrollMultiplier = finitePositiveOr(c.ScrollMultiplier, scrollMultiplier)
-	c.ScrollDeltaLine = finitePositiveOr(c.ScrollDeltaLine, scrollDeltaLine)
-	c.ScrollDeltaPage = finitePositiveOr(c.ScrollDeltaPage, scrollDeltaPage)
+	c.ScrollMultiplier = finiteNonZeroOr(c.ScrollMultiplier, scrollMultiplier)
+	c.ScrollDeltaLine = finiteNonZeroOr(c.ScrollDeltaLine, scrollDeltaLine)
+	c.ScrollDeltaPage = finiteNonZeroOr(c.ScrollDeltaPage, scrollDeltaPage)
 	if c.MonoFontFamily == "" {
 		c.MonoFontFamily = defaultMonoFontFamily
 	}

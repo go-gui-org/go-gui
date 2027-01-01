@@ -54,10 +54,9 @@ and this project adheres to
   omitted `ScrollMultiplier`, `ScrollDeltaLine` or `ScrollDeltaPage` also takes
   the default, where zero stopped all scrolling. An empty `MonoFontFamily` takes
   the platform mono font, so code text in a partial theme changes face. A
-  negative `ScrollMultiplier` or scroll delta, used to invert scrolling, is now
-  replaced by the default too. To keep it, set the field on the `Theme` that
-  `ThemeMaker` returns. `SizeBorder`, `Radius`, `Padding`, `Spacing` and
-  `SizeFieldMinWidth` keep a zero value.
+  negative scroll value is kept, so inverted scrolling works as before.
+  `SizeBorder`, `Radius`, `Padding`, `Spacing` and `SizeFieldMinWidth` keep a
+  zero value.
 - **A popup panel now keeps the hover (#1724).** The pointer on the padding of a
   `Popover`, a `Select` or `Combobox` dropdown, the `ThemePicker` list, a date
   picker popup or roller, or the `datagrid` column chooser also hovered the
