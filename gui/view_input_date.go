@@ -301,18 +301,9 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 		}),
 	)
 
-	// Floating date picker with click-outside-to-close backdrop.
+	// Floating date picker popup. Outside presses and focus loss dismiss
+	// the calendar via inputDateClose / blur handling (#1212).
 	if isOpen {
-		content = append(content, Column(ContainerCfg{
-			Float:      true,
-			Sizing:     FillFill,
-			Color:      ColorTransparent,
-			Padding:    NoPadding,
-			SizeBorder: NoBorder,
-			OnClick: func(ctx EventCtx) {
-				inputDateClose(cfgID, ctx.Window)
-			},
-		}))
 		content = append(content, Column(ContainerCfg{
 			Float:       true,
 			FloatAnchor: FloatBottomLeft,
@@ -415,7 +406,7 @@ func (idv *inputDateView) GenerateLayout(w *Window) Layout {
 		Content:   content,
 		// An open calendar closes once focus leaves the field, so a
 		// second date field's calendar does not open over this one
-		// (#1212). The backdrop covers only the field, not the window.
+		// (#1212).
 		AmendLayout: dropdownBlurAmend(cfgID, isOpen,
 			textFocusRingAmend(len(cfg.Dates) <= 1,
 				Color{}, cfg.Colors.BorderFocus), inputDateClose),

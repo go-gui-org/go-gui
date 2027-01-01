@@ -1,5 +1,52 @@
 package gui
 
+// applyFloatRootFill resolves a SizingFill axis on a floating layer root
+// against its reference box (its parent container's arranged size, or the
+// window layout rect for top-level or window-fixed floats). It runs right
+// after layoutWidths / layoutHeights (before layoutFillWidths /
+// layoutFillHeights) so rigid child minimums are already in MinWidth /
+// MinHeight:
+//
+//   - Wrappable content (TextModeWrap, Row{Wrap: true}) wraps at the
+//     reference width instead of expanding past the viewport.
+//   - Rigid wider children in unclipped floats (e.g. a 200 px dropdown row
+//     anchored to a 40 px trigger) keep their MinWidth floor and grow.
+//   - Scrollable and Clip axes have sizingClips == true, so their child
+//     minimums were not accumulated and they cap cleanly at the reference
+//     box per axis (respecting partial-axis ScrollMode).
+func applyFloatRootFill(layout *Layout, axis distributeAxis, w *Window) {
+	if layout == nil || layout.Shape == nil || !layout.Shape.Float || layout.Shape.rigid {
+		return
+	}
+	s := layout.Shape
+	if getSizing(s, axis) != SizingFill {
+		return
+	}
+	var refW, refH float32
+	if layout.Parent != nil && layout.Parent.Shape != nil && !s.floatWindowFixed {
+		refW = layout.Parent.Shape.Width
+		refH = layout.Parent.Shape.Height
+	} else if w != nil {
+		lr := w.layoutRect()
+		refW = lr.Width
+		refH = lr.Height
+	}
+	// A 90°/270° rotated float is sized in its un-turned frame and then
+	// swapped by layoutRotationSwap, so pre-swap Width becomes post-swap
+	// Height and vice versa.
+	if s.quarterTurned() {
+		refW, refH = refH, refW
+	}
+	ref := refW
+	if axis == distributeVertical {
+		ref = refH
+	}
+	if !f32IsFinite(ref) || ref <= 0 {
+		return
+	}
+	setSize(s, axis, clampSize(ref, getMinSize(s, axis), getMaxSize(s, axis)))
+}
+
 // mirrorFloatAttach swaps left/right anchors for RTL mirroring.
 func mirrorFloatAttach(a FloatAttach) FloatAttach {
 	switch a {

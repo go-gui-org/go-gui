@@ -35,6 +35,14 @@ and this project adheres to
 
 ### Fixed
 
+- **Floating containers honor `SizingFill` against their parent or viewport
+  (#1776).** A container with `Float: true` and `Sizing: gui.FillFill` (such as
+  a modal backdrop inside a `Stack` with `HAlignCenter`/`VAlignMiddle`) now
+  fills its parent container's arranged box (or the window layout rect when
+  top-level) and aligns its children across that full area instead of
+  shrink-wrapping to its content at `(0, 0)`. Floating `Menubar` defaults to
+  `FitFit` when `Sizing` is unset so centered floating bars keep their content
+  width.
 - **PDF export keeps a gradient's transparency (#1724).** A gradient fill was
   drawn opaque whatever the alpha of its stops. It now takes the mean alpha of
   its first and last stops.

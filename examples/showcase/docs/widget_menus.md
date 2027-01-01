@@ -95,16 +95,16 @@ gui.Menubar(w, gui.MenubarCfg{
 
 ## MenubarCfg Key Properties
 
-| Property      | Type                   | Description                            |
-| ------------- | ---------------------- | -------------------------------------- |
-| ID            | string                 | Unique identifier                      |
-| Items         | []MenuItemCfg          | Top-level menu items                   |
-| Action        | func(string, EventCtx) | Runs with the chosen item's ID         |
-| Sizing        | Sizing                 | Combined axis sizing (default FillFit) |
-| Disabled      | bool                   | Disable interaction                    |
-| Invisible     | bool                   | Takes no space and draws nothing       |
-| Sound         | SoundCue               | Replaces the click cue                 |
-| SoundDisabled | bool                   | Mute the click cue                     |
+| Property      | Type                   | Description                                                               |
+| ------------- | ---------------------- | ------------------------------------------------------------------------- |
+| ID            | string                 | Unique identifier                                                         |
+| Items         | []MenuItemCfg          | Top-level menu items                                                      |
+| Action        | func(string, EventCtx) | Runs with the chosen item's ID                                            |
+| Sizing        | Sizing                 | Combined axis sizing (default FillFit in flow, FitFit when Float is true) |
+| Disabled      | bool                   | Disable interaction                                                       |
+| Invisible     | bool                   | Takes no space and draws nothing                                          |
+| Sound         | SoundCue               | Replaces the click cue                                                    |
+| SoundDisabled | bool                   | Mute the click cue                                                        |
 
 ## MenubarCfg Appearance
 

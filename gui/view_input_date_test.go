@@ -253,8 +253,8 @@ func TestInputDateReadOnlyDoesNotOpenPicker(t *testing.T) {
 			ReadOnly: readOnly,
 		})
 		layout := generateViewLayout(v, w)
-		// Closed: 1 child (the text+icon row). Open: 3 (row, backdrop,
-		// floating picker). The picker's presence is the OnSelect path.
+		// Closed: 1 child (the text+icon row). Open: 2 (row, floating
+		// picker). The picker's presence is the OnSelect path.
 		hasPicker := findShapeByID(&layout, ScopeID("id-open", "picker")) != nil
 		if readOnly && hasPicker {
 			t.Error("read-only date field opened the calendar picker")
@@ -265,8 +265,8 @@ func TestInputDateReadOnlyDoesNotOpenPicker(t *testing.T) {
 		return len(layout.Children)
 	}
 
-	if got := openChildren(false); got != 3 {
-		t.Errorf("editable open field: got %d children, want 3", got)
+	if got := openChildren(false); got != 2 {
+		t.Errorf("editable open field: got %d children, want 2", got)
 	}
 	if got := openChildren(true); got != 1 {
 		t.Errorf("read-only field: got %d children, want 1 (picker gated)", got)

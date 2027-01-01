@@ -87,6 +87,13 @@ func scrollExcludesAxis(mode ScrollMode, axis distributeAxis) bool {
 	return mode == ScrollHorizontalOnly
 }
 
+func minSpacingSeed(skipA, skipB bool, padding, sp float32) float32 {
+	if skipA || skipB {
+		return padding
+	}
+	return padding + sp
+}
+
 // scrollFillResetMin drops the minimum of a Scrollable Fill container on
 // axis to spacingSmall, so the fill pass can size it to its parent. A scroll
 // container is a viewport: content bigger than the viewport is what the
@@ -180,8 +187,11 @@ func clampMinMax(shape *Shape, axis distributeAxis) {
 // propagates fill size to children.
 func layoutFillCrossAxis(layout *Layout, axis distributeAxis, fb *fillBuffers) {
 	// A turned node is the root of its own frame: its size comes from its
-	// content, and is not set from its parent here (#1643).
-	if layout.Shape.Scrollable && getSizing(layout.Shape, axis) == SizingFill &&
+	// content, and is not set from its parent here (#1643). A floating layer
+	// is extracted from its host's flow and resolved directly by
+	// applyFloatRootFill.
+	if layout.Shape.Scrollable && !layout.Shape.Float &&
+		getSizing(layout.Shape, axis) == SizingFill &&
 		!layout.Shape.quarterTurned() &&
 		!scrollExcludesAxis(layout.Shape.ScrollMode, axis) &&
 		layout.Parent != nil && layout.Parent.Shape.Axis == mainAxisOf(axis) {
@@ -222,8 +232,8 @@ func layoutFillCrossAxis(layout *Layout, axis distributeAxis, fb *fillBuffers) {
 			*sum = totalChild
 			parentShape.siblingSumGen = fb.fillGen
 		}
-		// Remove self only when self is part of that sum. A Float or
-		// hidden container that still fills on the cross axis was never
+		// Remove self only when self is part of that sum. A hidden
+		// container that still fills on the cross axis was never
 		// added, so subtracting it would hand out its size twice.
 		sibling := totalChild
 		if !skipLayoutChild(layout.Shape) {
@@ -319,10 +329,8 @@ func layoutWidthsDepth(layout *Layout, depth int) {
 			// its parent (issue #378) — only the widest single child
 			// has to fit.
 			wrapOrOverflow := layout.Shape.Wrap || layout.Shape.Overflow
-			minWidths := padding
-			if !wrapOrOverflow {
-				minWidths += sp
-			}
+			clips := sizingClips(layout.Shape, distributeHorizontal)
+			minWidths := minSpacingSeed(wrapOrOverflow, clips, padding, sp)
 			for i := range layout.Children {
 				layoutWidthsDepth(&layout.Children[i], depth+1)
 				// Out-of-flow children (Float, shapeNone, OverDraw) are
@@ -340,7 +348,7 @@ func layoutWidthsDepth(layout *Layout, depth int) {
 				}
 				if wrapOrOverflow {
 					minWidths = f32Max(minWidths, fitMeasureW(layout.Children[i].Shape)+padding)
-				} else if !sizingClips(layout.Shape, distributeHorizontal) {
+				} else if !clips {
 					minWidths += layout.Children[i].Shape.MinWidth
 				}
 			}
@@ -456,7 +464,8 @@ func layoutHeightsDepth(layout *Layout, depth int) {
 				layoutHeightsDepth(&layout.Children[i], depth+1)
 			}
 		} else {
-			minHeights := padding + sp
+			clips := sizingClips(layout.Shape, distributeVertical)
+			minHeights := minSpacingSeed(clips, false, padding, sp)
 			for i := range layout.Children {
 				layoutHeightsDepth(&layout.Children[i], depth+1)
 				// Float, shapeNone and OverDraw children sit outside the
@@ -470,7 +479,7 @@ func layoutHeightsDepth(layout *Layout, depth int) {
 				layout.Shape.Height += layout.Children[i].Shape.Height
 				// A Clip container may be cut below its content, the
 				// same rule layoutWidths applies on both axes.
-				if !sizingClips(layout.Shape, distributeVertical) {
+				if !clips {
 					minHeights += layout.Children[i].Shape.MinHeight
 				}
 			}

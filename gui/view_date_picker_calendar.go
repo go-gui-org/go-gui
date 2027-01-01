@@ -36,18 +36,6 @@ func datePickerBody(
 		// floats in declaration order, but the explicit step
 		// holds even if a sibling float ever lands between them.
 		FloatZIndex: 1,
-		AmendLayout: func(ctx EventCtx) {
-			// A Fill float inside a fit-sized wrapper has no
-			// definite size to fill and arranges 0x0, leaving
-			// the grid clickable under the overlay. Take the
-			// body's arranged size instead, so the backdrop
-			// covers the grid exactly.
-			if ctx.Layout.Parent == nil {
-				return
-			}
-			ctx.Layout.Shape.Width = ctx.Layout.Parent.Shape.Width
-			ctx.Layout.Shape.Height = ctx.Layout.Parent.Shape.Height
-		},
 		OnClick: func(ctx EventCtx) {
 			datePickerRollerDismissFor(cfg, ctx.Window)
 			ctx.Consume()

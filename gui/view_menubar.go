@@ -85,8 +85,8 @@ type MenubarCfg struct {
 	// Colors sets the per-state colors. Color above sets only the resting
 	// fill and wins over Base. Hover/Click/Focus use Colors.Base, else the theme.
 	Colors ColorSet
-	// Sizing is the bar's size. Unset is FillFit: full width, one row
-	// high.
+	// Sizing is the bar's size. Unset is FillFit (full width, one row
+	// high) in flow, or FitFit when Float is true.
 	Sizing Sizing
 	// FloatAnchor and FloatTieOff place a Float bar: the point of the
 	// parent it attaches to, and the point of the bar that sits there.
@@ -204,7 +204,11 @@ func applyMenubarDefaults(cfg *MenubarCfg) {
 	if cfg.TextStyleSubtitle == (TextStyle{}) {
 		cfg.TextStyleSubtitle = d.textStyleSubtitle
 	}
-	cfg.Sizing = cfg.Sizing.Or(FillFit)
+	defaultSizing := FillFit
+	if cfg.Float {
+		defaultSizing = FitFit
+	}
+	cfg.Sizing = cfg.Sizing.Or(defaultSizing)
 	// The bar frame, submenu panes and border width read the theme too.
 	// Before #1445 these fields were never filled, so a themed radius
 	// did nothing and a pane took the container's radius.
