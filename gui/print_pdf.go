@@ -566,7 +566,8 @@ func pdfRenderLayout(ctx *pdfCtx, cmd RenderCmd) {
 			ctx.pdf.SetDrawColor(int(r), int(g), int(b))
 			lw := max(item.StrikethroughThickness*float64(ctx.scale), 0.1)
 			ctx.pdf.SetLineWidth(lw)
-			sy := ctx.py(cmd.Y + float32(item.Y+item.StrikethroughOffset))
+			sy := ctx.py(pdfStrikethroughY(cmd.Y, item.Y,
+				item.StrikethroughOffset, item.StrikethroughThickness))
 			ctx.pdf.Line(ix, sy,
 				ix+ctx.pw(float32(item.Width)), sy)
 		}
@@ -574,6 +575,16 @@ func pdfRenderLayout(ctx *pdfCtx, cmd RenderCmd) {
 			resetAlpha(ctx.pdf)
 		}
 	}
+}
+
+// pdfStrikethroughY returns the layout-space Y center of a strikethrough
+// stroke. go-glyph's StrikethroughOffset is the distance from the baseline up
+// to the top edge plus StrikethroughThickness, so the top edge is at
+// itemY - offset + thickness and the stroke center sits half a thickness below
+// that.
+func pdfStrikethroughY(cmdY float32, itemY, offset, thickness float64) float32 {
+	top := itemY - offset + thickness
+	return cmdY + float32(top+0.5*thickness)
 }
 
 // ptToMM64 returns ptToMM as float64 (used for font baseline).
