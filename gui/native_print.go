@@ -90,6 +90,26 @@ func snapshotRenderCmd(c *RenderCmd) {
 		lp.Items = append([]glyph.Item(nil), lp.Items...)
 		c.LayoutPtr = &lp
 	}
+	// A faded or disabled gradient comes from the render-phase pools.
+	if c.Gradient != nil {
+		g := *c.Gradient
+		g.Stops = append([]GradientStop(nil), g.Stops...)
+		c.Gradient = &g
+	}
+	if c.TextGradient != nil {
+		g := *c.TextGradient
+		g.Stops = append([]glyph.GradientStop(nil), g.Stops...)
+		c.TextGradient = &g
+	}
+	// These two point into pooled shape records.
+	if c.Homography != nil {
+		h := *c.Homography
+		c.Homography = &h
+	}
+	if c.shaderBuiltins != nil {
+		b := *c.shaderBuiltins
+		c.shaderBuiltins = &b
+	}
 	if c.TextStylePtr != nil {
 		ts := *c.TextStylePtr
 		c.TextStylePtr = &ts

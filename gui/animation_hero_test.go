@@ -173,6 +173,43 @@ func TestApplyHeroFadesNewHeroInFloatOnce(t *testing.T) {
 	}
 }
 
+// The cascade ignores an unpainted shape's opacity, so a new hero with an
+// unpainted root fades through what it paints.
+func TestApplyHeroFadesUnpaintedHeroRoot(t *testing.T) {
+	leaf := Layout{Shape: &Shape{shapeType: shapeRectangle, Opacity: 1}}
+	root := &Layout{Shape: &Shape{ID: "h", Hero: true},
+		Children: []Layout{{Shape: &Shape{}, Children: []Layout{leaf}}}}
+	applyHeroLayer(root, 0.75, map[string]posSnapshot{})
+	layoutCascadeOpacity(root)
+	if got := root.Children[0].Children[0].Shape.Opacity; got != 0.5 {
+		t.Errorf("child opacity = %v, want 0.5", got)
+	}
+}
+
+// Below an unpainted hero root, a shape keeps its own opacity under the fade.
+func TestApplyHeroKeepsAuthoredOpacityBelowUnpaintedRoot(t *testing.T) {
+	root := &Layout{Shape: &Shape{ID: "h", Hero: true},
+		Children: []Layout{{Shape: &Shape{shapeType: shapeRectangle, Opacity: 0.5}}}}
+	applyHeroLayer(root, 0.75, map[string]posSnapshot{})
+	if got := root.Children[0].Shape.Opacity; got != 0.25 {
+		t.Errorf("child opacity = %v, want 0.25", got)
+	}
+}
+
+// A float lifted from under unpainted shapes has no painted parent to take the
+// fade from.
+func TestApplyHeroFadesFloatUnderUnpaintedHero(t *testing.T) {
+	root := &Layout{Shape: &Shape{ID: "h", Hero: true}}
+	wrap := &Layout{Shape: &Shape{}, Parent: root}
+	float := &Layout{Parent: wrap,
+		Shape: &Shape{shapeType: shapeRectangle, Opacity: 1}}
+	applyHeroLayer(float, 0.75, map[string]posSnapshot{})
+	layoutCascadeOpacity(float)
+	if got := float.Shape.Opacity; got != 0.5 {
+		t.Errorf("float opacity = %v, want 0.5", got)
+	}
+}
+
 func TestHeroTransitionOnDone(t *testing.T) {
 	done := false
 	ht := NewHeroTransition(HeroTransitionCfg{

@@ -194,12 +194,13 @@ void main() {
     _gg_color = frag_color;
     }
 
-    _frag_out = vec4(_gg_color.rgb, _gg_color.a * sdf_alpha *
-        (1.0 - _gg_builtins[2].z));
+    _frag_out = vec4(_gg_color.rgb, _gg_color.a * sdf_alpha);
 
     if (_frag_out.a < 0.0) {
         _frag_out += texture(tex, uv);
     }
+    // Last, so that a sampled texture fades with the body.
+    _frag_out.a *= 1.0 - _gg_builtins[2].z;
 }
 `)
 	return b.String()

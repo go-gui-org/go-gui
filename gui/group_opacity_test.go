@@ -21,8 +21,10 @@ type bareWrapper struct{ child View }
 
 func (b bareWrapper) Content() []View { return []View{b.child} }
 
-func (b bareWrapper) GenerateLayout(*Window) Layout {
-	return Layout{Shape: &Shape{Width: 100, Height: 20}}
+func (b bareWrapper) GenerateLayout(w *Window) Layout {
+	l := Layout{Shape: &Shape{Width: 100, Height: 20}}
+	appendChildViews(w, &l, b.Content())
+	return l
 }
 
 // fadedRender draws content inside a container with the given opacity. The focus
@@ -232,7 +234,9 @@ func TestContainerOpacityFadesItsChildren(t *testing.T) {
 			return []View{Wrap(ContainerCfg{Sizing: FillFit,
 				Content: []View{text(), rect(FixedFixed)}})}
 		}},
-		{name: "bare wrapper", content: func() []View {
+		{name: "bare wrapper", drawn: func(r *RenderCmd) bool {
+			return r.Kind == RenderText
+		}, content: func() []View {
 			return []View{bareWrapper{child: text()}}
 		}},
 	}
@@ -275,10 +279,12 @@ func TestOpacityFadesRichText(t *testing.T) {
 // Both shader wrappers scale the body's alpha by what the fade leaves. The Go
 // side only packs the amount, so the source is what can be checked.
 func TestShaderWrappersApplyTheFade(t *testing.T) {
-	const fade = "(1.0 - _gg_builtins[2].z)"
+	const fade = "1.0 - _gg_builtins[2].z"
 	body := "vec4 frag_color = vec4(1.0);"
-	if !strings.Contains(BuildGLSLFragment(body), fade) {
-		t.Error("the GLSL wrapper does not apply the fade")
+	// After the texture is added, so that it fades with the body.
+	src := BuildGLSLFragment(body)
+	if strings.Index(src, fade) < strings.Index(src, "texture(tex, uv)") {
+		t.Error("the GLSL wrapper does not fade the sampled texture")
 	}
 	if shaderBuiltinFade != 2*4+2 {
 		t.Errorf("slot %d is not column 2, z", shaderBuiltinFade)

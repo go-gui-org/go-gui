@@ -343,3 +343,34 @@ func TestDimmedGradientDoesNotAllocate(t *testing.T) {
 		t.Errorf("%v allocations per frame, want 0", n)
 	}
 }
+
+// A PDF export reads its snapshot after the window lock is released, while the
+// next frame reuses the pools the faded gradients came from.
+func TestSnapshotRenderCmdCopiesPooledGradients(t *testing.T) {
+	var sp scratchPools
+	def := &GradientDef{Stops: []GradientStop{{Color: RGBA(1, 2, 3, 200)}}}
+	text := &glyph.GradientConfig{Stops: []glyph.GradientStop{
+		{Color: glyph.Color{A: 200}}}}
+	matrix := [9]float32{0: 1}
+	builtins := [16]float32{0: 1}
+	cmd := RenderCmd{
+		Homography:     &matrix,
+		shaderBuiltins: &builtins,
+		Gradient:       dimmedGradient(def, 0.5, false, &sp),
+		TextGradient:   dimmedTextGradient(text, 0.5, false, &sp),
+	}
+	snapshotRenderCmd(&cmd)
+	matrix[0], builtins[0] = 2, 2
+	if cmd.Homography[0] != 1 || cmd.shaderBuiltins[0] != 1 {
+		t.Error("the snapshot shares a pooled array")
+	}
+	sp.resetRenderPools()
+	dimmedGradient(def, 0.25, false, &sp)
+	dimmedTextGradient(text, 0.25, false, &sp)
+	if a := cmd.Gradient.Stops[0].Color.A; a != 100 {
+		t.Errorf("gradient alpha = %d, want 100", a)
+	}
+	if a := cmd.TextGradient.Stops[0].Color.A; a != 100 {
+		t.Errorf("text gradient alpha = %d, want 100", a)
+	}
+}

@@ -122,12 +122,13 @@ fragment float4 fs_main(
     _gg_color = frag_color;
     }
 
-    _gg_color = float4(_gg_color.rgb,
-        _gg_color.a * sdf_alpha * (1.0 - _gg_builtins[2].z));
+    _gg_color = float4(_gg_color.rgb, _gg_color.a * sdf_alpha);
 
     if (_gg_color.a < 0.0) {
         _gg_color += tex.sample(smp, in.uv);
     }
+    // Last, so that a sampled texture fades with the body.
+    _gg_color.a *= 1.0 - _gg_builtins[2].z;
     return _gg_color;
 }
 `
