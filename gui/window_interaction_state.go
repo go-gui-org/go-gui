@@ -508,8 +508,9 @@ func (w *Window) takeDroppedRelease(btn MouseButton) bool {
 	}
 	w.viewState.droppedPresses &^= bit
 	// A lock owned by this button was taken by the press itself: a handler
-	// closed a modal and started a drag. The drag needs its release.
-	return !w.lockOwnedBy(bit)
+	// closed a modal and started a drag. The drag needs its release. A lock
+	// with no MouseUp cannot take it, and it would fall through to the app.
+	return !w.lockOwnedBy(bit) || w.viewState.mouseLock.MouseUp == nil
 }
 
 // lockOwnedBy reports whether the mouse is locked by a press of the button

@@ -138,7 +138,7 @@ func (w *Window) dropDismissPress() {
 // the last finger is gone it releases the mouse half, so no button stays held.
 func handleTouchSwallowed(gs *gestureState, layout *Layout, e *Event, w *Window) {
 	// The press that closed the modal may have taken the mouse lock.
-	dragging := !gs.foreignLock && w.lockOwnedBy(mouseButtonBit(MouseLeft))
+	dragging := !gs.foreignLeftLock && w.lockOwnedBy(mouseButtonBit(MouseLeft))
 	// Where the pressing finger is, or last was.
 	x, y := w.viewState.pointerX, w.viewState.pointerY
 	if !dragging {

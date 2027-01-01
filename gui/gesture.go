@@ -104,6 +104,10 @@ type gestureState struct {
 	// must not cancel it (touchMouseAbort), and the finger's moves
 	// after a long press do not drive it (longPressDragMove).
 	foreignLock bool
+	// foreignLeftLock reports that earlier lock was already the left button's,
+	// the one a finger presses with. A lock that became the left button's only
+	// during this press was taken by this finger, even over an earlier lock.
+	foreignLeftLock bool
 	// longPressTaken reports an OnGesture handler consumed the long
 	// press: it keeps the finger, and a move past the pan distance
 	// does not end it (longPressYield).
@@ -674,7 +678,7 @@ func handleTouchCancelled(
 // held before this touch pressed: it is another drag's, and this touch
 // did not start it.
 func touchMouseAbort(gs *gestureState, layout *Layout, w *Window, x, y float32) {
-	if w.mouseIsLocked() && !gs.foreignLock {
+	if touchOwnsLock(gs, w) {
 		w.MouseCancel()
 		return
 	}
@@ -682,6 +686,16 @@ func touchMouseAbort(gs *gestureState, layout *Layout, w *Window, x, y float32) 
 }
 
 // --- Long press ---
+
+// touchOwnsLock reports that the mouse is locked and the lock is this touch's
+// drag: no lock was there when the finger went down, or the press replaced it
+// with one of its own.
+func touchOwnsLock(gs *gestureState, w *Window) bool {
+	if !gs.foreignLock {
+		return w.mouseIsLocked()
+	}
+	return !gs.foreignLeftLock && w.lockOwnedBy(mouseButtonBit(MouseLeft))
+}
 
 // longPressDragMove sends a finger's move after a long press as a
 // mouse move, when this touch's press took the mouse. The long press
@@ -691,10 +705,10 @@ func touchMouseAbort(gs *gestureState, layout *Layout, w *Window, x, y float32) 
 // touch-down (a row on a list that cannot scroll, a text selection)
 // may have taken it too: a finger held, then dragged, drives that drag
 // as well, as on iOS. A lock held before the finger landed is another
-// drag's (foreignLock) and gets no moves.
+// drag's and gets no moves.
 func longPressDragMove(gs *gestureState, layout *Layout, w *Window, x, y float32) {
 	if gs.recognized && gs.gestureType == GestureLongPress &&
-		!gs.foreignLock && w.mouseIsLocked() {
+		touchOwnsLock(gs, w) {
 		synthMouse(EventMouseMove, x, y, MouseLeft, layout, w)
 	}
 }

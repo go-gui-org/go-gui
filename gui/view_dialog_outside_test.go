@@ -546,6 +546,127 @@ func TestDismissPressThatTakesTheLockKeepsIt(t *testing.T) {
 	}
 }
 
+// A lock with no MouseUp cannot take the release, so it stays dropped and does
+// not fall through to the app under the closed modal.
+func TestDismissPressWithAMoveOnlyLockDropsTheRelease(t *testing.T) {
+	for _, input := range []string{"mouse", "touch"} {
+		t.Run(input, func(t *testing.T) {
+			ups := 0
+			w := NewTestWindow(t, WindowCfg{Width: 800, Height: 600})
+			w.TestRender(func(*Window) View {
+				return Column(ContainerCfg{
+					Sizing:    FillFill,
+					OnMouseUp: func(EventCtx) { ups++ },
+				})
+			})
+			w.Dialog(DialogCfg{DialogType: DialogCustom, CustomView: func(*Window) View {
+				return Button(ButtonCfg{ID: "drag", Label: "Drag me",
+					OnClick: func(ctx EventCtx) {
+						ctx.Window.DialogDismiss()
+						ctx.Window.MouseLock(MouseLockCfg{
+							MouseMove: func(EventCtx) {},
+						})
+						ctx.Consume()
+					}})
+			}})
+			w.TestRender(nil)
+			s := popupShape(w.ResolveID("drag")[0])(t, w)
+			x, y := s.X+s.Width/2, s.Y+s.Height/2
+			if input == "mouse" {
+				pressRelease(w, MouseLeft, x, y)
+			} else {
+				w.EventFn(touchEvent(EventTouchesBegan, 1, x, y))
+				w.settle()
+				w.EventFn(touchEvent(EventTouchesEnded, 1, x, y))
+				w.settle()
+			}
+			if ups != 0 {
+				t.Errorf("app got %d releases, want none", ups)
+			}
+		})
+	}
+}
+
+// A lock that was already there when the finger went down, replaced by the press
+// with a drag of its own, belongs to that finger.
+func TestDismissDragThatReplacesAnEarlierLock(t *testing.T) {
+	moves, ups := 0, 0
+	w := NewTestWindow(t, WindowCfg{Width: 800, Height: 600})
+	w.Dialog(DialogCfg{Title: "t"})
+	w.TestRender(func(*Window) View {
+		return Column(ContainerCfg{Sizing: FillFill})
+	})
+	w.MouseLock(MouseLockCfg{MouseDown: func(ctx EventCtx) {
+		ctx.Window.DialogDismiss()
+		ctx.Window.MouseLock(MouseLockCfg{
+			MouseMove: func(EventCtx) { moves++ },
+			MouseUp: func(c EventCtx) {
+				ups++
+				c.Window.MouseUnlock()
+			},
+		})
+	}})
+	w.EventFn(touchEvent(EventTouchesBegan, 1, 10, 500))
+	w.settle()
+	w.EventFn(touchEvent(EventTouchesMoved, 1, 50, 500))
+	w.settle()
+	w.EventFn(touchEvent(EventTouchesEnded, 1, 50, 500))
+	w.settle()
+	if moves != 1 || ups != 1 {
+		t.Errorf("lock got %d moves and %d releases, want 1 and 1", moves, ups)
+	}
+}
+
+// A drag that replaced an earlier lock is this finger's on every path, with no
+// modal involved: a second finger cancels it, and a finger held and then moved
+// drives it.
+func TestDragThatReplacesAnEarlierLockIsTheFingers(t *testing.T) {
+	for _, c := range []struct {
+		name        string
+		moves, ups  int
+		secondTouch bool
+	}{
+		{name: "second finger", secondTouch: true},
+		{name: "long press then move", moves: 1, ups: 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			moves, ups := 0, 0
+			w := NewTestWindow(t, WindowCfg{Width: 800, Height: 600})
+			w.TestRender(func(*Window) View {
+				return Column(ContainerCfg{Sizing: FillFill})
+			})
+			w.MouseLock(MouseLockCfg{MouseDown: func(ctx EventCtx) {
+				ctx.Window.MouseLock(MouseLockCfg{
+					MouseMove: func(EventCtx) { moves++ },
+					MouseUp: func(c EventCtx) {
+						ups++
+						c.Window.MouseUnlock()
+					},
+				})
+			}})
+			w.EventFn(touchEvent(EventTouchesBegan, 1, 10, 500))
+			w.settle()
+			if c.secondTouch {
+				w.EventFn(touchEvent(EventTouchesBegan, 2, 100, 500))
+			} else {
+				w.TestStep(0)
+				w.TestStep(gestureLongPressDur * 2)
+				w.EventFn(touchEvent(EventTouchesMoved, 1, 50, 500))
+				w.settle()
+				w.EventFn(touchEvent(EventTouchesEnded, 1, 50, 500))
+			}
+			w.settle()
+			if moves != c.moves || ups != c.ups {
+				t.Errorf("lock got %d moves and %d releases, want %d and %d",
+					moves, ups, c.moves, c.ups)
+			}
+			if w.mouseIsLocked() {
+				t.Error("the drag is still locked")
+			}
+		})
+	}
+}
+
 // A second finger cancels the drag, as it does for any drag: it must not move to
 // that finger or commit on its lift.
 func TestDismissDragCancelledBySecondFinger(t *testing.T) {
