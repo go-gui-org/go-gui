@@ -210,6 +210,23 @@ func TestApplyHeroFadesFloatUnderUnpaintedHero(t *testing.T) {
 	}
 }
 
+// The outermost new hero decides: a painted one above an unpainted one carries
+// the fade to the float through the cascade.
+func TestApplyHeroFadesFloatUnderNestedHeroesOnce(t *testing.T) {
+	host := &Layout{Shape: &Shape{ID: "outer", Hero: true,
+		shapeType: shapeRectangle, Opacity: 1}}
+	inner := &Layout{Shape: &Shape{ID: "inner", Hero: true}, Parent: host}
+	applyHeroLayer(host, 0.75, map[string]posSnapshot{})
+	layoutCascadeOpacity(host)
+	float := &Layout{Parent: inner,
+		Shape: &Shape{shapeType: shapeRectangle, Opacity: 1}}
+	applyHeroLayer(float, 0.75, map[string]posSnapshot{})
+	layoutCascadeOpacity(float)
+	if got := float.Shape.Opacity; got != 0.5 {
+		t.Errorf("float opacity = %v, want 0.5", got)
+	}
+}
+
 func TestHeroTransitionOnDone(t *testing.T) {
 	done := false
 	ht := NewHeroTransition(HeroTransitionCfg{

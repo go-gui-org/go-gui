@@ -80,20 +80,22 @@ func applyHeroTransition(layout *Layout, w *Window) {
 func applyHeroLayer(layout *Layout, progress float32, outgoing map[string]posSnapshot) {
 	// A new hero above a float fades it through the cascade, if a painted shape
 	// from the float's parent up to the hero carries the fade. With none, the
-	// float takes it here.
-	fading, painted := false, false
-	for p := layout.Parent; p != nil && !fading; p = p.Parent {
+	// float takes it here. The outermost new hero is the one that fades, so the
+	// walk goes to the root.
+	fading, painted, carried := false, false, false
+	for p := layout.Parent; p != nil; p = p.Parent {
 		s := p.Shape
 		if s == nil {
 			continue
 		}
 		painted = painted || s.shapeType != shapeNone
 		if s.Hero && s.ID != "" {
-			_, hasOut := outgoing[s.idKey()]
-			fading = !hasOut
+			if _, hasOut := outgoing[s.idKey()]; !hasOut {
+				fading, carried = true, painted
+			}
 		}
 	}
-	if fading && !painted {
+	if fading && !carried {
 		fadeHero(layout, heroFade(progress), 0)
 	}
 	applyHeroRecursiveDepth(layout, progress, outgoing, 0, 0, fading, 0)
