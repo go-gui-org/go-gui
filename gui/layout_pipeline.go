@@ -61,6 +61,9 @@ func layoutPipeline(layout *Layout, w *Window) {
 	layoutAmend(layout, w)
 	applyLayoutTransition(layout, w)
 	applyHeroTransition(layout, w)
+	// After every pass that can set Opacity, so hooks and transitions fade
+	// their subtrees too (#1724).
+	layoutCascadeOpacity(layout)
 	layoutResolveTransforms(layout, w)
 	layoutSetShapeClips(layout, w.windowRect())
 
@@ -71,6 +74,39 @@ func layoutPipeline(layout *Layout, w *Window) {
 	// escaping. Same reason debugCheckStamp hooks resolveFocusOwners.
 	if w.debugLayoutInvariantsChecked() {
 		w.debugCheckLayoutInvariants(layout)
+	}
+}
+
+// layoutCascadeOpacity multiplies each shape's Opacity by that of the shapes it
+// is in, so a faded container fades everything inside it. A float reads it from
+// the container it was lifted from, whose pipeline has already run.
+//
+// An unpainted shape (shapeNone) has no opacity of its own: it passes on what it
+// inherited. The layer roots and an app's hand-built wrapper leave Opacity at 0,
+// which must not hide what they hold.
+func layoutCascadeOpacity(layout *Layout) {
+	inherited := float32(1)
+	for p := layout.Parent; p != nil; p = p.Parent {
+		if p.Shape != nil && p.Shape.shapeType != shapeNone {
+			inherited = p.Shape.Opacity
+			break
+		}
+	}
+	layoutCascadeOpacityDepth(layout, inherited, 0)
+}
+
+func layoutCascadeOpacityDepth(layout *Layout, inherited float32, depth int) {
+	if layout == nil || overMaxDepth(depth) {
+		return
+	}
+	if s := layout.Shape; s != nil && s.shapeType != shapeNone {
+		if inherited < 1 {
+			s.Opacity *= inherited
+		}
+		inherited = s.Opacity
+	}
+	for i := range layout.Children {
+		layoutCascadeOpacityDepth(&layout.Children[i], inherited, depth+1)
 	}
 }
 

@@ -522,7 +522,7 @@ func TestRenderInputCursorBlinkOffEmitsTransparent(t *testing.T) {
 	w.viewState.inputCursorOn.Store(false)
 	style := defaultTextStyle
 	shape := &Shape{
-		Focusable: true, ID: "f100",
+		Focusable: true, ID: "f100", Opacity: 1,
 		TC: &ShapeTextConfig{TextStyle: &style},
 	}
 

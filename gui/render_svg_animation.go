@@ -446,8 +446,11 @@ func blendAlpha(a, b uint8) uint8 {
 	return uint8(uint16(a) * uint16(b) / 255)
 }
 
-// emitErrorPlaceholder draws a magenta rectangle placeholder.
-func emitErrorPlaceholder(x, y, w, h float32, win *Window) {
+// emitErrorPlaceholder draws a magenta rectangle placeholder, faded and dimmed
+// as the SVG it stands for would be.
+func emitErrorPlaceholder(
+	x, y, w, h, opacity float32, disabled bool, win *Window,
+) {
 	if w <= 0 || h <= 0 {
 		return
 	}
@@ -457,7 +460,7 @@ func emitErrorPlaceholder(x, y, w, h float32, win *Window) {
 		Y:     y,
 		W:     w,
 		H:     h,
-		Color: magenta,
+		Color: dimColor(magenta, opacity, disabled),
 		Fill:  true,
 	}, win)
 	emitRenderer(RenderCmd{
@@ -466,7 +469,7 @@ func emitErrorPlaceholder(x, y, w, h float32, win *Window) {
 		Y:         y,
 		W:         w,
 		H:         h,
-		Color:     White,
+		Color:     dimColor(White, opacity, disabled),
 		Thickness: 1,
 	}, win)
 }

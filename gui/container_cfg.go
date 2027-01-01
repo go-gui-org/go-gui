@@ -286,7 +286,11 @@ type ContainerCfg struct {
 	Spacing    Spacing
 	SizeBorder Border
 	Radius     Radius
-	Opacity    Opt[float32]
+	// Opacity fades the container and everything in it, from 0 to 1. Unset
+	// is 1. It multiplies with the opacity of the containers around it. To
+	// fade only the fill or the border, use Color.WithOpacity. Children are
+	// faded one by one, so two that overlap show through each other.
+	Opacity Opt[float32]
 	// Transform moves, turns, scales or skews how the container and
 	// everything in it is drawn. Layout
 	// ignores it: the container keeps its place, and so do its

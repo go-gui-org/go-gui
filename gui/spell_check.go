@@ -126,6 +126,9 @@ func renderSpellCheckUnderlines(
 	}
 
 	color := defaultInputStyle.colorSpellError
+	if shape.Opacity < 1.0 {
+		color = color.WithOpacity(shape.Opacity)
+	}
 	underlineH := max(float32(1.5), shape.TC.TextStyle.Size/10)
 	xMin, xMax, yMin, yMax := textBlockVisibleBox(baseX, baseY, clip)
 

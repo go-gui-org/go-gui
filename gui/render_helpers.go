@@ -39,22 +39,23 @@ func dimColor(c Color, opacity float32, disabled bool) Color {
 // through dimColor. A RenderGradient command carries no color of
 // its own, so a disabled or faded gradient container would
 // otherwise paint at full strength while its rect sibling dims.
-// The copy is heap-allocated, so callers must only reach it when
-// dimming actually applies — the fast path above is that gate.
+//
+// The copy and its stops come from the render-phase pools of sp, as those of
+// dimmedTextGradient do, so a fade allocates nothing per frame.
 func dimmedGradient(
-	def *GradientDef, opacity float32, disabled bool,
+	def *GradientDef, opacity float32, disabled bool, sp *scratchPools,
 ) *GradientDef {
 	if def == nil || (!disabled && !(opacity < 1.0)) {
 		return def
 	}
-	out := *def
-	stops := make([]GradientStop, len(def.Stops))
+	out := sp.renderGradients.alloc(*def)
+	stops := sp.takeGradientStops(len(def.Stops))
 	for i, s := range def.Stops {
 		s.Color = dimColor(s.Color, opacity, disabled)
 		stops[i] = s
 	}
 	out.Stops = stops
-	return &out
+	return out
 }
 
 // dimmedTextGradient returns cfg unchanged when neither opacity

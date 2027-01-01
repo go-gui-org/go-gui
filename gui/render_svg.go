@@ -53,7 +53,7 @@ func renderSvg(shape *Shape, clip drawClip, w *Window) {
 	if err != nil {
 		warnSvgOnce(w, shape.Resource, err)
 		emitErrorPlaceholder(shape.X, shape.Y,
-			shape.Width, shape.Height, w)
+			shape.Width, shape.Height, shape.Opacity, shape.Disabled, w)
 		return
 	}
 

@@ -256,9 +256,9 @@ func renderGroupBoxTitle(layout *Layout, clip drawClip, w *Window) {
 // a group-box title, its color, and false when none is drawn. x and
 // width place it across the label.
 //
-// An explicit TitleBG is a patch behind the whole label, painted as
-// given, never dimmed: it stands for the ground behind the box, which a
-// disabled box does not dim. ColorTransparent turns it off.
+// An explicit TitleBG is a patch behind the whole label. A disabled box does
+// not dim it, as it stands for the ground behind the box; a faded box fades it
+// with everything else. ColorTransparent turns it off.
 //
 // Unset, the patch is drawn only where there is a border to hide, over
 // the label below the border: the border lies at the top of the box's
@@ -276,6 +276,9 @@ func groupTitleEraser(layout *Layout, x, width float32, w *Window) (drawClip, Co
 	text := s.fx.groupTitle
 	r := drawClip{X: x, Y: text.Y, Width: width, Height: text.Height}
 	if bg := s.fx.titleBG; bg.IsSet() {
+		if s.Opacity < 1 {
+			bg = bg.WithOpacity(s.Opacity)
+		}
 		return r, bg, bg.A > 0
 	}
 	if !(s.SizeBorder > 0) ||

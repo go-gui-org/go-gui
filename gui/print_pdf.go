@@ -398,10 +398,17 @@ func pdfRenderGradient(ctx *pdfCtx, cmd RenderCmd) {
 	w := ctx.pw(cmd.W)
 	h := ctx.ph(cmd.H)
 	gx1, gy1, gx2, gy2 := gradientCoords(cmd.Gradient.Direction)
+	// Nor per-stop alpha: one alpha for the whole fill, the mean of the
+	// ends, so a faded gradient exports faded.
+	alpha := uint8((int(c1.A) + int(c2.A)) / 2)
+	alphaSet := setAlpha(ctx.pdf, RGBA(c1.R, c1.G, c1.B, alpha))
 	ctx.pdf.LinearGradient(x, y, w, h,
 		int(c1.R), int(c1.G), int(c1.B),
 		int(c2.R), int(c2.G), int(c2.B),
 		gx1, gy1, gx2, gy2)
+	if alphaSet {
+		resetAlpha(ctx.pdf)
+	}
 }
 
 func pdfRenderGradientBorder(ctx *pdfCtx, cmd RenderCmd) {

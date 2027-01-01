@@ -31,10 +31,10 @@ func TestDimmedGradientFastPathKeepsPointer(t *testing.T) {
 		{Color: RGBA(255, 0, 0, 255), Pos: 0},
 		{Color: RGBA(0, 0, 255, 255), Pos: 1},
 	}}
-	if dimmedGradient(nil, 0.5, true) != nil {
+	if dimmedGradient(nil, 0.5, true, nil) != nil {
 		t.Fatal("nil gradient must stay nil")
 	}
-	if got := dimmedGradient(def, 1.0, false); got != def {
+	if got := dimmedGradient(def, 1.0, false, nil); got != def {
 		t.Fatal("enabled gradient must keep its pointer (no copy)")
 	}
 }
@@ -43,7 +43,7 @@ func TestDimmedGradientDimsStopsWithoutMutatingSource(t *testing.T) {
 	def := &GradientDef{Stops: []GradientStop{
 		{Color: RGBA(255, 0, 0, 200), Pos: 0},
 	}}
-	got := dimmedGradient(def, 0.5, true)
+	got := dimmedGradient(def, 0.5, true, &scratchPools{})
 	if got == def {
 		t.Fatal("dimmed gradient must be a copy, not the source")
 	}
@@ -327,5 +327,19 @@ func TestRenderImageOpacityFoldsToTexels(t *testing.T) {
 			}
 			t.Fatal("no RenderImage emitted")
 		})
+	}
+}
+
+// A fade runs dimmedGradient every frame, so once the pools are warm it puts
+// nothing on the heap.
+func TestDimmedGradientDoesNotAllocate(t *testing.T) {
+	def := &GradientDef{Stops: []GradientStop{{Color: RGB(1, 2, 3)}}}
+	var sp scratchPools
+	dimmedGradient(def, 0.5, false, &sp)
+	if n := testing.AllocsPerRun(100, func() {
+		sp.resetRenderPools()
+		dimmedGradient(def, 0.5, false, &sp)
+	}); n != 0 {
+		t.Errorf("%v allocations per frame, want 0", n)
 	}
 }

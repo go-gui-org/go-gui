@@ -32,6 +32,26 @@ func goldenFieldShadow() *BoxShadow {
 
 func goldenCases() []goldenCase {
 	cases := []goldenCase{
+		// A faded container fades what it holds (#1724): fill, border, text,
+		// a button, disabled text and a nested fade.
+		{
+			name: "group_opacity",
+			build: func(w *Window) View {
+				return Column(ContainerCfg{
+					Sizing: FitFit, Opacity: SomeF(0.5),
+					Color: CurrentTheme().ColorPanel, SizeBorder: BorderThin,
+					Content: []View{
+						Text(TextCfg{Text: "faded"}),
+						Button(ButtonCfg{ID: "go", Label: "go"}),
+						Column(ContainerCfg{Disabled: true, SizeBorder: NoBorder,
+							Content: []View{Text(TextCfg{Text: "off"})}}),
+						Column(ContainerCfg{Opacity: SomeF(0.5),
+							Color:   CurrentTheme().ColorActive,
+							Content: []View{Text(TextCfg{Text: "twice"})}}),
+					},
+				})
+			},
+		},
 		// Open tooltips (#1721): the default gap below and above the
 		// control, and a card with custom content.
 		goldenTooltipCase("tooltip_below", WithTooltipCfg{Text: "Save"}),

@@ -49,9 +49,6 @@ func renderText(shape *Shape, clip drawClip, w *Window) {
 		return
 	}
 	c := tc.TextStyle.Color
-	if shape.Opacity < 1.0 {
-		c = c.WithOpacity(shape.Opacity)
-	}
 	// A style from the disabled role has already been quieted by the
 	// theme; quieting it again is the double-dim of issue #335. Any
 	// other text shape stamped Disabled takes the theme's disabled
@@ -60,6 +57,10 @@ func renderText(shape *Shape, clip drawClip, w *Window) {
 	// the light theme's contrast-matched role.
 	if shape.Disabled && !tc.TextStyle.disabledRole {
 		c = w.Theme().disabledTextColor(c)
+	}
+	// After the disabled role, which replaces the alpha.
+	if shape.Opacity < 1.0 {
+		c = c.WithOpacity(shape.Opacity)
 	}
 	if c.A == 0 {
 		return
@@ -369,6 +370,11 @@ func renderInputCursor(shape *Shape, text string, baseX, baseY float32,
 			shape.TC != nil && shape.TC.textIsPassword)
 	}
 	color := style.Color
+	if shape.Opacity < 1.0 {
+		color = color.WithOpacity(shape.Opacity)
+	}
+	// The blink restores this one, so it is the faded color.
+	ink := color
 	// A background window draws no caret (native macOS/Windows
 	// behaviour) — syncBlinkCursor retires the blink animation for the
 	// same reason. The rect is still emitted, transparent, so the
@@ -400,7 +406,7 @@ func renderInputCursor(shape *Shape, text string, baseX, baseY float32,
 		H:     caret.Height,
 		Color: color,
 		Fill:  true,
-	}, style.Color, w)
+	}, ink, w)
 	// A read-only field and a selectable text draw a caret too, but
 	// no composition can go into them.
 	if shapeIsIMEEditTarget(shape) {
@@ -498,6 +504,9 @@ func renderInputSelection(shape *Shape, text string, baseX, baseY float32,
 
 	style := textStyleOrDefault(shape)
 	selColor := RGBA(51, 153, 255, 100)
+	if shape.Opacity < 1.0 {
+		selColor = selColor.WithOpacity(shape.Opacity)
+	}
 	startByte := drawnOffset(tc, text, int(beg))
 	endByte := drawnOffset(tc, text, int(end))
 
@@ -670,6 +679,29 @@ func textWidthFallback(text string, pos int, tc *ShapeTextConfig, style TextStyl
 	return float32(utf8RuneCount(prefix)) * sz * 0.6
 }
 
+// fadedRichText returns the shaped layout of a rich text shape as it is to be
+// drawn. Its runs carry their own colors, so a faded shape draws a copy with
+// their alpha scaled; the shaped layout is cached and must not change. Every
+// backend and PDF export read the copy.
+func fadedRichText(shape *Shape, w *Window) *glyph.Layout {
+	shaped := shape.TC.rtf.rTFLayout
+	if !(shape.Opacity < 1.0) {
+		return shaped
+	}
+	out := w.scratch.renderGlyphLayouts.alloc(*shaped)
+	out.Items = w.scratch.takeTextItems(len(shaped.Items))
+	fade := clampUnit(shape.Opacity)
+	alpha := func(a uint8) uint8 { return uint8(float32(a) * fade) }
+	for i := range shaped.Items {
+		item := shaped.Items[i]
+		item.Color.A = alpha(item.Color.A)
+		item.BgColor.A = alpha(item.BgColor.A)
+		item.StrokeColor.A = alpha(item.StrokeColor.A)
+		out.Items[i] = item
+	}
+	return out
+}
+
 // renderRtf emits a RenderRTF command for pre-shaped rich text.
 func renderRtf(shape *Shape, clip drawClip, w *Window) {
 	if !shape.hasRtfLayout() {
@@ -684,7 +716,7 @@ func renderRtf(shape *Shape, clip drawClip, w *Window) {
 		Kind:      RenderRTF,
 		X:         baseX,
 		Y:         baseY,
-		LayoutPtr: shape.TC.rtf.rTFLayout,
+		LayoutPtr: fadedRichText(shape, w),
 	}, w)
 
 	if flat := shape.TC.rtf.rTFFlatText; flat != "" &&

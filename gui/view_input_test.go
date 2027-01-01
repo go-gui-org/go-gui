@@ -1094,6 +1094,7 @@ func TestInputSelectionRendered(t *testing.T) {
 	style := defaultTextStyle
 	shape := &Shape{
 		shapeType: shapeText,
+		Opacity:   1,
 		Width:     200,
 		Height:    20,
 		TC: &ShapeTextConfig{

@@ -29,3 +29,11 @@ func TestBuildCustomDeclsBeforeFragment(t *testing.T) {
 		t.Error("empty decls should match BuildCustom")
 	}
 }
+
+// A faded shape scales the alpha the body returns (gui/shader_builtins.go).
+func TestBuildCustomAppliesTheFade(t *testing.T) {
+	src := BuildCustom("float4 frag_color = float4(1.0);")
+	if !strings.Contains(src, "(1.0 - _gg_builtins[2].z)") {
+		t.Error("the MSL wrapper does not apply the fade")
+	}
+}

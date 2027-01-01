@@ -702,8 +702,9 @@ func buttonHideLoadingContent(ctx EventCtx, band opticalBand) {
 }
 
 // hideLayoutSubtree sets opacity 0 on l and every shape below it.
-// Opacity is per shape, not inherited, so each one is set. Shapes are
-// rebuilt each frame, so nothing needs to restore the opacity.
+// Each shape is set to 0, which stays 0 under the cascade
+// (layoutCascadeOpacity). Shapes are rebuilt each frame, so nothing needs to
+// restore the opacity.
 func hideLayoutSubtree(l *Layout) {
 	if l.Shape != nil {
 		l.Shape.Opacity = 0

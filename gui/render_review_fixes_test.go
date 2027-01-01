@@ -53,6 +53,7 @@ func TestRenderSvgErrorPlaceholderEveryFrame(t *testing.T) {
 		shapeType: shapeSVG,
 		X:         10, Y: 20, Width: 100, Height: 100,
 		Resource: "<svg></svg>",
+		Opacity:  1,
 	}
 	renderSvg(shape, clip, w)
 	renderSvg(shape, clip, w)

@@ -47,8 +47,9 @@ so a second click during a turn stopped the card dead and started it again.
   panel has `FocusDisabled`. The command is queued because generation holds the
   frame lock, where `SetFocus` panics.
 - **Reduced motion.** No turn. A layout-refresh tween cross-fades the faces by
-  scaling the opacity of every shape in each face. Opacity is set per shape at
-  generation, so the fade cannot run in render-only frames.
+  scaling the opacity of each face. Opacity is set at generation and carried
+  down by the layout pipeline (`group-opacity.md`), so the fade cannot run in
+  render-only frames.
 
 ## Rejected Approaches
 

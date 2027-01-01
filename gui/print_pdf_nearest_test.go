@@ -209,3 +209,28 @@ func TestRenderToPDF_FileImageNearestAtTarget(t *testing.T) {
 		t.Fatalf("no embedded image of width %d", side)
 	}
 }
+
+// A faded gradient exports faded, as the rest of a faded container does (#1724).
+// fpdf takes one alpha for the whole gradient: the mean of its end stops.
+func TestRenderToPDF_GradientAlpha(t *testing.T) {
+	gradient := func(from, to uint8) []RenderCmd {
+		return []RenderCmd{{Kind: RenderGradient, X: 10, Y: 10, W: 40, H: 20,
+			Gradient: &GradientDef{Stops: []GradientStop{
+				{Color: RGBA(255, 0, 0, from)},
+				{Color: RGBA(0, 0, 255, to), Pos: 1},
+			}}}}
+	}
+	for _, c := range []struct {
+		name     string
+		from, to uint8
+		want     string
+	}{
+		{"faded", 127, 127, "/ca 0.498"},
+		{"fading out", 255, 0, "/ca 0.498"},
+	} {
+		if got := renderPDFBytes(t, gradient(c.from, c.to)); !bytes.Contains(got,
+			[]byte(c.want)) {
+			t.Errorf("%s: PDF has no %q", c.name, c.want)
+		}
+	}
+}
