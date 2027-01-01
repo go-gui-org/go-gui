@@ -44,6 +44,20 @@ const (
 	// A button's ring is inside its edge, where a thinner line reads well.
 	sizeFocusRingButtonDef float32 = 1
 	sizeFocusRingGapDef    float32 = 2
+
+	// Intrinsic control dimensions shared by baseCfg and ThemeMaker's
+	// zero-value fallback so a custom ThemeCfg literal does not collapse
+	// controls like Checkbox, Switch, Radio, Slider, Scrollbar or
+	// ProgressBar to zero size.
+	defaultSwitchWidth   float32 = 34
+	defaultSwitchHeight  float32 = 20
+	defaultRadioSize     float32 = 15
+	defaultScrollbarSize float32 = 7
+	defaultScrollbarMin  float32 = 20
+	defaultProgressSize  float32 = 20
+	defaultSliderSize    float32 = 6
+	defaultSliderThumb   float32 = 16
+	defaultFieldMinWidth float32 = 160
 )
 
 // Dark elevation tiers (visual-refresh §5.3). Floating surfaces only:
@@ -147,15 +161,45 @@ func baseCfg() ThemeCfg {
 		ScrollMultiplier:  scrollMultiplier,
 		ScrollDeltaLine:   scrollDeltaLine,
 		ScrollDeltaPage:   scrollDeltaPage,
-		SizeSwitchWidth:   34,
-		SizeSwitchHeight:  20,
-		SizeRadio:         15,
-		SizeScrollbar:     7,
-		SizeScrollbarMin:  20,
-		SizeProgressBar:   20,
-		SizeSlider:        6,
-		SizeSliderThumb:   16,
-		SizeFieldMinWidth: 160,
+		SizeSwitchWidth:   defaultSwitchWidth,
+		SizeSwitchHeight:  defaultSwitchHeight,
+		SizeRadio:         defaultRadioSize,
+		SizeScrollbar:     defaultScrollbarSize,
+		SizeScrollbarMin:  defaultScrollbarMin,
+		SizeProgressBar:   defaultProgressSize,
+		SizeSlider:        defaultSliderSize,
+		SizeSliderThumb:   defaultSliderThumb,
+		SizeFieldMinWidth: defaultFieldMinWidth,
+	}
+}
+
+// finitePositiveOr returns v when it is finite and positive, otherwise fallback.
+func finitePositiveOr(v, fallback float32) float32 {
+	if !f32IsFinite(v) || v <= 0 {
+		return fallback
+	}
+	return v
+}
+
+// fillWidgetDefaults supplies non-zero intrinsic dimensions when a
+// custom ThemeCfg literal leaves them unset (<= 0 or non-finite). Layout
+// tokens that may legitimately be zero (SizeBorder, Radius, Padding,
+// Spacing, SizeFieldMinWidth) are left untouched so borderless, sharp,
+// unpadded, or fit-to-content themes stay intact.
+func (c *ThemeCfg) fillWidgetDefaults() {
+	c.SizeSwitchWidth = finitePositiveOr(c.SizeSwitchWidth, defaultSwitchWidth)
+	c.SizeSwitchHeight = finitePositiveOr(c.SizeSwitchHeight, defaultSwitchHeight)
+	c.SizeRadio = finitePositiveOr(c.SizeRadio, defaultRadioSize)
+	c.SizeScrollbar = finitePositiveOr(c.SizeScrollbar, defaultScrollbarSize)
+	c.SizeScrollbarMin = finitePositiveOr(c.SizeScrollbarMin, defaultScrollbarMin)
+	c.SizeProgressBar = finitePositiveOr(c.SizeProgressBar, defaultProgressSize)
+	c.SizeSlider = finitePositiveOr(c.SizeSlider, defaultSliderSize)
+	c.SizeSliderThumb = finitePositiveOr(c.SizeSliderThumb, defaultSliderThumb)
+	c.ScrollMultiplier = finitePositiveOr(c.ScrollMultiplier, scrollMultiplier)
+	c.ScrollDeltaLine = finitePositiveOr(c.ScrollDeltaLine, scrollDeltaLine)
+	c.ScrollDeltaPage = finitePositiveOr(c.ScrollDeltaPage, scrollDeltaPage)
+	if c.MonoFontFamily == "" {
+		c.MonoFontFamily = defaultMonoFontFamily
 	}
 }
 

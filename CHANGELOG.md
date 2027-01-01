@@ -46,6 +46,18 @@ and this project adheres to
   `pdfRenderLayout` previously added `StrikethroughOffset` downward from the
   baseline instead of subtracting it per `go-glyph`'s upward offset convention,
   placing strikethrough lines below the text in exported PDFs.
+- **`ThemeMaker` fills the defaults a partial `ThemeCfg` leaves out (#1775).** A
+  custom literal that omits a control size (such as `SizeRadio`,
+  `SizeSwitchWidth`, `SizeSlider`, `SizeScrollbar`, `SizeProgressBar` or
+  `TextStyleDef.Size`) now gets the built-in value. Before, `Checkbox`,
+  `Switch`, `Radio`, `Slider` and other controls collapsed to zero size. An
+  omitted `ScrollMultiplier`, `ScrollDeltaLine` or `ScrollDeltaPage` also takes
+  the default, where zero stopped all scrolling. An empty `MonoFontFamily` takes
+  the platform mono font, so code text in a partial theme changes face. A
+  negative `ScrollMultiplier` or scroll delta, used to invert scrolling, is now
+  replaced by the default too. To keep it, set the field on the `Theme` that
+  `ThemeMaker` returns. `SizeBorder`, `Radius`, `Padding`, `Spacing` and
+  `SizeFieldMinWidth` keep a zero value.
 - **A popup panel now keeps the hover (#1724).** The pointer on the padding of a
   `Popover`, a `Select` or `Combobox` dropdown, the `ThemePicker` list, a date
   picker popup or roller, or the `datagrid` column chooser also hovered the
