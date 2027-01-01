@@ -274,14 +274,14 @@ func TestApplyHeroStopsAtDepthCap(t *testing.T) {
 	empty := map[string]posSnapshot{}
 
 	shallow := heroChain(100)
-	applyHeroRecursiveDepth(shallow, 0.75, empty, 0, 0, 0)
+	applyHeroRecursiveDepth(shallow, 0.75, empty, 0, 0, false, 0)
 	if !f32AreClose(leafOf(shallow).Shape.Opacity, 0.5) {
 		t.Errorf("leaf opacity at depth 100: got %f, want 0.5",
 			leafOf(shallow).Shape.Opacity)
 	}
 
 	deep := heroChain(maxEventDepth + 50)
-	applyHeroRecursiveDepth(deep, 0.75, empty, 0, 0, 0)
+	applyHeroRecursiveDepth(deep, 0.75, empty, 0, 0, false, 0)
 	if !f32AreClose(leafOf(deep).Shape.Opacity, 1) {
 		t.Errorf("leaf opacity past maxEventDepth: got %f, want 1 (walk "+
 			"must stop descending)", leafOf(deep).Shape.Opacity)

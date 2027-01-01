@@ -24,6 +24,10 @@ import (
 // as a wrapper variable hides it. Set Animate for a shader that
 // changes over time.
 //
+// A faded shape (ContainerCfg.Opacity, or that of a container around
+// it) scales the alpha the body returns, so a body does nothing for
+// it. The body's color variable is the declared Color, not faded.
+//
 // Params carries up to 16 custom floats to p0..p3. Longer slices
 // are silently truncated to the first 16; NaN or Inf entries
 // fail render validation and drop the draw.
@@ -195,6 +199,8 @@ void main() {
     if (_frag_out.a < 0.0) {
         _frag_out += texture(tex, uv);
     }
+    // Last, so that a sampled texture fades with the body.
+    _frag_out.a *= 1.0 - _gg_builtins[2].z;
 }
 `)
 	return b.String()

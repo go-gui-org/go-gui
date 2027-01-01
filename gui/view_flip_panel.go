@@ -188,8 +188,8 @@ func (v flipPanelView) GenerateLayout(w *Window) Layout {
 	}
 	flipPanelDropHiddenFocus(w, hidden, layout.Shape.idKey(), !c.FocusDisabled)
 	if reduced {
-		flipPanelFadeLayout(back, st.fade, 0)
-		flipPanelFadeLayout(front, 1-st.fade, 0)
+		flipPanelFade(back, st.fade)
+		flipPanelFade(front, 1-st.fade)
 	}
 	return layout
 }
@@ -317,15 +317,11 @@ func flipPanelMotion(w *Window, c *FlipPanelCfg) *flipPanelState {
 	return st
 }
 
-// flipPanelFadeLayout multiplies the opacity of a face and everything
-// in it by alpha. Opacity is per shape, not per subtree, so each shape
-// takes its share.
-func flipPanelFadeLayout(layout *Layout, alpha float32, depth int) {
-	if alpha >= 1 || overMaxDepth(depth) || layout.Shape == nil {
+// flipPanelFade multiplies the opacity of a face by alpha. The layout pipeline
+// carries it to everything in the face (layoutCascadeOpacity).
+func flipPanelFade(face *Layout, alpha float32) {
+	if alpha >= 1 || face.Shape == nil {
 		return
 	}
-	layout.Shape.Opacity *= max(alpha, 0)
-	for i := range layout.Children {
-		flipPanelFadeLayout(&layout.Children[i], alpha, depth+1)
-	}
+	face.Shape.Opacity *= max(alpha, 0)
 }

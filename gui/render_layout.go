@@ -398,7 +398,13 @@ func renderShape(shape *Shape, parentColor Color, clip drawClip, w *Window) {
 	if shape.Opacity < 1.0 {
 		origColor := shape.Color
 		origBorder := shape.ColorBorder
-		shape.Color = shape.Color.WithOpacity(shape.Opacity)
+		// A shader body computes its own color, so its fade is applied
+		// to the output instead (shaderBuiltinFade). Fading the color
+		// too would fade a body that reads it twice.
+		if shape.shapeType != shapeRectangle || shape.fx == nil ||
+			shape.fx.Shader == nil {
+			shape.Color = shape.Color.WithOpacity(shape.Opacity)
+		}
 		shape.ColorBorder = shape.ColorBorder.WithOpacity(shape.Opacity)
 		// Deferred: a panic below must not leave the shape dimmed
 		// for the next frame. Shapes persist in the layout tree.
@@ -480,16 +486,19 @@ func renderContainer(shape *Shape, _ Color, clip drawClip, w *Window) {
 			W:      body.Width,
 			H:      body.Height,
 			Radius: shape.Radius,
-			// Opacity 1: renderShape already scaled shape.Color
-			// by shape.Opacity, so only the disabled dim is left.
-			// The gradient and shadow siblings pass shape.Opacity
-			// because their colors are separate fields.
+			// Opacity 1: renderShape left shape.Color as declared,
+			// and the wrapper fades the output.
 			Color: dimColor(shape.Color,
 				1.0, fillDims(shape)),
 			Shader:         fx.Shader,
 			shaderBuiltins: &fx.shaderBuiltins,
 		}, w) {
 			w.packShaderShape(shape, body.Width, body.Height)
+			// Only for a fade: packShaderShape zeroed the slot, and a NaN
+			// opacity fades nothing here, as on every other path.
+			if shape.Opacity < 1 {
+				fx.shaderBuiltins[shaderBuiltinFade] = 1 - clampUnit(shape.Opacity)
+			}
 			if fx.Shader.Surface != nil {
 				w.pixelSurfaces.drew = true
 			}
@@ -503,7 +512,7 @@ func renderContainer(shape *Shape, _ Color, clip drawClip, w *Window) {
 			H:      body.Height,
 			Radius: shape.Radius,
 			Gradient: dimmedGradient(fx.Gradient,
-				shape.Opacity, shape.Disabled),
+				shape.Opacity, shape.Disabled, &w.scratch),
 		}, w)
 	case hasFX && fx.BlurRadius > 0 && shape.Color.A > 0 &&
 		fx.ColorFilter == nil:
@@ -612,7 +621,7 @@ func renderShapeBorder(shape *Shape, dr drawClip, radius float32, w *Window) {
 			Radius:    radius,
 			Thickness: shape.SizeBorder,
 			Gradient: dimmedGradient(fx.BorderGradient,
-				shape.Opacity, shape.Disabled),
+				shape.Opacity, shape.Disabled, &w.scratch),
 		}, w)
 		return
 	}

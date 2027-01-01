@@ -127,6 +127,8 @@ fragment float4 fs_main(
     if (_gg_color.a < 0.0) {
         _gg_color += tex.sample(smp, in.uv);
     }
+    // Last, so that a sampled texture fades with the body.
+    _gg_color.a *= 1.0 - _gg_builtins[2].z;
     return _gg_color;
 }
 `

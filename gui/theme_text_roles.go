@@ -340,11 +340,8 @@ func themeTextRoles(cfg ThemeCfg, base TextStyle, labelSize float32) (
 // base's own alpha is deliberately discarded, not multiplied: the role
 // is an absolute amount of de-emphasis, and one disabled control reads
 // as one amount of dead — a translucent base is therefore raised to the
-// role, not quieted twice. The consequence to know about is at the
-// renderText call site, where a shape's Opacity has already been folded
-// into base: a disabled text shape ignores its Opacity. Fade a disabled
-// text shape by animating the color itself, or by fading a parent whose
-// own text is not stamped Disabled.
+// role, not quieted twice. A shape's Opacity is applied after this, so a
+// disabled text shape still fades.
 func (t Theme) disabledTextColor(base Color) Color {
 	return RGBA(base.R, base.G, base.B, t.TextStyleDisabled.Color.A)
 }

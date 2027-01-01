@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: `Opacity` on a container fades everything in it (#1724).** It used
+  to fade only the container's own fill and border, so a fading toast or drag
+  ghost kept opaque text. A nested `Opacity` multiplies with the ones around it.
+  Custom shaders and rich text fade too. To fade only the fill or the border,
+  use `Color.WithOpacity`. Code that walks a subtree to multiply `Shape.Opacity`
+  must now set the root only, or the fade is applied twice.
+
 ### Added
 
 - **A dialog can close on a click outside it (#1724).** Set
@@ -26,6 +35,9 @@ and this project adheres to
 
 ### Fixed
 
+- **PDF export keeps a gradient's transparency (#1724).** A gradient fill was
+  drawn opaque whatever the alpha of its stops. It now takes the mean alpha of
+  its first and last stops.
 - **The press that closes a modal stays with it (#1724).** A dialog button, the
   `Drawer` curtain, the `CommandPalette` backdrop or row and the date picker
   roller backdrop close on the press. The release, and a tap, a pan or a long

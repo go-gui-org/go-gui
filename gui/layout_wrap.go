@@ -192,13 +192,15 @@ func layoutWrapContainersDepth(layout *Layout, w *Window, depth int) {
 		rowChildren := layout.Children[row.start:row.end:row.end]
 		rowShape := Shape{
 			shapeType: shapeRectangle,
-			Axis:      axisLeftToRight,
-			Sizing:    FixedFit,
-			Width:     available,
-			Spacing:   spacing,
-			HAlign:    layout.Shape.HAlign,
-			VAlign:    layout.Shape.VAlign,
-			TextDir:   layout.Shape.TextDir,
+			// A row fades only as its wrap container does.
+			Opacity: 1,
+			Axis:    axisLeftToRight,
+			Sizing:  FixedFit,
+			Width:   available,
+			Spacing: spacing,
+			HAlign:  layout.Shape.HAlign,
+			VAlign:  layout.Shape.VAlign,
+			TextDir: layout.Shape.TextDir,
 			// Built after layoutParents ran, so it copies the stamp
 			// from the wrap container it stands in for (#1515).
 			inheritedDir: layout.Shape.inheritedDir,

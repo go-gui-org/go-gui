@@ -109,6 +109,9 @@ func (b *Backend) drawCustomShaderFallback(r *gui.RenderCmd) {
 	}
 	fallback := *r
 	fallback.Fill = true
+	// The fill was left as declared for the shader to fade. Slot 10 of the
+	// block is the faded part (gui/shader_builtins.go).
+	fill.A = uint8(float32(fill.A) * (1 - r.ShaderBuiltinsAt(1)[10]))
 	fallback.Color = fill
 	b.drawRect(&fallback)
 }

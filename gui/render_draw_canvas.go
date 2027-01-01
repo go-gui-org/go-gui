@@ -322,13 +322,14 @@ func emitDrawCanvasGeometry(cached *drawCanvasCache,
 func emitDrawCanvasGradient(e *DrawCanvasGradientEntry,
 	ox, oy float32, shape *Shape, w *Window) {
 	emitRenderer(RenderCmd{
-		Kind:     RenderGradient,
-		Gradient: dimmedGradient(&e.Def, shape.Opacity, shape.Disabled),
-		X:        ox + e.X,
-		Y:        oy + e.Y,
-		W:        e.W,
-		H:        e.H,
-		Radius:   e.W / 2,
+		Kind: RenderGradient,
+		Gradient: dimmedGradient(&e.Def, shape.Opacity, shape.Disabled,
+			&w.scratch),
+		X:      ox + e.X,
+		Y:      oy + e.Y,
+		W:      e.W,
+		H:      e.H,
+		Radius: e.W / 2,
 	}, w)
 }
 

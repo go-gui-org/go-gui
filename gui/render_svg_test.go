@@ -25,6 +25,7 @@ func TestRenderSvgNoParser(t *testing.T) {
 		Width:     100,
 		Height:    100,
 		Resource:  "<svg></svg>",
+		Opacity:   1,
 	}
 	clip := drawClip{X: 0, Y: 0, Width: 500, Height: 500}
 	// Should not panic; emits error placeholder.
@@ -442,7 +443,7 @@ func TestComputeSvgAnimationsOpacityZeroPreserved(t *testing.T) {
 
 func TestEmitErrorPlaceholder(t *testing.T) {
 	w := &Window{}
-	emitErrorPlaceholder(10, 20, 50, 30, w)
+	emitErrorPlaceholder(10, 20, 50, 30, 1, false, w)
 
 	if len(w.renderers) != 2 {
 		t.Fatalf("expected 2 renderers, got %d",
@@ -464,7 +465,7 @@ func TestEmitErrorPlaceholder(t *testing.T) {
 
 func TestEmitErrorPlaceholderZeroSize(t *testing.T) {
 	w := &Window{}
-	emitErrorPlaceholder(10, 20, 0, 30, w)
+	emitErrorPlaceholder(10, 20, 0, 30, 1, false, w)
 	if len(w.renderers) != 0 {
 		t.Fatal("expected no renderers for zero width")
 	}

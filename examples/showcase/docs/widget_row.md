@@ -73,7 +73,7 @@ gui.Row(gui.ContainerCfg{
 | ColorBorder    | Color        | Border color                      |
 | SizeBorder     | Border       | Border width                      |
 | Radius         | Radius       | Corner radius                     |
-| Opacity        | float32      | Opacity (0..1)                    |
+| Opacity        | float32      | Fades the container and contents  |
 | BlurRadius     | float32      | Background blur radius            |
 | Shadow         | *BoxShadow   | Drop shadow; see Box Shadows      |
 | Gradient       | *GradientDef | Background gradient; see Gradient |

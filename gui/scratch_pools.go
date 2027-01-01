@@ -243,6 +243,9 @@ type scratchPools struct {
 	// renderTextGradients. Reset with svgVColArena, and safe to realloc
 	// for the same reason.
 	textGradStopArena []glyph.GradientStop
+	// gradStopArena holds the stops of the gradients in renderGradients,
+	// the faded or disabled copies dimmedGradient makes. Same contract.
+	gradStopArena []GradientStop
 
 	// layoutChildrenArena is a grow-only, frame-scoped arena for the
 	// []Layout child slices built by generateViewLayout. Each node
@@ -318,6 +321,7 @@ type scratchPools struct {
 	// renderTextGradients holds the copies dimmedTextGradient makes of
 	// a text gradient for a faded or disabled frame.
 	renderTextGradients scratchObjPool[glyph.GradientConfig]
+	renderGradients     scratchObjPool[GradientDef]
 
 	// Reusable events for layoutHover and gesture callbacks
 	// (avoids per-shape/per-gesture heap allocation of Event).
@@ -497,6 +501,8 @@ func (p *scratchPools) resetRenderPools() {
 	p.renderAffineTransforms.reset()
 	p.renderTextShimmers.reset()
 	p.renderTextGradients.reset()
+	p.renderGradients.reset()
+	p.gradStopArena = resetArena(p.gradStopArena, textGradStopRetainMax, 0)
 	p.svgVColArena = resetArena(p.svgVColArena,
 		svgVColRetainMax, svgVColShrinkTo)
 	// Items are large, so the floors are in elements of a size that suits
@@ -524,6 +530,12 @@ const (
 // every slot.
 func (p *scratchPools) takeTextItems(n int) []glyph.Item {
 	return takeArena(&p.textItemArena, n, maxTextArenaReservation, true)
+}
+
+// takeGradientStops reserves n GradientStops from the render-phase arena, under
+// the same contract as takeTextItems.
+func (p *scratchPools) takeGradientStops(n int) []GradientStop {
+	return takeArena(&p.gradStopArena, n, maxTextArenaReservation, true)
 }
 
 // takeTextGradientStops reserves n glyph.GradientStops from the

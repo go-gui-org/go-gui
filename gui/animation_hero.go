@@ -72,7 +72,54 @@ func applyHeroTransition(layout *Layout, w *Window) {
 	if !ok {
 		return
 	}
-	applyHeroRecursiveDepth(layout, progress, outgoing, 0, 0, 0)
+	applyHeroLayer(layout, progress, outgoing)
+}
+
+// applyHeroLayer applies the transition to one layer: the main tree, or a float
+// lifted out of it.
+func applyHeroLayer(layout *Layout, progress float32, outgoing map[string]posSnapshot) {
+	// A new hero above a float fades it through the cascade, if a painted shape
+	// from the float's parent up to the hero carries the fade. With none, the
+	// float takes it here. The outermost new hero is the one that fades, so the
+	// walk goes to the root.
+	fading, painted, carried := false, false, false
+	for p := layout.Parent; p != nil; p = p.Parent {
+		s := p.Shape
+		if s == nil {
+			continue
+		}
+		painted = painted || s.shapeType != shapeNone
+		if s.Hero && s.ID != "" {
+			if _, hasOut := outgoing[s.idKey()]; !hasOut {
+				fading, carried = true, painted
+			}
+		}
+	}
+	if fading && !carried {
+		fadeHero(layout, heroFade(progress), 0)
+	}
+	applyHeroRecursiveDepth(layout, progress, outgoing, 0, 0, fading, 0)
+}
+
+// heroFade is the alpha of a new hero: it fades in over the second half.
+func heroFade(progress float32) float32 {
+	return f32Max(0, (progress-0.5)*2)
+}
+
+// fadeHero scales by alpha the painted shapes at the top of the hero: its root,
+// or below an unpainted root, whose opacity the cascade ignores, the first
+// painted shape of each branch.
+func fadeHero(layout *Layout, alpha float32, depth int) {
+	if overMaxDepth(depth) {
+		return
+	}
+	if s := layout.Shape; s != nil && s.shapeType != shapeNone {
+		s.Opacity *= alpha
+		return
+	}
+	for i := range layout.Children {
+		fadeHero(&layout.Children[i], alpha, depth+1)
+	}
 }
 
 // getHeroTransition returns the running hero transition's progress and
@@ -95,16 +142,6 @@ func (w *Window) getHeroTransition() (float32, map[string]posSnapshot, bool) {
 	return ht.progress, ht.outgoing, true
 }
 
-func propagateOpacityDepth(layout *Layout, opacity float32, depth int) {
-	if overMaxDepth(depth) {
-		return
-	}
-	layout.Shape.Opacity = opacity
-	for i := range layout.Children {
-		propagateOpacityDepth(&layout.Children[i], opacity, depth+1)
-	}
-}
-
 // applyHeroRecursiveDepth morphs each hero that has an outgoing snapshot
 // toward its live post-layout geometry. A hero with no snapshot is new
 // on this side of the transition and fades in over the second half.
@@ -117,7 +154,9 @@ func propagateOpacityDepth(layout *Layout, opacity float32, depth int) {
 // otherwise stay at its final position while the card travelled. A hero
 // with its own snapshot replaces the carried shift instead of adding to
 // it, because the snapshot is an absolute position.
-func applyHeroRecursiveDepth(layout *Layout, progress float32, outgoing map[string]posSnapshot, dx, dy float32, depth int) {
+// fading reports that a hero above is fading in: the cascade carries that fade
+// down, so a new hero inside it sets none of its own.
+func applyHeroRecursiveDepth(layout *Layout, progress float32, outgoing map[string]posSnapshot, dx, dy float32, fading bool, depth int) {
 	if overMaxDepth(depth) {
 		return
 	}
@@ -129,7 +168,6 @@ func applyHeroRecursiveDepth(layout *Layout, progress float32, outgoing map[stri
 		// effective path on both sides.
 		id := layout.Shape.idKey()
 		morphProgress := f32Min(1, progress*2)
-		fadeProgress := f32Max(0, (progress-0.5)*2)
 
 		if out, hasOut := outgoing[id]; hasOut {
 			finalX, finalY := layout.Shape.X, layout.Shape.Y
@@ -139,8 +177,11 @@ func applyHeroRecursiveDepth(layout *Layout, progress float32, outgoing map[stri
 			layout.Shape.Height = lerp(out.height, layout.Shape.Height, morphProgress)
 			dx, dy = layout.Shape.X-finalX, layout.Shape.Y-finalY
 			shifted = true
-		} else {
-			propagateOpacityDepth(layout, fadeProgress, depth)
+		} else if !fading {
+			fading = true
+			// The top only: layoutCascadeOpacity runs next and carries
+			// it to what the hero holds.
+			fadeHero(layout, heroFade(progress), depth)
 		}
 	}
 	if !shifted {
@@ -148,6 +189,6 @@ func applyHeroRecursiveDepth(layout *Layout, progress float32, outgoing map[stri
 		layout.Shape.Y += dy
 	}
 	for i := range layout.Children {
-		applyHeroRecursiveDepth(&layout.Children[i], progress, outgoing, dx, dy, depth+1)
+		applyHeroRecursiveDepth(&layout.Children[i], progress, outgoing, dx, dy, fading, depth+1)
 	}
 }

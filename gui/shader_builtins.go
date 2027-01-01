@@ -23,7 +23,11 @@ const (
 	shaderBuiltinMouse     = 4 // iMouse.xyzw in slots 4-7: not tracked, zero
 	shaderBuiltinTimeDelta = 8 // iTimeDelta: seconds since the previous frame
 	shaderBuiltinFrame     = 9 // iFrame: frames since the first shader frame
-	// Slots 10-15 are reserved and stay zero. iMouse stays zero too:
+	// shaderBuiltinFade is 1 less the shape's opacity. The wrapper scales
+	// the body's alpha by what is left, since a body computes its own color.
+	// It holds the faded part so that a zero block draws opaque.
+	shaderBuiltinFade = 10
+	// Slots 11-15 are reserved and stay zero. iMouse stays zero too:
 	// Shadertoy's value for a canvas never clicked, so a shader that
 	// reads it compiles and behaves, and tracking it later breaks
 	// nothing.
