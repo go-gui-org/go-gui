@@ -511,6 +511,12 @@ func datePickerRollerDismiss(cfgID string, w *Window) {
 // hold it, and the window's focus repair would move it to the first
 // tab stop (#1212).
 func datePickerRollerDismissFor(cfg *DatePickerCfg, w *Window) {
+	// The backdrop, the OK button, a day and the arrows all close it on the
+	// press. From a key this takes no press.
+	if st, ok := StateMap[string, datePickerState](w, nsDatePicker,
+		capModerate).Get(cfg.ID); ok && st.ShowYearMonthPicker {
+		w.dropDismissPress()
+	}
 	if cfg.FocusDisabled {
 		datePickerRollerHide(cfg.ID, w)
 		return

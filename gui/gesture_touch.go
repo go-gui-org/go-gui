@@ -113,3 +113,80 @@ func touchAngle(gs *gestureState) float32 {
 func normalizeAngle(a float32) float32 {
 	return float32(math.Remainder(float64(a), 2*math.Pi))
 }
+
+// --- Swallowed touches ---
+
+// dropDismissPress keeps the press being dispatched with the modal it just
+// closed. The app shape now under the pointer must not get the release, and
+// when the press is a finger's, no tap, pan or long press from the rest of that
+// touch either. It does nothing outside a press: a close from the keyboard, a
+// timer or app code takes no press with it.
+func (w *Window) dropDismissPress() {
+	bit := w.viewState.pressDispatching
+	if bit == 0 {
+		return
+	}
+	w.viewState.droppedPresses |= bit
+	if gs := &w.viewState.gesture; gs.pressing {
+		cancelLongPress(w)
+		gs.swallowed = true
+	}
+}
+
+// handleTouchSwallowed keeps the fingers of a swallowed touch and dispatches no
+// gesture. A drag that the closing press started still follows its finger. When
+// the last finger is gone it releases the mouse half, so no button stays held.
+func handleTouchSwallowed(gs *gestureState, layout *Layout, e *Event, w *Window) {
+	// The press that closed the modal may have taken the mouse lock.
+	dragging := !gs.foreignLeftLock && w.lockOwnedBy(mouseButtonBit(MouseLeft))
+	// Where the pressing finger is, or last was.
+	x, y := w.viewState.pointerX, w.viewState.pointerY
+	if !dragging {
+		x, y = gs.startX, gs.startY
+	}
+	moved := false
+	for i := range e.NumTouches {
+		tp := e.Touches[i]
+		if !tp.Changed {
+			continue
+		}
+		if e.Type == EventTouchesBegan {
+			addTrackedTouch(gs, tp)
+			// A second finger cancels a drag, as touchMouseAbort does for
+			// any other.
+			if dragging && gs.numTouches > 1 {
+				w.MouseCancel()
+				dragging = false
+			}
+			continue
+		}
+		// A move, and the position a finger lifted at.
+		updateTrackedTouch(gs, tp)
+		if tp.Identifier == gs.singleTouchID && touchPointFinite(tp) {
+			x, y = tp.PosX, tp.PosY
+			moved = e.Type == EventTouchesMoved
+		}
+		if e.Type == EventTouchesEnded {
+			removeTrackedTouch(gs, tp.Identifier)
+		}
+	}
+	if dragging && moved {
+		synthMouse(EventMouseMove, x, y, MouseLeft, layout, w)
+	}
+	// A cancel ends the whole touch, as handleTouchCancelled treats it.
+	if e.Type != EventTouchesCancelled &&
+		(gs.numTouches != 0 || gs.overflowTouches != 0) {
+		return
+	}
+	switch {
+	case dragging && e.Type == EventTouchesCancelled:
+		// A release would commit a drag the finger never let go of.
+		w.MouseCancel()
+	case gs.mouseEmitted:
+		// Marked again here: a window that lost focus since the press forgot
+		// its dropped presses (MouseCancel), and the lift still arrives.
+		w.viewState.droppedPresses |= mouseButtonBit(MouseLeft)
+		synthMouse(EventMouseUp, x, y, MouseLeft, layout, w)
+	}
+	gs.reset()
+}

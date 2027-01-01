@@ -104,11 +104,21 @@ type gestureState struct {
 	// must not cancel it (touchMouseAbort), and the finger's moves
 	// after a long press do not drive it (longPressDragMove).
 	foreignLock bool
+	// foreignLeftLock reports that earlier lock was already the left button's,
+	// the one a finger presses with. A lock that became the left button's only
+	// during this press was taken by this finger, even over an earlier lock.
+	foreignLeftLock bool
 	// longPressTaken reports an OnGesture handler consumed the long
 	// press: it keeps the finger, and a move past the pan distance
 	// does not end it (longPressYield).
 	longPressTaken bool
-	recognized     bool
+	// pressing is set while this touch's press is dispatched, and swallowed
+	// once that press closed a modal: the finger belongs to the modal that is
+	// gone, and nothing else hears from it until every finger lifts
+	// (dropDismissPress).
+	pressing   bool
+	swallowed  bool
+	recognized bool
 	// pinchBegan mirrors rotateBegan: pinch and rotate are
 	// independent sub-states of one multi-touch, tracked
 	// separately so both get their Began and Ended.
@@ -155,6 +165,20 @@ func (w *Window) handleTouch(layout *Layout, e *Event) {
 	}
 	gs := &w.viewState.gesture
 
+	if gs.swallowed {
+		handleTouchSwallowed(gs, layout, e, w)
+	} else {
+		dispatchTouch(gs, layout, e, w)
+	}
+	// The last finger lifted: there is no pointer any more, so nothing
+	// may stay hovered (sticky hover on touch screens).
+	if (e.Type == EventTouchesEnded || e.Type == EventTouchesCancelled) &&
+		gs.numTouches == 0 && gs.overflowTouches == 0 {
+		w.pointerLifted()
+	}
+}
+
+func dispatchTouch(gs *gestureState, layout *Layout, e *Event, w *Window) {
 	switch e.Type {
 	case EventTouchesBegan:
 		// A touch hides the focus ring (#1720). Here and not only in
@@ -167,12 +191,6 @@ func (w *Window) handleTouch(layout *Layout, e *Event) {
 		handleTouchEnded(gs, layout, e, w)
 	case EventTouchesCancelled:
 		handleTouchCancelled(gs, layout, e, w)
-	}
-	// The last finger lifted: there is no pointer any more, so nothing
-	// may stay hovered (sticky hover on touch screens).
-	if (e.Type == EventTouchesEnded || e.Type == EventTouchesCancelled) &&
-		gs.numTouches == 0 && gs.overflowTouches == 0 {
-		w.pointerLifted()
 	}
 }
 
@@ -260,29 +278,7 @@ func handleTouchMoved(
 			dy := t.y - gs.startY
 			dist := dx*dx + dy*dy
 			if dist > gesturePanDist*gesturePanDist {
-				// Pan recognized.
-				cancelLongPress(w)
-				gs.recognized = true
-				gs.gestureType = GesturePan
-				gs.prevTime = gs.now()
-				// The pan starts where the finger crossed the
-				// threshold, not at the press: its first step drops
-				// the threshold distance, so a slow drag does not
-				// jump the content by it (#1117), as on Android and
-				// as DragScroll already did. A fuzzed travel that
-				// overflows starts at the press.
-				d := float32(math.Sqrt(float64(dist)))
-				gs.prevX = gs.startX + dx/d*gesturePanDist
-				gs.prevY = gs.startY + dy/d*gesturePanDist
-				if !f32IsFinite(gs.prevX) || !f32IsFinite(gs.prevY) {
-					gs.prevX = gs.startX
-					gs.prevY = gs.startY
-				}
-				gs.panAxis = panAxisLock(dx, dy)
-				w.wheelLatchClear()
-				touchPressOnPan(gs, layout, w, dx, dy)
-				emitGesture(gs, GesturePan, gesturePhaseBegan,
-					t.x, t.y, layout, w)
+				startTouchPan(gs, layout, w, t, dx, dy)
 				return
 			} else if w.idleMoveAt(w.viewState.mousePosX,
 				w.viewState.mousePosY, t.x, t.y, false) {
@@ -394,6 +390,37 @@ func handleTouchMoved(
 	}
 }
 
+// startTouchPan turns the single touch t, dx and dy from where it pressed,
+// into a pan and sends the pan's Began.
+func startTouchPan(
+	gs *gestureState, layout *Layout, w *Window, t trackedTouch, dx, dy float32,
+) {
+	cancelLongPress(w)
+	gs.recognized = true
+	gs.gestureType = GesturePan
+	gs.prevTime = gs.now()
+	// The pan starts where the finger crossed the threshold, not at the
+	// press: its first step drops the threshold distance, so a slow drag
+	// does not jump the content by it (#1117), as on Android and as
+	// DragScroll already did. A fuzzed travel that overflows starts at the
+	// press.
+	d := float32(math.Sqrt(float64(dx*dx + dy*dy)))
+	gs.prevX = gs.startX + dx/d*gesturePanDist
+	gs.prevY = gs.startY + dy/d*gesturePanDist
+	if !f32IsFinite(gs.prevX) || !f32IsFinite(gs.prevY) {
+		gs.prevX = gs.startX
+		gs.prevY = gs.startY
+	}
+	gs.panAxis = panAxisLock(dx, dy)
+	w.wheelLatchClear()
+	touchPressOnPan(gs, layout, w, dx, dy)
+	// The press just sent closed a modal: the pan goes nowhere.
+	if gs.swallowed {
+		return
+	}
+	emitGesture(gs, GesturePan, gesturePhaseBegan, t.x, t.y, layout, w)
+}
+
 func handleTouchEnded(
 	gs *gestureState, layout *Layout, e *Event, w *Window,
 ) {
@@ -478,7 +505,11 @@ func endAllTouches(
 		} else {
 			// A tap: the press held back goes out now, ahead of it.
 			touchPressSend(gs, layout, w)
-			endMaybeTap(gs, layout, w)
+			// No tap from a press that closed a modal. The mouse half is
+			// still released below.
+			if !gs.swallowed {
+				endMaybeTap(gs, layout, w)
+			}
 		}
 	}
 
@@ -647,7 +678,7 @@ func handleTouchCancelled(
 // held before this touch pressed: it is another drag's, and this touch
 // did not start it.
 func touchMouseAbort(gs *gestureState, layout *Layout, w *Window, x, y float32) {
-	if w.mouseIsLocked() && !gs.foreignLock {
+	if touchOwnsLock(gs, w) {
 		w.MouseCancel()
 		return
 	}
@@ -655,6 +686,16 @@ func touchMouseAbort(gs *gestureState, layout *Layout, w *Window, x, y float32) 
 }
 
 // --- Long press ---
+
+// touchOwnsLock reports that the mouse is locked and the lock is this touch's
+// drag: no lock was there when the finger went down, or the press replaced it
+// with one of its own.
+func touchOwnsLock(gs *gestureState, w *Window) bool {
+	if !gs.foreignLock {
+		return w.mouseIsLocked()
+	}
+	return !gs.foreignLeftLock && w.lockOwnedBy(mouseButtonBit(MouseLeft))
+}
 
 // longPressDragMove sends a finger's move after a long press as a
 // mouse move, when this touch's press took the mouse. The long press
@@ -664,10 +705,10 @@ func touchMouseAbort(gs *gestureState, layout *Layout, w *Window, x, y float32) 
 // touch-down (a row on a list that cannot scroll, a text selection)
 // may have taken it too: a finger held, then dragged, drives that drag
 // as well, as on iOS. A lock held before the finger landed is another
-// drag's (foreignLock) and gets no moves.
+// drag's and gets no moves.
 func longPressDragMove(gs *gestureState, layout *Layout, w *Window, x, y float32) {
 	if gs.recognized && gs.gestureType == GestureLongPress &&
-		!gs.foreignLock && w.mouseIsLocked() {
+		touchOwnsLock(gs, w) {
 		synthMouse(EventMouseMove, x, y, MouseLeft, layout, w)
 	}
 }
@@ -699,6 +740,10 @@ func gestureLongPressFired(_ *Animate, w *Window) {
 	}
 	// The press held back comes first, as a press at touch-down did.
 	touchPressSend(gst, dialogRoute(w), w)
+	// The press closed a modal: the app under it gets no long press.
+	if gst.swallowed {
+		return
+	}
 	gst.recognized = true
 	gst.gestureType = GestureLongPress
 	emitGesture(gst, GestureLongPress, gesturePhaseBegan,

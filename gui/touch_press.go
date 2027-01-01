@@ -80,6 +80,7 @@ func (s *touchPressScan) decided() bool {
 func touchPressDown(gs *gestureState, layout *Layout, w *Window, x, y float32, flung []string) {
 	gs.touchPressDrop()
 	gs.foreignLock = w.mouseIsLocked()
+	gs.foreignLeftLock = w.lockOwnedBy(mouseButtonBit(MouseLeft))
 	s := touchPressScan{flung: flung}
 	if !gs.foreignLock {
 		// Before the press can be held: a held press that turns into a

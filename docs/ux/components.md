@@ -60,11 +60,11 @@ recorded case. Guides are in `examples/showcase/docs/`.
 
 | Widget                                                    | Keys   | Tab stops   | A11y role | Golden    | Tracked |
 | --------------------------------------------------------- | ------ | ----------- | --------- | --------- | ------- |
-| [Popover](../../examples/showcase/docs/widget_popover.md) | Escape | Its content | Group     | `popover` | #1724   |
-| [Dialog](../../examples/showcase/docs/widget_dialog.md)   | Escape | Trapped     | Dialog    | -         | #1724   |
+| [Popover](../../examples/showcase/docs/widget_popover.md) | Escape | Its content | Group     | `popover` | none    |
+| [Dialog](../../examples/showcase/docs/widget_dialog.md)   | Escape | Trapped     | Dialog    | -         | none    |
 | [Tooltip](../../examples/showcase/docs/widget_tooltip.md) | None   | None        | Group     | `tooltip` | none    |
 | [Toast](../../examples/showcase/docs/widget_toast.md)     | None   | Its buttons | Group     | -         | none    |
-| [Drawer](../../examples/showcase/docs/widget_dialog.md)   | Escape | Trapped     | Dialog    | `drawer`  | #1724   |
+| [Drawer](../../examples/showcase/docs/widget_dialog.md)   | Escape | Trapped     | Dialog    | `drawer`  | none    |
 
 ## Pickers
 
@@ -95,8 +95,8 @@ TabControl, Breadcrumb, Splitter, Table, DatePickerRoller, ThemePicker and
 ColorSwatch are tab stops only if the app sets `Focusable`. This breaks
 FOCUS-REACH, which is a SHOULD rule. There is no decision on a change yet.
 
-Related issues that are tracked separately: #1723 (radius, separators, segmented
-tint), #1724 (dialog click-outside).
+Related issue that is tracked separately: #1723 (radius, separators, segmented
+tint).
 
 ## Exceptions
 

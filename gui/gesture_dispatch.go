@@ -252,7 +252,9 @@ func synthMouse(
 		w.recordPressTarget(&w.scratch.gestureEvent)
 		// Touch tap on non-focusable space blurs, the same rule
 		// handleMouseDownEvent applies to backend presses.
+		w.viewState.gesture.pressing = true
 		w.pressWalk(layout, &w.scratch.gestureEvent)
+		w.viewState.gesture.pressing = false
 	case EventMouseMove:
 		// The move's delta, as a backend move carries it: a thumb
 		// drag reads it, and without it a finger dragged no thumb.

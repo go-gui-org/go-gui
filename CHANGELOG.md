@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Added
 
+- **A dialog can close on a click outside it (#1724).** Set
+  `DialogCfg.ClickOutsideDismiss`. A left click or a tap outside the dialog then
+  closes it and calls `OnCancelNo`, as Escape does. It is off by default, so a
+  stray click cancels no prompt.
 - **An app can read the reduced-motion setting (#1724).**
   `Window.PrefersReducedMotion` reports whether the system asks for reduced
   motion, so an app can skip or shorten its own animations. It is false with no
@@ -22,6 +26,10 @@ and this project adheres to
 
 ### Fixed
 
+- **The press that closes a modal stays with it (#1724).** A dialog button, the
+  `Drawer` curtain, the `CommandPalette` backdrop or row and the date picker
+  roller backdrop close on the press. The release, and a tap, a pan or a long
+  press of the same finger, then went to the widgets under the modal.
 - **A popup panel now keeps the hover (#1724).** The pointer on the padding of a
   `Popover`, a `Select` or `Combobox` dropdown, the `ThemePicker` list, a date
   picker popup or roller, or the `datagrid` column chooser also hovered the

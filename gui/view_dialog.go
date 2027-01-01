@@ -167,10 +167,20 @@ type DialogCfg struct {
 	// exportaudit:keep — caller-facing config (issue #909)
 	EscapeDisabled bool
 
+	// ClickOutsideDismiss closes the dialog on a left click or a tap
+	// outside it, and then runs OnCancelNo, as Escape does. It is off by
+	// default, because a stray click would cancel a prompt and lose the
+	// typed text. A press on a dropdown, a menu or a toast above the
+	// dialog is not outside. It is independent of EscapeDisabled.
+	// Window.Drawer ignores it: see DrawerCfg.ClickOutsideDisabled.
+	// exportaudit:keep — caller-facing config (issue #1724)
+	ClickOutsideDismiss bool
+
 	// CurtainColor dims the window behind the dialog. Unset paints no
 	// curtain, which keeps every existing dialog as it was. Window.Alert
-	// sets the theme backdrop color. The curtain only paints: clicks
-	// outside the dialog stay blocked, as without it.
+	// sets the theme backdrop color. The curtain only paints: a press
+	// outside the dialog reaches nothing under it, with or without one.
+	// What such a press does is set by ClickOutsideDismiss.
 	CurtainColor Color
 
 	// AlertLevel picks the icon and its color for a DialogAlert. The zero
@@ -558,8 +568,42 @@ func (w *Window) Dialog(cfg DialogCfg) {
 	fileBrowserReport(w, replaced, DialogCancel, nil)
 }
 
+// dialogPressOutside closes a ClickOutsideDismiss dialog on a left press that
+// hits nothing in the dialog layer or above it, and reports whether it did. The
+// press is consumed, and its release is dropped: with the dialog gone it would
+// reach the app shape now under the pointer (a splitter, a canvas).
+func (w *Window) dialogPressOutside(e *Event) bool {
+	dc := &w.dialogCfg
+	// A locked press is the drag's: taking it would leave the lock without
+	// its release.
+	if !dc.visible || !dc.ClickOutsideDismiss || dc.DialogType == DialogDrawer ||
+		e.MouseButton != MouseLeft || w.mouseIsLocked() {
+		return false
+	}
+	// A dialog opened since the last frame is not arranged yet: nothing can
+	// be outside a card that has no place. The layer alone does not tell, as
+	// a dialog that replaced another still finds the old card there;
+	// interactionCut is set by the new dialog's own frame.
+	layers := w.layout.Children
+	if !dc.interactionCut || dialogLayerIndex(layers) < 0 ||
+		layoutAtPoint(layers, e.MouseX, e.MouseY, w) != nil {
+		return false
+	}
+	e.IsHandled = true
+	// Read before the close, which clears the cfg.
+	onCancelNo := dc.OnCancelNo
+	if w.dialogClose() && onCancelNo != nil {
+		onCancelNo(w)
+	}
+	return true
+}
+
 // DialogDismiss closes the current dialog.
 func (w *Window) DialogDismiss() {
+	// A dialog button, or an app's own, closes on the press.
+	if w.dialogCfg.visible {
+		w.dropDismissPress()
+	}
 	oldFocus := w.dialogCfg.oldFocusID
 	w.dialogCfg = DialogCfg{}
 	// Same reasoning as Dialog: without a rebuild the overlay stays on screen

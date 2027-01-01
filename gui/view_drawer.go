@@ -287,7 +287,9 @@ func drawerView(cfg DialogCfg) View {
 				}
 				// The press closes the drawer, so its release must not reach the
 				// app shape now under the pointer (a splitter, a canvas).
-				ctx.Window.viewState.droppedPresses |= mouseButtonBit(ctx.Event.MouseButton)
+				// Here and not only in DialogDismiss: a sliding drawer
+				// is dismissed later, with no press to drop.
+				ctx.Window.dropDismissPress()
 				// A drawer already sliding out has been told once: no second callback.
 				if ctx.Window.dialogClose() && onCurtain != nil {
 					onCurtain(ctx.Window)
