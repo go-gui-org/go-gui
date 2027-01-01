@@ -42,10 +42,10 @@ and this project adheres to
   `Drawer` curtain, the `CommandPalette` backdrop or row and the date picker
   roller backdrop close on the press. The release, and a tap, a pan or a long
   press of the same finger, then went to the widgets under the modal.
-- **PDF layout strikethrough now draws above the baseline.** `pdfRenderLayout`
-  previously added `StrikethroughOffset` downward from the baseline instead of
-  subtracting it per `go-glyph`'s upward offset convention, placing
-  strikethrough lines below the text in exported PDFs.
+- **PDF layout strikethrough now draws above the baseline (#1773).**
+  `pdfRenderLayout` previously added `StrikethroughOffset` downward from the
+  baseline instead of subtracting it per `go-glyph`'s upward offset convention,
+  placing strikethrough lines below the text in exported PDFs.
 - **A popup panel now keeps the hover (#1724).** The pointer on the padding of a
   `Popover`, a `Select` or `Combobox` dropdown, the `ThemePicker` list, a date
   picker popup or roller, or the `datagrid` column chooser also hovered the
