@@ -382,7 +382,8 @@ type ThemeCfg struct {
 	// never key behaviour on it.
 	Name string
 
-	// MonoFontFamily is the font family for code/mono text.
+	// MonoFontFamily is the font family for code/mono text. Empty
+	// takes the platform's mono font.
 	// exportaudit:keep — caller-facing config (issue #372)
 	MonoFontFamily string // font family for code/mono text
 
@@ -455,13 +456,15 @@ type ThemeCfg struct {
 	Menu MenuShape
 
 	// --- Control sizes: scroll behavior ---
-	// ScrollMultiplier scales wheel/trackpad scroll distance.
+	// ScrollMultiplier scales wheel/trackpad scroll distance. Zero or a
+	// non-finite value takes the built-in default. A negative value
+	// inverts the direction.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ScrollMultiplier float32
 	// ScrollDeltaLine and ScrollDeltaPage are keyboard scroll
 	// distances in text lines: the arrow keys step one line
-	// distance, the page keys one page distance. Zero takes the
-	// built-in defaults.
+	// distance, the page keys one page distance. Zero or a
+	// non-finite value takes the built-in default.
 	// exportaudit:keep — caller-facing config (issue #372)
 	ScrollDeltaLine float32
 	// exportaudit:keep — caller-facing config (issue #372)
@@ -469,9 +472,9 @@ type ThemeCfg struct {
 
 	// --- Control sizes: widget geometry ---
 	// Per-control geometry sizes (switch, radio, scrollbar,
-	// progress bar, slider, separator). Zero takes the preset's
-	// value: built-in themes seed each one, so state a size only
-	// to move that control.
+	// progress bar, slider, separator). ThemeMaker gives a zero size
+	// the built-in value, so state a size only to move that
+	// control.
 	// exportaudit:keep — caller-facing config (issue #372)
 	SizeSwitchWidth float32
 	// exportaudit:keep — caller-facing config (issue #372)

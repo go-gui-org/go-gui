@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 // iconStyleFamilies returns every theme-driven icon style family so the
 // tests can assert them as a set.
@@ -612,16 +615,20 @@ func TestThemeMakerDerivedSizes(t *testing.T) {
 	}
 }
 
-// SizeSlider is not clamped: a zero slider size yields a zero radius
-// rather than a default. Documented, not a bug to "fix" here.
-func TestThemeMakerSliderRadiusZeroSizeNotClamped(t *testing.T) {
+// Zero SizeSlider falls back to defaultSliderSize so custom ThemeCfg literals
+// do not render an invisible 0px slider track.
+func TestThemeMakerSliderZeroSizeDefaults(t *testing.T) {
 	cfg := baseCfg()
 	cfg.SizeSlider = 0
 
 	theme := ThemeMaker(cfg)
-	if theme.sliderStyle.Radius != 0 {
-		t.Errorf("SliderStyle.Radius = %v, want 0 for SizeSlider 0",
-			theme.sliderStyle.Radius)
+	if theme.sliderStyle.Size != defaultSliderSize {
+		t.Errorf("SliderStyle.Size = %v, want %v",
+			theme.sliderStyle.Size, defaultSliderSize)
+	}
+	if theme.sliderStyle.Radius != defaultSliderSize/2 {
+		t.Errorf("SliderStyle.Radius = %v, want %v",
+			theme.sliderStyle.Radius, defaultSliderSize/2)
 	}
 }
 
@@ -663,6 +670,85 @@ func TestThemeMakerZeroCfg(t *testing.T) {
 	}
 	if theme.separatorStyle.Size != 1 {
 		t.Errorf("separatorStyle.Size = %f, want 1", theme.separatorStyle.Size)
+	}
+}
+
+// A custom ThemeCfg literal that omits intrinsic widget dimensions must
+// still produce usable Checkbox, Switch, Radio, Slider, Scrollbar and
+// ProgressBar geometry instead of collapsing them to zero.
+func TestThemeMakerFillsZeroWidgetGeometry(t *testing.T) {
+	theme := ThemeMaker(ThemeCfg{
+		Name:            "custom",
+		ColorBackground: RGB(245, 245, 245),
+		ColorPanel:      White,
+		ColorBorder:     RGB(180, 180, 180),
+		SizeBorder:      1,
+	})
+
+	if theme.toggleStyle.Size != sizeTextMedium+4 {
+		t.Errorf("Checkbox size = %v, want %v", theme.toggleStyle.Size, sizeTextMedium+4)
+	}
+	if theme.switchStyle.sizeWidth != defaultSwitchWidth ||
+		theme.switchStyle.sizeHeight != defaultSwitchHeight {
+		t.Errorf("Switch size = %vx%v, want %vx%v",
+			theme.switchStyle.sizeWidth, theme.switchStyle.sizeHeight,
+			defaultSwitchWidth, defaultSwitchHeight)
+	}
+	if theme.radioStyle.Size != defaultRadioSize {
+		t.Errorf("Radio size = %v, want %v", theme.radioStyle.Size, defaultRadioSize)
+	}
+	if theme.sliderStyle.Size != defaultSliderSize ||
+		theme.sliderStyle.ThumbSize != defaultSliderThumb {
+		t.Errorf("Slider size/thumb = %v/%v, want %v/%v",
+			theme.sliderStyle.Size, theme.sliderStyle.ThumbSize,
+			defaultSliderSize, defaultSliderThumb)
+	}
+	if theme.ScrollbarStyle.Size != defaultScrollbarSize ||
+		theme.ScrollbarStyle.minThumbSize != defaultScrollbarMin {
+		t.Errorf("Scrollbar size/min = %v/%v, want %v/%v",
+			theme.ScrollbarStyle.Size, theme.ScrollbarStyle.minThumbSize,
+			defaultScrollbarSize, defaultScrollbarMin)
+	}
+	if theme.progressBarStyle.Size != defaultProgressSize {
+		t.Errorf("ProgressBar size = %v, want %v", theme.progressBarStyle.Size, defaultProgressSize)
+	}
+	// SizeFieldMinWidth zero is a documented "no floor" contract (theme.go).
+	if theme.SizeFieldMinWidth != 0 {
+		t.Errorf("SizeFieldMinWidth = %v, want 0 (no floor)", theme.SizeFieldMinWidth)
+	}
+	if theme.TextStyleDef.Size != sizeTextMedium {
+		t.Errorf("TextStyleDef.Size = %v, want %v", theme.TextStyleDef.Size, sizeTextMedium)
+	}
+
+	// Non-finite (+Inf/NaN) widget dimensions also fall back to defaults.
+	infTheme := ThemeMaker(ThemeCfg{
+		SizeRadio:        float32(math.Inf(1)),
+		SizeSlider:       float32(math.NaN()),
+		SizeSwitchWidth:  float32(math.Inf(-1)),
+		TextStyleDef:     TextStyle{Size: float32(math.Inf(1))},
+		ScrollMultiplier: float32(math.Inf(1)),
+	})
+	if infTheme.radioStyle.Size != defaultRadioSize ||
+		infTheme.sliderStyle.Size != defaultSliderSize ||
+		infTheme.switchStyle.sizeWidth != defaultSwitchWidth ||
+		infTheme.TextStyleDef.Size != sizeTextMedium ||
+		infTheme.ScrollMultiplier != scrollMultiplier {
+		t.Errorf("non-finite dimensions were not defaulted: radio=%v slider=%v switchW=%v text=%v scroll=%v",
+			infTheme.radioStyle.Size, infTheme.sliderStyle.Size,
+			infTheme.switchStyle.sizeWidth, infTheme.TextStyleDef.Size,
+			infTheme.ScrollMultiplier)
+	}
+}
+
+// A partial ThemeCfg gets the platform mono font, and a stated one stays.
+func TestThemeMakerMonoFontDefault(t *testing.T) {
+	if got := ThemeMaker(ThemeCfg{}).TextStyleCode.Family; got != defaultMonoFontFamily {
+		t.Errorf("empty MonoFontFamily = %q, want %q", got, defaultMonoFontFamily)
+	}
+	const own = "Custom Mono"
+	theme := ThemeMaker(ThemeCfg{MonoFontFamily: own})
+	if theme.TextStyleCode.Family != own {
+		t.Errorf("MonoFontFamily = %q, want %q", theme.TextStyleCode.Family, own)
 	}
 }
 
@@ -873,5 +959,21 @@ func TestThemeMakerExpandPanelFrameCoversRadius(t *testing.T) {
 	// text (#1494).
 	if got := ThemeMaker(cfg).expandPanelStyle.paddingContent; got != NewPadding(0, 6, 6, 6) {
 		t.Errorf("content padding = %+v, want NewPadding(0, 6, 6, 6)", got)
+	}
+}
+
+// A negative scroll value inverts the direction. It is a stated choice, so ThemeMaker
+// keeps it, and it must survive With, which rebuilds the theme from Theme.Cfg.
+func TestThemeMakerKeepsNegativeScroll(t *testing.T) {
+	theme := ThemeMaker(ThemeCfg{
+		ScrollMultiplier: -20,
+		ScrollDeltaLine:  -1,
+		ScrollDeltaPage:  -10,
+	}).With(func(c *ThemeCfg) { c.TextStyleDef.Size = 20 })
+
+	if theme.ScrollMultiplier != -20 || theme.ScrollDeltaLine != -1 ||
+		theme.ScrollDeltaPage != -10 {
+		t.Errorf("scroll = %v/%v/%v, want -20/-1/-10", theme.ScrollMultiplier,
+			theme.ScrollDeltaLine, theme.ScrollDeltaPage)
 	}
 }
