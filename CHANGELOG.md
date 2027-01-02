@@ -35,6 +35,12 @@ and this project adheres to
 
 ### Fixed
 
+- **PDF export places transformed and underlined text correctly (#1784).**
+  Rotated, skewed or animated layout text exported flat, and the chunks of one
+  block printed over each other. Affine `DrawCanvas` text exported with the
+  wrong lean and position. Both now print where the screen draws them. A
+  transform that is not finite, or that flattens the text, prints nothing. An
+  underline now prints once, at the same height as on screen.
 - **PDF export keeps a gradient's transparency (#1724).** A gradient fill was
   drawn opaque whatever the alpha of its stops. It now takes the mean alpha of
   its first and last stops.

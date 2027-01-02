@@ -6,16 +6,53 @@ import (
 	"unicode"
 
 	"github.com/go-gui-org/go-glyph"
-	"github.com/go-pdf/fpdf"
 )
 
 // Text rendering for the PDF print backend: run placement, text-on-
 // path flattening, and the font-name/style mapping that turns a
 // TextStyle into one of fpdf's built-in families.
 
+// beginTextTransform opens a q that draws text through t about the logical
+// origin (x, y): a point p lands at origin + t.Apply(p - origin), as on
+// screen. The caller ends it with TransformEnd. It returns false, with
+// nothing opened, when there is nothing to draw: a value is not finite, or
+// t flattens the text to a line.
+func (c *pdfCtx) beginTextTransform(t glyph.AffineTransform, x, y float32) bool {
+	if !t.IsFinite() || !f32IsFinite(x) || !f32IsFinite(y) {
+		return false
+	}
+	ox, oy := float64(x), float64(y)
+	xx, xy := float64(t.XX), float64(t.XY)
+	yx, yy := float64(t.YX), float64(t.YY)
+	// T(x,y) · t · T(-x,-y)
+	m := pdfAffine{
+		xx, yx, xy, yy,
+		ox + float64(t.X0) - xx*ox - xy*oy,
+		oy + float64(t.Y0) - yx*ox - yy*oy,
+	}
+	if _, ok := m.inverse(); !ok {
+		return false
+	}
+	_, pageH := c.pdf.GetPageSize()
+	phi := pdfPhi(c, c.pdf.GetConversionRatio(), pageH)
+	phiInv, ok := phi.inverse()
+	if !ok {
+		return false
+	}
+	c.pdf.TransformBegin()
+	c.pdf.Transform(pdfNativeMatrix(phi, phiInv, m))
+	return true
+}
+
 func pdfRenderText(ctx *pdfCtx, cmd RenderCmd) {
 	text := ctx.tr(stripUnprintable(cmd.Text))
 	if text == "" {
+		return
+	}
+	// Affine canvas text. Opened before any other state change, so that the
+	// early return leaks none.
+	hasXform := cmd.LayoutTransform != nil
+	if hasXform && !ctx.beginTextTransform(*cmd.LayoutTransform, cmd.X, cmd.Y) {
 		return
 	}
 	tc := cmd.Color
@@ -58,32 +95,6 @@ func pdfRenderText(ctx *pdfCtx, cmd RenderCmd) {
 	ascent := ctx.sc(fa)
 	lineH := size * ptToMM64() * 1.2
 	lines := strings.Split(text, "\n")
-	// Affine canvas text: apply the same transform the
-	// screen backends see. Keep the transform around the
-	// text origin so a skew around (X,Y) does not skew
-	// around the page origin. The generic matrix is
-	// sufficient; per-glyph curvature is out of scope.
-	hasXform := cmd.LayoutTransform != nil
-	if hasXform {
-		t := *cmd.LayoutTransform
-		mx := ctx.px(cmd.X)
-		my := ctx.py(cmd.Y)
-		ctx.pdf.TransformBegin()
-		// T(mx,my) * Affine * T(-mx,-my) in PDF
-		// coordinates (Y already flipped in mx/my).
-		// For the common case (XX/YY near 1, XY/YX
-		// skew), this keeps the text at its origin.
-		// X0/Y0 are in logical px; scale to mm.
-		e := mx*(1-float64(t.XX)) - my*float64(t.XY) +
-			float64(t.X0*ctx.scale)
-		f := my*(1-float64(t.YY)) - mx*float64(t.YX) +
-			float64(t.Y0*ctx.scale)
-		ctx.pdf.Transform(fpdf.TransformMatrix{
-			A: float64(t.XX), B: float64(t.YX),
-			C: float64(t.XY), D: float64(t.YY),
-			E: e, F: f,
-		})
-	}
 	for i, line := range lines {
 		ctx.pdf.Text(ctx.px(cmd.X),
 			ctx.py(cmd.Y)+ascent+float64(i)*lineH, line)
