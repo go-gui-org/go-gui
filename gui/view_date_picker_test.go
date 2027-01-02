@@ -623,9 +623,8 @@ func TestDatePickerRollerBackdropDismiss(t *testing.T) {
 
 // A press on the grid behind the overlay reaches the backdrop, not
 // the day cell: the roller closes and no date is selected. The
-// backdrop is a Fill float inside a fit-sized wrapper, which
-// arranges 0x0 unless its AmendLayout takes the body's size —
-// without that, the click falls through to the grid.
+// backdrop is a Fill float inside the fit-sized wrapper and covers
+// the body's arranged box directly.
 func TestDatePickerRollerGridClickDismiss(t *testing.T) {
 	selected := false
 	w := NewWindow(WindowCfg{State: new(int), Width: 600, Height: 800})

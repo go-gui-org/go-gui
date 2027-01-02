@@ -79,8 +79,7 @@ func TestInputDateClosesWhenFocusMoves(t *testing.T) {
 }
 
 // A press on empty window space clears focus, which closes the
-// calendar too: the click-outside backdrop covers only the field
-// (issue #1212).
+// calendar too (issue #1212).
 func TestInputDateClosesOnEmptySpacePress(t *testing.T) {
 	w := NewTestWindow(t, WindowCfg{})
 	w.TestRender(inputDateBlurView)

@@ -127,6 +127,7 @@ func layoutSizes(layout *Layout, w *Window) {
 func layoutFrameSizes(layout *Layout, w *Window) {
 	// Width passes.
 	layoutWidths(layout)
+	applyFloatRootFill(layout, distributeHorizontal, w)
 	w.scratch.beginFillPass()
 	layoutFillWidths(layout, &w.scratch)
 	layoutWrapContainers(layout, w)
@@ -135,6 +136,7 @@ func layoutFrameSizes(layout *Layout, w *Window) {
 
 	// Height passes.
 	layoutHeights(layout)
+	applyFloatRootFill(layout, distributeVertical, w)
 	layoutFillHeights(layout, &w.scratch)
 }
 
