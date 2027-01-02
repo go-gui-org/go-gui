@@ -197,6 +197,12 @@ func (b *Backend) routeMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 func (b *Backend) attachWin32(w *gui.Window) (resized bool) {
 	b.plat.w = w
 	hwnd := b.plat.hwnd
+	// Reconcile icon DPI independently of devscale/isIconic so a monitor
+	// move between New and Run refreshes taskbar/titlebar icons even when
+	// GOGUI_DEVICE_SCALE pins the logical scale or the window starts minimized.
+	if dpi := dpiForWindow(hwnd); b.plat.iconDPI != 0 && dpi != b.plat.iconDPI {
+		refreshWindowIconForDPI(hwnd, dpi, &b.plat)
+	}
 	cw, ch := clientSize(hwnd)
 	if isIconic(hwnd) ||
 		cw == b.physW && ch == b.physH && windowScale(hwnd) == b.dpiScale {
@@ -368,6 +374,7 @@ func (b *Backend) handleMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 		return 0, true
 
 	case wmDPIChanged:
+		refreshWindowIconForDPI(b.plat.hwnd, uint32(wparam&0xFFFF), &b.plat)
 		// The process is per-monitor-v2 aware, so DefWindowProc does
 		// not resize a top-level window when it crosses to a monitor
 		// with another scale factor: the app must adopt the rect
