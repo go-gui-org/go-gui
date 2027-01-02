@@ -57,12 +57,11 @@ func (w *Window) OnSystemAppearance(cb func(Appearance)) {
 // desktop) the window keeps its theme but stays following, so a
 // later SetNativePlatform applies the setting on attach.
 //
-// On Windows, calling it before Run gives a dark titlebar from the
-// first frame: the setting is applied when the backend attaches,
-// before the window shows. WindowCfg.OnInit runs after the window
-// shows, so a call from there makes Windows animate the titlebar
-// from light to dark at start-up. TitlebarDark before Run works the
-// same way for an app that pins its theme.
+// On Windows, calling it before Run or during WindowCfg.OnInit sets
+// the titlebar variant before the window uncloaks for its first frame,
+// avoiding a light-to-dark startup animation. TitlebarDark before Run
+// or in WindowCfg.OnInit works the same way for an app that pins its
+// theme.
 // exportaudit:keep — documented app API (issue #752); siblings adopt post-release
 func (w *Window) FollowSystemAppearance(light, dark Theme) {
 	w.appearanceMu.Lock()

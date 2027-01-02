@@ -226,9 +226,17 @@ type platformState struct {
 	// guard. Kept here rather than reached through w, which is nil
 	// until Run.
 	transparent bool
-	// titlebarDark is the caption variant last set by TitlebarDark.
-	// Windows starts every window light, so the zero value is right.
+	// titlebarDark is the caption variant last set by presetDarkTitlebar
+	// or TitlebarDark. Windows starts every window light unless
+	// presetDarkTitlebar opts in for a dark BgColor.
 	titlebarDark bool
+	// cloakedForFirstFrame is true while DWMWA_CLOAK keeps a newly shown
+	// window hidden until its first frame is rendered and flushed.
+	cloakedForFirstFrame bool
+	// firstFrameFailCount counts consecutive failed CPU presents while
+	// cloakedForFirstFrame is active so a permanently failing surface
+	// still uncloaks after maxCloakPresentFailures attempts.
+	firstFrameFailCount uint8
 	// fullscreen is true from the moment SetWindowFullscreen(true) runs
 	// until it is undone. savedStyle and savedPlacement hold what
 	// leaving restores.
@@ -493,6 +501,7 @@ func openWin32Window(w *gui.Window, soft bool, rep *windowReports) (*Backend, er
 	b.plat.transparent = cfg.Transparent
 	b.plat.minTrack = minTrack
 	b.plat.maxTrack = maxTrack
+	b.presetDarkTitlebar(cfg.BgColor)
 	registerAndFit(hwnd, b)
 	switch {
 	case !cfg.Transparent || b.plat.layered:
@@ -532,6 +541,9 @@ func finishWin32Window(w *gui.Window, b *Backend) {
 		pSetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(t))))
 	})
 
+	if w.IsVisible() {
+		b.cloakForFirstFrame()
+	}
 	showAtStart(w, hwnd)
 }
 
@@ -590,6 +602,7 @@ func (n *nativePlatform) HideWindow() {
 		return
 	}
 	pShowWindow.Call(n.b.plat.hwnd, swHide)
+	n.b.uncloakFirstFrame()
 }
 
 // Run starts the event loop. Blocks until the window is closed.
@@ -609,10 +622,7 @@ func (b *Backend) Run(w *gui.Window) {
 		if w.CloseRequested() {
 			break
 		}
-		rendered := w.FrameFn()
-		if rendered {
-			b.presentWin32(w)
-		}
+		rendered := b.stepWin32Frame(w)
 		b.plat.setCursor(w.MouseCursorState())
 		if !rendered {
 			// Idle: block until a message arrives instead of polling
@@ -767,8 +777,7 @@ func RunAppE(app *gui.App, initialWindows ...*gui.Window) error {
 		rendered := false
 		for _, b := range backends {
 			w := b.plat.w
-			if w.FrameFn() {
-				b.presentWin32(w)
+			if b.stepWin32Frame(w) {
 				rendered = true
 			}
 			b.plat.setCursor(w.MouseCursorState())

@@ -720,13 +720,21 @@ func (b *Backend) destroySoftWin32() {
 
 // presentWin32 is the frame call of both loops and of WM_SIZE: GL draws
 // and swaps, soft draws on the CPU and blits it or updates the layered
-// window.
+// window. When the window was cloaked at startup, the first completed
+// present flushes DWM and uncloaks it so the painted frame appears at once.
 func (b *Backend) presentWin32(w *gui.Window) {
 	if sp := b.plat.soft; sp != nil {
-		sp.present(w, b.physW, b.physH)
-		return
+		if !sp.present(w, b.physW, b.physH) {
+			b.handleCloakedPresentFailure(w)
+			return
+		}
+	} else {
+		b.renderFrame(w)
 	}
-	b.renderFrame(w)
+	if b.plat.cloakedForFirstFrame {
+		dwmFlush()
+		b.uncloakFirstFrame()
+	}
 }
 
 // resizeWin32 is handleResize for WM_SIZE. handleResize sets the GL
