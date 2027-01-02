@@ -263,10 +263,13 @@ var (
 // soft window has.
 func registerSoftClass(hInstance uintptr) *uint16 {
 	softClassOnce.Do(func() {
+		hIcon, hIconSm := loadExeClassIcons(hInstance)
 		wc := wndClassExW{
 			style:         csHRedraw | csVRedraw,
 			lpfnWndProc:   wndProcCallback,
 			hInstance:     hInstance,
+			hIcon:         hIcon,
+			hIconSm:       hIconSm,
 			lpszClassName: softClassName,
 		}
 		hArrow, _, _ := pLoadCursorW.Call(0, idcArrow)

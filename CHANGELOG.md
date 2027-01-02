@@ -35,6 +35,11 @@ and this project adheres to
 
 ### Fixed
 
+- **Win32 preserves embedded app icons and scales window icons per DPI
+  (#1777).** Window icons now follow the precedence `WindowCfg.IconPNG` ->
+  embedded executable icon resource (ID 1) -> `gui.DefaultIconPNG`, scale
+  `ICON_BIG` and `ICON_SMALL` separately via premultiplied area downsampling,
+  and refresh on `WM_DPICHANGED`.
 - **PDF export keeps a gradient's transparency (#1724).** A gradient fill was
   drawn opaque whatever the alpha of its stops. It now takes the mean alpha of
   its first and last stops.

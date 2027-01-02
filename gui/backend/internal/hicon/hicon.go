@@ -70,22 +70,58 @@ type iconInfo struct {
 // oversized icons to prevent GDI memory blowup. The caller owns the
 // returned handle and must release it with Destroy.
 func FromPNG(pngData []byte, maxDim int) (uintptr, error) {
+	return FromPNGSized(pngData, maxDim, 0, 0)
+}
+
+// FromPNGSized decodes pngData, resamples it to targetW x targetH when
+// both are positive, and creates a HICON. Exact DPI-matched resampling
+// lets Win32 ICON_BIG and ICON_SMALL render crisply instead of relying
+// on GDI nearest-neighbor downscaling.
+func FromPNGSized(pngData []byte, maxDim, targetW, targetH int) (uintptr, error) {
+	pixels, w, h, err := decodeBGRA(pngData, maxDim)
+	if err != nil {
+		return 0, err
+	}
+	return scaledHICONFromBGRA(pixels, w, h, maxDim, targetW, targetH)
+}
+
+// FromPNGPair decodes pngData once and creates separate big and small
+// HICON handles at (bigW, bigH) and (smallW, smallH). On error, neither
+// handle is leaked.
+func FromPNGPair(pngData []byte, maxDim, bigW, bigH, smallW, smallH int) (big, small uintptr, err error) {
+	pixels, w, h, err := decodeBGRA(pngData, maxDim)
+	if err != nil {
+		return 0, 0, err
+	}
+	big, err = scaledHICONFromBGRA(pixels, w, h, maxDim, bigW, bigH)
+	if err != nil {
+		return 0, 0, err
+	}
+	small, err = scaledHICONFromBGRA(pixels, w, h, maxDim, smallW, smallH)
+	if err != nil {
+		Destroy(big)
+		return 0, 0, err
+	}
+	return big, small, nil
+}
+
+func decodeBGRA(pngData []byte, maxDim int) ([]byte, int, int, error) {
 	img, err := png.Decode(bytes.NewReader(pngData))
 	if err != nil {
-		return 0, fmt.Errorf("png decode: %w", err)
+		return nil, 0, 0, fmt.Errorf("png decode: %w", err)
 	}
 	bounds := img.Bounds()
 	w := bounds.Dx()
 	h := bounds.Dy()
 	if w <= 0 || h <= 0 {
-		return 0, errors.New("empty icon")
+		return nil, 0, 0, errors.New("empty icon")
 	}
 	if w > maxDim || h > maxDim {
-		return 0, fmt.Errorf("icon too large: %dx%d (max %d)",
+		return nil, 0, 0, fmt.Errorf("icon too large: %dx%d (max %d)",
 			w, h, maxDim)
 	}
 
-	// Build 32-bit BGRA pixel buffer (GDI expects BGR order).
+	// Build 32-bit premultiplied BGRA pixel buffer (GDI expects BGR order).
 	stride := w * 4
 	pixels := make([]byte, stride*h)
 	for y := range h {
@@ -98,6 +134,22 @@ func FromPNG(pngData []byte, maxDim int) (uintptr, error) {
 			pixels[off+3] = byte(a >> 8)
 		}
 	}
+	return pixels, w, h, nil
+}
+
+func scaledHICONFromBGRA(pixels []byte, w, h, maxDim, targetW, targetH int) (uintptr, error) {
+	if targetW > 0 && targetH > 0 && (targetW != w || targetH != h) {
+		if targetW > maxDim || targetH > maxDim {
+			return 0, fmt.Errorf("target icon too large: %dx%d (max %d)",
+				targetW, targetH, maxDim)
+		}
+		pixels = scaleBGRA(pixels, w, h, targetW, targetH)
+		w, h = targetW, targetH
+	}
+	return createHICONFromBGRA(pixels, w, h)
+}
+
+func createHICONFromBGRA(pixels []byte, w, h int) (uintptr, error) {
 
 	// Get screen DC for DIB creation.
 	hdc, _, _ := procGetDC.Call(0)
@@ -168,7 +220,77 @@ func FromPNG(pngData []byte, maxDim int) (uintptr, error) {
 	return hIcon, nil
 }
 
-// Destroy releases a handle returned by FromPNG. No-op on 0.
+// scaleBGRA resamples a premultiplied BGRA buffer using exact box/area
+// averaging over each destination pixel's source footprint.
+func scaleBGRA(src []byte, srcW, srcH, dstW, dstH int) []byte {
+	dst := make([]byte, dstW*dstH*4)
+	scaleX := float64(srcW) / float64(dstW)
+	scaleY := float64(srcH) / float64(dstH)
+	for dy := range dstH {
+		sy0 := float64(dy) * scaleY
+		sy1 := float64(dy+1) * scaleY
+		iy0, iy1 := pixelSpan(sy0, sy1, srcH)
+		for dx := range dstW {
+			sx0 := float64(dx) * scaleX
+			sx1 := float64(dx+1) * scaleX
+			ix0, ix1 := pixelSpan(sx0, sx1, srcW)
+			sampleBoxBGRA(dst[(dy*dstW+dx)*4:], src, srcW, ix0, ix1, iy0, iy1, sx0, sx1, sy0, sy1)
+		}
+	}
+	return dst
+}
+
+func pixelSpan(s0, s1 float64, limit int) (int, int) {
+	i0 := int(s0)
+	i1 := int(s1)
+	if float64(i1) < s1 {
+		i1++
+	}
+	return i0, min(i1, limit)
+}
+
+func sampleBoxBGRA(dst, src []byte, srcW, ix0, ix1, iy0, iy1 int, sx0, sx1, sy0, sy1 float64) {
+	var sb, sg, sr, sa, total float64
+	for sy := iy0; sy < iy1; sy++ {
+		wy := min(float64(sy+1), sy1) - max(float64(sy), sy0)
+		if wy <= 0 {
+			continue
+		}
+		rowOff := sy * srcW * 4
+		for sx := ix0; sx < ix1; sx++ {
+			wx := min(float64(sx+1), sx1) - max(float64(sx), sx0)
+			if wx <= 0 {
+				continue
+			}
+			w := wx * wy
+			off := rowOff + sx*4
+			sb += float64(src[off+0]) * w
+			sg += float64(src[off+1]) * w
+			sr += float64(src[off+2]) * w
+			sa += float64(src[off+3]) * w
+			total += w
+		}
+	}
+	if total > 0 {
+		dst[0] = clampByte(sb/total + 0.5)
+		dst[1] = clampByte(sg/total + 0.5)
+		dst[2] = clampByte(sr/total + 0.5)
+		dst[3] = clampByte(sa/total + 0.5)
+	}
+}
+
+func clampByte(v float64) byte {
+	if v <= 0 {
+		return 0
+	}
+	if v >= 255 {
+		return 255
+	}
+	return byte(v)
+}
+
+// Destroy releases a handle returned by FromPNG, FromPNGSized, or
+// FromPNGPair. No-op on 0.
 func Destroy(h uintptr) {
 	if h != 0 {
 		procDestroyIcon.Call(h)

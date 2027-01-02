@@ -86,8 +86,8 @@ const (
 	cwUseDefault = 0x80000000
 
 	wmSetIcon = 0x0080
-	iconBig   = 1 // ICON_BIG: alt-tab
-	iconSmall = 0 // ICON_SMALL: titlebar, taskbar
+	iconBig   = 1 // ICON_BIG: alt-tab, taskbar
+	iconSmall = 0 // ICON_SMALL: titlebar, taskbar preview header
 
 	qsAllInput         = 0x04FF
 	mwmoInputAvailable = 0x0004
@@ -202,10 +202,15 @@ func wndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 // --- platformState (Win32 + WGL) ---
 
 type platformState struct {
-	hwnd  uintptr
-	hdc   uintptr
-	hglrc uintptr
-	hIcon uintptr
+	hwnd        uintptr
+	hdc         uintptr
+	hglrc       uintptr
+	hIcon       uintptr
+	hIconSmall  uintptr
+	iconPNG     []byte
+	iconDPI     uint32
+	usesExeIcon bool
+	iconFailed  bool
 	// softMode: GOGUI_RENDERER=soft chose the CPU renderer (#1310). The
 	// window then has no pixel format, no hglrc and no kept hdc, and soft
 	// draws and presents its frames.
@@ -349,6 +354,10 @@ func (p *platformState) destroy() {
 		hicon.Destroy(p.hIcon)
 		p.hIcon = 0
 	}
+	if p.hIconSmall != 0 {
+		hicon.Destroy(p.hIconSmall)
+		p.hIconSmall = 0
+	}
 }
 
 // --- helpers ---
@@ -357,30 +366,6 @@ func clientSize(hwnd uintptr) (int32, int32) {
 	var r rectW
 	pGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&r)))
 	return r.right - r.left, r.bottom - r.top
-}
-
-// maxWindowIconDim caps the window icon size. 512x512 icons are
-// common (app artwork); anything beyond that is a mistake.
-const maxWindowIconDim = 1024
-
-// setWindowIcon installs cfg.IconPNG (or the go-gui default) as the
-// window's big and small icons via WM_SETICON. The HICON is owned by
-// p and released in destroy. A bad icon goes to warn, not to the log: a
-// GL attempt that falls back decodes the icon too, and only the attempt
-// that opens the window may report it (windowReports).
-func setWindowIcon(hwnd uintptr, cfg gui.WindowCfg, p *platformState, warn func(error)) {
-	icon := cfg.IconPNG
-	if len(icon) == 0 {
-		icon = gui.DefaultIconPNG
-	}
-	h, err := hicon.FromPNG(icon, maxWindowIconDim)
-	if err != nil {
-		warn(err)
-		return
-	}
-	pSendMessageW.Call(hwnd, wmSetIcon, iconBig, h)
-	pSendMessageW.Call(hwnd, wmSetIcon, iconSmall, h)
-	p.hIcon = h
 }
 
 func dpiForWindow(hwnd uintptr) uint32 {
@@ -401,10 +386,13 @@ func dpiForSystem() uint32 {
 
 func registerClass(hInstance uintptr) {
 	classOnce.Do(func() {
+		hIcon, hIconSm := loadExeClassIcons(hInstance)
 		wc := wndClassExW{
 			style:         csHRedraw | csVRedraw | csOwnDC,
 			lpfnWndProc:   wndProcCallback,
 			hInstance:     hInstance,
+			hIcon:         hIcon,
+			hIconSm:       hIconSm,
 			lpszClassName: className,
 		}
 		hArrow, _, _ := pLoadCursorW.Call(0, idcArrow)

@@ -260,8 +260,11 @@ for `linux`. `make release` runs this whole flow over `examples/showcase`.
 ## Icons
 
 - Windows embeds the icon by appending a `.rsrc` section (`RT_ICON` /
-  `RT_GROUP_ICON`). A PNG is embedded verbatim (valid since Vista); a `.ico`
-  contributes all of its images.
+  `RT_GROUP_ICON` at resource ID 1). A PNG is embedded verbatim (valid since
+  Vista); a `.ico` contributes all of its images. At runtime the Windows backend
+  also uses this embedded icon as the window icon (scaled per DPI) whenever
+  `WindowCfg.IconPNG` is empty, falling back to `gui.DefaultIconPNG` only when
+  no ID 1 icon resource is present.
 - Refused when the binary already carries a resource directory, which happens
   when a `.syso` file was linked in. Use one or the other, not both.
 - On Linux the `.desktop` entry sets `Terminal=false`, so no terminal emulator

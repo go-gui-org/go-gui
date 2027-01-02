@@ -52,6 +52,9 @@ type WindowCfg struct {
 	AllowedImageRoots []string
 	// IconPNG is optional PNG-encoded icon data for the window.
 	// The backend sets this as the window icon when supported.
+	// When empty on Windows, the backend uses the executable's embedded
+	// icon resource (integer ID 1, as written by cmd/buildapp) if present,
+	// and falls back to DefaultIconPNG otherwise.
 	IconPNG []byte
 	// WMClass sets the X11 WM_CLASS property, used for both the
 	// instance and class slots. Window managers group windows and
