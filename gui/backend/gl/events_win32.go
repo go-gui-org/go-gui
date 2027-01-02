@@ -151,7 +151,7 @@ func dpiChangedBounds(lparam uintptr) (x, y, cx, cy int32, ok bool) {
 
 // routeMessage is wndProc's way into the backend. Once a run loop has set
 // plat.w (attachWin32), every message goes to handleMessage. Before that,
-// only two are answered, exactly as handleMessage answers them:
+// only three are answered, exactly as handleMessage answers them:
 //
 //   - WM_NCCALCSIZE: a frameless window keeps no non-client area, so the
 //     client area is the whole window from the start (fitFramelessFrame), and
@@ -159,6 +159,8 @@ func dpiChangedBounds(lparam uintptr) (x, y, cx, cy int32, ok bool) {
 //     (calcSizeHiddenTitlebar).
 //   - WM_NCACTIVATE: New shows and activates the window before Run, and that
 //     activation must not paint a frame on a frameless window (ncActivate).
+//   - WM_ERASEBKGND: suppress the default GDI background erase so ShowWindow
+//     does not paint a white flash before the first rendered frame.
 //
 // Every other early message goes to DefWindowProc.
 func (b *Backend) routeMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
@@ -170,6 +172,8 @@ func (b *Backend) routeMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 		return b.ncCalcSize(wparam, lparam)
 	case wmNcActivate:
 		return b.ncActivate(wparam)
+	case wmEraseBkgnd:
+		return 1, true
 	}
 	return 0, false
 }
@@ -363,8 +367,7 @@ func (b *Backend) handleMessage(msg, wparam, lparam uintptr) (uintptr, bool) {
 			WindowHeight: int(lh),
 		})
 		// Repaint live during modal drag-resize.
-		w.FrameFn()
-		b.presentWin32(w)
+		b.repaintOnResizeWin32(w)
 		return 0, true
 
 	case wmDPIChanged:

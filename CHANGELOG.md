@@ -35,6 +35,10 @@ and this project adheres to
 
 ### Fixed
 
+- **Win32 suppresses the startup white flash on new windows (#1778).** Visible
+  Win32 windows now suppress early `WM_ERASEBKGND` before attach, pre-set
+  immersive dark mode when `BgColor` is dark, and cloak with `DWMWA_CLOAK` until
+  the first frame renders and flushes to DWM.
 - **PDF export keeps a gradient's transparency (#1724).** A gradient fill was
   drawn opaque whatever the alpha of its stops. It now takes the mean alpha of
   its first and last stops.

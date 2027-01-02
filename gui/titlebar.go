@@ -10,11 +10,11 @@ package gui
 // window's appearance: the frame, the title, the window buttons and a
 // vibrancy backdrop follow it, while dialogs and the menu bar keep the
 // system's. On Windows (10 version 1809 or later) it sets this window's
-// caption. A call before Run is applied before the window shows. A
-// call once it shows, from WindowCfg.OnInit for one, animates from the
-// old variant. With "Show accent color on title bars" turned on,
-// Windows paints the active caption in the accent color whichever
-// variant is set. On Wayland it switches a frame drawn by libdecor's
+// caption. Calls before Run and during WindowCfg.OnInit apply while the
+// window is still cloaked for its first frame, so the frame appears in
+// the chosen variant without animating from light to dark. With "Show
+// accent color on title bars" turned on, Windows paints the active
+// caption in the accent color whichever variant is set. On Wayland it switches a frame drawn by libdecor's
 // GTK plugin (GNOME). That variant is per process: the last call sets
 // it for every window's frame. Elsewhere it is a no-op today: the
 // frame keeps the variant the system gives it.

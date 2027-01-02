@@ -392,8 +392,10 @@ func (n *nativePlatform) StartWindowResize(edge gui.WindowEdge) {
 
 // TitlebarDark switches the caption DWM draws for this window between
 // its dark and light variants. Windows draws every window's caption
-// light until the app opts in, whatever the system setting, so a window
-// that never calls this stays light.
+// light until the app opts in, whatever the system setting; windows
+// created with a dark WindowCfg.BgColor (linear luminance < 0.18)
+// pre-set dark mode before the first frame, and all other windows stay
+// light until TitlebarDark is called.
 func (n *nativePlatform) TitlebarDark(dark bool) {
 	if n.b == nil || n.b.plat.hwnd == 0 || n.b.plat.titlebarDark == dark {
 		return
