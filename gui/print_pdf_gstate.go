@@ -131,9 +131,22 @@ type pdfGState struct {
 	opened []bool
 }
 
-func newPDFGState(ops pdfGOps, ctx *pdfCtx, k, pageH float64) *pdfGState {
+// pdfPhi returns the map from a logical point to PDF native space. k is
+// fpdf's points per page unit and pageH the page height in page units.
+func pdfPhi(ctx *pdfCtx, k, pageH float64) pdfAffine {
 	ks := k * float64(ctx.scale)
-	phi := pdfAffine{ks, 0, 0, -ks, k * ctx.ox, k * (pageH - ctx.oy)}
+	return pdfAffine{ks, 0, 0, -ks, k * ctx.ox, k * (pageH - ctx.oy)}
+}
+
+// pdfNativeMatrix returns the PDF "cm" matrix phi·m·phi⁻¹ for logical
+// matrix m. fpdf writes it as given, so it must be in points with y up.
+func pdfNativeMatrix(phi, phiInv, m pdfAffine) fpdf.TransformMatrix {
+	n := phi.mul(m).mul(phiInv)
+	return fpdf.TransformMatrix{A: n[0], B: n[1], C: n[2], D: n[3], E: n[4], F: n[5]}
+}
+
+func newPDFGState(ops pdfGOps, ctx *pdfCtx, k, pageH float64) *pdfGState {
+	phi := pdfPhi(ctx, k, pageH)
 	phiInv, _ := phi.inverse()
 	return &pdfGState{
 		ops: ops, ctx: ctx, phi: phi, phiInv: phiInv,
@@ -288,8 +301,7 @@ func (g *pdfGState) beginTransform(cmd *RenderCmd) {
 
 // native returns the PDF matrix for logical matrix m.
 func (g *pdfGState) native(m pdfAffine) fpdf.TransformMatrix {
-	n := g.phi.mul(m).mul(g.phiInv)
-	return fpdf.TransformMatrix{A: n[0], B: n[1], C: n[2], D: n[3], E: n[4], F: n[5]}
+	return pdfNativeMatrix(g.phi, g.phiInv, m)
 }
 
 // unwind ends every q this state opened, newest first.

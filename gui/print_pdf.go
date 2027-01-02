@@ -493,7 +493,16 @@ func pdfRenderLayout(ctx *pdfCtx, cmd RenderCmd) {
 	cmdStyle := cmd.Kind != RenderRTF && cmd.TextStylePtr != nil
 	if cmdStyle {
 		family = pdfFontName(cmd.TextStylePtr.Family)
-		fontStyle = pdfFontStyle(cmd.TextStylePtr)
+		// The layout's items carry the underline, drawn below from its
+		// own metrics. fpdf's "U" would draw a second one.
+		fontStyle = strings.ReplaceAll(pdfFontStyle(cmd.TextStylePtr), "U", "")
+	}
+	// A transformed layout turns, skews or moves as one block.
+	if cmd.LayoutTransform != nil {
+		if !ctx.beginTextTransform(*cmd.LayoutTransform, cmd.X, cmd.Y) {
+			return
+		}
+		defer ctx.pdf.TransformEnd()
 	}
 	layoutText := cmd.LayoutPtr.Text
 	for i := range cmd.LayoutPtr.Items {
@@ -558,7 +567,8 @@ func pdfRenderLayout(ctx *pdfCtx, cmd RenderCmd) {
 			ctx.pdf.SetDrawColor(int(r), int(g), int(b))
 			lw := max(item.UnderlineThickness*float64(ctx.scale), 0.1)
 			ctx.pdf.SetLineWidth(lw)
-			uy := ctx.py(cmd.Y + float32(item.Y+item.UnderlineOffset))
+			uy := ctx.py(pdfUnderlineY(cmd.Y, item.Y,
+				item.UnderlineOffset, item.UnderlineThickness))
 			ctx.pdf.Line(ix, uy,
 				ix+ctx.pw(float32(item.Width)), uy)
 		}
@@ -575,6 +585,13 @@ func pdfRenderLayout(ctx *pdfCtx, cmd RenderCmd) {
 			resetAlpha(ctx.pdf)
 		}
 	}
+}
+
+// pdfUnderlineY returns the layout-space Y center of an underline stroke.
+// go-glyph's UnderlineOffset is the distance from the baseline down to the
+// bottom edge, so the center sits half a thickness above that.
+func pdfUnderlineY(cmdY float32, itemY, offset, thickness float64) float32 {
+	return cmdY + float32(itemY+offset-0.5*thickness)
 }
 
 // pdfStrikethroughY returns the layout-space Y center of a strikethrough
